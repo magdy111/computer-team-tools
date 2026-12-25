@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v2.3';
+  const APP_VERSION = 'v2.4';
 
   const state = {
     devices: [],
@@ -16,7 +16,10 @@
     detailId: null,
     draft: { code: '', name: '', imei1: '', imei2: '', serial: '', storage: '', ram: '', sr: '', colour: '', barcode: '' },
     suggestName: '',
-    brandSel: ''
+    brandSel: '',
+    forceDup: false,
+    dupId: '',
+    editId: ''
   };
 
   /* ---------------- helpers ---------------- */
@@ -509,6 +512,7 @@
   }
 
   function setDraftField(k, v) {
+    state.forceDup = false;
     state.draft[k] = v;
     const el = $(FIELD_IDS[k]);
     if (el && el.value !== v) el.value = v;
@@ -564,6 +568,8 @@
   }
 
   function clearDraft() {
+    state.forceDup = false;
+    hideDupWarn();
     setTimeout(maybeApplyPending, 400);
     Object.keys(FIELD_IDS).forEach(k => { state.draft[k] = ''; const el = $(FIELD_IDS[k]); if (el) el.value = ''; });
     state.suggestName = '';
@@ -666,6 +672,35 @@
     }
   }
 
+
+  function normNum(v) { return String(v || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase(); }
+
+  function findDuplicate() {
+    const d = state.draft;
+    const keys = [normNum(d.imei1), normNum(d.imei2), normNum(d.serial)].filter(Boolean);
+    if (!keys.length) return null;
+    return (state.devices || []).find(x => {
+      if (state.editId && x.id === state.editId) return false;
+      const other = [normNum(x.imei1), normNum(x.imei2), normNum(x.serial)].filter(Boolean);
+      return other.some(k => keys.indexOf(k) >= 0);
+    }) || null;
+  }
+
+  function showDupWarn(rec) {
+    const box = $('#dupWarn');
+    if (!box) return;
+    const when = rec.createdAt ? fmtDMY(rec.createdAt) : '';
+    $('#dupTxt').textContent = T('dupWarn') + ' — ' + (rec.name || rec.code || '') + ' · ' + T('dupSavedOn') + ' ' + when;
+    box.hidden = false;
+    state.dupId = rec.id || '';
+  }
+
+  function hideDupWarn() {
+    const box = $('#dupWarn');
+    if (box) box.hidden = true;
+    state.dupId = '';
+  }
+
   async function saveDevice() {
     const d = state.draft;
     const errEl = $('#scanErr');
@@ -677,10 +712,13 @@
       if (!d.imei1 || !luhn(d.imei1)) return fail(T('errImei1'));
       if (d.imei2 && !luhn(d.imei2)) return fail(T('errImei2'));
       if (d.imei2 && d.imei2 === d.imei1) return fail(T('errSame'));
-      if (state.devices.some(x => x.imei1 === d.imei1)) return fail(T('errDup'));
-    } else if (state.devices.some(x => x.serial && x.serial === d.serial)) {
-      return fail(T('errDup'));
     }
+    const dup = findDuplicate();
+    if (dup && !state.forceDup) {
+      showDupWarn(dup);
+      return;
+    }
+    hideDupWarn();
 
     const rec = {
       code: (d.code || '').trim(),
@@ -694,6 +732,8 @@
       createdAt: new Date().toISOString()
     };
     await DB.add(rec);
+    state.forceDup = false;
+    hideDupWarn();
     state.devices.unshift(rec);
     clearDraft();
     toast(T('btnSaved'));
@@ -758,6 +798,22 @@
     $('#stToday').textContent = num(today);
     $('#stYest').textContent = num(yest);
     $('#stMonth').textContent = num(month);
+    const bar = $('#statsBar');
+    if (bar) bar.hidden = !state.devices.length;
+    const sb = $('#sumBrands');
+    if (sb) {
+      if (!state.devices.length) { sb.hidden = true; sb.innerHTML = ''; }
+      else {
+        const counts = new Map();
+        state.devices.forEach(d => {
+          const b = brandOf(d);
+          counts.set(b, (counts.get(b) || 0) + 1);
+        });
+        const top = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        sb.innerHTML = top.map(([b, n]) => '<button type="button" tabindex="-1">' + esc(b) + ' <b>' + num(n) + '</b></button>').join('');
+        sb.hidden = !top.length;
+      }
+    }
   }
 
   function deviceRow(d, withDate) {
@@ -905,7 +961,7 @@
   function fileName() {
     const to = state.range.to || todayKey();
     const [y, m, d] = to.split('-');
-    return 'IMEI-' + y + '-' + m + '-' + d + '.xlsx';
+    return 'سجل-الايمي-' + y + '-' + m + '-' + d + '.xlsx';
   }
 
   function modelCell(d) {
@@ -1515,6 +1571,13 @@
     });
 
     $('#btnClear').addEventListener('click', () => { clearDraft(); });
+    $('#dupSave').addEventListener('click', () => { state.forceDup = true; saveDevice(); });
+    $('#dupOpen').addEventListener('click', () => {
+      const id = state.dupId;
+      if (!id) return;
+      setTab('list');
+      openDetail(id);
+    });
 
     $('#btnSave').addEventListener('click', saveDevice);
 
