@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v4.1';
+  const APP_VERSION = 'v4.4';
 
   const state = {
     devices: [],
@@ -465,6 +465,27 @@
 
   function closeNameSheet() { $('#nameSheet').hidden = true; lockBody(false); }
 
+  function renderFieldChips() {
+    const el = $('#fieldChips');
+    if (!el) return;
+    const d = state.draft;
+    const lab = (id, fallback) => { const e = $(id); return e ? e.textContent.replace(/\s*\(.*$/, '').trim() : fallback; };
+    const rows = [
+      { k: 'name', label: lab('#lName', 'الاسم') },
+      { k: 'imei1', label: 'IMEI 1' },
+      { k: 'imei2', label: 'IMEI 2' },
+      { k: 'serial', label: lab('#lSerial', 'السيريال') },
+      { k: 'storage', label: lab('#lStorage', 'المساحة') }
+    ];
+    el.innerHTML = rows.map(r => {
+      const unsure = !!(state.unsure && state.unsure[r.k]);
+      const val = r.k === 'storage' ? d.storage : d[r.k];
+      const cls = !val ? 'empty' : (unsure ? 'unsure' : 'ok');
+      const txt = r.label + (unsure ? ' · ' + T('unsure') : '');
+      return '<span class="fchip ' + cls + '">' + esc(txt) + '</span>';
+    }).join('');
+  }
+
   function renderSizeChips() {
     const o = sizeOptions();
     const d = state.draft;
@@ -515,9 +536,11 @@
     $('#screen-scan').hidden = name !== 'scan';
     $('#screen-list').hidden = name !== 'list';
     $('#screen-send').hidden = name !== 'send';
+    if ($('#screen-team')) $('#screen-team').hidden = name !== 'team';
     if (name !== 'scan') { Scanner.stop(); stopWatchdogs(); setTimeout(maybeApplyPending, 300); }
     if (name === 'list') renderList();
     if (name === 'send') renderSend();
+    if (name === 'team') renderTeamScreen();
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   }
 
@@ -592,6 +615,18 @@
     return /iphone|ipad|apple/i.test((d.name || '') + ' ' + (d.code || ''));
   }
 
+  function setCamCollapsed(on) {
+    const cam = $('#camWrap');
+    if (!cam) return;
+    state.camCollapsed = !!on;
+    cam.classList.toggle('collapsed', !!on);
+    const mini = $('#camMini');
+    if (mini) mini.hidden = !on;
+    const mt = $('#camMiniTxt');
+    if (mt) mt.textContent = T('camFolded');
+    if (on) window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   function refreshFields() {
     fixAppleSerial();
     const d = state.draft;
@@ -633,10 +668,16 @@
     const saveLabel = $('#btnSave span');
     if (saveLabel) saveLabel.textContent = (hasImei || !serialOnly) ? T('btnSave') : T('btnSaveNoImei');
     $('#scanErr').hidden = true;
+    renderFieldChips();
     renderSub();
+    if (done === 3 && !state.camCollapsed && !state.camAutoDone && !$('#camWrap').classList.contains('idle')) {
+      state.camAutoDone = true;
+      setCamCollapsed(true);
+    }
   }
 
   function clearDraft() {
+    state.camAutoDone = false;
     state.forceDup = false;
     hideDupWarn();
     setTimeout(maybeApplyPending, 400);
@@ -2140,21 +2181,17 @@
     }
   }
 
-  function openSettings() {
-    const n = state.devices.length;
+  function teamSectionHtml() {
     const cfg = syncCfg();
     const teamOpen = localStorage.getItem('dl.teamOpen') === '1';
     const adminOpen = localStorage.getItem('dl.adminOpen') === '1';
     const chip = cfg.code
       ? '<i class="conn on">' + esc(cfg.last ? T('syncLastShort', { t: cfg.last.slice(11, 16) }) : T('teamOnline')) + '</i>'
       : '<i class="conn off">' + esc(T('teamOffline')) + '</i>';
-    $('#settingsCard').innerHTML =
-      '<h3>' + esc(T('settings')) + '</h3>' +
-      '<div class="acc">' +
+    return '<div class="acc">' +
       '<button class="acchead" id="teamHead" type="button" aria-expanded="' + (teamOpen ? 'true' : 'false') + '">' +
       '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' +
-      '<span>' + esc(T('teamSync')) + '</span>' +
-      chip +
+      '<span>' + esc(T('teamSync')) + '</span>' + chip +
       '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' +
       '</button>' +
       '<div class="accbody" id="teamBody"' + (teamOpen ? '' : ' hidden') + '>' +
@@ -2174,25 +2211,13 @@
       '<div class="accbody" id="adminBody"' + (adminOpen ? '' : ' hidden') + '>' + adminBodyHtml() + '</div>' +
       '</div>' +
       '</div>' +
-      '</div>' +
-      '<div class="dgrid">' +
-      '<div class="vrow"><span>' + esc(T('version')) + '</span><b>' + APP_VERSION + '</b></div>' +
-      '<div class="vrow"><span>' + esc(T('devicesSaved')) + '</span><b>' + num(n) + '</b></div>' +
-      '<div class="vrow"><span>' + esc(T('learned')) + '</span><b>' + num((learnedCache || []).length) + '</b></div>' +
-      '</div>' +
-      '<button class="btn ghost" id="btnBackup" type="button"><span>' + esc(T('backup')) + '</span></button>' +
-      '<button class="btn ghost" id="btnRestore" type="button"><span>' + esc(T('restore')) + '</span></button>' +
-      '<input type="file" id="restoreIn" accept="application/json,.json" hidden>' +
-      '<button class="btn ghost" id="btnCheck" type="button"><span>' + esc(T('checkUpdate')) + '</span></button>' +
-      '<button class="btn primary" id="btnCloseSettings" type="button"><span>' + esc(T('close')) + '</span></button>';
-    $('#settings').hidden = false;
-    $('#btnCheck').addEventListener('click', async () => {
-      const b = $('#btnCheck span');
-      b.textContent = T('checking');
-      await checkForUpdate();
-      b.textContent = T('checkUpdate');
-      if (!updatePending) toast(T('upToDate'));
-    });
+      '</div>';
+  }
+
+  function renderTeamScreen() {
+    const box = $('#teamScreenBody');
+    if (!box) return;
+    box.innerHTML = teamSectionHtml();
     $('#btnSync').addEventListener('click', () => syncNow($('#btnSync'), $('#syncStat')));
     $$('.jsShare').forEach(b => b.addEventListener('click', shareTeamCode));
     const accToggle = (headId, bodyId, key) => {
@@ -2211,6 +2236,40 @@
     state.admin.current = null;
     renderAdmin();
     if (canAdmin()) loadMembers(true);
+  }
+
+  function openSettings() {
+    const n = state.devices.length;
+    const cfg = syncCfg();
+    const chip = cfg.code
+      ? '<i class="conn on">' + esc(cfg.last ? T('syncLastShort', { t: cfg.last.slice(11, 16) }) : T('teamOnline')) + '</i>'
+      : '<i class="conn off">' + esc(T('teamOffline')) + '</i>';
+    $('#settingsCard').innerHTML =
+      '<h3>' + esc(T('settings')) + '</h3>' +
+      '<button class="acc jump" id="btnOpenTeam" type="button">' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' +
+      '<span>' + esc(T('teamSync')) + '</span>' + chip +
+      '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>' +
+      '</button>' +
+      '<div class="dgrid">' +
+      '<div class="vrow"><span>' + esc(T('version')) + '</span><b>' + APP_VERSION + '</b></div>' +
+      '<div class="vrow"><span>' + esc(T('devicesSaved')) + '</span><b>' + num(n) + '</b></div>' +
+      '<div class="vrow"><span>' + esc(T('learned')) + '</span><b>' + num((learnedCache || []).length) + '</b></div>' +
+      '</div>' +
+      '<button class="btn ghost" id="btnBackup" type="button"><span>' + esc(T('backup')) + '</span></button>' +
+      '<button class="btn ghost" id="btnRestore" type="button"><span>' + esc(T('restore')) + '</span></button>' +
+      '<input type="file" id="restoreIn" accept="application/json,.json" hidden>' +
+      '<button class="btn ghost" id="btnCheck" type="button"><span>' + esc(T('checkUpdate')) + '</span></button>' +
+      '<button class="btn primary" id="btnCloseSettings" type="button"><span>' + esc(T('close')) + '</span></button>';
+    $('#settings').hidden = false;
+    $('#btnOpenTeam').addEventListener('click', () => { $('#settings').hidden = true; setTab('team'); });
+    $('#btnCheck').addEventListener('click', async () => {
+      const b = $('#btnCheck span');
+      b.textContent = T('checking');
+      await checkForUpdate();
+      b.textContent = T('checkUpdate');
+      if (!updatePending) toast(T('upToDate'));
+    });
     $('#btnBackup').addEventListener('click', doBackup);
     $('#btnRestore').addEventListener('click', () => $('#restoreIn').click());
     $('#restoreIn').addEventListener('change', (e) => {
@@ -2226,6 +2285,9 @@
     $$('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
 
     $('#btnSettings').addEventListener('click', openSettings);
+    $('#camCollapse').addEventListener('click', () => setCamCollapsed(true));
+    $('#camExpand').addEventListener('click', () => setCamCollapsed(false));
+    $('#btnListExport').addEventListener('click', doExport);
     $('#namePick').addEventListener('click', openNameSheet);
     $('#nsSearch').addEventListener('input', (e) => { nsQuery = e.target.value; renderNameSheet(); });
     $('#nsBrandField').addEventListener('click', () => toggleBrandList());
@@ -2470,5 +2532,5 @@
   }
 
   document.addEventListener('DOMContentLoaded', boot);
-  window.__app = { state, luhn, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { state, luhn, renderFieldChips, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
