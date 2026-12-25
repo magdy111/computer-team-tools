@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v1.9';
+  const APP_VERSION = 'v2.0';
 
   const state = {
     devices: [],
@@ -14,7 +14,7 @@
     groupBy: 'day',
     range: { from: '', to: '' },
     detailId: null,
-    draft: { code: '', name: '', imei1: '', imei2: '', serial: '', sr: '', colour: '', barcode: '' },
+    draft: { code: '', name: '', imei1: '', imei2: '', serial: '', storage: '', ram: '', sr: '', colour: '', barcode: '' },
     suggestName: ''
   };
 
@@ -127,7 +127,8 @@
     $('#lImei1').textContent = T('lImei1');
     $('#lImei2').innerHTML = T('lImei2') + ' <small>' + T('lImei2Opt') + '</small>';
     $('#lSerial').textContent = T('lSerial');
-    $('#lSR').textContent = T('lSR');
+    $('#lStorage').textContent = T('lStorage');
+    $('#lRam').textContent = T('lRam');
     $('#lColour').textContent = T('lColour');
     $('#lBarcode').textContent = T('lBarcode');
 
@@ -157,9 +158,42 @@
     renderChips();
   }
 
+  const STORAGE_OPTS = ['32', '64', '128', '256', '512', '1024'];
+  const RAM_OPTS = ['2', '3', '4', '6', '8', '12', '16'];
+  const NAME_OPTS = [
+    'iPhone 17 Pro Max', 'iPhone 17 Pro', 'iPhone 17', 'iPhone 16 Pro Max', 'iPhone 16', 'iPhone 15', 'iPhone 14', 'iPhone 13', 'iPhone 11',
+    'Samsung Galaxy A17', 'Samsung Galaxy A37', 'Samsung Galaxy A57', 'Samsung Galaxy A16', 'Samsung Galaxy A06', 'Samsung Galaxy S25',
+    'Infinix Hot 70', 'Infinix Hot 60i', 'Infinix Hot 50', 'Infinix Smart 20', 'Infinix Smart 10', 'Infinix Note 60', 'Infinix Note 50',
+    'Tecno Spark 40', 'Tecno Spark 30', 'Tecno Camon 40', 'Tecno Pop 10',
+    'REDMI Note 17', 'REDMI Note 17 5G', 'REDMI A5', 'REDMI 15C', 'Xiaomi Poco X7',
+    'OPPO A5', 'OPPO A6', 'OPPO Reno 14', 'realme C85', 'realme C75', 'realme Note 60',
+    'vivo Y29', 'vivo Y19s', 'Honor X7c', 'Nokia 110'
+  ];
+
+  function renderNameChips() {
+    const box = $('#nameChips');
+    if (!box) return;
+    const q = String(state.draft.name || '').trim().toLowerCase();
+    const used = [];
+    (state.devices || []).forEach(x => { if (x.name && used.indexOf(x.name) < 0) used.push(x.name); });
+    let list = NAME_OPTS.slice();
+    used.forEach(n => { if (list.indexOf(n) < 0) list.unshift(n); });
+    if (q) list = list.filter(n => n.toLowerCase().indexOf(q) >= 0);
+    list = list.slice(0, 8);
+    box.innerHTML = list.map(n => '<button type="button" data-name="' + esc(n) + '">' + esc(n) + '</button>').join('');
+    box.querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        setDraftField('name', b.dataset.name);
+        fixAppleSerial();
+        refreshFields();
+      });
+    });
+  }
+
   function renderChips() {
-    const sr = ['64|4', '128|4', '128|6', '256|8', '128|8'];
-    $('#srChips').innerHTML = sr.map(v => '<button type="button" dir="ltr" data-sr="' + v + '">' + v + '</button>').join('');
+    $('#nameChips') && renderNameChips();
+    $('#storageChips').innerHTML = STORAGE_OPTS.map(v => '<button type="button" dir="ltr" data-st="' + v + '">' + v + '</button>').join('');
+    $('#ramChips').innerHTML = RAM_OPTS.map(v => '<button type="button" dir="ltr" data-ram="' + v + '">' + v + '</button>').join('');
     $('#colourChips').innerHTML = COLOURS.map(c =>
       '<button type="button" data-col="' + (I18N.lang === 'en' ? c.en : c.ar) + '">' + (I18N.lang === 'en' ? c.en : c.ar) + '</button>'
     ).join('');
@@ -170,10 +204,17 @@
         refreshFields();
       });
     });
-    $('#srChips').querySelectorAll('button').forEach(b => {
+    $('#storageChips').querySelectorAll('button').forEach(b => {
       b.addEventListener('click', () => {
-        $('#fSR').value = b.dataset.sr;
-        state.draft.sr = b.dataset.sr;
+        const v = state.draft.storage === b.dataset.st ? '' : b.dataset.st;
+        setDraftField('storage', v);
+        refreshFields();
+      });
+    });
+    $('#ramChips').querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        const v = state.draft.ram === b.dataset.ram ? '' : b.dataset.ram;
+        setDraftField('ram', v);
         refreshFields();
       });
     });
@@ -234,7 +275,7 @@
     }, 1600);
   }
 
-  const FIELD_IDS = { code: '#fCode', name: '#fName', imei1: '#fImei1', imei2: '#fImei2', serial: '#fSerial', sr: '#fSR', colour: '#fColour', barcode: '#fBarcode' };
+  const FIELD_IDS = { code: '#fCode', name: '#fName', imei1: '#fImei1', imei2: '#fImei2', serial: '#fSerial', storage: '#fStorage', ram: '#fRam', colour: '#fColour', barcode: '#fBarcode' };
 
   function bindInputs() {
     Object.keys(FIELD_IDS).forEach(k => {
@@ -242,13 +283,13 @@
       el.addEventListener('input', () => {
         let v = el.value;
         if (k === 'imei1' || k === 'imei2') v = v.replace(/[^\d]/g, '').slice(0, 15);
-        if (k === 'sr') v = v.replace(/[^\d| ]/g, '');
+        if (k === 'storage' || k === 'ram') v = v.replace(/[^\d]/g, '').slice(0, 4);
         if (el.value !== v) el.value = v;
         state.draft[k] = v;
         if (k === 'code' || k === 'name') updateSuggestion();
         refreshFields();
       });
-      el.addEventListener('blur', () => { if (k === 'sr') { el.value = el.value.replace(/\s/g, ''); state.draft.sr = el.value; } });
+      el.addEventListener('blur', () => { if (k === 'storage' || k === 'ram') state.draft[k] = el.value; });
     });
   }
 
@@ -258,9 +299,22 @@
     if (el && el.value !== v) el.value = v;
   }
 
+  function isIphone() {
+    const d = state.draft;
+    return /iphone|ipad|apple/i.test((d.name || '') + ' ' + (d.code || ''));
+  }
+
   function refreshFields() {
     fixAppleSerial();
     const d = state.draft;
+    if (isIphone()) { if (d.ram) { d.ram = ''; const rf = $('#fRam'); if (rf) rf.value = ''; } }
+    d.sr = [d.storage, d.ram].filter(Boolean).join('|');
+    const ramF = $('#ramField'), ramC = $('#ramChips');
+    if (ramF) ramF.hidden = isIphone();
+    if (ramC) ramC.hidden = isIphone();
+    $$('#storageChips button').forEach(b => b.classList.toggle('on', b.dataset.st === d.storage));
+    $$('#ramChips button').forEach(b => b.classList.toggle('on', b.dataset.ram === d.ram));
+    renderNameChips();
     Object.keys(FIELD_IDS).forEach(k => {
       const wrap = $(FIELD_IDS[k]).closest('.field');
       const ok = wrap.querySelector('[data-ok]');
@@ -341,6 +395,7 @@
       else if (c.v !== d.imei1 && !d.imei2) { setDraftField('imei2', c.v); flash('#fImei2'); }
       else if (c.v !== d.imei1 && c.v !== d.imei2) { return; }
     } else if (c.kind === 'code') {
+      if (/^\d+$/.test(c.v)) return;
       const isSerial = looksLikeSerial(c.v) && !looksLikeModel(c.v);
       const isModel = looksLikeModel(c.v);
       if (isSerial) {
@@ -850,6 +905,7 @@
 
   function validModelCode(code, conf) {
     if (!code || conf < 40) return false;
+    if (/^\d+$/.test(code)) return false;
     const digits = (code.match(/\d/g) || []).length;
     return code.length >= 5 && digits >= 2 && /^[A-Z0-9][A-Z0-9\-\/\.]+$/.test(code);
   }
@@ -873,10 +929,8 @@
     }
     if (f.name && !d.name && f.name.length >= 4) { setDraftField('name', f.name); filled.push(T('lName')); }
     if (f.model && !d.code && validModelCode(f.model, conf || 0)) { setDraftField('code', f.model); filled.push(T('lCode')); }
-    if (f.storage && !d.sr) {
-      const sr = f.ram ? f.storage + '|' + f.ram : f.storage;
-      setDraftField('sr', sr); filled.push(T('lSR'));
-    }
+    if (f.storage && !d.storage) { setDraftField('storage', String(f.storage)); filled.push(T('lStorage')); }
+    if (f.ram && !d.ram && !isIphone()) { setDraftField('ram', String(f.ram)); filled.push(T('lRam')); }
     if (f.colour && !d.colour) { setDraftField('colour', f.colour); filled.push(T('lColour')); }
     refreshFields();
     if (filled.length) toast(T('ocrFound', { x: filled.join(' · ') }));
