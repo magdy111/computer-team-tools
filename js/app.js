@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v2.1';
+  const APP_VERSION = 'v2.2';
 
   const state = {
     devices: [],
@@ -15,7 +15,8 @@
     range: { from: '', to: '' },
     detailId: null,
     draft: { code: '', name: '', imei1: '', imei2: '', serial: '', storage: '', ram: '', sr: '', colour: '', barcode: '' },
-    suggestName: ''
+    suggestName: '',
+    brandSel: ''
   };
 
   /* ---------------- helpers ---------------- */
@@ -160,27 +161,219 @@
 
   const STORAGE_OPTS = ['32', '64', '128', '256', '512', '1024'];
   const RAM_OPTS = ['2', '3', '4', '6', '8', '12', '16'];
-  const NAME_OPTS = [
-    'iPhone 17 Pro Max', 'iPhone 17 Pro', 'iPhone 17', 'iPhone 16 Pro Max', 'iPhone 16', 'iPhone 15', 'iPhone 14', 'iPhone 13', 'iPhone 11',
-    'Samsung Galaxy A17', 'Samsung Galaxy A37', 'Samsung Galaxy A57', 'Samsung Galaxy A16', 'Samsung Galaxy A06', 'Samsung Galaxy S25',
-    'Infinix Hot 70', 'Infinix Hot 60i', 'Infinix Hot 50', 'Infinix Smart 20', 'Infinix Smart 10', 'Infinix Note 60', 'Infinix Note 50',
-    'Tecno Spark 40', 'Tecno Spark 30', 'Tecno Camon 40', 'Tecno Pop 10',
-    'REDMI Note 17', 'REDMI Note 17 5G', 'REDMI A5', 'REDMI 15C', 'Xiaomi Poco X7',
-    'OPPO A5', 'OPPO A6', 'OPPO Reno 14', 'realme C85', 'realme C75', 'realme Note 60',
-    'vivo Y29', 'vivo Y19s', 'Honor X7c', 'Nokia 110'
-  ];
+  const NAME_CATALOG = {
+    'Apple': ['iPhone 17 Pro Max', 'iPhone 17 Pro', 'iPhone 17', 'iPhone 17 Air', 'iPhone 16 Pro Max', 'iPhone 16 Pro', 'iPhone 16', 'iPhone 16e', 'iPhone 15 Pro Max', 'iPhone 15', 'iPhone 14', 'iPhone 13', 'iPhone 12', 'iPhone 11', 'iPhone SE', 'iPad 11', 'iPad Air'],
+    'Samsung': ['Galaxy S25 Ultra', 'Galaxy S25', 'Galaxy S24', 'Galaxy A57', 'Galaxy A37', 'Galaxy A27', 'Galaxy A17', 'Galaxy A16', 'Galaxy A07', 'Galaxy A06', 'Galaxy M16', 'Galaxy M36', 'Galaxy Tab A9', 'Galaxy Tab S10'],
+    'Infinix': ['Hot 70', 'Hot 70i', 'Hot 60i', 'Hot 50', 'Hot 40i', 'Smart 20', 'Smart 10', 'Smart 9', 'Note 60', 'Note 50', 'Note 40', 'Zero 40'],
+    'Tecno': ['Spark 40', 'Spark 30', 'Spark 20', 'Camon 40', 'Camon 30', 'Pop 10', 'Pova 7', 'Pova 6', 'Phantom X2'],
+    'Xiaomi': ['Redmi Note 17', 'Redmi Note 17 5G', 'Redmi Note 16', 'Redmi 15C', 'Redmi A5', 'Redmi 14C', 'POCO X7', 'POCO M7', 'Xiaomi 15'],
+    'realme': ['realme C85', 'realme C75', 'realme C65', 'realme C61', 'realme Note 60', 'realme Note 50', 'realme 14 Pro', 'realme 13'],
+    'OPPO': ['OPPO A5', 'OPPO A5 Pro', 'OPPO A6', 'OPPO A16', 'OPPO A78', 'OPPO Reno 14', 'OPPO Reno 13', 'OPPO F29'],
+    'vivo': ['vivo Y29', 'vivo Y19s', 'vivo Y18', 'vivo V50', 'vivo V40', 'vivo X200'],
+    'Honor': ['Honor X7c', 'Honor X6c', 'Honor X9c', 'Honor Magic 7'],
+    'Huawei': ['Huawei Nova 13', 'Huawei Nova 12', 'Huawei Y9'],
+    'Nokia': ['Nokia 110', 'Nokia 105', 'Nokia C32'],
+    'Itel': ['Itel A70', 'Itel A60', 'Itel P55'],
+    'OnePlus': ['OnePlus 13', 'OnePlus Nord 5', 'OnePlus Nord CE5'],
+    'Motorola': ['Moto G85', 'Moto G55', 'Moto E15'],
+    'Lenovo': ['Lenovo Tab M11', 'Lenovo Tab Plus', 'Lenovo Tab P12'],
+    'Google': ['Pixel 9', 'Pixel 9 Pro', 'Pixel 8a'],
+    'Nothing': ['Nothing Phone 3a', 'CMF Phone 2'],
+    'Lava': ['Lava Blaze 3', 'Lava Yuva 4'],
+    'ZTE': ['ZTE Blade A75']
+  };
+  const ALL_NAMES = [];
+  Object.keys(NAME_CATALOG).forEach(b => NAME_CATALOG[b].forEach(n => ALL_NAMES.push({ brand: b, name: n })));
+
+
+  // مواصفات كل موديل: المساحات والرامات اللي نزلت فعلًا
+  const SPECS = {
+    'iPhone 17 Pro Max': { storage: ['256', '512', '1024'], ram: [] },
+    'iPhone 17 Pro': { storage: ['256', '512', '1024'], ram: [] },
+    'iPhone 17': { storage: ['256', '512'], ram: [] },
+    'iPhone 17 Air': { storage: ['256', '512', '1024'], ram: [] },
+    'iPhone 16 Pro Max': { storage: ['256', '512', '1024'], ram: [] },
+    'iPhone 16 Pro': { storage: ['128', '256', '512', '1024'], ram: [] },
+    'iPhone 16': { storage: ['128', '256', '512'], ram: [] },
+    'iPhone 16e': { storage: ['128', '256', '512'], ram: [] },
+    'iPhone 15 Pro Max': { storage: ['256', '512', '1024'], ram: [] },
+    'iPhone 15': { storage: ['128', '256', '512'], ram: [] },
+    'iPhone 14': { storage: ['128', '256', '512'], ram: [] },
+    'iPhone 13': { storage: ['128', '256', '512'], ram: [] },
+    'iPhone 12': { storage: ['64', '128', '256'], ram: [] },
+    'iPhone 11': { storage: ['64', '128', '256'], ram: [] },
+    'iPhone SE': { storage: ['64', '128', '256'], ram: [] },
+    'iPad 11': { storage: ['128', '256', '512'], ram: [] },
+    'iPad Air': { storage: ['128', '256', '512', '1024'], ram: [] },
+    'Galaxy S25 Ultra': { storage: ['256', '512', '1024'], ram: ['12', '16'] },
+    'Galaxy S25': { storage: ['128', '256', '512'], ram: ['8', '12'] },
+    'Galaxy S24': { storage: ['128', '256', '512'], ram: ['8'] },
+    'Galaxy A57': { storage: ['128', '256'], ram: ['6', '8', '12'] },
+    'Galaxy A37': { storage: ['128', '256'], ram: ['6', '8'] },
+    'Galaxy A27': { storage: ['128', '256'], ram: ['4', '6', '8'] },
+    'Galaxy A17': { storage: ['128', '256'], ram: ['4', '6', '8'] },
+    'Galaxy A16': { storage: ['128', '256'], ram: ['4', '6', '8'] },
+    'Galaxy A07': { storage: ['64', '128'], ram: ['4', '6'] },
+    'Galaxy A06': { storage: ['64', '128'], ram: ['4', '6'] },
+    'Galaxy M16': { storage: ['128'], ram: ['6', '8'] },
+    'Galaxy M36': { storage: ['128', '256'], ram: ['6', '8'] },
+    'Galaxy Tab A9': { storage: ['64', '128'], ram: ['4', '8'] },
+    'Galaxy Tab S10': { storage: ['256', '512'], ram: ['12'] },
+    'Hot 70': { storage: ['128', '256'], ram: ['6', '8'] },
+    'Hot 70i': { storage: ['128', '256'], ram: ['6', '8'] },
+    'Hot 60i': { storage: ['128', '256'], ram: ['6', '8'] },
+    'Hot 50': { storage: ['128', '256'], ram: ['6', '8'] },
+    'Hot 40i': { storage: ['128', '256'], ram: ['6', '8'] },
+    'Smart 20': { storage: ['64', '128'], ram: ['4'] },
+    'Smart 10': { storage: ['64', '128'], ram: ['4'] },
+    'Smart 9': { storage: ['64', '128'], ram: ['3', '4'] },
+    'Note 60': { storage: ['128', '256'], ram: ['8'] },
+    'Note 50': { storage: ['128', '256'], ram: ['8'] },
+    'Note 40': { storage: ['256'], ram: ['8', '12'] },
+    'Zero 40': { storage: ['256', '512'], ram: ['8', '12'] },
+    'Spark 40': { storage: ['128', '256'], ram: ['8'] },
+    'Spark 30': { storage: ['128', '256'], ram: ['6', '8'] },
+    'Spark 20': { storage: ['128', '256'], ram: ['4', '6', '8'] },
+    'Camon 40': { storage: ['256'], ram: ['8'] },
+    'Camon 30': { storage: ['256'], ram: ['8'] },
+    'Pop 10': { storage: ['64', '128'], ram: ['4'] },
+    'Pova 7': { storage: ['256'], ram: ['8', '12'] },
+    'Pova 6': { storage: ['256'], ram: ['8'] },
+    'Phantom X2': { storage: ['256'], ram: ['8', '12'] },
+    'Redmi Note 17': { storage: ['128', '256'], ram: ['6', '8'] },
+    'Redmi Note 17 5G': { storage: ['128', '256'], ram: ['6', '8'] },
+    'Redmi Note 16': { storage: ['128', '256'], ram: ['6', '8'] },
+    'Redmi 15C': { storage: ['128', '256'], ram: ['4', '6', '8'] },
+    'Redmi A5': { storage: ['64', '128'], ram: ['3', '4'] },
+    'Redmi 14C': { storage: ['128', '256'], ram: ['4', '6', '8'] },
+    'POCO X7': { storage: ['256', '512'], ram: ['8', '12'] },
+    'POCO M7': { storage: ['128', '256'], ram: ['6', '8'] },
+    'Xiaomi 15': { storage: ['256', '512'], ram: ['12'] },
+    'realme C85': { storage: ['128', '256'], ram: ['6', '8'] },
+    'realme C75': { storage: ['128', '256'], ram: ['8'] },
+    'realme C65': { storage: ['128', '256'], ram: ['6', '8'] },
+    'realme C61': { storage: ['128', '256'], ram: ['6'] },
+    'realme Note 60': { storage: ['128', '256'], ram: ['4', '6', '8'] },
+    'realme Note 50': { storage: ['64', '128'], ram: ['4'] },
+    'realme 14 Pro': { storage: ['256', '512'], ram: ['8', '12'] },
+    'realme 13': { storage: ['256', '512'], ram: ['8', '12'] },
+    'OPPO A5': { storage: ['64', '128', '256'], ram: ['4', '6', '8'] },
+    'OPPO A5 Pro': { storage: ['128', '256'], ram: ['6', '8'] },
+    'OPPO A6': { storage: ['128', '256'], ram: ['6', '8'] },
+    'OPPO A16': { storage: ['64', '128'], ram: ['4'] },
+    'OPPO A78': { storage: ['128', '256'], ram: ['6', '8'] },
+    'OPPO Reno 14': { storage: ['256', '512'], ram: ['8', '12'] },
+    'OPPO Reno 13': { storage: ['256', '512'], ram: ['8', '12'] },
+    'OPPO F29': { storage: ['128', '256'], ram: ['8'] },
+    'vivo Y29': { storage: ['128', '256'], ram: ['6', '8'] },
+    'vivo Y19s': { storage: ['128', '256'], ram: ['6'] },
+    'vivo Y18': { storage: ['128'], ram: ['4', '6'] },
+    'vivo V50': { storage: ['256', '512'], ram: ['8', '12'] },
+    'vivo V40': { storage: ['256', '512'], ram: ['8', '12'] },
+    'vivo X200': { storage: ['256', '512'], ram: ['12', '16'] },
+    'Honor X7c': { storage: ['128', '256'], ram: ['6', '8'] },
+    'Honor X6c': { storage: ['128', '256'], ram: ['4', '6'] },
+    'Honor X9c': { storage: ['256', '512'], ram: ['8', '12'] },
+    'Honor Magic 7': { storage: ['256', '512'], ram: ['12'] },
+    'Huawei Nova 13': { storage: ['256', '512'], ram: ['8', '12'] },
+    'Huawei Nova 12': { storage: ['256', '512'], ram: ['8'] },
+    'Huawei Y9': { storage: ['64', '128'], ram: ['4'] },
+    'Nokia 110': { storage: [], ram: [] },
+    'Nokia 105': { storage: [], ram: [] },
+    'Nokia C32': { storage: ['64', '128'], ram: ['4'] },
+    'Itel A70': { storage: ['128', '256'], ram: ['4', '6'] },
+    'Itel A60': { storage: ['64', '128'], ram: ['3', '4'] },
+    'Itel P55': { storage: ['128', '256'], ram: ['6', '8'] },
+    'OnePlus 13': { storage: ['256', '512'], ram: ['12', '16'] },
+    'OnePlus Nord 5': { storage: ['256', '512'], ram: ['8', '12'] },
+    'OnePlus Nord CE5': { storage: ['128', '256'], ram: ['8'] },
+    'Moto G85': { storage: ['128', '256'], ram: ['8', '12'] },
+    'Moto G55': { storage: ['128', '256'], ram: ['4', '8'] },
+    'Moto E15': { storage: ['64', '128'], ram: ['3', '4'] },
+    'Lenovo Tab M11': { storage: ['64', '128'], ram: ['4', '8'] },
+    'Lenovo Tab Plus': { storage: ['128', '256'], ram: ['8'] },
+    'Lenovo Tab P12': { storage: ['128', '256'], ram: ['8'] },
+    'Pixel 9': { storage: ['128', '256'], ram: ['12'] },
+    'Pixel 9 Pro': { storage: ['128', '256', '512'], ram: ['16'] },
+    'Pixel 8a': { storage: ['128', '256'], ram: ['8'] },
+    'Nothing Phone 3a': { storage: ['128', '256'], ram: ['8', '12'] },
+    'CMF Phone 2': { storage: ['128', '256'], ram: ['8'] },
+    'Lava Blaze 3': { storage: ['128'], ram: ['6'] },
+    'Lava Yuva 4': { storage: ['64', '128'], ram: ['4'] },
+    'ZTE Blade A75': { storage: ['128', '256'], ram: ['4', '6'] }
+  };
+
+  function specFor(name) {
+    const t = String(name || '').trim();
+    if (!t) return null;
+    if (SPECS[t]) return SPECS[t];
+    const low = t.toLowerCase();
+    const k = Object.keys(SPECS).find(x => x.toLowerCase() === low);
+    if (k) return SPECS[k];
+    const brand = brandOfName(t);
+    if (brand && low.indexOf(brand.toLowerCase()) === 0) {
+      const rest = t.slice(brand.length).trim();
+      const k2 = Object.keys(SPECS).find(x => x.toLowerCase() === rest.toLowerCase());
+      if (k2) return SPECS[k2];
+    }
+    const k3 = Object.keys(SPECS).find(x => low.endsWith(x.toLowerCase()));
+    return k3 ? SPECS[k3] : null;
+  }
+
+  function brandOfName(name) {
+    const t = String(name || '').toLowerCase();
+    if (!t) return '';
+    const keys = Object.keys(NAME_CATALOG);
+    for (let i = 0; i < keys.length; i++) {
+      if (t.indexOf(keys[i].toLowerCase()) >= 0) return keys[i];
+    }
+    if (/iphone|ipad|apple/.test(t)) return 'Apple';
+    if (/galaxy|samsung/.test(t)) return 'Samsung';
+    if (/redmi|poco|xiaomi/.test(t)) return 'Xiaomi';
+    return '';
+  }
+
+  function renderNameBrandChips() {
+    const box = $('#nameBrandChips');
+    if (!box) return;
+    const brands = ['الكل'].concat(Object.keys(NAME_CATALOG));
+    const sel = state.brandSel || 'الكل';
+    box.innerHTML = brands.map(b => '<button type="button" class="' + (b === sel ? 'on' : '') + '" data-brand="' + esc(b) + '">' + esc(b) + '</button>').join('');
+    box.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.brandSel = btn.dataset.brand === 'الكل' ? '' : btn.dataset.brand;
+        renderNameChips();
+        renderNameBrandChips();
+      });
+    });
+  }
 
   function renderNameChips() {
     const box = $('#nameChips');
     if (!box) return;
-    const q = String(state.draft.name || '').trim().toLowerCase();
+    const typed = String(state.draft.name || '').trim();
+    let q = typed.toLowerCase();
+    const b = brandOfName(typed);
+    if (b) {
+      state.brandSel = b;
+      q = typed.toLowerCase().replace(b.toLowerCase(), '').trim();
+    }
+    const exact = ALL_NAMES.find(x => x.name.toLowerCase() === typed.toLowerCase()) ||
+      (q && ALL_NAMES.find(x => x.name.toLowerCase() === q));
+    if (exact) q = '';
     const used = [];
     (state.devices || []).forEach(x => { if (x.name && used.indexOf(x.name) < 0) used.push(x.name); });
-    let list = NAME_OPTS.slice();
-    used.forEach(n => { if (list.indexOf(n) < 0) list.unshift(n); });
-    if (q) list = list.filter(n => n.toLowerCase().indexOf(q) >= 0);
-    list = list.slice(0, 8);
-    box.innerHTML = list.map(n => '<button type="button" data-name="' + esc(n) + '">' + esc(n) + '</button>').join('');
+    let list = used.map(n => ({ brand: brandOfName(n) || 'مسجّل قبل كده', name: n })).concat(ALL_NAMES);
+    const seen = {};
+    list = list.filter(x => { if (seen[x.name]) return false; seen[x.name] = 1; return true; });
+    if (state.brandSel) list = list.filter(x => x.brand === state.brandSel);
+    if (q) {
+      list = list.filter(x => x.name.toLowerCase().indexOf(q) >= 0 ||
+        x.brand.toLowerCase().indexOf(q) >= 0 ||
+        (x.name + ' ' + x.brand).toLowerCase().indexOf(q) >= 0);
+    }
+    list = list.slice(0, 14);
+    box.innerHTML = list.map(x => '<button type="button" data-name="' + esc(x.name) + '">' + esc(x.name) + '</button>').join('');
     box.querySelectorAll('button').forEach(b => {
       b.addEventListener('click', () => {
         setDraftField('name', b.dataset.name);
@@ -190,10 +383,34 @@
     });
   }
 
+  function sizeOptions() {
+    const spec = specFor(state.draft.name);
+    let st = spec && spec.storage && spec.storage.length ? spec.storage.slice() : STORAGE_OPTS.slice();
+    let rm = spec ? (spec.ram || []).slice() : RAM_OPTS.slice();
+    if (state.draft.storage && st.indexOf(state.draft.storage) < 0) st.push(state.draft.storage);
+    if (state.draft.ram && rm.indexOf(state.draft.ram) < 0) rm.push(state.draft.ram);
+    return { st: st, rm: rm, spec: spec };
+  }
+
+  function renderSizeChips() {
+    const o = sizeOptions();
+    const d = state.draft;
+    const stEl = $('#storageChips'), rmEl = $('#ramChips');
+    if (stEl) stEl.innerHTML = o.st.map(v => '<button type="button" dir="ltr" class="' + (v === d.storage ? 'on' : '') + '" data-st="' + esc(v) + '">' + esc(v) + '</button>').join('');
+    const noRam = isIphone() || (o.spec && (o.spec.ram || []).length === 0);
+    if (rmEl) {
+      rmEl.innerHTML = o.rm.map(v => '<button type="button" dir="ltr" class="' + (v === d.ram ? 'on' : '') + '" data-ram="' + esc(v) + '">' + esc(v) + '</button>').join('');
+      rmEl.hidden = noRam;
+    }
+    const ramF = $('#ramField');
+    if (ramF) ramF.hidden = noRam;
+    if (noRam && d.ram) { d.ram = ''; const f = $('#fRam'); if (f) f.value = ''; }
+  }
+
   function renderChips() {
-    $('#nameChips') && renderNameChips();
-    $('#storageChips').innerHTML = STORAGE_OPTS.map(v => '<button type="button" dir="ltr" data-st="' + v + '">' + v + '</button>').join('');
-    $('#ramChips').innerHTML = RAM_OPTS.map(v => '<button type="button" dir="ltr" data-ram="' + v + '">' + v + '</button>').join('');
+    renderNameBrandChips();
+    renderNameChips();
+    renderSizeChips();
     $('#colourChips').innerHTML = COLOURS.map(c =>
       '<button type="button" data-col="' + (I18N.lang === 'en' ? c.en : c.ar) + '">' + (I18N.lang === 'en' ? c.en : c.ar) + '</button>'
     ).join('');
@@ -204,19 +421,17 @@
         refreshFields();
       });
     });
-    $('#storageChips').querySelectorAll('button').forEach(b => {
-      b.addEventListener('click', () => {
-        const v = state.draft.storage === b.dataset.st ? '' : b.dataset.st;
-        setDraftField('storage', v);
-        refreshFields();
-      });
+    $('#storageChips').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-st]');
+      if (!b) return;
+      setDraftField('storage', state.draft.storage === b.dataset.st ? '' : b.dataset.st);
+      refreshFields();
     });
-    $('#ramChips').querySelectorAll('button').forEach(b => {
-      b.addEventListener('click', () => {
-        const v = state.draft.ram === b.dataset.ram ? '' : b.dataset.ram;
-        setDraftField('ram', v);
-        refreshFields();
-      });
+    $('#ramChips').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-ram]');
+      if (!b) return;
+      setDraftField('ram', state.draft.ram === b.dataset.ram ? '' : b.dataset.ram);
+      refreshFields();
     });
     const cols = sheetHeaders();
     $('#sheetCols').innerHTML = cols.map(c => '<button type="button" tabindex="-1">' + c + '</button>').join('');
@@ -312,9 +527,11 @@
     const ramF = $('#ramField'), ramC = $('#ramChips');
     if (ramF) ramF.hidden = isIphone();
     if (ramC) ramC.hidden = isIphone();
-    $$('#storageChips button').forEach(b => b.classList.toggle('on', b.dataset.st === d.storage));
-    $$('#ramChips button').forEach(b => b.classList.toggle('on', b.dataset.ram === d.ram));
+    renderSizeChips();
+    const nb = brandOfName(d.name);
+    if (nb) state.brandSel = nb;
     renderNameChips();
+    renderNameBrandChips();
     Object.keys(FIELD_IDS).forEach(k => {
       const wrap = $(FIELD_IDS[k]).closest('.field');
       const ok = wrap.querySelector('[data-ok]');
@@ -1361,5 +1578,5 @@
   }
 
   document.addEventListener('DOMContentLoaded', boot);
-  window.__app = { state, luhn, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { state, luhn, renderNameChips, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
