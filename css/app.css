@@ -203,20 +203,19 @@ main{padding:0 var(--pad) calc(96px + var(--safe-b));max-width:560px;margin:0 au
   height:50px;border-radius:16px;font-size:14.5px;font-weight:700;letter-spacing:.1px;
 }
 /* ---------- شريط الحفظ الثابت (شاشة المراجعة) ---------- */
-#screen-scan{padding-bottom:calc(84px + var(--safe-b))}
-.savebar{
-  position:fixed;inset-inline:0;bottom:calc(78px + var(--safe-b));z-index:40;
-  max-width:560px;margin:0 auto;
-  padding:9px var(--pad) 9px;
-  background:linear-gradient(to top,rgba(10,14,18,.99) 62%,rgba(10,14,18,.92) 84%,rgba(10,14,18,0));
-  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
-  transition:transform .16s ease;will-change:transform;
+#screen-scan{padding-bottom:calc(96px + var(--safe-b))}
+/* أزرار عايمة (FAB) للحفظ والمسح */
+.fabbar{
+  position:fixed;inset-inline-end:16px;bottom:calc(86px + var(--safe-b));z-index:40;
+  display:flex;align-items:center;gap:12px;width:auto;max-width:none;margin:0;padding:0;
+  background:none;transition:transform .16s ease;will-change:transform;
 }
-.savebar .btn{height:52px;font-size:15px;flex:1 1 0;min-width:0;padding:0 10px}
-.savebar .btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-.savebar .btn svg{flex:none}
-.savebar .btn.primary{box-shadow:0 14px 30px -14px rgba(61,220,132,.85),inset 0 1px 0 rgba(255,255,255,.3)}
-@media (max-width:359px){.savebar .btn{font-size:13.5px}}
+.fabbar .btn{flex:none;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 26px -12px rgba(0,0,0,.85)}
+.fabbar .btn.main{width:58px;height:58px;box-shadow:0 16px 30px -12px rgba(61,220,132,.75),inset 0 1px 0 rgba(255,255,255,.3)}
+.fabbar .btn.fab:not(.main){width:46px;height:46px;background:var(--surface-2);border:1px solid var(--line-2);color:var(--text-2)}
+.fabbar .btn.fab:not(.main):disabled{opacity:.4}
+.fabbar .btn.main:disabled{opacity:.4;box-shadow:none}
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
 .btn.primary{background:linear-gradient(160deg,#5BE89B,#31CE78 70%,#22B367);color:var(--accent-ink);box-shadow:0 12px 26px -14px rgba(61,220,132,.9),inset 0 1px 0 rgba(255,255,255,.3)}
 .btn.ghost{background:var(--surface);border:1px solid var(--line);color:var(--text-2)}
