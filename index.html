@@ -23,6 +23,7 @@
   <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
   <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="4" cy="6" r="1.4" fill="currentColor"/><circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="4" cy="18" r="1.4" fill="currentColor"/></symbol>
   <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-8.5L2 8.5 21 3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="9.5" cy="7.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M22 21v-2a4 4 0 0 0-3-3.87" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M16 3.5a4 4 0 0 1 0 7.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1L9 4h6l1.5 2h1A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-8Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
@@ -66,10 +67,15 @@
       <div class="frame" aria-hidden="true"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i></div>
       <div class="scanline" id="scanline" aria-hidden="true"></div>
       <div class="cam-top"><span class="chip" id="camState">—</span></div>
+      <div class="cam-mini" id="camMini" hidden>
+        <span class="cam-mini-txt" id="camMiniTxt">الكاميرا مطوية</span>
+        <button class="cambtn" id="camExpand" type="button"><svg width="15" height="15"><use href="#i-cam"/></svg><span>تشغيل الكاميرا</span></button>
+      </div>
       <div class="cam-tools">
         <button class="cambtn" id="btnStart" type="button"><svg width="17" height="17"><use href="#i-cam"/></svg><span>تشغيل الكاميرا</span></button>
         <button class="cambtn ghost" id="btnShot" type="button" hidden>التقاط صورة</button>
         <button class="cambtn ghost" id="btnTorch" type="button" hidden><span>فلاش</span></button>
+        <button class="cambtn ghost" id="camCollapse" type="button" aria-label="طوي الكاميرا"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
         <label class="cambtn ghost" id="btnPick"><svg width="17" height="17"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileIn" accept="image/*" hidden></label>
       </div>
     </div>
@@ -84,6 +90,8 @@
       </div>
       <div class="bar"><span id="progBar" style="width:0%"></span></div>
     </div>
+
+    <div class="chips fchips" id="fieldChips"></div>
 
     <div class="card fields">
       <div class="field" data-f="code">
@@ -165,12 +173,20 @@
       <div class="stat"><b id="stMonth">0</b><span id="stMonthL">هذا الشهر</span></div>
     </div>
     <div class="chips tight" id="sumBrands" hidden></div>
+    <div class="listtools">
+      <button class="btn primary" id="btnListExport" type="button"><svg width="17" height="17"><use href="#i-sheet"/></svg><span id="listExportTxt">تصدير الشيت</span></button>
+    </div>
     <div class="searchrow">
       <input id="search" type="search" autocomplete="off" placeholder="ابحث بالاسم أو الكود أو IMEI">
       <button class="groupbtn" id="btnGroup" type="button"><svg width="16" height="16"><use href="#i-group"/></svg><span id="groupLbl">باليوم</span></button>
     </div>
     <div class="chips brands" id="brandChips"></div>
     <div id="listBody"></div>
+  </section>
+
+  <!-- ===== TEAM ===== -->
+  <section class="screen" id="screen-team" hidden>
+    <div id="teamScreenBody"></div>
   </section>
 
   <!-- ===== SEND ===== -->
@@ -218,6 +234,7 @@
 <nav class="tabbar">
   <button type="button" class="tab active" data-tab="scan"><svg width="23" height="23"><use href="#i-scan"/></svg><span id="tabScan">سكان</span></button>
   <button type="button" class="tab" data-tab="list"><svg width="23" height="23"><use href="#i-list"/></svg><span id="tabList">القايمة</span></button>
+  <button type="button" class="tab" data-tab="team"><svg width="23" height="23"><use href="#i-users"/></svg><span id="tabTeam">الفريق</span></button>
   <button type="button" class="tab" data-tab="send"><svg width="23" height="23"><use href="#i-send"/></svg><span id="tabSend">إرسال</span></button>
 </nav>
 
