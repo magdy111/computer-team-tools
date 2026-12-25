@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v2.4';
+  const APP_VERSION = 'v2.5';
 
   const state = {
     devices: [],
@@ -505,6 +505,7 @@
         if (el.value !== v) el.value = v;
         state.draft[k] = v;
         if (k === 'code' || k === 'name') updateSuggestion();
+        if (k === 'code' || k === 'barcode') { clearTimeout(state.knowT); state.knowT = setTimeout(() => { applyKnowledge(); }, 350); }
         refreshFields();
       });
       el.addEventListener('blur', () => { if (k === 'storage' || k === 'ram') state.draft[k] = el.value; });
@@ -701,6 +702,111 @@
     state.dupId = '';
   }
 
+
+  /* ---------- قاعدة معرفة محلية: كود/باركود → اسم ومواصفات ---------- */
+  // بذرة مأخوذة من علب اتأكدنا منها فعليًا (كود الموديل → الاسم السوقي)
+  const SEED_CODES = {
+    'MXD2AA/A': { name: 'iPhone SE (2020)', storage: ['64', '128', '256'], ram: [] },
+    'MXD22AA/A': { name: 'iPhone SE (2020)', storage: ['64', '128', '256'], ram: [] },
+    'MFYP4AF/A': { name: 'iPhone 17 Pro Max', storage: ['256', '512', '1024'], ram: [] },
+    'SM-A376B/DS': { name: 'Samsung Galaxy A37', storage: ['128', '256'], ram: ['6', '8'] },
+    'SM-A175F': { name: 'Samsung Galaxy A17', storage: ['128', '256'], ram: ['4', '6', '8'] },
+    'RMX5566': { name: 'realme C85', storage: ['128', '256'], ram: ['6', '8'] },
+    '26081RAI8G': { name: 'REDMI Note 17 5G', storage: ['128', '256'], ram: ['6', '8'] },
+    '26081RA18G': { name: 'REDMI Note 17 5G', storage: ['128', '256'], ram: ['6', '8'] },
+    'X6895B': { name: 'Infinix Hot 70', storage: ['128', '256'], ram: ['6', '8'] }
+  };
+  let learnedCache = null;
+
+  function codeKey(v) { return String(v || '').replace(/\s/g, '').toUpperCase(); }
+
+  async function loadLearned() {
+    if (learnedCache) return learnedCache;
+    try { learnedCache = await DB.profiles(); } catch (e) { learnedCache = []; }
+    return learnedCache;
+  }
+
+  function learnedFor(code, barcode) {
+    const list = learnedCache || [];
+    const ck = codeKey(code), bk = codeKey(barcode);
+    let hit = null;
+    if (ck) hit = list.find(x => x.key === 'c:' + ck);
+    if (!hit && bk) hit = list.find(x => x.key === 'b:' + bk);
+    return hit || null;
+  }
+
+  function seedFor(code) {
+    const ck = codeKey(code);
+    if (!ck) return null;
+    if (SEED_CODES[ck]) return SEED_CODES[ck];
+    const k = Object.keys(SEED_CODES).find(x => codeKey(x) === ck);
+    return k ? SEED_CODES[k] : null;
+  }
+
+  async function applyKnowledge() {
+    const d = state.draft;
+    if (!d.code && !d.barcode) return 0;
+    await loadLearned();
+    const learned = learnedFor(d.code, d.barcode);
+    const seed = seedFor(d.code);
+    const src = learned || seed;
+    if (!src) return 0;
+    let n = 0;
+    if (src.name && !d.name) { setDraftField('name', src.name); n++; }
+    if (src.storage && src.storage.length === 1 && !d.storage) { setDraftField('storage', String(src.storage[0])); n++; }
+    if (src.ram && src.ram.length === 1 && !d.ram && !isIphone()) { setDraftField('ram', String(src.ram[0])); n++; }
+    if (src.colours && src.colours.length === 1 && !d.colour) { setDraftField('colour', src.colours[0]); n++; }
+    if (n) refreshFields();
+    return n;
+  }
+
+  async function learnFromRecord(rec) {
+    const entries = [];
+    const payload = {
+      name: rec.name || '', brand: brandOfName(rec.name) || '',
+      storage: rec.sr && rec.sr.indexOf('|') >= 0 ? [rec.sr.split('|')[0]] : (rec.sr ? [rec.sr] : []),
+      ram: rec.sr && rec.sr.indexOf('|') >= 0 ? [rec.sr.split('|')[1]] : [],
+      colours: rec.colour ? [rec.colour] : [],
+      updatedAt: new Date().toISOString()
+    };
+    const ck = codeKey(rec.code);
+    const bk = codeKey(rec.barcode);
+    if (ck) entries.push(Object.assign({ key: 'c:' + ck, code: rec.code }, payload));
+    if (bk) entries.push(Object.assign({ key: 'b:' + bk, barcode: rec.barcode }, payload));
+    if (!entries.length) return;
+    try {
+      for (const e of entries) await DB.putProfile(e);
+      learnedCache = null;
+    } catch (err) {}
+  }
+
+  async function doBackup() {
+    await loadLearned();
+    const payload = { app: 'imei-log', version: APP_VERSION, exportedAt: new Date().toISOString(), devices: state.devices, profiles: learnedCache || [] };
+    const blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'imei-backup-' + todayKey() + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast(T('backupDone'));
+  }
+
+  async function doRestore(file) {
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      const devices = Array.isArray(data.devices) ? data.devices : [];
+      const profiles = Array.isArray(data.profiles) ? data.profiles : [];
+      await DB.putProfiles(profiles);
+      for (const d of devices) await DB.add(d);
+      state.devices = await DB.all();
+      learnedCache = null;
+      renderList(); renderSend();
+      toast(T('restoreDone'));
+    } catch (e) { toast(T('restoreFail'), true); }
+  }
+
   async function saveDevice() {
     const d = state.draft;
     const errEl = $('#scanErr');
@@ -732,6 +838,7 @@
       createdAt: new Date().toISOString()
     };
     await DB.add(rec);
+    await learnFromRecord(rec);
     state.forceDup = false;
     hideDupWarn();
     state.devices.unshift(rec);
@@ -1286,6 +1393,7 @@
         } catch (e) {}
       }
 
+      try { await applyKnowledge(); } catch (e) {}
       showAppliedChips();
       const filledAny = !!(codes && codes.length) || !!(ocr && ocr.fields && (ocr.fields.name || ocr.fields.model || ocr.fields.storage || ocr.fields.colour));
       if (!filledAny) toast(T('cropNone'), true);
@@ -1322,6 +1430,7 @@
       } catch (e) {
         ocr = null;
       }
+      try { await applyKnowledge(); } catch (e) {}
       if (ocr && ocr.fields) {
         const n = applyOcrFields(ocr.fields, ocr.confidence);
         if (!n && !(codes && codes.length)) toast(T('ocrNothing'), true);
@@ -1452,6 +1561,11 @@
       '<div class="vrow"><span>' + esc(T('version')) + '</span><b>' + APP_VERSION + '</b></div>' +
       '<div class="vrow"><span>' + esc(T('devicesSaved')) + '</span><b>' + num(n) + '</b></div>' +
       '</div>' +
+      '<div class="vrow"><span>' + esc(T('learned')) + '</span><b>' + num((learnedCache || []).length) + '</b></div>' +
+      '</div>' +
+      '<button class="btn ghost" id="btnBackup" type="button"><span>' + esc(T('backup')) + '</span></button>' +
+      '<button class="btn ghost" id="btnRestore" type="button"><span>' + esc(T('restore')) + '</span></button>' +
+      '<input type="file" id="restoreIn" accept="application/json,.json" hidden>' +
       '<button class="btn ghost" id="btnCheck" type="button"><span>' + esc(T('checkUpdate')) + '</span></button>' +
       '<button class="btn primary" id="btnCloseSettings" type="button"><span>' + esc(T('close')) + '</span></button>';
     $('#settings').hidden = false;
@@ -1461,6 +1575,13 @@
       await checkForUpdate();
       b.textContent = T('checkUpdate');
       if (!updatePending) toast(T('upToDate'));
+    });
+    $('#btnBackup').addEventListener('click', doBackup);
+    $('#btnRestore').addEventListener('click', () => $('#restoreIn').click());
+    $('#restoreIn').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (f) doRestore(f);
+      e.target.value = '';
     });
     $('#btnCloseSettings').addEventListener('click', () => { $('#settings').hidden = true; });
   }
