@@ -816,7 +816,7 @@
   function validModelCode(code, conf) {
     if (!code || conf < 40) return false;
     const digits = (code.match(/\d/g) || []).length;
-    return code.length >= 7 && digits >= 3 && /^[A-Z0-9][A-Z0-9\-\/\.]+$/.test(code);
+    return code.length >= 5 && digits >= 2 && /^[A-Z0-9][A-Z0-9\-\/\.]+$/.test(code);
   }
 
   function applyOcrFields(f, conf) {
