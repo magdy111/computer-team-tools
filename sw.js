@@ -11,6 +11,7 @@ const ASSETS = [
   './fonts/roboto-mono-latin.woff2',
   './js/i18n.js',
   './js/db.js',
+  './js/sync.js',
   './js/xlsx.js',
   './js/scan.js',
   './js/app.js',
