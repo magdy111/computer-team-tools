@@ -550,3 +550,27 @@ html.grid-form .field.pick{grid-template-columns:96px 1fr 30px}
 .sw.row{padding:11px 13px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:13px;color:var(--text)}
 .exportbtn span{display:none}
 .searchrow input{min-width:0;flex:1}
+
+.lockedname{display:flex;flex-direction:column;gap:3px;padding:11px 12px;border-radius:11px;background:var(--accent-dim);border:1px solid rgba(61,220,132,.32)}
+.lockedname b{font-size:13.5px;color:var(--accent)}
+.lockedname span{font-size:10.5px;color:var(--muted)}
+.addmember{display:flex;gap:8px}
+.addmember input{flex:1;min-width:0;padding:10px 12px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line-2);color:var(--text);font-size:13px}
+.addmember .btn{width:auto;flex:none;padding:0 14px}
+.member .unclaim{flex:none;font-size:10.5px;font-weight:700;color:#FFB4B4;background:rgba(255,110,110,.12);border:1px solid rgba(255,110,110,.35);border-radius:999px;padding:4px 9px}
+.member .free{flex:none;font-size:10px;font-weight:700;color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:999px;padding:4px 9px}
+#joinList button.taken{opacity:.55}
+
+.joinsep{font-size:10.5px;color:var(--muted);text-align:center;margin:4px 0}
+#joinName{padding:11px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-2);color:var(--text);font-size:13.5px}
+#joinNames{display:flex;flex-direction:column;gap:6px}
+#joinNames button{text-align:start;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);color:var(--text);font-size:13.5px}
+#joinList > button{padding:13px 14px;border-radius:12px;background:var(--accent-dim);border:1px solid rgba(61,220,132,.45);color:var(--accent);font-size:14px;font-weight:700}
+.admreqbox{display:flex;flex-direction:column;gap:7px}
+.reqrow{display:flex;align-items:center;gap:8px;padding:10px 11px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.reqrow b{display:block;font-size:12.5px}
+.reqrow span{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+.reqbtns{margin-inline-start:auto;display:flex;gap:6px}
+.reqbtns button{font-size:11px;font-weight:700;padding:6px 10px;border-radius:999px;border:1px solid}
+.okbtn{color:var(--accent);background:var(--accent-dim);border-color:rgba(61,220,132,.4)}
+.nobtn{color:#FFB4B4;background:rgba(255,110,110,.12);border-color:rgba(255,110,110,.35)}
