@@ -75,6 +75,10 @@
     errImei1: 'IMEI 1 لازم يكون 15 رقمًا وصحيح التحقق (Luhn).',
     errImei2: 'IMEI 2 لازم يكون 15 رقمًا وصحيح التحقق، أو سيبه فاضي.',
     errDup: 'الجهاز ده متسجل قبل كده (نفس IMEI 1).',
+    dupWarn: 'الجهاز ده متسجل قبل كده',
+    dupSavedOn: 'اتسجل في',
+    dupOpen: 'افتح السجل القديم',
+    dupSave: 'احفظ برضه',
     errSame: 'IMEI 2 لا يمكن يكون نفس IMEI 1.',
 
     stToday: 'اليوم',
@@ -204,6 +208,10 @@
     errImei1: 'IMEI 1 must be 15 digits and pass the Luhn check.',
     errImei2: 'IMEI 2 must be 15 digits and pass the Luhn check, or leave it empty.',
     errDup: 'This device is already saved (same IMEI 1).',
+    dupWarn: 'This device is already saved',
+    dupSavedOn: 'saved on',
+    dupOpen: 'Open old record',
+    dupSave: 'Save anyway',
     errSame: 'IMEI 2 cannot be the same as IMEI 1.',
 
     stToday: 'Today',
