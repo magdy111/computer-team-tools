@@ -600,3 +600,4 @@ html.sections-form .sectioncard .chips{padding:8px 0 4px}
 .codewrap.masked{flex-direction:column;align-items:flex-start;gap:3px;padding:10px 12px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line-2)}
 .codewrap.masked b{font-family:var(--mono);font-size:14px;letter-spacing:1px;color:var(--text-2)}
 .codewrap.masked span{font-size:10.5px;color:var(--muted)}
+.reinst{font-style:normal;font-size:9.5px;font-weight:700;color:#FFD86B;background:rgba(255,196,0,.14);border:1px solid rgba(255,196,0,.4);border-radius:999px;padding:1px 6px;margin-inline-start:5px}
