@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v3.4';
+  const APP_VERSION = 'v3.7';
 
   const state = {
     devices: [],
@@ -1753,6 +1753,19 @@
     }
   }
 
+  async function shareTeamCode() {
+    const el0 = $('#teamCode');
+    const code = ((el0 && el0.value) || localStorage.getItem('dl.teamCode') || '').trim();
+    if (!code) { toast(T('syncNeedCode'), true); if (el0) el0.focus(); return; }
+    const text = T('shareMsg', { c: code });
+    if (navigator.share) {
+      try { await navigator.share({ title: T('shareTitle'), text: text }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(text); toast(T('shareCopied')); }
+    catch (e) { window.prompt(T('shareTitle'), text); }
+  }
+
   async function syncNow(btn, statusEl, silent) {
     const codeEl = $('#teamCode');
     const nameEl = $('#teamName');
@@ -1777,10 +1790,13 @@
       const pushed = await pushDirty(code, cfg);
       const out = await pullAll(code, cfg.since);
       const pulled = await applyPulled(out.records);
+      if (out.devices && out.devices.length) setMembersCache(out.devices);
       localStorage.setItem('dl.since', String(out.since || cfg.since));
       const stamp = new Date().toISOString();
       localStorage.setItem('dl.lastSync', stamp);
       if (statusEl) statusEl.textContent = T('syncDone', { p: num(pulled), u: num(pushed), t: stamp.slice(11, 16) });
+      const connEl = document.querySelector('#teamHead .conn');
+      if (connEl) { connEl.className = 'conn on'; connEl.textContent = T('syncLastShort', { t: stamp.slice(11, 16) }); }
       renderList(); renderSend();
       if (!silent) toast(T('syncDoneShort'));
     } catch (e) {
@@ -1798,17 +1814,79 @@
     syncNow(null, null, true);
   }
 
+  function membersCache() {
+    try { return JSON.parse(localStorage.getItem('dl.members') || '[]') || []; } catch (e) { return []; }
+  }
+  function setMembersCache(list) { localStorage.setItem('dl.members', JSON.stringify((list || []).slice(0, 20))); }
+
+  function ago(ms) {
+    const t = Number(ms) || 0;
+    if (!t) return '—';
+    const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+    if (m < 1) return T('agoNow');
+    if (m < 60) return T('agoMin', { n: num(m) });
+    const h = Math.round(m / 60);
+    if (h < 24) return T('agoHour', { n: num(h) });
+    return T('agoDay', { n: num(Math.round(h / 24)) });
+  }
+
+  function adminBodyHtml() {
+    const list = membersCache();
+    const me = deviceId();
+    const rows = list.length
+      ? list.map(m => {
+        const cnt = state.devices.filter(d => (d.deviceId || '') === m.deviceId).length;
+        const label = m.owner || T('memberNoName');
+        return '<div class="member">' +
+          '<div><b>' + esc(label) + (m.deviceId === me ? ' <i class="you">' + esc(T('memberYou')) + '</i>' : '') + '</b>' +
+          '<span>' + esc(T('memberSeen', { t: ago(m.lastSeen) })) + '</span></div>' +
+          '<div class="cnt">' + num(cnt) + '</div>' +
+          '</div>';
+      }).join('')
+      : '<div class="soon">' + esc(T('membersEmpty')) + '</div>';
+    return '<div class="memlist">' + rows + '</div>' +
+      '<div class="adminrow">' +
+      '<button class="btn ghost jsShare" type="button"><svg width="16" height="16"><use href="#i-send"/></svg><span>' + esc(T('shareCode')) + '</span></button>' +
+      '</div>' +
+      '<button class="btn ghost" id="btnRenameMember" type="button" disabled><span>' + esc(T('memberRename')) + '</span></button>' +
+      '<button class="btn ghost" id="btnNewTeamCode" type="button" disabled><span>' + esc(T('changeTeamCode')) + '</span></button>' +
+      '<div class="soon">' + esc(T('adminServerNote')) + '</div>';
+  }
+
   function openSettings() {
     const n = state.devices.length;
     const cfg = syncCfg();
+    const teamOpen = localStorage.getItem('dl.teamOpen') === '1';
+    const adminOpen = localStorage.getItem('dl.adminOpen') === '1';
+    const chip = cfg.code
+      ? '<i class="conn on">' + esc(cfg.last ? T('syncLastShort', { t: cfg.last.slice(11, 16) }) : T('teamOnline')) + '</i>'
+      : '<i class="conn off">' + esc(T('teamOffline')) + '</i>';
     $('#settingsCard').innerHTML =
       '<h3>' + esc(T('settings')) + '</h3>' +
+      '<div class="acc">' +
+      '<button class="acchead" id="teamHead" type="button" aria-expanded="' + (teamOpen ? 'true' : 'false') + '">' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' +
+      '<span>' + esc(T('teamSync')) + '</span>' +
+      chip +
+      '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' +
+      '</button>' +
+      '<div class="accbody" id="teamBody"' + (teamOpen ? '' : ' hidden') + '>' +
       '<div class="syncbox">' +
-      '<div class="synctitle">' + esc(T('teamSync')) + '</div>' +
       '<input id="teamCode" type="text" autocomplete="off" spellcheck="false" placeholder="' + esc(T('teamCodePh')) + '" value="' + esc(cfg.code) + '">' +
       '<input id="teamName" type="text" autocomplete="off" placeholder="' + esc(T('teamNamePh')) + '" value="' + esc(cfg.name) + '">' +
       '<button class="btn primary" id="btnSync" type="button"><span>' + esc(T('syncNow')) + '</span></button>' +
+      '<button class="btn ghost jsShare" id="btnShareCode" type="button"><svg width="16" height="16"><use href="#i-send"/></svg><span>' + esc(T('shareCode')) + '</span></button>' +
       '<div class="syncstat" id="syncStat">' + esc(cfg.last ? T('syncLast', { t: cfg.last.slice(11, 16) }) : T('syncNever')) + '</div>' +
+      '</div>' +
+      '<div class="acc sub">' +
+      '<button class="acchead" id="adminHead" type="button" aria-expanded="' + (adminOpen ? 'true' : 'false') + '">' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>' +
+      '<span>' + esc(T('admin')) + '</span>' +
+      '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' +
+      '</button>' +
+      '<div class="accbody" id="adminBody"' + (adminOpen ? '' : ' hidden') + '>' + adminBodyHtml() + '</div>' +
+      '</div>' +
+      '</div>' +
       '</div>' +
       '<div class="dgrid">' +
       '<div class="vrow"><span>' + esc(T('version')) + '</span><b>' + APP_VERSION + '</b></div>' +
@@ -1829,6 +1907,19 @@
       if (!updatePending) toast(T('upToDate'));
     });
     $('#btnSync').addEventListener('click', () => syncNow($('#btnSync'), $('#syncStat')));
+    $$('.jsShare').forEach(b => b.addEventListener('click', shareTeamCode));
+    const accToggle = (headId, bodyId, key) => {
+      const head = $(headId), bodyEl = $(bodyId);
+      if (!head || !bodyEl) return;
+      head.addEventListener('click', () => {
+        const open = head.getAttribute('aria-expanded') === 'true';
+        head.setAttribute('aria-expanded', open ? 'false' : 'true');
+        bodyEl.hidden = open;
+        localStorage.setItem(key, open ? '0' : '1');
+      });
+    };
+    accToggle('#teamHead', '#teamBody', 'dl.teamOpen');
+    accToggle('#adminHead', '#adminBody', 'dl.adminOpen');
     $('#btnBackup').addEventListener('click', doBackup);
     $('#btnRestore').addEventListener('click', () => $('#restoreIn').click());
     $('#restoreIn').addEventListener('change', (e) => {
