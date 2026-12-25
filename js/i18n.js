@@ -2,7 +2,7 @@
 (function () {
   const AR = {
     dir: 'rtl',
-    appTitle: 'سجل الأجهزة',
+    appTitle: 'DeviceLog',
     appSubZero: 'لا توجد أجهزة محفوظة',
     appSubOne: 'جهاز واحد محفوظ',
     appSubMany: '{n} جهازًا محفوظًا',
@@ -75,6 +75,7 @@
     errImei1: 'IMEI 1 لازم يكون 15 رقمًا وصحيح التحقق (Luhn).',
     errImei2: 'IMEI 2 لازم يكون 15 رقمًا وصحيح التحقق، أو سيبه فاضي.',
     errDup: 'الجهاز ده متسجل قبل كده (نفس IMEI 1).',
+    labelFound: 'لقيت الملصق — عدّل المنطقة لو محتاج',
     dupWarn: 'الجهاز ده متسجل قبل كده',
     dupSavedOn: 'اتسجل في',
     dupOpen: 'افتح السجل القديم',
@@ -136,32 +137,12 @@
     dClose: 'إغلاق',
     dAdded: 'تاريخ الإضافة',
     dCode: 'كود العلبة',
-    dNone: '—',
-    teamSection: 'مزامنة الفريق',
-    teamCode: 'كود الفريق',
-    teamCodePh: 'الكود اللي خدته من صاحب الفريق',
-    teamName: 'اسمك في الفريق',
-    teamNamePh: 'مثال: أحمد',
-    teamSyncNow: 'زامن الآن',
-    teamSyncing: 'جارٍ المزامنة…',
-    teamOff: 'المزامنة مقفولة — اكتب كود الفريق واسمك.',
-    teamOk: 'آخر مزامنة {t} · {n} سجل من زمايلك',
-    teamErrCode: 'كود الفريق غلط — راجعه.',
-    teamErrNet: 'مفيش نت أو السيرفر مش راد. جرّب تاني.',
-    teamErrRate: 'طلبات كتير — استنى دقيقة وجرّب.',
-    teamNeedCode: 'اكتب كود الفريق واسمك الأول.',
-    teamLeave: 'إيقاف المزامنة',
-    teamLeft: 'المزامنة اتقفلت. سجلاتك المحلية زي ما هي.',
-    ownerAll: 'الكل',
-    ownerMine: 'سجلي',
-    ownerBy: 'سجل {name}',
-    ownerTagMine: 'أنا',
-
+    dNone: '—'
   };
 
   const EN = {
     dir: 'ltr',
-    appTitle: 'Device Log',
+    appTitle: 'DeviceLog',
     appSubZero: 'No devices saved',
     appSubOne: '1 device saved',
     appSubMany: '{n} devices saved',
@@ -234,6 +215,7 @@
     errImei1: 'IMEI 1 must be 15 digits and pass the Luhn check.',
     errImei2: 'IMEI 2 must be 15 digits and pass the Luhn check, or leave it empty.',
     errDup: 'This device is already saved (same IMEI 1).',
+    labelFound: 'Label found - adjust the box if needed',
     dupWarn: 'This device is already saved',
     dupSavedOn: 'saved on',
     dupOpen: 'Open old record',
@@ -295,27 +277,7 @@
     dClose: 'Close',
     dAdded: 'Added',
     dCode: 'Box code',
-    dNone: '—',
-    teamSection: 'Team sync',
-    teamCode: 'Team code',
-    teamCodePh: 'The code you got from the team owner',
-    teamName: 'Your name in the team',
-    teamNamePh: 'e.g. Ahmed',
-    teamSyncNow: 'Sync now',
-    teamSyncing: 'Syncing…',
-    teamOff: 'Sync is off — enter the team code and your name.',
-    teamOk: 'Last sync {t} · {n} records from teammates',
-    teamErrCode: 'Wrong team code — check it.',
-    teamErrNet: 'No connection or the server is not answering. Try again.',
-    teamErrRate: 'Too many requests — wait a minute.',
-    teamNeedCode: 'Enter the team code and your name first.',
-    teamLeave: 'Turn sync off',
-    teamLeft: 'Sync is off. Your local records are untouched.',
-    ownerAll: 'All',
-    ownerMine: 'Mine',
-    ownerBy: "{name}'s records",
-    ownerTagMine: 'Me',
-
+    dNone: '—'
   };
 
   let lang = 'ar';
