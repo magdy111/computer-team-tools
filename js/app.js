@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v6.2';
+  const APP_VERSION = 'v6.3';
 
   const state = {
     devices: [],
@@ -2197,11 +2197,13 @@
       const st = await teamStatus();
       joinState = st.status || 'none';
       if (joinState === 'approved') {
+        const hadLocal = (state.devices || []).length > 0;
         setMember({ memberId: st.memberId, name: st.name || '', role: st.role || '', permissions: st.permissions || null, at: Date.now() });
         await adoptLocalRecords(myMember());
         stopJoinPoll();
         closeJoinSheet();
         renderTeamScreen();
+        toast(hadLocal ? T('relinkedKeep') : T('joinDone'));
         syncNow(null, null, true);
         return;
       }
@@ -2520,7 +2522,7 @@
       '<div class="admreqbox"><div class="admrow"><span class="admcount">' + esc(T('admRequests')) + ' · ' + num((state.admin.requests || []).length) + '</span></div>' +
       ((state.admin.requests || []).length
         ? (state.admin.requests || []).map(r =>
-          '<div class="reqrow"><div><b>' + esc(r.requestedName || T('memberNoName')) + '</b><span>' + esc(deviceLabel(r)) + ' · ' + esc(ago(r.createdAt)) + '</span></div>' +
+          '<div class="reqrow"><div><b>' + esc(r.requestedName || T('memberNoName')) + (isReinstall(r) ? ' <i class="reinst">' + esc(T('reinstallBadge')) + '</i>' : '') + '</b><span>' + esc(deviceLabel(r)) + ' · ' + esc(ago(r.createdAt)) + '</span></div>' +
           '<div class="reqbtns"><button type="button" class="okbtn" data-approve="' + esc(r.requestId) + '">' + esc(T('approve')) + '</button>' +
           '<button type="button" class="nobtn" data-reject="' + esc(r.requestId) + '">' + esc(T('reject')) + '</button></div></div>').join('')
         : '<div class="soon">' + esc(T('noRequests')) + '</div>') +
@@ -2554,6 +2556,7 @@
     const box = $('#adminBody');
     if (!box) return;
     if (!canAdmin()) { box.innerHTML = adminBodyHtml(); wireAdminLogin(); return; }
+    if (state.admin.approving) { box.innerHTML = approveProfileHtml(); wireApproveProfile(); return; }
     if (state.admin.view === 'member' && state.admin.current) {
       box.innerHTML = memberEditorHtml(state.admin.current);
       wireMemberEditor();
@@ -2622,6 +2625,12 @@
     });
   }
 
+  function isReinstall(r) {
+    const n = String(r.requestedName || '').trim().toLowerCase();
+    if (!n) return false;
+    return (state.admin.members || []).some(m => String(m.name || '').trim().toLowerCase() === n && m.claimed);
+  }
+
   function deviceLabel(r) {
     const info = r.deviceInfo;
     if (!info) return r.deviceId || '';
@@ -2638,16 +2647,64 @@
     } catch (e) { state.admin.requests = []; }
   }
 
-  async function approveRequest(requestId) {
+  function approveRequest(requestId) {
     const req = (state.admin.requests || []).find(r => r.requestId === requestId) || {};
-    const name = window.prompt(T('approveName'), req.requestedName || '');
-    if (name === null) return;
+    state.admin.approving = req;
+    state.admin.approvePerms = { view: true, edit: true, export: false, addMembers: false, changeCode: false };
+    renderAdmin();
+  }
+
+  function approveProfileHtml() {
+    const req = state.admin.approving || {};
+    const perms = state.admin.approvePerms || {};
+    const free = (state.admin.members || []).filter(m => !m.claimed).map(m => m.name).filter(Boolean);
+    const sw = (k) => '<label class="sw"><input type="checkbox" data-approveperm="' + k + '"' + (perms[k] ? ' checked' : '') + '><i></i><span>' + esc(T(PERM_LABEL[k])) + '</span></label>';
+    const roles = ['', T('roleMember'), T('roleLeader'), T('roleAdmin')];
+    return '<button class="admback" id="approveBack" type="button">' + esc(T('admBack')) + '</button>' +
+      '<div class="admlabel">' + esc(T('approveProfile')) + '</div>' +
+      '<input id="approveName" type="text" list="preNames" value="' + esc(req.requestedName || '') + '" placeholder="' + esc(T('approveName')) + '">' +
+      '<datalist id="preNames">' + free.map(n => '<option value="' + esc(n) + '"></option>').join('') + '</datalist>' +
+      (isReinstall(req) ? '<div class="soon">' + esc(T('reinstallNote')) + '</div>' : '') +
+      '<div class="admlabel">' + esc(T('admRole')) + '</div>' +
+      '<div class="rolechips">' + roles.map(r => '<button type="button" class="rolechip' + ((state.admin.approveRole || '') === r ? ' on' : '') + '" data-approverole="' + esc(r) + '">' + esc(r || T('admRoleNone')) + '</button>').join('') + '</div>' +
+      '<div class="admlabel">' + esc(T('admMembers')) + '</div>' +
+      '<div class="switches">' + ADMIN_PERMS.map(sw).join('') + '</div>' +
+      '<div class="admstat" id="admStat" hidden></div>' +
+      '<button class="btn primary" id="approveConfirm" type="button"><span>' + esc(T('approveConfirm')) + '</span></button>';
+  }
+
+  function wireApproveProfile() {
+    const back = $('#approveBack');
+    if (back) back.addEventListener('click', () => { state.admin.approving = null; renderAdmin(); });
+    $$('#adminBody [data-approverole]').forEach(b => b.addEventListener('click', () => {
+      state.admin.approveRole = b.dataset.approverole || '';
+      renderAdmin();
+    }));
+    $$('#adminBody input[data-approveperm]').forEach(inp => inp.addEventListener('change', () => {
+      const next = {};
+      ADMIN_PERMS.forEach(k => { const el = document.querySelector('#adminBody input[data-approveperm="' + k + '"]'); next[k] = !!(el && el.checked); });
+      state.admin.approvePerms = next;
+    }));
+    const ok = $('#approveConfirm');
+    if (ok) ok.addEventListener('click', confirmApprove);
+  }
+
+  async function confirmApprove() {
+    const req = state.admin.approving || {};
+    const name = (($('#approveName') || {}).value || '').trim();
+    if (!name) { adminStatus(T('approveNameRequired'), true); return; }
     adminStatus(T('admSaving'));
     try {
-      await adminCall('/admin/request/approve', { requestId: requestId, name: (name || '').trim() });
-      adminStatus(T('admSaved'));
+      await adminCall('/admin/request/approve', {
+        requestId: req.requestId,
+        name: name,
+        role: state.admin.approveRole || '',
+        permissions: state.admin.approvePerms || { view: true, edit: true }
+      });
+      state.admin.approving = null;
       await loadRequests();
-      loadMembers(true);
+      await loadMembers(true);
+      adminStatus(T('admSaved'));
       renderAdmin();
     } catch (e) { adminStatus(adminErrMsg(e), true); }
   }
