@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v3.7';
+  const APP_VERSION = 'v3.8';
 
   const state = {
     devices: [],
@@ -68,6 +68,14 @@
     el.textContent = msg;
     el.className = 'toast' + (bad ? ' bad' : '');
     el.hidden = false;
+    const bar = $('#reviewActions');
+    const scanOn = !$('#screen-scan').hidden;
+    if (bar && scanOn && bar.getClientRects().length) {
+      const r = bar.getBoundingClientRect();
+      el.style.bottom = Math.max(12, Math.round(window.innerHeight - r.top + 10)) + 'px';
+    } else {
+      el.style.bottom = '';
+    }
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
   }
