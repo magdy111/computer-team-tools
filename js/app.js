@@ -8,6 +8,8 @@
     devices: [],
     tab: 'scan',
     search: '',
+    brand: '*',
+    groupBy: 'day',
     range: { from: '', to: '' },
     detailId: null,
     draft: { code: '', name: '', imei1: '', imei2: '', sr: '', colour: '', barcode: '' },
@@ -320,12 +322,42 @@
   }
 
   /* ---------------- list ---------------- */
+  function brandOf(d) {
+    const name = (d.name || '').trim();
+    if (name) return name.split(/\s+/)[0];
+    return T('brandOther');
+  }
+
   function filtered() {
     const q = state.search.trim().toLowerCase();
-    if (!q) return state.devices;
-    return state.devices.filter(d =>
-      [d.name, d.code, d.imei1, d.imei2, d.barcode, d.colour].some(v => v && String(v).toLowerCase().indexOf(q) >= 0)
-    );
+    return state.devices.filter(d => {
+      if (state.brand !== '*' && brandOf(d) !== state.brand) return false;
+      if (!q) return true;
+      return [d.name, d.code, d.imei1, d.imei2, d.barcode, d.colour].some(v => v && String(v).toLowerCase().indexOf(q) >= 0);
+    });
+  }
+
+  function updateGroupLabel() {
+    const el = $('#groupLbl');
+    if (el) el.textContent = state.groupBy === 'day' ? T('groupDay') : T('groupBrand');
+  }
+
+  function renderBrandChips() {
+    const counts = new Map();
+    state.devices.forEach(d => { const b = brandOf(d); counts.set(b, (counts.get(b) || 0) + 1); });
+    const items = Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    let html = '<button type="button" data-brand="*"' + (state.brand === '*' ? ' class="on"' : '') + '>' +
+      esc(T('brandAll')) + '<b>' + num(state.devices.length) + '</b></button>';
+    items.forEach(([b, n]) => {
+      html += '<button type="button" data-brand="' + esc(b) + '"' + (state.brand === b ? ' class="on"' : '') + '>' +
+        esc(b) + '<b>' + num(n) + '</b></button>';
+    });
+    const el = $('#brandChips');
+    el.innerHTML = html;
+    el.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+      state.brand = btn.dataset.brand;
+      renderList();
+    }));
   }
 
   function renderSub() {
@@ -348,16 +380,16 @@
     $('#stMonth').textContent = num(month);
   }
 
-  function deviceRow(d) {
+  function deviceRow(d, withDate) {
     const sr = srText(d);
     const dot = colourDot(d.colour);
     const time = new Date(d.createdAt);
-    const timeTxt = pad(time.getHours()) + ':' + pad(time.getMinutes());
+    const timeTxt = (withDate ? fmtDMY(d.createdAt).slice(0, 5) + ' · ' : '') + pad(time.getHours()) + ':' + pad(time.getMinutes());
     return '' +
       '<div class="dev" data-id="' + d.id + '">' +
       '<div class="dev-top">' +
       '<div class="dev-name">' + esc(d.name || d.code || '—') + '</div>' +
-      '<div class="dev-time">' + timeTxt + '</div>' +
+      '<div class="dev-time" dir="ltr">' + timeTxt + '</div>' +
       '</div>' +
       '<div class="dev-pills">' +
       (sr ? '<span class="pill mono" dir="ltr">' + esc(sr) + '</span>' : '') +
@@ -375,9 +407,19 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
+  function groupHead(label, count) {
+    return '<div class="daygroup"><div class="dayhead">' +
+      '<div class="d1">' + esc(label) + '</div>' +
+      '<div class="cnt">' + esc(T('devCount', { n: num(count) })) + '</div>' +
+      '</div>';
+  }
+
   function renderList() {
     renderStats();
     renderSub();
+    renderBrandChips();
+    updateGroupLabel();
+
     const rows = filtered();
     const body = $('#listBody');
     if (!rows.length) {
@@ -385,25 +427,41 @@
         (state.devices.length ? T('noResults') : T('emptyList')) + '</div>';
       return;
     }
-    const groups = new Map();
-    rows.forEach(d => {
-      const k = dayKey(new Date(d.createdAt));
-      if (!groups.has(k)) groups.set(k, []);
-      groups.get(k).push(d);
-    });
+
     let html = '';
-    groups.forEach((items, k) => {
-      const dt = new Date(items[0].createdAt);
-      let label = longDay(dt);
-      if (k === todayKey()) label = T('dayToday') + ' · ' + label;
-      else if (k === yesterdayKey()) label = T('dayYest') + ' · ' + label;
-      html += '<div class="daygroup"><div class="dayhead">' +
-        '<div class="d1">' + esc(label) + '</div>' +
-        '<div class="cnt">' + esc(T('devCount', { n: num(items.length) })) + '</div>' +
-        '</div>';
-      items.forEach(d => { html += deviceRow(d); });
-      html += '</div>';
-    });
+    if (state.groupBy === 'brand') {
+      const groups = new Map();
+      rows.forEach(d => {
+        const b = brandOf(d);
+        if (!groups.has(b)) groups.set(b, []);
+        groups.get(b).push(d);
+      });
+      Array.from(groups.entries())
+        .sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+        .forEach(([brand, items]) => {
+          items.sort((x, y) => (x.createdAt < y.createdAt ? 1 : -1));
+          html += groupHead(brand, items.length);
+          items.forEach(d => { html += deviceRow(d, true); });
+          html += '</div>';
+        });
+    } else {
+      const groups = new Map();
+      rows.forEach(d => {
+        const k = dayKey(new Date(d.createdAt));
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(d);
+      });
+      groups.forEach((items, k) => {
+        const dt = new Date(items[0].createdAt);
+        let label = longDay(dt);
+        if (k === todayKey()) label = T('dayToday') + ' · ' + label;
+        else if (k === yesterdayKey()) label = T('dayYest') + ' · ' + label;
+        html += groupHead(label, items.length);
+        items.forEach(d => { html += deviceRow(d, false); });
+        html += '</div>';
+      });
+    }
+
     body.innerHTML = html;
     body.querySelectorAll('.dev').forEach(el => {
       el.addEventListener('click', () => openDetail(el.dataset.id));
@@ -652,6 +710,11 @@
 
     $('#btnSave').addEventListener('click', saveDevice);
 
+    $('#btnGroup').addEventListener('click', () => {
+      state.groupBy = state.groupBy === 'day' ? 'brand' : 'day';
+      renderList();
+    });
+
     $('#search').addEventListener('input', (e) => {
       state.search = e.target.value;
       renderList();
@@ -715,9 +778,11 @@
     });
 
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
+      const reg = () => navigator.serviceWorker.register('sw.js').catch((e) => {
+        console.warn('sw register failed', e && e.message);
       });
+      if (document.readyState === 'complete') reg();
+      else window.addEventListener('load', reg, { once: true });
     }
   }
 
