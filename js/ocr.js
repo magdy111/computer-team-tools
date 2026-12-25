@@ -194,10 +194,12 @@
     const joined = lines.join('\n');
     const flat = joined.replace(/\n/g, '  ');
     const found = [];
-    const re = /\d{15}/g;
+    const re = /\d{15,}/g;
     let m;
     while ((m = re.exec(flat))) {
-      const v = m[0];
+      const run = m[0];
+      if (run.length !== 15) continue;
+      const v = run;
       if (!/^(35|86|49|01)/.test(v)) continue;
       const before = flat.slice(Math.max(0, m.index - 46), m.index).toUpperCase();
       let slot = '';
