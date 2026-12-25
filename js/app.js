@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v3.0';
+  const APP_VERSION = 'v3.1';
 
   const state = {
     devices: [],
@@ -388,6 +388,20 @@
     });
   }
 
+  function lockBody(on) {
+    if (on) {
+      state.scrollY = window.scrollY || 0;
+      document.body.classList.add('modal-open');
+      document.body.style.top = '-' + state.scrollY + 'px';
+    } else {
+      document.body.classList.remove('modal-open');
+      document.body.style.top = '';
+      const y = state.scrollY || 0;
+      state.scrollY = 0;
+      window.scrollTo(0, y);
+    }
+  }
+
   function openNameSheet() {
     const b = brandOfName(state.draft.name);
     nsBrand = b || '';
@@ -395,9 +409,10 @@
     $('#nsSearch').value = '';
     renderNameSheet();
     $('#nameSheet').hidden = false;
+    lockBody(true);
   }
 
-  function closeNameSheet() { $('#nameSheet').hidden = true; }
+  function closeNameSheet() { $('#nameSheet').hidden = true; lockBody(false); }
 
   function renderSizeChips() {
     const o = sizeOptions();
