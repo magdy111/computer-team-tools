@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v4.9';
+  const APP_VERSION = 'v5.0';
 
   const state = {
     devices: [],
@@ -805,6 +805,28 @@
     }
   }
 
+  function lastChoices() {
+    try { return JSON.parse(localStorage.getItem('dl.lastChoices') || 'null'); } catch (e) { return null; }
+  }
+  function repeatOn() { return localStorage.getItem('dl.repeatLast') === '1'; }
+  function applyLastChoices() {
+    const t = lastChoices();
+    if (!t) return;
+    const d = state.draft;
+    const sr = String(t.sr || '').split('|');
+    d.code = t.code || '';
+    d.name = t.name || '';
+    d.colour = t.colour || '';
+    d.storage = sr[0] || '';
+    d.ram = sr[1] || '';
+    d.sr = t.sr || '';
+    ['code', 'name', 'colour', 'storage', 'ram'].forEach(k => {
+      const el = $(FIELD_IDS[k]);
+      if (el) el.value = d[k] || '';
+    });
+    refreshFields();
+  }
+
   function clearDraft() {
     state.camAutoDone = false;
     state.forceDup = false;
@@ -1094,7 +1116,9 @@
     state.forceDup = false;
     hideDupWarn();
     state.devices.unshift(rec);
+    localStorage.setItem('dl.lastChoices', JSON.stringify({ code: rec.code, name: rec.name, sr: rec.sr, colour: rec.colour }));
     clearDraft();
+    if (repeatOn()) applyLastChoices();
     state.camAutoDone = false;
     setCamCollapsed(true);
     toast(T('btnSaved'));
@@ -2395,6 +2419,7 @@
       '<div class="vrow"><span>' + esc(T('devicesSaved')) + '</span><b>' + num(n) + '</b></div>' +
       '<div class="vrow"><span>' + esc(T('learned')) + '</span><b>' + num((learnedCache || []).length) + '</b></div>' +
       '</div>' +
+      '<label class="sw row"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i><span>' + esc(T('repeatLast')) + '</span></label>' +
       '<button class="btn ghost" id="btnBackup" type="button"><span>' + esc(T('backup')) + '</span></button>' +
       '<button class="btn ghost" id="btnRestore" type="button"><span>' + esc(T('restore')) + '</span></button>' +
       '<input type="file" id="restoreIn" accept="application/json,.json" hidden>' +
@@ -2408,6 +2433,10 @@
       await checkForUpdate();
       b.textContent = T('checkUpdate');
       if (!updatePending) toast(T('upToDate'));
+    });
+    $('#swRepeat').addEventListener('change', (e) => {
+      localStorage.setItem('dl.repeatLast', e.target.checked ? '1' : '0');
+      if (e.target.checked) applyLastChoices();
     });
     $('#btnBackup').addEventListener('click', doBackup);
     $('#btnRestore').addEventListener('click', () => $('#restoreIn').click());
@@ -2655,6 +2684,7 @@
     renderSend();
     setTab('scan');
     setCamCollapsed(true);
+    if (repeatOn()) applyLastChoices();
 
     $('#btnLang').addEventListener('click', () => {
       localStorage.setItem('imeilog.lang', I18N.lang);
