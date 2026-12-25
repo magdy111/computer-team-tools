@@ -12,7 +12,7 @@
     groupBy: 'day',
     range: { from: '', to: '' },
     detailId: null,
-    draft: { code: '', name: '', imei1: '', imei2: '', sr: '', colour: '', barcode: '' },
+    draft: { code: '', name: '', imei1: '', imei2: '', serial: '', sr: '', colour: '', barcode: '' },
     suggestName: ''
   };
 
@@ -123,6 +123,7 @@
     $('#lName').textContent = T('lName');
     $('#lImei1').textContent = T('lImei1');
     $('#lImei2').innerHTML = T('lImei2') + ' <small>' + T('lImei2Opt') + '</small>';
+    $('#lSerial').textContent = T('lSerial');
     $('#lSR').textContent = T('lSR');
     $('#lColour').textContent = T('lColour');
     $('#lBarcode').textContent = T('lBarcode');
@@ -173,7 +174,7 @@
         refreshFields();
       });
     });
-    const cols = [T('colModel'), T('colSR'), T('colColour'), T('colImei1'), T('colImei2'), T('colBarcode'), T('colDate')];
+    const cols = sheetHeaders();
     $('#sheetCols').innerHTML = cols.map(c => '<button type="button" tabindex="-1">' + c + '</button>').join('');
   }
 
@@ -230,7 +231,7 @@
     }, 1600);
   }
 
-  const FIELD_IDS = { code: '#fCode', name: '#fName', imei1: '#fImei1', imei2: '#fImei2', sr: '#fSR', colour: '#fColour', barcode: '#fBarcode' };
+  const FIELD_IDS = { code: '#fCode', name: '#fName', imei1: '#fImei1', imei2: '#fImei2', serial: '#fSerial', sr: '#fSR', colour: '#fColour', barcode: '#fBarcode' };
 
   function bindInputs() {
     Object.keys(FIELD_IDS).forEach(k => {
@@ -271,8 +272,12 @@
     $('#progBar').style.width = Math.round((done / 3) * 100) + '%';
     $$('#progDots i').forEach((el, i) => el.classList.toggle('on', i < done));
 
-    const canSave = !!(d.code || d.name) && !!d.imei1 && luhn(d.imei1) && (!d.imei2 || luhn(d.imei2));
+    const hasImei = !!d.imei1 && luhn(d.imei1);
+    const serialOnly = !d.imei1 && !d.imei2 && !!d.serial;
+    const canSave = !!(d.code || d.name || d.serial) && (hasImei || serialOnly) && (!d.imei2 || luhn(d.imei2));
     $('#btnSave').disabled = !canSave;
+    const saveLabel = $('#btnSave span');
+    if (saveLabel) saveLabel.textContent = hasImei ? T('btnSave') : T('btnSaveNoImei');
     $('#scanErr').hidden = true;
     renderSub();
   }
@@ -284,25 +289,44 @@
     refreshFields();
   }
 
-  function handleCode(raw) {
+  function classify(raw) {
     const v = String(raw || '').replace(/\s+/g, '');
-    if (!v) return;
+    if (!v) return { kind: 'none', v: v };
+    if (/^\d{15}$/.test(v)) return { kind: /^(35|86|49|01)/.test(v) ? 'imei' : 'digits15', v: v };
+    if (/^\d{16,}$/.test(v)) return { kind: 'eid', v: v };
+    if (/^\d{12,14}$/.test(v)) return { kind: 'ean', v: v };
+    if (/^[A-Za-z0-9][A-Za-z0-9\-_.\/]{2,29}$/.test(v)) return { kind: 'code', v: v };
+    return { kind: 'other', v: v };
+  }
+
+  function handleCode(raw) {
+    const c = classify(raw);
+    if (c.kind === 'none') return;
     clearHint();
     const d = state.draft;
-    if (/^\d{14,16}$/.test(v)) {
-      const imei = v.length === 16 && v[15] === '0' ? v.slice(0, 15) : v.slice(0, 15);
-      if (!d.imei1) { setDraftField('imei1', imei); flash('#fImei1'); }
-      else if (!d.imei2 && imei !== d.imei1) { setDraftField('imei2', imei); flash('#fImei2'); }
-      else return;
-    } else if (/^[A-Za-z0-9][A-Za-z0-9\-_.\/]{2,29}$/.test(v)) {
-      if (!d.code || d.code !== v) { setDraftField('code', v); flash('#fCode'); }
-      if (!d.barcode) setDraftField('barcode', v);
+
+    if (c.kind === 'imei') {
+      if (!d.imei1) { setDraftField('imei1', c.v); flash('#fImei1'); }
+      else if (c.v !== d.imei1 && !d.imei2) { setDraftField('imei2', c.v); flash('#fImei2'); }
+      else if (c.v !== d.imei1 && c.v !== d.imei2) { return; }
+    } else if (c.kind === 'code') {
+      const looksSerial = c.v.length > 10 || !!d.code;
+      if (looksSerial && !d.serial) { setDraftField('serial', c.v); flash('#fSerial'); }
+      else if (!d.code) { setDraftField('code', c.v); flash('#fCode'); }
+      else if (!d.serial) { setDraftField('serial', c.v); flash('#fSerial'); }
+      if (!d.barcode) setDraftField('barcode', c.v);
       updateSuggestion();
     } else {
-      if (!d.barcode) { setDraftField('barcode', v); flash('#fBarcode'); }
+      if (!d.barcode) { setDraftField('barcode', c.v); flash('#fBarcode'); }
       return;
     }
     refreshFields();
+  }
+
+  function handleCodes(list) {
+    (list || []).forEach(handleCode);
+    refreshFields();
+    return (list || []).length;
   }
 
   function flash(sel) {
@@ -339,17 +363,23 @@
     const errEl = $('#scanErr');
     const fail = (msg) => { errEl.textContent = msg; errEl.hidden = false; };
 
-    if (!d.code && !d.name) return fail(T('errModel'));
-    if (!d.imei1 || !luhn(d.imei1)) return fail(T('errImei1'));
-    if (d.imei2 && !luhn(d.imei2)) return fail(T('errImei2'));
-    if (d.imei2 && d.imei2 === d.imei1) return fail(T('errSame'));
-    if (state.devices.some(x => x.imei1 === d.imei1)) return fail(T('errDup'));
+    const serialOnly = !d.imei1 && !d.imei2 && !!d.serial;
+    if (!d.code && !d.name && !d.serial) return fail(T('errModel'));
+    if (!serialOnly) {
+      if (!d.imei1 || !luhn(d.imei1)) return fail(T('errImei1'));
+      if (d.imei2 && !luhn(d.imei2)) return fail(T('errImei2'));
+      if (d.imei2 && d.imei2 === d.imei1) return fail(T('errSame'));
+      if (state.devices.some(x => x.imei1 === d.imei1)) return fail(T('errDup'));
+    } else if (state.devices.some(x => x.serial && x.serial === d.serial)) {
+      return fail(T('errDup'));
+    }
 
     const rec = {
       code: (d.code || '').trim(),
       name: (d.name || '').trim(),
       imei1: d.imei1,
       imei2: d.imei2 || '',
+      serial: (d.serial || '').trim(),
       sr: (d.sr || '').trim(),
       colour: (d.colour || '').trim(),
       barcode: (d.barcode || '').trim(),
@@ -436,10 +466,11 @@
       '<div class="dev-pills">' +
       (sr ? '<span class="pill mono" dir="ltr">' + esc(sr) + '</span>' : '') +
       (d.colour ? '<span class="pill">' + (dot ? '<i class="dot" style="background:' + dot + '"></i>' : '') + esc(colourLabel(d.colour)) + '</span>' : '') +
+      (d.serial ? '<span class="pill mono" dir="ltr">' + esc(d.serial) + '</span>' : '') +
       (d.code ? '<span class="pill mono" dir="ltr">' + esc(d.code) + '</span>' : '') +
       '</div>' +
       '<div class="dev-imeis">' +
-      '<div class="ik"><span>IMEI 1</span><b>' + esc(d.imei1 || T('imeiEmpty')) + '</b></div>' +
+      '<div class="ik' + (d.imei1 ? '' : ' empty') + '"><span>IMEI 1</span><b>' + esc(d.imei1 || T('noImei')) + '</b></div>' +
       '<div class="ik' + (d.imei2 ? '' : ' empty') + '"><span>IMEI 2</span><b>' + esc(d.imei2 || T('imeiEmpty')) + '</b></div>' +
       '</div>' +
       '</div>';
@@ -520,6 +551,7 @@
       ['IMEI 2', d.imei2 || T('dNone'), true],
       [T('colSR'), srText(d) || T('dNone'), true],
       [T('colColour'), colourLabel(d.colour) || T('dNone'), false],
+      [T('colSerial'), d.serial || T('dNone'), true],
       [T('dCode'), d.code || T('dNone'), true],
       [T('colBarcode'), d.barcode || T('dNone'), true],
       [T('dAdded'), fmtDMY(d.createdAt) + ' · ' + new Date(d.createdAt).toTimeString().slice(0, 5), false]
@@ -568,6 +600,10 @@
     return 'IMEI-' + y + '-' + m + '-' + d + '.xlsx';
   }
 
+  function sheetHeaders() {
+    return [T('colModel'), T('colSR'), T('colColour'), T('colImei1'), T('colImei2'), T('colSerial'), T('colBarcode'), T('colDate')];
+  }
+
   function sheetRows(rows) {
     return rows.map(d => [
       d.name || d.code || '',
@@ -575,6 +611,7 @@
       colourLabel(d.colour) || '',
       d.imei1 || '',
       d.imei2 || '',
+      d.serial || '',
       d.barcode || d.code || '',
       fmtDMY(d.createdAt)
     ]);
@@ -613,12 +650,11 @@
   }
 
   function buildBlob(rows) {
-    const headers = [T('colModel'), T('colSR'), T('colColour'), T('colImei1'), T('colImei2'), T('colBarcode'), T('colDate')];
     return IMEIXlsx.build({
-      headers: headers,
+      headers: sheetHeaders(),
       rows: sheetRows(rows),
-      widths: [28, 16, 13, 22, 22, 20, 13],
-      monoCols: [3, 4, 5, 6],
+      widths: [28, 16, 13, 22, 22, 22, 20, 13],
+      monoCols: [3, 4, 5, 6, 7],
       sheetName: 'IMEI'
     });
   }
@@ -649,13 +685,13 @@
 
   function openPreview() {
     const rows = rangeRows();
-    const headers = [T('colModel'), T('colSR'), T('colColour'), T('colImei1'), T('colImei2'), T('colBarcode'), T('colDate')];
+    const headers = sheetHeaders();
     const letters = headers.map((_, i) => IMEIXlsx.colName(i));
     let html = '<table class="sheet"><thead><tr class="letters"><th></th>' +
       letters.map(l => '<th>' + l + '</th>').join('') + '</tr>' +
       '<tr><th class="rn">#</th>' + headers.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>';
     if (!rows.length) {
-      html += '<tr><td colspan="8" style="text-align:center;color:#8B9CAC;padding:22px">' + esc(T('emptyRange')) + '</td></tr>';
+      html += '<tr><td colspan="9" style="text-align:center;color:#8B9CAC;padding:22px">' + esc(T('emptyRange')) + '</td></tr>';
     } else {
       rows.slice(0, 200).forEach((d, i) => {
         const r = sheetRows([d])[0];
@@ -666,7 +702,8 @@
           '<td class="mono">' + esc(r[3]) + '</td>' +
           '<td class="mono">' + esc(r[4]) + '</td>' +
           '<td class="mono">' + esc(r[5]) + '</td>' +
-          '<td class="mono">' + esc(r[6]) + '</td></tr>';
+          '<td class="mono">' + esc(r[6]) + '</td>' +
+          '<td class="mono">' + esc(r[7]) + '</td></tr>';
       });
     }
     html += '</tbody></table>';
@@ -740,36 +777,54 @@
         $('#btnShot').hidden = false;
         $('#btnTorch').hidden = !Scanner.torchAvailable();
         startWatchdogs();
-        Scanner.loadZXing().catch(() => showHint(T('decoderFail')));
+        Scanner.loadWasm().catch(() => showHint(T('decoderFail')));
       }
     });
 
     $('#btnShot').addEventListener('click', async () => {
       const el = $('#camState');
       el.textContent = T('camReading');
-      let v = '';
-      try { v = await Scanner.decodeVideoFrame($('#cam')); }
-      catch (err) {
+      let codes = [];
+      try {
+        codes = await Scanner.decodeVideoFrame($('#cam'));
+      } catch (err) {
         const msg = String((err && err.message) || '');
-        if (msg.indexOf('zxing') >= 0) { el.textContent = T('decoderFail'); showHint(T('decoderFail')); return; }
+        if (msg.indexOf('zxing') >= 0 || msg.indexOf('wasm') >= 0) { el.textContent = T('decoderFail'); showHint(T('decoderFail')); return; }
       }
-      if (v) { handleCode(v); el.className = 'chip live'; el.textContent = T('camLive'); }
-      else { el.className = 'chip'; el.textContent = T('camNoCode'); showHint(T('camNoCode')); }
+      if (codes && codes.length) {
+        handleCodes(codes);
+        el.className = 'chip live';
+        el.textContent = T('codesFound', { n: codes.length });
+      } else {
+        el.className = 'chip';
+        el.textContent = T('camNoCode');
+        showHint(T('camNoCode'));
+      }
     });
 
     $('#fileIn').addEventListener('change', async (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
       const el = $('#camState');
+      el.className = 'chip';
       el.textContent = T('camReading');
       try {
-        const v = await Scanner.decodeFile(f);
-        if (v) { handleCode(v); el.className = 'chip live'; el.textContent = T('camLive'); }
-        else { el.className = 'chip'; el.textContent = T('camNoCode'); showHint(T('camNoCode')); }
+        const codes = await Scanner.decodeFile(f, (i, n) => {
+          el.textContent = T('camReading') + ' ' + i + '/' + n;
+        });
+        if (codes && codes.length) {
+          handleCodes(codes);
+          el.className = 'chip live';
+          el.textContent = T('codesFound', { n: codes.length });
+          toast(T('codesFound', { n: codes.length }));
+        } else {
+          el.textContent = T('camNoCode');
+          showHint(T('camNoCode'));
+        }
       } catch (err) {
         const msg = String((err && err.message) || '');
         el.className = 'chip';
-        if (msg.indexOf('zxing') >= 0) { el.textContent = T('decoderFail'); showHint(T('decoderFail')); }
+        if (msg.indexOf('zxing') >= 0 || msg.indexOf('wasm') >= 0) { el.textContent = T('decoderFail'); showHint(T('decoderFail')); }
         else { el.textContent = T('camNoCode'); showHint(T('camNoCode')); }
       }
       e.target.value = '';
@@ -863,5 +918,5 @@
   }
 
   document.addEventListener('DOMContentLoaded', boot);
-  window.__app = { state, luhn, fmtDMY, handleCode, saveDevice, rangeRows, buildBlob, renderSend };
+  window.__app = { state, luhn, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend };
 })();
