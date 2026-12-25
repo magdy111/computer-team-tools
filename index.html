@@ -28,6 +28,7 @@
   <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="9.5" r="1.6" fill="currentColor"/><path d="m4.5 17 4.8-4.6 3.4 3.2 2.6-2.3 4.2 3.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6.5 7l1 12.5h9L17.5 7M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-group" viewBox="0 0 24 24"><path d="M4 7h7M4 12h11M4 17h7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="18" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="18" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
   <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 9h16M4 14.5h16M10 9v11.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
 </svg>
 
@@ -131,7 +132,9 @@
     </div>
     <div class="searchrow">
       <input id="search" type="search" autocomplete="off" placeholder="ابحث بالاسم أو الكود أو IMEI">
+      <button class="groupbtn" id="btnGroup" type="button"><svg width="16" height="16"><use href="#i-group"/></svg><span id="groupLbl">باليوم</span></button>
     </div>
+    <div class="chips brands" id="brandChips"></div>
     <div id="listBody"></div>
   </section>
 
