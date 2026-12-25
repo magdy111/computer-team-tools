@@ -813,11 +813,17 @@
     cropState.sel = null;
   }
 
-  function applyOcrFields(f) {
+  function validModelCode(code, conf) {
+    if (!code || conf < 40) return false;
+    const digits = (code.match(/\d/g) || []).length;
+    return code.length >= 7 && digits >= 3 && /^[A-Z0-9][A-Z0-9\-\/\.]+$/.test(code);
+  }
+
+  function applyOcrFields(f, conf) {
     const filled = [];
     const d = state.draft;
-    if (f.name && !d.name) { setDraftField('name', f.name); filled.push(T('lName')); }
-    if (f.model && !d.code) { setDraftField('code', f.model); filled.push(T('lCode')); }
+    if (f.name && !d.name && f.name.length >= 4) { setDraftField('name', f.name); filled.push(T('lName')); }
+    if (f.model && !d.code && validModelCode(f.model, conf || 0)) { setDraftField('code', f.model); filled.push(T('lCode')); }
     if (f.storage && !d.sr) {
       const sr = f.ram ? f.storage + '|' + f.ram : f.storage;
       setDraftField('sr', sr); filled.push(T('lSR'));
@@ -864,7 +870,7 @@
         ocr = null;
       }
       if (ocr && ocr.fields) {
-        const n = applyOcrFields(ocr.fields);
+        const n = applyOcrFields(ocr.fields, ocr.confidence);
         if (!n && !(codes && codes.length)) toast(T('ocrNothing'), true);
       } else if (!(codes && codes.length)) {
         toast(T('cropNone'), true);
@@ -907,7 +913,7 @@
         ocr = null;
       }
       if (ocr && ocr.fields) {
-        const n = applyOcrFields(ocr.fields);
+        const n = applyOcrFields(ocr.fields, ocr.confidence);
         if (!n && !(codes && codes.length)) toast(T('ocrNothing'), true);
       } else if (!(codes && codes.length)) {
         toast(T('cropNone'), true);
