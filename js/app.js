@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v5.1';
+  const APP_VERSION = 'v5.2';
 
   const state = {
     devices: [],
@@ -2167,8 +2167,8 @@
     return '<button class="member" type="button" data-dev="' + esc(m.deviceId) + '">' +
       '<div class="mmain"><b>' + esc(m.owner || T('memberNoName')) + badges.join('') + '</b>' +
       '<span>' + esc(T('memberSeen', { t: ago(m.lastSeen) })) + '</span></div>' +
-      '<div class="mright"><div class="cnt">' + num(m.records || 0) + '</div>' +
-      '<span class="mperm">' + num(permCount) + '/5</span></div>' +
+      '<div class="mright"><div class="cnt">' + num(m.records || 0) + ' ' + esc(T('admRecs')) + '</div>' +
+      '<span class="mperm">' + num(permCount) + '/5 ' + esc(T('admPermsShort')) + '</span></div>' +
       '</button>';
   }
 
