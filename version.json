@@ -1,8 +1,8 @@
 {
-  "version": "1.4.2",
-  "versionCode": 8,
-  "apk": "https://github.com/magdy111/computer-team-tools/releases/download/v1.4.2/IMEI-Log-1.4.2-release.apk",
-  "notes": "خانة الاسم بقت قايمة منسدلة (فلتر ماركة + بحث + الأسماء المسجلة + اكتب بنفسك)، وخانات المساحة والرام بتكوينات الموديل المختار. محرّك قراية أعمم: آيفون SE وMXD22AA/A، سيريال (S) Serial No.، EID بيتجاهل، UPC/EAN للباركود، لون من غير كلمة Color. وتنبيه «الجهاز ده متسجل قبل كده» قبل الحفظ (إرشادي، مش بيمنع). ومشاركة الشيت من جوه التطبيق باسم سجل-الايمي-YYYY-MM-DD.xlsx.",
-  "notes_en": "The name field is now a dropdown (brand filter + search + recorded names + type it myself), and the storage/RAM chips show the chosen model's own configurations. A more general label engine: iPhone SE and MXD22AA/A, (S) Serial No., EID ignored, UPC/EAN for the barcode, colour without a Color: label. Plus a \"this device is already recorded\" warning before saving (informational, never blocks). The sheet can be shared straight from the app as سجل-الايمي-YYYY-MM-DD.xlsx.",
-  "published": "2026-12-25"
+  "version": "1.5.0",
+  "versionCode": 11,
+  "apk": "https://github.com/magdy111/computer-team-tools/releases/download/v1.5.0/DeviceLog-1.5.0-release.apk",
+  "notes": "اكتشاف الملصق تلقائيًا (قص + تكبير + تنقية + قراية في ٤ اتجاهات)، thumbnail جنب كل خانة بيظهر مصدر الرقم والضغط عليه بيكبّره، قاعدة «مش متأكد» لما القرايتين يختلفوا، شريط حفظ ثابت تحت الشاشة مع «مسح»، مزامنة الفريق (رفع/سحب + مزامنة كل دقيقة + شارة صاحب السجل + فلتر)، قسم «مزامنة الفريق» مطوي في الإعدادات مع «مشاركة كود الفريق»، وصلاحيات كل عضو بالسويتشات محفوظة محليًا.",
+  "notes_en": "Automatic label detection (crop, upscale, clean, read in four orientations), a thumbnail beside every field showing where the value came from (tap to enlarge), a \"not sure\" flag when two readings disagree, a sticky Save bar with Clear, team sync (push/pull, every minute, owner badge and filter), a folded Team sync section in settings with Share team code, and per-member permission switches stored locally.",
+  "published": "2026-12-26"
 }
