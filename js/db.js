@@ -2,7 +2,8 @@
 (function () {
   const NAME = 'imei-log';
   const STORE = 'devices';
-  const VER = 1;
+  const VER = 2;
+  const PROF = 'profiles';
   let dbp = null;
 
   function open() {
@@ -15,6 +16,9 @@
           const st = db.createObjectStore(STORE, { keyPath: 'id' });
           st.createIndex('createdAt', 'createdAt');
         }
+        if (!db.objectStoreNames.contains(PROF)) {
+          db.createObjectStore(PROF, { keyPath: 'key' });
+        }
       };
       req.onsuccess = () => resolve(req.result);
       req.onerror = () => reject(req.error);
@@ -24,6 +28,10 @@
 
   function tx(mode) {
     return open().then(db => db.transaction(STORE, mode).objectStore(STORE));
+  }
+
+  function ptx(mode) {
+    return open().then(db => db.transaction(PROF, mode).objectStore(PROF));
   }
 
   function wrap(req) {
@@ -57,6 +65,23 @@
     },
     async clearAll() {
       const st = await tx('readwrite');
+      await wrap(st.clear());
+    },
+    async profiles() {
+      const st = await ptx('readonly');
+      return (await wrap(st.getAll())) || [];
+    },
+    async putProfile(rec) {
+      const st = await ptx('readwrite');
+      await wrap(st.put(rec));
+      return rec;
+    },
+    async putProfiles(list) {
+      const st = await ptx('readwrite');
+      for (const r of list || []) await wrap(st.put(r));
+    },
+    async clearProfiles() {
+      const st = await ptx('readwrite');
       await wrap(st.clear());
     }
   };
