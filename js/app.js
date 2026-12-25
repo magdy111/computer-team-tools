@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v5.7';
+  const APP_VERSION = 'v5.8';
 
   const state = {
     devices: [],
@@ -2822,7 +2822,7 @@
       setCamCollapsed(false);
       if ($('#camWrap').classList.contains('idle')) { const st = $('#btnStart'); if (st) st.click(); }
     });
-    $('#btnListExport').addEventListener('click', doExport);
+
     $('#namePick').addEventListener('click', openNameSheet);
     $('#nsSearch').addEventListener('input', (e) => { nsQuery = e.target.value; renderNameSheet(); });
     $('#nsBrandField').addEventListener('click', () => toggleBrandList());
