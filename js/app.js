@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v4.6';
+  const APP_VERSION = 'v4.7';
 
   const state = {
     devices: [],
@@ -1095,6 +1095,8 @@
     hideDupWarn();
     state.devices.unshift(rec);
     clearDraft();
+    state.camAutoDone = false;
+    setCamCollapsed(true);
     toast(T('btnSaved'));
     renderList();
     renderSend();
@@ -2423,7 +2425,10 @@
 
     $('#btnSettings').addEventListener('click', openSettings);
     $('#camCollapse').addEventListener('click', () => setCamCollapsed(true));
-    $('#camExpand').addEventListener('click', () => setCamCollapsed(false));
+    $('#camExpand').addEventListener('click', () => {
+      setCamCollapsed(false);
+      if ($('#camWrap').classList.contains('idle')) { const st = $('#btnStart'); if (st) st.click(); }
+    });
     $('#btnListExport').addEventListener('click', doExport);
     $('#namePick').addEventListener('click', openNameSheet);
     $('#nsSearch').addEventListener('input', (e) => { nsQuery = e.target.value; renderNameSheet(); });
@@ -2649,6 +2654,7 @@
     renderList();
     renderSend();
     setTab('scan');
+    setCamCollapsed(true);
 
     $('#btnLang').addEventListener('click', () => {
       localStorage.setItem('imeilog.lang', I18N.lang);
