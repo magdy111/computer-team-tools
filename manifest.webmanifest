@@ -1,6 +1,6 @@
 {
-  "name": "سجل الأجهزة — Device Log",
-  "short_name": "سجل الأجهزة",
+  "name": "DeviceLog",
+  "short_name": "DeviceLog",
   "description": "تطبيق لتجميع أرقام IMEI من علب الهواتف بالكاميرا، وحفظها على الجهاز، وتصديرها شيت إكسل.",
   "lang": "ar",
   "dir": "rtl",
