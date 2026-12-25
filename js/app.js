@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v4.4';
+  const APP_VERSION = 'v4.5';
 
   const state = {
     devices: [],
@@ -465,6 +465,60 @@
 
   function closeNameSheet() { $('#nameSheet').hidden = true; lockBody(false); }
 
+  /* ---------- تقاطع إشارات الاسم: TAC + باركود + كود موديل + OCR ---------- */
+  function mapGet(key) {
+    try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function mapPut(key, k, v) {
+    const m = mapGet(key);
+    m[k] = v;
+    localStorage.setItem(key, JSON.stringify(m));
+  }
+  function normName(x) {
+    return String(x || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]/g, '');
+  }
+  function nameForCode(code) {
+    const c = String(code || '').trim();
+    if (!c) return '';
+    const seed = seedFor(c);
+    if (seed && seed.name) return seed.name;
+    const hit = learnedFor(c, '');
+    return hit && hit.name ? hit.name : '';
+  }
+  function nameSignals() {
+    const d = state.draft;
+    const sig = [];
+    const tac = String(d.imei1 || '').slice(0, 8);
+    const tacMap = mapGet('dl.tacmap');
+    if (tac.length === 8 && tacMap[tac]) sig.push({ src: 'tac', name: tacMap[tac] });
+    if (d.code) { const n = nameForCode(d.code); if (n) sig.push({ src: 'code', name: n }); }
+    if (d.barcode) {
+      const learnedB = learnedFor('', d.barcode);
+      const b = (learnedB && learnedB.name) || mapGet('dl.bcmap')[d.barcode];
+      if (b) sig.push({ src: 'barcode', name: b });
+    }
+    if (d.name) sig.push({ src: 'name', name: d.name });
+    return sig;
+  }
+  function nameConfidence() {
+    const sig = nameSignals();
+    if (!sig.length) return { level: 'none', signals: sig };
+    const counts = {};
+    sig.forEach(s => { const k = normName(s.name); counts[k] = (counts[k] || 0) + 1; });
+    const ranked = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+    const top = ranked[0];
+    if (sig.length >= 2 && counts[top] >= 2) return { level: 'confident', name: sig.find(s => normName(s.name) === top).name, signals: sig };
+    if (sig.length === 1) return { level: 'single', name: sig[0].name, signals: sig };
+    return { level: 'conflict', signals: sig };
+  }
+  function learnSignals(rec) {
+    const name = rec.name || nameForCode(rec.code) || '';
+    if (!name) return;
+    const tac = String(rec.imei1 || '').slice(0, 8);
+    if (tac.length === 8) mapPut('dl.tacmap', tac, name);
+    if (rec.barcode) mapPut('dl.bcmap', rec.barcode, name);
+  }
+
   function renderFieldChips() {
     const el = $('#fieldChips');
     if (!el) return;
@@ -478,9 +532,11 @@
       { k: 'storage', label: lab('#lStorage', 'المساحة') }
     ];
     el.innerHTML = rows.map(r => {
-      const unsure = !!(state.unsure && state.unsure[r.k]);
+      const conf = r.k === 'name' ? nameConfidence() : null;
+      const unsure = (state.unsure && state.unsure[r.k]) || (conf && conf.level === 'conflict');
       const val = r.k === 'storage' ? d.storage : d[r.k];
-      const cls = !val ? 'empty' : (unsure ? 'unsure' : 'ok');
+      const soft = conf && conf.level === 'single';
+      const cls = !val ? 'empty' : (unsure ? 'unsure' : (soft ? 'soft' : 'ok'));
       const txt = r.label + (unsure ? ' · ' + T('unsure') : '');
       return '<span class="fchip ' + cls + '">' + esc(txt) + '</span>';
     }).join('');
@@ -928,6 +984,13 @@
       if (d.imei2 && !luhn(d.imei2)) return fail(T('errImei2'));
       if (d.imei2 && d.imei2 === d.imei1) return fail(T('errSame'));
     }
+    const conf = nameConfidence();
+    if (conf.level === 'conflict' && !state.forceName) {
+      state.forceName = true;
+      toast(T('nameUnsureWarn'), true);
+      return;
+    }
+    state.forceName = false;
     const dup = findDuplicate();
     if (dup && !state.forceDup) {
       showDupWarn(dup);
@@ -953,6 +1016,7 @@
       deviceId: cfgSave.deviceId
     };
     await DB.add(rec);
+    learnSignals(rec);
     await learnFromRecord(rec);
     state.forceDup = false;
     hideDupWarn();
@@ -2494,6 +2558,7 @@
     document.documentElement.lang = I18N.lang;
     document.documentElement.dir = I18N.lang === 'en' ? 'ltr' : 'rtl';
 
+    if (/[?&]grid=1/.test(location.search)) document.documentElement.classList.add('grid-form');
     state.devices = (await DB.all()).filter(d => !d.deleted);
     for (const d of state.devices) {
       if (!d.updatedAt) {
@@ -2532,5 +2597,5 @@
   }
 
   document.addEventListener('DOMContentLoaded', boot);
-  window.__app = { state, luhn, renderFieldChips, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { state, luhn, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
