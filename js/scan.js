@@ -352,6 +352,12 @@
       const sx = Math.round((w - sw) * (i / (vstrips - 1)));
       plan.push({ sx: sx, sy: 0, sw: Math.round(sw), sh: h, f: 3 });
     }
+    const fine = 16;
+    const fsh = h * 0.075;
+    for (let i = 0; i < fine; i++) {
+      const sy = Math.round((h - fsh) * (i / (fine - 1)));
+      plan.push({ sx: 0, sy: sy, sw: w, sh: Math.round(fsh), f: 5 });
+    }
     return plan;
   }
 
