@@ -1,10 +1,10 @@
-/* سجل الإيمي — منطق التطبيق */
+/* سجل الأجهزة — منطق التطبيق */
 (function () {
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v2.6';
+  const APP_VERSION = 'v2.7';
 
   const state = {
     devices: [],
