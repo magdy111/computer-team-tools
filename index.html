@@ -125,6 +125,7 @@
       </div>
     </div>
 
+    <div class="note" id="imei2Note" hidden></div>
     <div class="err" id="scanErr" hidden></div>
 
     <div class="actions">
@@ -211,6 +212,30 @@
 <div class="detail-modal" id="detail" hidden>
   <div class="sheet-backdrop" data-close></div>
   <div class="detail-card" id="detailCard"></div>
+</div>
+
+<div class="crop-modal" id="crop" hidden>
+  <div class="crop-bar">
+    <button type="button" id="cropCancel">إلغاء</button>
+    <div class="crop-zoom" id="cropZoom">
+      <button type="button" data-z="1">1×</button>
+      <button type="button" data-z="2">2×</button>
+      <button type="button" data-z="3">3×</button>
+      <button type="button" data-z="4">4×</button>
+    </div>
+    <button type="button" id="cropScan">قراءة المنطقة</button>
+  </div>
+  <div class="crop-stage" id="cropStage">
+    <div class="crop-imgwrap" id="cropWrap">
+      <img id="cropImg" alt="">
+      <div class="sel" id="cropSel" hidden><i class="h tl"></i><i class="h tr"></i><i class="h bl"></i><i class="h br"></i></div>
+    </div>
+  </div>
+  <div class="crop-foot">
+    <div class="crop-hint" id="cropHint">زوّم لو الباركود صغير، اسحب بإصبعك حوالين الباركود، وبعدين «قراءة المنطقة». تقدر تحدد أكتر من منطقة.</div>
+    <button type="button" class="crop-whole" id="cropWhole">قراءة الصورة كاملة</button>
+    <div class="chips" id="cropResults"></div>
+  </div>
 </div>
 
 <div class="toast" id="toast" hidden></div>
