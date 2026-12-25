@@ -2,7 +2,7 @@
 (function () {
   const AR = {
     dir: 'rtl',
-    appTitle: 'سجل الأجهزة',
+    appTitle: 'DeviceLog',
     appSubZero: 'لا توجد أجهزة محفوظة',
     appSubOne: 'جهاز واحد محفوظ',
     appSubMany: '{n} جهازًا محفوظًا',
@@ -141,7 +141,7 @@
 
   const EN = {
     dir: 'ltr',
-    appTitle: 'Device Log',
+    appTitle: 'DeviceLog',
     appSubZero: 'No devices saved',
     appSubOne: '1 device saved',
     appSubMany: '{n} devices saved',
