@@ -1,0 +1,726 @@
+/* سجل الإيمي — منطق التطبيق */
+(function () {
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+  const T = (k, v) => window.I18N.t(k, v);
+
+  const state = {
+    devices: [],
+    tab: 'scan',
+    search: '',
+    range: { from: '', to: '' },
+    detailId: null,
+    draft: { code: '', name: '', imei1: '', imei2: '', sr: '', colour: '', barcode: '' },
+    suggestName: ''
+  };
+
+  /* ---------------- helpers ---------------- */
+  function luhn(digits) {
+    if (!/^\d{15}$/.test(digits)) return false;
+    let sum = 0;
+    for (let i = 0; i < 15; i++) {
+      let n = +digits[i];
+      if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; }
+      sum += n;
+    }
+    return sum % 10 === 0;
+  }
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function fmtDMY(iso) {
+    const d = new Date(iso);
+    return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
+  }
+  function dayKey(d) {
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  function todayKey() { return dayKey(new Date()); }
+  function yesterdayKey() { const d = new Date(); d.setDate(d.getDate() - 1); return dayKey(d); }
+  function monthKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+
+  function longDay(d) {
+    const lang = I18N.lang === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn';
+    try {
+      return new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+    } catch (e) {
+      return fmtDMY(d.toISOString());
+    }
+  }
+  function num(n) { return Number(n || 0).toLocaleString('en-US'); }
+
+  function fmtSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
+    return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+  }
+
+  let toastTimer = 0;
+  function toast(msg, bad) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.className = 'toast' + (bad ? ' bad' : '');
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+  }
+
+  function srText(d) {
+    if (d.sr) return d.sr;
+    const parts = [];
+    if (d.storage) parts.push(d.storage);
+    if (d.ram) parts.push(d.ram);
+    return parts.join('|');
+  }
+
+  const COLOURS = [
+    { ar: 'أسود', en: 'Black', dot: '#151A1F' },
+    { ar: 'أزرق', en: 'Blue', dot: '#2D6CDF' },
+    { ar: 'أبيض', en: 'White', dot: '#EEF3F7' },
+    { ar: 'ذهبي', en: 'Gold', dot: '#D9B45B' },
+    { ar: 'أخضر', en: 'Green', dot: '#3DDC84' },
+    { ar: 'رمادي', en: 'Grey', dot: '#8B9CAC' },
+    { ar: 'بنفسجي', en: 'Purple', dot: '#9B6BE8' },
+    { ar: 'أحمر', en: 'Red', dot: '#E45757' }
+  ];
+  function colourLabel(name) {
+    if (!name) return '';
+    const n = String(name).trim().toLowerCase();
+    const hit = COLOURS.find(c => n === c.ar || n === c.en.toLowerCase() || n.indexOf(c.ar) >= 0 || n.indexOf(c.en.toLowerCase()) >= 0);
+    if (!hit) return name;
+    return I18N.lang === 'en' ? hit.en : hit.ar;
+  }
+
+  function colourDot(name) {
+    if (!name) return '';
+    const n = String(name).toLowerCase();
+    const hit = COLOURS.find(c => n.indexOf(c.ar) >= 0 || n.indexOf(c.en.toLowerCase()) >= 0);
+    return hit ? hit.dot : '';
+  }
+
+  /* ---------------- language ---------------- */
+  function applyStatic() {
+    const lang = I18N.lang;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+
+    $('#appTitle').textContent = T('appTitle');
+    $('#btnLang').textContent = T('langBtn');
+    $('#tabScan').textContent = T('tabScan');
+    $('#tabList').textContent = T('tabList');
+    $('#tabSend').textContent = T('tabSend');
+
+    $('#camIdleTxt').textContent = T('camIdle');
+    const startSpan = $('#btnStart span');
+    startSpan.textContent = Scanner.isActive() ? T('camStop') : T('camStart');
+    $('#btnShot').textContent = T('camShot');
+    $('#btnPick span').textContent = T('camPick');
+
+    $('#lCode').textContent = T('lCode');
+    $('#lName').textContent = T('lName');
+    $('#lImei1').textContent = T('lImei1');
+    $('#lImei2').innerHTML = T('lImei2') + ' <small>' + T('lImei2Opt') + '</small>';
+    $('#lSR').textContent = T('lSR');
+    $('#lColour').textContent = T('lColour');
+    $('#lBarcode').textContent = T('lBarcode');
+
+    $('#btnClear span').textContent = T('btnClear');
+    $('#btnSave span').textContent = T('btnSave');
+    $('#suggestUse').textContent = T('suggestUse');
+
+    $('#stTodayL').textContent = T('stToday');
+    $('#stYestL').textContent = T('stYest');
+    $('#stMonthL').textContent = T('stMonth');
+    $('#search').placeholder = T('searchPh');
+
+    $('#lPeriod').textContent = T('lPeriod');
+    $('#lFrom').textContent = T('lFrom');
+    $('#lTo').textContent = T('lTo');
+    $('#qToday').textContent = T('qToday');
+    $('#q7').textContent = T('q7');
+    $('#qMonth').textContent = T('qMonth');
+    $('#qAll').textContent = T('qAll');
+    $('#sumLabel').textContent = T('sumLabel');
+    $('#lCols').textContent = T('lCols');
+    $('#btnPreview span').textContent = T('btnPreview');
+    $('#btnExport span').textContent = T('btnExport');
+    $('#sheetTitle').textContent = T('sheetTitle');
+    $('#sheetNote').textContent = T('sheetNote');
+
+    renderChips();
+  }
+
+  function renderChips() {
+    const sr = ['64|4', '128|4', '128|6', '256|8', '128|8'];
+    $('#srChips').innerHTML = sr.map(v => '<button type="button" dir="ltr" data-sr="' + v + '">' + v + '</button>').join('');
+    $('#colourChips').innerHTML = COLOURS.map(c =>
+      '<button type="button" data-col="' + (I18N.lang === 'en' ? c.en : c.ar) + '">' + (I18N.lang === 'en' ? c.en : c.ar) + '</button>'
+    ).join('');
+    $('#colourChips').querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        $('#fColour').value = b.dataset.col;
+        state.draft.colour = b.dataset.col;
+        refreshFields();
+      });
+    });
+    $('#srChips').querySelectorAll('button').forEach(b => {
+      b.addEventListener('click', () => {
+        $('#fSR').value = b.dataset.sr;
+        state.draft.sr = b.dataset.sr;
+        refreshFields();
+      });
+    });
+    const cols = [T('colModel'), T('colSR'), T('colColour'), T('colImei1'), T('colImei2'), T('colBarcode'), T('colDate')];
+    $('#sheetCols').innerHTML = cols.map(c => '<button type="button" tabindex="-1">' + c + '</button>').join('');
+  }
+
+  /* ---------------- tabs ---------------- */
+  function setTab(name) {
+    state.tab = name;
+    $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    $('#screen-scan').hidden = name !== 'scan';
+    $('#screen-list').hidden = name !== 'list';
+    $('#screen-send').hidden = name !== 'send';
+    if (name !== 'scan') Scanner.stop();
+    if (name === 'list') renderList();
+    if (name === 'send') renderSend();
+    window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+  }
+
+  /* ---------------- scan / draft ---------------- */
+  const FIELD_IDS = { code: '#fCode', name: '#fName', imei1: '#fImei1', imei2: '#fImei2', sr: '#fSR', colour: '#fColour', barcode: '#fBarcode' };
+
+  function bindInputs() {
+    Object.keys(FIELD_IDS).forEach(k => {
+      const el = $(FIELD_IDS[k]);
+      el.addEventListener('input', () => {
+        let v = el.value;
+        if (k === 'imei1' || k === 'imei2') v = v.replace(/[^\d]/g, '').slice(0, 15);
+        if (k === 'sr') v = v.replace(/[^\d| ]/g, '');
+        if (el.value !== v) el.value = v;
+        state.draft[k] = v;
+        if (k === 'code' || k === 'name') updateSuggestion();
+        refreshFields();
+      });
+      el.addEventListener('blur', () => { if (k === 'sr') { el.value = el.value.replace(/\s/g, ''); state.draft.sr = el.value; } });
+    });
+  }
+
+  function setDraftField(k, v) {
+    state.draft[k] = v;
+    const el = $(FIELD_IDS[k]);
+    if (el && el.value !== v) el.value = v;
+  }
+
+  function refreshFields() {
+    const d = state.draft;
+    Object.keys(FIELD_IDS).forEach(k => {
+      const wrap = $(FIELD_IDS[k]).closest('.field');
+      const ok = wrap.querySelector('[data-ok]');
+      let filled = !!d[k];
+      if (k === 'imei1' && d[k] && !luhn(d[k])) filled = false;
+      if (k === 'imei2' && d[k] && !luhn(d[k])) filled = false;
+      wrap.classList.toggle('filled', !!d[k]);
+      wrap.classList.toggle('bad', k.indexOf('imei') === 0 && !!d[k] && !luhn(d[k]));
+      if (ok) ok.hidden = !filled;
+    });
+    const done = [d.code || d.name, d.imei1 && luhn(d.imei1) ? d.imei1 : '', d.imei2 && luhn(d.imei2) ? d.imei2 : ''].filter(Boolean).length;
+    $('#progTxt').textContent = T('progress', { n: done });
+    $('#progBar').style.width = Math.round((done / 3) * 100) + '%';
+    $$('#progDots i').forEach((el, i) => el.classList.toggle('on', i < done));
+
+    const canSave = !!(d.code || d.name) && !!d.imei1 && luhn(d.imei1) && (!d.imei2 || luhn(d.imei2));
+    $('#btnSave').disabled = !canSave;
+    $('#scanErr').hidden = true;
+    renderSub();
+  }
+
+  function clearDraft() {
+    Object.keys(FIELD_IDS).forEach(k => { state.draft[k] = ''; const el = $(FIELD_IDS[k]); if (el) el.value = ''; });
+    state.suggestName = '';
+    $('#suggestBox').hidden = true;
+    refreshFields();
+  }
+
+  function handleCode(raw) {
+    const v = String(raw || '').replace(/\s+/g, '');
+    if (!v) return;
+    const d = state.draft;
+    if (/^\d{14,16}$/.test(v)) {
+      const imei = v.length === 16 && v[15] === '0' ? v.slice(0, 15) : v.slice(0, 15);
+      if (!d.imei1) { setDraftField('imei1', imei); flash('#fImei1'); }
+      else if (!d.imei2 && imei !== d.imei1) { setDraftField('imei2', imei); flash('#fImei2'); }
+      else return;
+    } else if (/^[A-Za-z0-9][A-Za-z0-9\-_.\/]{2,29}$/.test(v)) {
+      if (!d.code || d.code !== v) { setDraftField('code', v); flash('#fCode'); }
+      if (!d.barcode) setDraftField('barcode', v);
+      updateSuggestion();
+    } else {
+      if (!d.barcode) { setDraftField('barcode', v); flash('#fBarcode'); }
+      return;
+    }
+    refreshFields();
+  }
+
+  function flash(sel) {
+    const el = $(sel);
+    if (!el) return;
+    el.animate(
+      [{ background: 'rgba(61,220,132,.22)' }, { background: 'transparent' }],
+      { duration: 620, easing: 'ease-out' }
+    );
+    if (navigator.vibrate) { try { navigator.vibrate(18); } catch (e) {} }
+  }
+
+  const BUILTIN = { 'X6895B': 'Infinix Hot 70', 'SM-A175F': 'Samsung Galaxy A17' };
+
+  function updateSuggestion() {
+    const d = state.draft;
+    const code = (d.code || '').trim().toUpperCase();
+    if (!code || d.name) { state.suggestName = ''; $('#suggestBox').hidden = true; return; }
+    let name = '';
+    const prev = state.devices.find(x => (x.code || '').toUpperCase() === code && x.name);
+    if (prev) name = prev.name;
+    else if (BUILTIN[code]) name = BUILTIN[code];
+    state.suggestName = name;
+    if (name) {
+      $('#suggestTxt').innerHTML = T('suggest', { name: name.replace(/[<>&]/g, '') });
+      $('#suggestBox').hidden = false;
+    } else {
+      $('#suggestBox').hidden = true;
+    }
+  }
+
+  async function saveDevice() {
+    const d = state.draft;
+    const errEl = $('#scanErr');
+    const fail = (msg) => { errEl.textContent = msg; errEl.hidden = false; };
+
+    if (!d.code && !d.name) return fail(T('errModel'));
+    if (!d.imei1 || !luhn(d.imei1)) return fail(T('errImei1'));
+    if (d.imei2 && !luhn(d.imei2)) return fail(T('errImei2'));
+    if (d.imei2 && d.imei2 === d.imei1) return fail(T('errSame'));
+    if (state.devices.some(x => x.imei1 === d.imei1)) return fail(T('errDup'));
+
+    const rec = {
+      code: (d.code || '').trim(),
+      name: (d.name || '').trim(),
+      imei1: d.imei1,
+      imei2: d.imei2 || '',
+      sr: (d.sr || '').trim(),
+      colour: (d.colour || '').trim(),
+      barcode: (d.barcode || '').trim(),
+      createdAt: new Date().toISOString()
+    };
+    await DB.add(rec);
+    state.devices.unshift(rec);
+    clearDraft();
+    toast(T('btnSaved'));
+    renderList();
+    renderSend();
+  }
+
+  /* ---------------- list ---------------- */
+  function filtered() {
+    const q = state.search.trim().toLowerCase();
+    if (!q) return state.devices;
+    return state.devices.filter(d =>
+      [d.name, d.code, d.imei1, d.imei2, d.barcode, d.colour].some(v => v && String(v).toLowerCase().indexOf(q) >= 0)
+    );
+  }
+
+  function renderSub() {
+    const n = state.devices.length;
+    const key = n === 0 ? 'appSubZero' : n === 1 ? 'appSubOne' : 'appSubMany';
+    $('#appSub').textContent = T(key, { n: num(n) });
+  }
+
+  function renderStats() {
+    const tk = todayKey(), yk = yesterdayKey(), mk = monthKey(new Date());
+    let today = 0, yest = 0, month = 0;
+    state.devices.forEach(d => {
+      const k = dayKey(new Date(d.createdAt));
+      if (k === tk) today++;
+      if (k === yk) yest++;
+      if (k.slice(0, 7) === mk) month++;
+    });
+    $('#stToday').textContent = num(today);
+    $('#stYest').textContent = num(yest);
+    $('#stMonth').textContent = num(month);
+  }
+
+  function deviceRow(d) {
+    const sr = srText(d);
+    const dot = colourDot(d.colour);
+    const time = new Date(d.createdAt);
+    const timeTxt = pad(time.getHours()) + ':' + pad(time.getMinutes());
+    return '' +
+      '<div class="dev" data-id="' + d.id + '">' +
+      '<div class="dev-top">' +
+      '<div class="dev-name">' + esc(d.name || d.code || '—') + '</div>' +
+      '<div class="dev-time">' + timeTxt + '</div>' +
+      '</div>' +
+      '<div class="dev-pills">' +
+      (sr ? '<span class="pill mono" dir="ltr">' + esc(sr) + '</span>' : '') +
+      (d.colour ? '<span class="pill">' + (dot ? '<i class="dot" style="background:' + dot + '"></i>' : '') + esc(colourLabel(d.colour)) + '</span>' : '') +
+      (d.code ? '<span class="pill mono" dir="ltr">' + esc(d.code) + '</span>' : '') +
+      '</div>' +
+      '<div class="dev-imeis">' +
+      '<div class="ik"><span>IMEI 1</span><b>' + esc(d.imei1 || T('imeiEmpty')) + '</b></div>' +
+      '<div class="ik' + (d.imei2 ? '' : ' empty') + '"><span>IMEI 2</span><b>' + esc(d.imei2 || T('imeiEmpty')) + '</b></div>' +
+      '</div>' +
+      '</div>';
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function renderList() {
+    renderStats();
+    renderSub();
+    const rows = filtered();
+    const body = $('#listBody');
+    if (!rows.length) {
+      body.innerHTML = '<div class="empty-state"><svg width="40" height="40"><use href="#i-list"/></svg>' +
+        (state.devices.length ? T('noResults') : T('emptyList')) + '</div>';
+      return;
+    }
+    const groups = new Map();
+    rows.forEach(d => {
+      const k = dayKey(new Date(d.createdAt));
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(d);
+    });
+    let html = '';
+    groups.forEach((items, k) => {
+      const dt = new Date(items[0].createdAt);
+      let label = longDay(dt);
+      if (k === todayKey()) label = T('dayToday') + ' · ' + label;
+      else if (k === yesterdayKey()) label = T('dayYest') + ' · ' + label;
+      html += '<div class="daygroup"><div class="dayhead">' +
+        '<div class="d1">' + esc(label) + '</div>' +
+        '<div class="cnt">' + esc(T('devCount', { n: num(items.length) })) + '</div>' +
+        '</div>';
+      items.forEach(d => { html += deviceRow(d); });
+      html += '</div>';
+    });
+    body.innerHTML = html;
+    body.querySelectorAll('.dev').forEach(el => {
+      el.addEventListener('click', () => openDetail(el.dataset.id));
+    });
+  }
+
+  /* ---------------- detail ---------------- */
+  function openDetail(id) {
+    const d = state.devices.find(x => x.id === id);
+    if (!d) return;
+    state.detailId = id;
+    const rows = [
+      ['IMEI 1', d.imei1, true],
+      ['IMEI 2', d.imei2 || T('dNone'), true],
+      [T('colSR'), srText(d) || T('dNone'), true],
+      [T('colColour'), colourLabel(d.colour) || T('dNone'), false],
+      [T('dCode'), d.code || T('dNone'), true],
+      [T('colBarcode'), d.barcode || T('dNone'), true],
+      [T('dAdded'), fmtDMY(d.createdAt) + ' · ' + new Date(d.createdAt).toTimeString().slice(0, 5), false]
+    ];
+    $('#detailCard').innerHTML =
+      '<h3>' + esc(d.name || d.code || T('dTitle')) + '</h3>' +
+      '<div class="dgrid">' + rows.map(r =>
+        '<div class="dfield"><span>' + esc(r[0]) + '</span><b class="' + (r[2] ? '' : 'ar') + '">' + esc(r[1]) + '</b></div>'
+      ).join('') + '</div>' +
+      '<div class="drow">' +
+      '<button class="btn ghost" id="dCopy" type="button"><svg width="16" height="16"><use href="#i-copy"/></svg><span>' + esc(T('dCopy')) + '</span></button>' +
+      '<button class="btn ghost" id="dDel" type="button" style="color:#FF8A8A"><svg width="16" height="16"><use href="#i-trash"/></svg><span>' + esc(T('dDelete')) + '</span></button>' +
+      '</div>' +
+      '<button class="btn primary" id="dClose" type="button"><span>' + esc(T('dClose')) + '</span></button>';
+    $('#detail').hidden = false;
+
+    $('#dCopy').addEventListener('click', async () => {
+      const txt = [d.imei1, d.imei2].filter(Boolean).join('\n');
+      try { await navigator.clipboard.writeText(txt); toast(T('dCopied')); } catch (e) { toast(T('dCopied')); }
+    });
+    $('#dDel').addEventListener('click', async () => {
+      await DB.remove(id);
+      state.devices = state.devices.filter(x => x.id !== id);
+      $('#detail').hidden = true;
+      toast(T('dDeleted'));
+      renderList(); renderSend(); refreshFields();
+    });
+    $('#dClose').addEventListener('click', () => { $('#detail').hidden = true; });
+  }
+
+  /* ---------------- send ---------------- */
+  function rangeRows() {
+    const from = state.range.from ? new Date(state.range.from + 'T00:00:00') : null;
+    const to = state.range.to ? new Date(state.range.to + 'T23:59:59') : null;
+    return state.devices.filter(d => {
+      const t = new Date(d.createdAt);
+      if (from && t < from) return false;
+      if (to && t > to) return false;
+      return true;
+    });
+  }
+
+  function fileName() {
+    const to = state.range.to || todayKey();
+    const [y, m, d] = to.split('-');
+    return 'IMEI-' + y + '-' + m + '-' + d + '.xlsx';
+  }
+
+  function sheetRows(rows) {
+    return rows.map(d => [
+      d.name || d.code || '',
+      srText(d),
+      colourLabel(d.colour) || '',
+      d.imei1 || '',
+      d.imei2 || '',
+      d.barcode || d.code || '',
+      fmtDMY(d.createdAt)
+    ]);
+  }
+
+  function renderSend() {
+    if (!$('#dFrom').value && !state.range.from) {
+      const now = new Date();
+      state.range.from = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-01';
+      state.range.to = todayKey();
+      $('#dFrom').value = state.range.from;
+      $('#dTo').value = state.range.to;
+    }
+    const rows = rangeRows();
+    $('#sumCount').textContent = num(rows.length);
+    const counts = new Map();
+    rows.forEach(d => {
+      const k = d.name || d.code || '—';
+      counts.set(k, (counts.get(k) || 0) + 1);
+    });
+    const top = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    $('#breakdown').innerHTML = top.map(([k, v]) => '<button type="button" tabindex="-1">' + esc(k) + ' ×' + num(v) + '</button>').join('');
+    $('#fileName').textContent = fileName();
+    const size = rows.length ? buildBlob(rows).size : 0;
+    $('#fileMeta').textContent = T('rowsMeta', { n: num(rows.length), size: fmtSize(size) });
+    const cap = $('#rangeCap');
+    if (cap) cap.textContent = rangeCaption();
+  }
+
+  function rangeCaption() {
+    const f = state.range.from ? new Date(state.range.from + 'T00:00:00') : null;
+    const t = state.range.to ? new Date(state.range.to + 'T00:00:00') : null;
+    const fmt = (d) => longDay(d);
+    if (f && t) return fmt(f) + '  —  ' + fmt(t);
+    return '';
+  }
+
+  function buildBlob(rows) {
+    const headers = [T('colModel'), T('colSR'), T('colColour'), T('colImei1'), T('colImei2'), T('colBarcode'), T('colDate')];
+    return IMEIXlsx.build({
+      headers: headers,
+      rows: sheetRows(rows),
+      widths: [28, 16, 13, 22, 22, 20, 13],
+      monoCols: [3, 4, 5, 6],
+      sheetName: 'IMEI'
+    });
+  }
+
+  async function doExport() {
+    const rows = rangeRows();
+    if (!rows.length) { toast(T('emptyRange'), true); return; }
+    const blob = buildBlob(rows);
+    const name = fileName();
+    const file = new File([blob], name, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: name });
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 8000);
+    toast(T('exported', { name: name }));
+  }
+
+  function openPreview() {
+    const rows = rangeRows();
+    const headers = [T('colModel'), T('colSR'), T('colColour'), T('colImei1'), T('colImei2'), T('colBarcode'), T('colDate')];
+    const letters = headers.map((_, i) => IMEIXlsx.colName(i));
+    let html = '<table class="sheet"><thead><tr class="letters"><th></th>' +
+      letters.map(l => '<th>' + l + '</th>').join('') + '</tr>' +
+      '<tr><th class="rn">#</th>' + headers.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>';
+    if (!rows.length) {
+      html += '<tr><td colspan="8" style="text-align:center;color:#8B9CAC;padding:22px">' + esc(T('emptyRange')) + '</td></tr>';
+    } else {
+      rows.slice(0, 200).forEach((d, i) => {
+        const r = sheetRows([d])[0];
+        html += '<tr><td class="rn">' + (i + 1) + '</td>' +
+          '<td class="model">' + esc(r[0]) + '</td>' +
+          '<td class="mono">' + esc(r[1]) + '</td>' +
+          '<td>' + esc(r[2]) + '</td>' +
+          '<td class="mono">' + esc(r[3]) + '</td>' +
+          '<td class="mono">' + esc(r[4]) + '</td>' +
+          '<td class="mono">' + esc(r[5]) + '</td>' +
+          '<td class="mono">' + esc(r[6]) + '</td></tr>';
+      });
+    }
+    html += '</tbody></table>';
+    $('#sheetScroll').innerHTML = html;
+    $('#modal').hidden = false;
+    const sc = $('#sheetScroll');
+    const hint = $('#scrollHint');
+    if (hint) {
+      hint.textContent = T('scrollHint');
+      hint.hidden = sc.scrollWidth <= sc.clientWidth + 4;
+    }
+  }
+
+  /* ---------------- wiring ---------------- */
+  function wire() {
+    $$('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+    $('#btnLang').addEventListener('click', () => {
+      I18N.set(I18N.lang === 'ar' ? 'en' : 'ar');
+      applyStatic();
+      refreshFields();
+      renderList();
+      renderSend();
+    });
+
+    $('#btnStart').addEventListener('click', async () => {
+      if (Scanner.isActive()) {
+        Scanner.stop();
+        $('#camWrap').classList.add('idle');
+        $('#camState').className = 'chip';
+        $('#camState').textContent = T('camIdle');
+        $('#btnStart span').textContent = T('camStart');
+        $('#btnShot').hidden = true;
+        return;
+      }
+      const ok = await Scanner.start($('#cam'), handleCode, (st) => {
+        const el = $('#camState');
+        if (st === 'live') { el.className = 'chip live'; el.textContent = T('camLive'); }
+        else if (st === 'starting') { el.className = 'chip'; el.textContent = T('camStarting'); }
+        else if (st === 'denied') { el.className = 'chip'; el.textContent = T('camDenied'); }
+        else if (st === 'unsupported') { el.className = 'chip'; el.textContent = T('camUnsupported'); }
+        else { el.className = 'chip'; el.textContent = T('camIdle'); }
+      });
+      if (ok) {
+        $('#camWrap').classList.remove('idle');
+        $('#btnStart span').textContent = T('camStop');
+        $('#btnShot').hidden = false;
+        Scanner.loadZXing().catch(() => {});
+      }
+    });
+
+    $('#btnShot').addEventListener('click', async () => {
+      const el = $('#camState');
+      el.textContent = T('camReading');
+      const v = await Scanner.decodeVideoFrame($('#cam'));
+      if (v) { handleCode(v); el.className = 'chip live'; el.textContent = T('camLive'); }
+      else { el.className = 'chip'; el.textContent = T('camNoCode'); }
+    });
+
+    $('#fileIn').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const el = $('#camState');
+      el.textContent = T('camReading');
+      try {
+        const v = await Scanner.decodeFile(f);
+        if (v) { handleCode(v); el.className = 'chip live'; el.textContent = T('camLive'); }
+        else { el.className = 'chip'; el.textContent = T('camNoCode'); }
+      } catch (err) {
+        el.className = 'chip'; el.textContent = T('camNoCode');
+      }
+      e.target.value = '';
+    });
+
+    $('#suggestUse').addEventListener('click', () => {
+      if (!state.suggestName) return;
+      setDraftField('name', state.suggestName);
+      $('#suggestBox').hidden = true;
+      refreshFields();
+    });
+
+    $('#btnClear').addEventListener('click', () => { clearDraft(); });
+
+    $('#btnSave').addEventListener('click', saveDevice);
+
+    $('#search').addEventListener('input', (e) => {
+      state.search = e.target.value;
+      renderList();
+    });
+
+    $('#dFrom').addEventListener('change', (e) => { state.range.from = e.target.value; renderSend(); });
+    $('#dTo').addEventListener('change', (e) => { state.range.to = e.target.value; renderSend(); });
+
+    $('#quickChips').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-q]');
+      if (!b) return;
+      const q = b.dataset.q;
+      const now = new Date();
+      let from = state.range.from, to = todayKey();
+      if (q === 'today') from = todayKey();
+      else if (q === '7d') { const d = new Date(); d.setDate(d.getDate() - 6); from = dayKey(d); }
+      else if (q === 'month') from = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-01';
+      else if (q === 'all') {
+        const oldest = state.devices.length ? state.devices[state.devices.length - 1].createdAt : new Date().toISOString();
+        from = dayKey(new Date(oldest));
+      }
+      state.range.from = from; state.range.to = to;
+      $('#dFrom').value = from; $('#dTo').value = to;
+      $$('#quickChips button').forEach(x => x.classList.toggle('on', x === b));
+      renderSend();
+    });
+
+    $('#btnExport').addEventListener('click', doExport);
+    $('#btnPreview').addEventListener('click', openPreview);
+
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('[data-close]')) {
+        $('#modal').hidden = true;
+        $('#detail').hidden = true;
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) Scanner.stop();
+    });
+  }
+
+  /* ---------------- boot ---------------- */
+  async function boot() {
+    I18N.set(localStorage.getItem('imeilog.lang') || 'ar');
+    const saved = localStorage.getItem('imeilog.lang');
+    document.documentElement.lang = I18N.lang;
+    document.documentElement.dir = I18N.lang === 'en' ? 'ltr' : 'rtl';
+
+    state.devices = await DB.all();
+    applyStatic();
+    bindInputs();
+    wire();
+    refreshFields();
+    renderList();
+    renderSend();
+    setTab('scan');
+
+    $('#btnLang').addEventListener('click', () => {
+      localStorage.setItem('imeilog.lang', I18N.lang);
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', boot);
+  window.__app = { state, luhn, fmtDMY, handleCode, saveDevice, rangeRows, buildBlob, renderSend };
+})();
