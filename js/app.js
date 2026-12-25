@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v5.8';
+  const APP_VERSION = 'v6.0';
 
   const state = {
     devices: [],
@@ -742,6 +742,33 @@
   function isIphone() {
     const d = state.draft;
     return /iphone|ipad|apple/i.test((d.name || '') + ' ' + (d.code || ''));
+  }
+
+  function buildSectionCards() {
+    const holder = $('.card.fields');
+    if (!holder || holder.dataset.split === '1') return;
+    const pick = (f) => holder.querySelector('.field[data-f="' + f + '"]');
+    const groups = [
+      { title: 'الجهاز', items: ['code', 'name', 'colour'], chips: ['colourChips'] },
+      { title: 'الأرقام', items: ['imei1', 'imei2', 'serial', 'barcode'], chips: [] },
+      { title: 'المواصفات', items: ['storage', 'ram'], chips: ['storageChips', 'ramChips'] }
+    ];
+    const parent = holder.parentNode;
+    holder.dataset.split = '1';
+    groups.forEach(g => {
+      const card = document.createElement('div');
+      card.className = 'card fields sectioncard';
+      const t = document.createElement('div');
+      t.className = 'card-title';
+      t.textContent = g.title;
+      card.appendChild(t);
+      g.items.forEach(f => { const el = pick(f); if (el) card.appendChild(el); });
+      g.chips.forEach(id => { const el = document.getElementById(id); if (el) card.appendChild(el); });
+      parent.insertBefore(card, holder);
+    });
+    const first = parent.querySelector('.sectioncard');
+    while (holder.firstChild) first.appendChild(holder.firstChild);
+    holder.remove();
   }
 
   function setCamCollapsed(on) {
@@ -2459,6 +2486,11 @@
     return '<div class="admrow"><span class="admcount">' + esc(T('admMembers')) + ' · ' + num(list.length) + '</span>' +
       '<button class="admrefresh" id="admRefresh" type="button">' + esc(T('admRefresh')) + '</button></div>' +
       '<div class="memlist">' + rows + '</div>' +
+      '<div class="recentbox"><div class="admrow"><span class="admcount">' + esc(T('recentTitle')) + '</span></div>' +
+      ((state.devices || []).filter(d => !d.deleted).slice(0, 5).map(d =>
+        '<div class="recentrow"><div><b>' + esc(d.name || d.code || '—') + '</b><span>' + esc(d.savedBy || T('memberNoName')) + '</span></div>' +
+        '<span class="rtime">' + esc(fmtDMY(d.createdAt).slice(0, 5)) + '</span></div>').join('') || '<div class="soon">' + esc(T('recentEmpty')) + '</div>') +
+      '</div>' +
       '<div class="adminrow"><button class="btn ghost jsShare" type="button"><svg width="16" height="16"><use href="#i-send"/></svg><span>' + esc(T('shareCode')) + '</span></button></div>' +
       '<div class="addmember"><input id="newMemberName" type="text" autocomplete="off" placeholder="' + esc(T('addMemberPh')) + '"><button class="btn ghost" id="btnAddMember" type="button"><span>' + esc(T('addMember')) + '</span></button></div>' +
       '<div class="admreqbox"><div class="admrow"><span class="admcount">' + esc(T('admRequests')) + ' · ' + num((state.admin.requests || []).length) + '</span></div>' +
@@ -3030,6 +3062,8 @@
     document.documentElement.dir = I18N.lang === 'en' ? 'ltr' : 'rtl';
 
     if (/[?&]grid=1/.test(location.search)) document.documentElement.classList.add('grid-form');
+    document.documentElement.classList.add('sections-form');
+    buildSectionCards();
     catalog = catalogFromStorage();
     if (!catalog) localStorage.removeItem('dl.catalogVer');
     state.devices = (await DB.all()).filter(d => !d.deleted);
