@@ -267,8 +267,13 @@
   <div class="detail-card namesheet">
     <div class="nsgrip" aria-hidden="true"></div>
     <h3 id="nsTitle">اختر الاسم السوقي</h3>
+    <button class="nsbrandfield" id="nsBrandField" type="button" aria-expanded="false">
+      <span class="nsbl" id="nsBrandLabel">الماركة</span>
+      <b id="nsBrandTxt">كل الماركات</b>
+      <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="nsbrandlist" id="nsBrandList" hidden></div>
     <input type="search" id="nsSearch" autocomplete="off" placeholder="ابحث بالاسم أو الماركة">
-    <div class="chips tight" id="nsBrands"></div>
     <div class="nslist" id="nsList"></div>
     <button class="btn ghost" id="nsOwn" type="button"><span>اكتب بنفسك</span></button>
   </div>
