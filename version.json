@@ -1,8 +1,8 @@
 {
-  "version": "1.2.0",
-  "versionCode": 3,
-  "apk": "https://github.com/magdy111/computer-team-tools/releases/download/v1.2.0/IMEI-Log-1.2.0-release.apk",
-  "notes": "التطبيق بقى بيحدّث نفسه: بيشوف النسخة الجديدة من ملف version.json، بيعرض ملاحظات التغيير، بينزّل الـAPK ويثبته من غير ما يمسح أي بيانات. وكل ٦ ساعات بيفحص تاني وهو مفتوح.",
-  "notes_en": "The app now updates itself: it checks version.json, shows the changelog, downloads the APK and installs it without touching your data. It re-checks every 6 hours while open.",
+  "version": "1.3.1",
+  "versionCode": 5,
+  "apk": "https://github.com/magdy111/computer-team-tools/releases/download/v1.3.1/IMEI-Log-1.3.1-release.apk",
+  "notes": "الشيت بقى ٧ أعمدة: الموديل (وفيه المساحة والرام زي «Infinix Hot 70 128|6») | اللون | IMEI ١ | IMEI ٢ | السيريال | الباركود | التاريخ — عمود المساحة والرام المنفصل اتشال.",
+  "notes_en": "The sheet is now 7 columns: model (with storage|RAM inside it, e.g. Infinix Hot 70 128|6) | colour | IMEI 1 | IMEI 2 | serial | barcode | date. The separate storage/RAM column is gone.",
   "published": "2026-12-25"
 }
