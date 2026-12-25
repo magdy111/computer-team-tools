@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v3.2';
+  const APP_VERSION = 'v3.4';
 
   const state = {
     devices: [],
@@ -842,6 +842,7 @@
     }
     hideDupWarn();
 
+    const cfgSave = syncCfg();
     const rec = {
       code: (d.code || '').trim(),
       name: (d.name || '').trim(),
@@ -851,7 +852,12 @@
       sr: (d.sr || '').trim(),
       colour: (d.colour || '').trim(),
       barcode: (d.barcode || '').trim(),
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
+      updatedAt: Date.now(),
+      deleted: false,
+      dirty: true,
+      savedBy: cfgSave.name || '',
+      deviceId: cfgSave.deviceId
     };
     await DB.add(rec);
     await learnFromRecord(rec);
@@ -955,6 +961,7 @@
       (d.colour ? '<span class="pill">' + (dot ? '<i class="dot" style="background:' + dot + '"></i>' : '') + esc(colourLabel(d.colour)) + '</span>' : '') +
       (d.serial ? '<span class="pill mono" dir="ltr"><i class="lbl">SN</i>' + esc(d.serial) + '</span>' : '') +
       (d.code ? '<span class="pill mono" dir="ltr">' + esc(d.code) + '</span>' : '') +
+      (d.savedBy ? '<span class="pill by">' + esc(T('savedBy', { n: d.savedBy })) + '</span>' : '') +
       '</div>' +
       '<div class="dev-imeis">' +
       '<div class="ik' + (d.imei1 ? '' : ' empty') + '"><span>IMEI 1</span><b>' + esc(d.imei1 || T('noImei')) + '</b></div>' +
@@ -1060,7 +1067,7 @@
       try { await navigator.clipboard.writeText(txt); toast(T('dCopied')); } catch (e) { toast(T('dCopied')); }
     });
     $('#dDel').addEventListener('click', async () => {
-      await DB.remove(id);
+      await markTomb(id);
       state.devices = state.devices.filter(x => x.id !== id);
       $('#detail').hidden = true;
       toast(T('dDeleted'));
@@ -1574,27 +1581,43 @@
 
   /* ---------------- مزامنة الفريق ---------------- */
   const SYNC_BASE = 'https://devicelog-team.magdy-matbouly.workers.dev';
+  const SYNC_LIMIT = 500;
+  const PUSH_MAX = 100;
+
+  function deviceId() {
+    let id = localStorage.getItem('dl.deviceId');
+    if (!id) {
+      id = 'web' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      localStorage.setItem('dl.deviceId', id);
+    }
+    return id;
+  }
+
+  function tombs() {
+    try { return JSON.parse(localStorage.getItem('dl.tombs') || '[]') || []; } catch (e) { return []; }
+  }
+  function setTombs(list) { localStorage.setItem('dl.tombs', JSON.stringify((list || []).slice(-2000))); }
+  async function markTomb(id) {
+    const list = tombs().filter(t => t.id !== id);
+    list.push({ id: id, updatedAt: Date.now(), dirty: true });
+    setTombs(list);
+    await DB.remove(id);
+  }
 
   function syncCfg() {
     return {
-      code: localStorage.getItem('dl.teamCode') || '',
-      name: localStorage.getItem('dl.savedBy') || '',
+      code: (localStorage.getItem('dl.teamCode') || '').trim(),
+      name: (localStorage.getItem('dl.savedBy') || '').trim(),
       since: Number(localStorage.getItem('dl.since') || 0),
       last: localStorage.getItem('dl.lastSync') || '',
-      deviceId: (function () {
-        let id = localStorage.getItem('dl.deviceId');
-        if (!id) { id = 'web-' + Math.random().toString(36).slice(2, 10); localStorage.setItem('dl.deviceId', id); }
-        return id;
-      })()
+      deviceId: deviceId()
     };
   }
 
-  function toServerRec(d, cfg) {
+  function toPushRec(d) {
     const sr = String(d.sr || '').split('|');
     return {
       id: d.id,
-      deviceId: cfg.deviceId,
-      savedBy: cfg.name || '',
       model: d.name || '',
       code: d.code || '',
       storage: sr[0] || '',
@@ -1604,9 +1627,9 @@
       imei2: d.imei2 || '',
       serial: d.serial || '',
       barcode: d.barcode || '',
-      date: d.createdAt ? fmtDMY(d.createdAt) : '',
-      createdAt: d.createdAt ? Date.parse(d.createdAt) : Date.now(),
-      updatedAt: Date.now(),
+      date: d.createdAt || '',
+      createdAt: Date.parse(d.createdAt) || d.updatedAt || Date.now(),
+      updatedAt: d.updatedAt || Date.parse(d.createdAt) || Date.now(),
       deleted: false
     };
   }
@@ -1614,7 +1637,7 @@
   function fromServerRec(r) {
     const sr = [r.storage || '', r.ram || ''].filter(Boolean).join('|');
     return {
-      id: r.id || ('d' + (r.createdAt || Date.now()).toString(36)),
+      id: r.id,
       name: r.model || '',
       code: r.code || '',
       sr: sr,
@@ -1623,76 +1646,156 @@
       imei2: r.imei2 || '',
       serial: r.serial || '',
       barcode: r.barcode || '',
-      createdAt: new Date(r.createdAt || Date.now()).toISOString(),
-      savedBy: r.savedBy || ''
+      createdAt: r.createdAt ? new Date(Number(r.createdAt)).toISOString() : new Date(Number(r.updatedAt) || Date.now()).toISOString(),
+      updatedAt: Number(r.updatedAt) || 0,
+      savedBy: r.savedBy || '',
+      deviceId: r.deviceId || '',
+      deleted: false,
+      dirty: false
     };
   }
 
-  async function teamPull(code, since) {
-    const res = await fetch(SYNC_BASE + '/pull?since=' + (since || 0), {
-      headers: { 'X-Team-Code': code }
-    });
-    if (!res.ok) throw new Error('pull-' + res.status);
-    return res.json();
+  function syncErr(e) {
+    const m = (e && e.message) || 'error';
+    if (m === '401') return T('syncBadCode');
+    if (m === '429') return T('syncBusy');
+    return T('syncFail') + ' (' + m + ')';
   }
 
-  async function teamPush(code, cfg, records) {
-    const res = await fetch(SYNC_BASE + '/push', {
-      method: 'POST',
-      headers: { 'X-Team-Code': code, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ deviceId: cfg.deviceId, records: records })
-    });
-    if (!res.ok) throw new Error('push-' + res.status);
-    return res.json();
+  async function pullAll(code, since) {
+    let cursor = Number(since) || 0, guard = 0, recs = [], devices = [];
+    for (;;) {
+      const res = await fetch(SYNC_BASE + '/pull?since=' + cursor + '&limit=' + SYNC_LIMIT, { headers: { 'x-team-code': code } });
+      if (!res.ok) throw new Error(String(res.status));
+      const data = await res.json();
+      recs = recs.concat(data.records || []);
+      if (data.devices && data.devices.length) devices = data.devices;
+      const next = Number(data.nextSince || cursor) || cursor;
+      if (!data.more || next <= cursor || ++guard > 40) { cursor = Math.max(next, cursor); break; }
+      cursor = next;
+    }
+    return { records: recs, since: cursor, devices: devices };
   }
 
-  async function syncNow(btn, statusEl) {
+  async function applyPulled(recs) {
+    let changed = 0;
+    let list = tombs();
+    const tombMap = new Map(list.map(t => [t.id, Number(t.updatedAt) || 0]));
+    for (const r of recs || []) {
+      if (!r || !r.id) continue;
+      const up = Number(r.updatedAt) || 0;
+      const cur = state.devices.find(x => x.id === r.id);
+      const tombAt = tombMap.get(r.id) || 0;
+      if (r.deleted) {
+        if (cur && up >= (Number(cur.updatedAt) || 0)) {
+          await DB.remove(r.id);
+          state.devices = state.devices.filter(x => x.id !== r.id);
+          changed++;
+        }
+        if (up > tombAt) {
+          list = list.filter(t => t.id !== r.id);
+          list.push({ id: r.id, updatedAt: up, dirty: false });
+          tombMap.set(r.id, up);
+        }
+        continue;
+      }
+      if (tombAt && tombAt >= up) continue;
+      if (!cur) {
+        const rec = fromServerRec(r);
+        await DB.add(rec);
+        state.devices.push(rec);
+        changed++;
+      } else if (up > (Number(cur.updatedAt) || 0)) {
+        const rec = Object.assign({}, cur, fromServerRec(r));
+        await DB.update(rec);
+        const i = state.devices.findIndex(x => x.id === rec.id);
+        if (i >= 0) state.devices[i] = rec;
+        changed++;
+      }
+    }
+    setTombs(list);
+    state.devices.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+    return changed;
+  }
+
+  async function pushDirty(code, cfg) {
+    const recs = state.devices.filter(d => d.dirty).map(toPushRec)
+      .concat(tombs().filter(t => t.dirty).map(t => ({ id: t.id, updatedAt: Number(t.updatedAt) || Date.now(), deleted: true })));
+    let accepted = 0;
+    for (let i = 0; i < recs.length; i += PUSH_MAX) {
+      const batch = recs.slice(i, i + PUSH_MAX);
+      const res = await fetch(SYNC_BASE + '/push', {
+        method: 'POST',
+        headers: { 'x-team-code': code, 'content-type': 'application/json' },
+        body: JSON.stringify({ deviceId: cfg.deviceId, owner: cfg.name || '', records: batch })
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      const out = await res.json();
+      accepted += Number(out.accepted) || 0;
+      const ids = new Set(batch.map(b => b.id));
+      for (const d of state.devices) {
+        if (ids.has(d.id) && d.dirty) { d.dirty = false; await DB.update(d); }
+      }
+      setTombs(tombs().filter(t => !ids.has(t.id)));
+    }
+    return accepted;
+  }
+
+  async function restampMine(name) {
+    const me = deviceId();
+    let n = 0;
+    for (const d of state.devices) {
+      if (d.deviceId !== me) continue;
+      d.savedBy = name;
+      d.updatedAt = Date.now() + (n++);
+      d.dirty = true;
+      await DB.update(d);
+    }
+  }
+
+  async function syncNow(btn, statusEl, silent) {
     const codeEl = $('#teamCode');
     const nameEl = $('#teamName');
-    const code = (codeEl && codeEl.value || '').trim();
-    if (!code) { toast(T('syncNeedCode'), true); if (codeEl) codeEl.focus(); return; }
+    const code = ((codeEl && codeEl.value) || localStorage.getItem('dl.teamCode') || '').trim();
+    if (!code) {
+      if (!silent) { toast(T('syncNeedCode'), true); if (codeEl) codeEl.focus(); }
+      return;
+    }
     localStorage.setItem('dl.teamCode', code);
-    if (nameEl) localStorage.setItem('dl.savedBy', (nameEl.value || '').trim());
+    if (nameEl) {
+      const nm = (nameEl.value || '').trim();
+      const old = localStorage.getItem('dl.savedBy') || '';
+      localStorage.setItem('dl.savedBy', nm);
+      if (nm !== old) await restampMine(nm);
+    }
+    if (state.syncing) return;
+    state.syncing = true;
     const cfg = syncCfg();
     if (btn) btn.disabled = true;
     if (statusEl) statusEl.textContent = T('syncWorking');
     try {
-      const data = await teamPull(code, cfg.since);
-      let pulled = 0;
-      const recs = data.records || [];
-      for (const r of recs) {
-        if (r.deleted) {
-          const cur = state.devices.find(x => x.id === r.id);
-          if (cur) { await DB.remove(r.id); }
-        } else {
-          const local = fromServerRec(r);
-          const cur = state.devices.find(x => x.id === local.id);
-          if (!cur) { await DB.add(local); pulled++; }
-          else if ((r.updatedAt || 0) > Date.parse(cur.createdAt || 0)) { await DB.update(Object.assign(cur, local)); pulled++; }
-        }
-      }
-      state.devices = await DB.all();
-      localStorage.setItem('dl.since', String(data.nextSince || cfg.since));
-
-      const cfg2 = syncCfg();
-      const mine = state.devices
-        .filter(d => !d.savedBy || d.savedBy === cfg2.name)
-        .slice(0, 200)
-        .map(d => toServerRec(d, cfg2));
-      let pushed = 0;
-      if (mine.length) {
-        const out = await teamPush(code, cfg2, mine);
-        pushed = out.accepted || 0;
-      }
+      const pushed = await pushDirty(code, cfg);
+      const out = await pullAll(code, cfg.since);
+      const pulled = await applyPulled(out.records);
+      localStorage.setItem('dl.since', String(out.since || cfg.since));
       const stamp = new Date().toISOString();
       localStorage.setItem('dl.lastSync', stamp);
       if (statusEl) statusEl.textContent = T('syncDone', { p: num(pulled), u: num(pushed), t: stamp.slice(11, 16) });
       renderList(); renderSend();
-      toast(T('syncDoneShort'));
+      if (!silent) toast(T('syncDoneShort'));
     } catch (e) {
-      if (statusEl) statusEl.textContent = T('syncFail') + ' (' + (e && e.message ? e.message : 'error') + ')';
+      const msg = syncErr(e);
+      if (statusEl) statusEl.textContent = msg;
+      else if (!silent) toast(msg, true);
     }
     if (btn) btn.disabled = false;
+    state.syncing = false;
+  }
+
+  function autoSync() {
+    if (!localStorage.getItem('dl.teamCode')) return;
+    if (!navigator.onLine || document.hidden) return;
+    syncNow(null, null, true);
   }
 
   function openSettings() {
@@ -1907,13 +2010,34 @@
   }
 
   /* ---------------- boot ---------------- */
+  /* ------- شريط الحفظ الثابت: يفضل فوق شريط التنقل وفوق الكيبورد ------- */
+  function fitSaveBar() {
+    const bar = document.getElementById('reviewActions');
+    if (!bar) return;
+    const vv = window.visualViewport;
+    if (!vv) { bar.style.transform = ''; return; }
+    const tab = document.querySelector('.tabbar');
+    const tabH = tab ? Math.round(tab.getBoundingClientRect().height) : 0;
+    if (tabH) bar.style.bottom = tabH + 'px';
+    const kb = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
+    const shift = Math.max(0, Math.round(kb - tabH));
+    bar.style.transform = shift > 0 ? 'translateY(' + (-shift) + 'px)' : '';
+  }
+
   async function boot() {
     I18N.set(localStorage.getItem('imeilog.lang') || 'ar');
     const saved = localStorage.getItem('imeilog.lang');
     document.documentElement.lang = I18N.lang;
     document.documentElement.dir = I18N.lang === 'en' ? 'ltr' : 'rtl';
 
-    state.devices = await DB.all();
+    state.devices = (await DB.all()).filter(d => !d.deleted);
+    for (const d of state.devices) {
+      if (!d.updatedAt) {
+        d.updatedAt = Date.parse(d.createdAt) || Date.now();
+        d.dirty = true;
+        await DB.update(d);
+      }
+    }
     applyStatic();
     bindInputs();
     wire();
@@ -1927,6 +2051,18 @@
     });
 
     setupSW();
+
+    fitSaveBar();
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', fitSaveBar);
+      window.visualViewport.addEventListener('scroll', fitSaveBar);
+    }
+    window.addEventListener('resize', fitSaveBar);
+    window.addEventListener('orientationchange', () => setTimeout(fitSaveBar, 250));
+
+    setInterval(autoSync, 60000);
+    window.addEventListener('online', autoSync);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) autoSync(); });
   }
 
   document.addEventListener('DOMContentLoaded', boot);
