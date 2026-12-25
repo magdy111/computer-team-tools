@@ -142,12 +142,24 @@
     return t.replace(/[|•·]+/g, ' ').replace(/\s+/g, ' ').trim();
   }
 
-  const BAD_WORDS = /\b(usb|lightning|cable|adapter|charger|package|box|card|guide|warranty|recycle|paper|importer|distributor|inc\b|cupertino|contents|included|scan|learn|more|about|support|app|store|visit|www|http|eid|imei|meid|sn\b|serial|model|date|made in|origin|product|designed|california)\b/i;
+  const BAD_WORDS = /\b(usb|lightning|cable|adapter|charger|package|box|card|guide|warranty|recycle|paper|importer|distributor|inc\b|cupertino|contents|included|scan|learn|more|about|support|app|store|visit|www|http|eid|imei|meid|sn\b|serial|model|date|made in|origin|product|designed|california|email|e-mail|website|factory|service|\.com|@)\b/i;
   const NON_LATIN = /[\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF\uAC00-\uD7AF]/;
 
   const BRAND_HEAD = /^(iphone|ipad|apple|galaxy|samsung|redmi|xiaomi|poco|infinix|tecno|itel|oppo|vivo|realme|nokia|honor|huawei|pixel|google|oneplus|motorola|lenovo|hot|smart|spark|pop|camon|pova|phantom|zero|edge|neo)\b/i;
 
   const STRICT_BRAND = /iphone|ipad|galaxy|redmi|infinix|tecno|oppo|vivo|realme|nokia|honor|huawei|pixel|oneplus|poco|motorola|xiaomi|itel|lenovo|samsung|\bhot\b|\bsmart\b|\bspark\b|camon|pova|phantom|\bpad\b|\btab\b/i;
+
+  const CODE_TOKEN = /^(?:[A-Z]{2,4}\d{3,5}[A-Z]?|X\d{4}|SM-[A-Z0-9]+|RMX\d+|CPH\d+)$/i;
+
+  function cleanName(n) {
+    let t = String(n || '');
+    t = t.replace(/\b(?:mobile|phone|cellphone)\b.*$/i, ' ');
+    const words = t.split(/\s+/).filter(Boolean).filter(w => !CODE_TOKEN.test(w) && !/^\d{3,}$/.test(w));
+    const brand = words.length ? words[0] : '';
+    const rest = words.slice(1).filter(w => (w.length > 2 && /[A-Za-z]/.test(w)) || /^\d{1,4}$/.test(w) || /^\d{1,2}[A-Za-z]$/.test(w));
+    if (!rest.length) return '';
+    return (brand + ' ' + rest.join(' ')).replace(/\s{2,}/g, ' ').trim();
+  }
 
   function nameFromLine(line) {
     if (!line) return '';
@@ -158,7 +170,7 @@
     if (words.length > 7) return '';
     if (!BRANDS.test(line)) return '';
     if (!/\d/.test(line) && !/pro|max|ultra|plus|lite|mini|note|fold|flip/i.test(line)) return '';
-    return line.replace(/[^A-Za-z0-9\s\-\+]/g, ' ').replace(/\s+/g, ' ').trim();
+    return cleanName(line.replace(/[^A-Za-z0-9\s\-\+]/g, ' ').replace(/\s+/g, ' ').trim());
   }
 
   function luhnOk(d) {
@@ -203,17 +215,17 @@
     for (let i = 0; i < lines.length; i++) {
       const L = lines[i];
       if (!/serial|s\/n|\bsn\b/i.test(L)) continue;
-      let sm = serialLine.exec(L);
+      const Ljoin = L.replace(/(\d)\s+(?=\d)/g, '$1');
+      let sm = serialLine.exec(L) || serialLine.exec(Ljoin);
       let val = sm ? sm[1] : '';
       if (!val && lines[i + 1] && /^[A-Z0-9]{8,16}$/i.test(lines[i + 1].replace(/\s/g, ''))) {
         val = lines[i + 1].replace(/\s/g, '');
       }
       val = String(val || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
       if (val.length < 8 || val.length > 20) continue;
-      if (/^\d+$/.test(val)) continue;
       if (/^SM-|^MF[A-Z0-9]{3}\//.test(val)) continue;
       if (val === out.imei1 || val === out.imei2) continue;
-      if (!/\d/.test(val) || !/[A-Z]/.test(val)) continue;
+      if (!/[A-Z]/.test(val) && !/\bsn\b|serial|s\/n/i.test(L)) continue;
       out.serial = val;
       break;
     }
@@ -257,11 +269,25 @@
         if (small <= 24 && big >= 32) { ram = ram || String(small); storage = storage || String(big); }
       }
     }
+    // 8GB 256GB (لما خط الـ| يتشال في القراءة)
+    if (!ram || !storage) {
+      const adj = /(\d{1,2})\s*GB\s+(\d{2,4})\s*GB\b/.exec(up) || /(\d{2,4})\s*GB\s+(\d{1,2})\s*GB\b/.exec(up);
+      if (adj) {
+        const a = Number(adj[1]), b = Number(adj[2]);
+        const small = Math.min(a, b), big = Math.max(a, b);
+        if (small <= 24 && big >= 32) { ram = ram || String(small); storage = storage || String(big); }
+      }
+    }
+    // 256+8 K (إنفينكس: التخزين الأول وبعده الرام)
+    if (!ram || !storage) {
+      const ksum = /(\d{2,4})\s*\+\s*(\d{1,2})\s*K\b/i.exec(up);
+      if (ksum) { storage = storage || num(ksum[1]); ram = ram || num(ksum[2]); }
+    }
     // 128|6 أو 128/6 (التخزين الأول وبعده الرام)
     if (!ram || !storage) {
-      const bar = /(\d{2,4})\s*(?:GB)?\s*[|\/\\]\s*(\d{1,2})\s*(?:GB)?\b/.exec(up);
+      const bar = /(\d{2,4})\s*GB\s*[|\/]\s*(\d{1,2})\s*GB\b/.exec(up);
       if (bar) { storage = storage || num(bar[1]); ram = ram || num(bar[2]); }
-      const bar2 = /(\d{1,2})\s*(?:GB)?\s*[|\/\\]\s*(\d{2,4})\s*(?:GB)?\b/.exec(up);
+      const bar2 = /(\d{1,2})\s*GB\s*[|\/]\s*(\d{2,4})\s*GB\b/.exec(up);
       if (bar2 && (!ram || !storage)) { ram = ram || num(bar2[1]); storage = storage || num(bar2[2]); }
     }
     if (!storage) {
@@ -296,7 +322,7 @@
     const mm = modelRe.exec(all);
     if (mm) out.model = mm[1].replace(/[^\w\-\/\.]/g, '');
     if (!out.model) {
-      const codes = all.match(/\b(?:SM-[A-Z0-9]{3,}(?:\/[A-Z0-9]+)?|[A-Z]{2,4}\d{3,5}[A-Z]?(?:\/[A-Z]{2,3})?)\b/g);
+      const codes = all.match(/\b(?:SM-[A-Z0-9]{3,}(?:\/[A-Z0-9]+)?|RMX\d{4,6}|CPH\d{4,5}|[A-Z]{2,4}\d{3,5}[A-Z]?(?:\/[A-Z]{2,3})?|[A-Z]\d{4})\b/g);
       if (codes && codes.length) out.model = codes[0];
     }
 
@@ -322,6 +348,17 @@
         }
         const nm = nameFromLine(cleanLine(namePart).replace(/^[-–—:.,]+|[-–—:.,]+$/g, '').trim());
         if (nm) { out.name = nm; out.line = L; break; }
+      }
+    }
+    if (!out.name) {
+      for (let i = 0; i < lines.length; i++) {
+        if (!/mobile\s*phone/i.test(lines[i])) continue;
+        const segs = lines[i].split(/mobile\s*phone/i);
+        for (let k = 0; k < segs.length; k++) {
+          const nm = nameFromLine(cleanLine(segs[k]));
+          if (nm) { out.name = nm; out.line = lines[i]; break; }
+        }
+        if (out.name) break;
       }
     }
     if (!out.name) {
