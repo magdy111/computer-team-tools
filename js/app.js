@@ -276,6 +276,12 @@
     const serialOnly = !d.imei1 && !d.imei2 && !!d.serial;
     const canSave = !!(d.code || d.name || d.serial) && (hasImei || serialOnly) && (!d.imei2 || luhn(d.imei2));
     $('#btnSave').disabled = !canSave;
+    const note = $('#imei2Note');
+    if (note) {
+      const showNote = hasImei && !d.imei2;
+      note.hidden = !showNote;
+      if (showNote) note.textContent = T('imei2Missing');
+    }
     const saveLabel = $('#btnSave span');
     if (saveLabel) saveLabel.textContent = hasImei ? T('btnSave') : T('btnSaveNoImei');
     $('#scanErr').hidden = true;
@@ -717,6 +723,200 @@
     }
   }
 
+  /* ---------------- crop & zoom ---------------- */
+  const cropState = { url: null, base: 1, scale: 1, sel: null };
+
+  function cropCanvas(img, x, y, w, h, factor) {
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(w * factor));
+    c.height = Math.max(1, Math.round(h * factor));
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, x, y, w, h, 0, 0, c.width, c.height);
+    return c;
+  }
+
+  function dispScale() {
+    const img = $('#cropImg');
+    return img.clientWidth / (img.naturalWidth || 1);
+  }
+
+  function renderSel() {
+    const sel = $('#cropSel');
+    if (!cropState.sel) { sel.hidden = true; return; }
+    const s = dispScale();
+    const r = cropState.sel;
+    sel.hidden = false;
+    sel.style.left = (r.x * s) + 'px';
+    sel.style.top = (r.y * s) + 'px';
+    sel.style.width = (r.w * s) + 'px';
+    sel.style.height = (r.h * s) + 'px';
+  }
+
+  function setZoom(z) {
+    cropState.scale = z;
+    const img = $('#cropImg');
+    if (img.naturalWidth) img.style.width = Math.round(img.naturalWidth * (cropState.base || 1) * z) + 'px';
+    $$('#cropZoom button').forEach(b => b.classList.toggle('on', Number(b.dataset.z) === z));
+    renderSel();
+  }
+
+  function fitCrop() {
+    const stage = $('#cropStage');
+    const img = $('#cropImg');
+    if (!img.naturalWidth) return;
+    cropState.base = Math.min((stage.clientWidth - 20) / img.naturalWidth, (stage.clientHeight - 20) / img.naturalHeight);
+    setZoom(1);
+  }
+
+  function pointerToNatural(e) {
+    const img = $('#cropImg');
+    const rect = img.getBoundingClientRect();
+    const s = dispScale() || 1;
+    return {
+      x: Math.max(0, Math.min(img.naturalWidth, (e.clientX - rect.left) / s)),
+      y: Math.max(0, Math.min(img.naturalHeight, (e.clientY - rect.top) / s))
+    };
+  }
+
+  function normRect(a, b) {
+    return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) };
+  }
+
+  function clampRect(r, img) {
+    const W = img.naturalWidth, H = img.naturalHeight;
+    const w = Math.min(r.w, W), h = Math.min(r.h, H);
+    return { x: Math.max(0, Math.min(W - w, r.x)), y: Math.max(0, Math.min(H - h, r.y)), w: w, h: h };
+  }
+
+  function openCrop(file) {
+    const url = URL.createObjectURL(file);
+    cropState.url = url;
+    cropState.sel = null;
+    $('#cropResults').innerHTML = '';
+    $('#cropSel').hidden = true;
+    const img = $('#cropImg');
+    img.onload = () => { fitCrop(); };
+    img.src = url;
+    $('#crop').hidden = false;
+    $('#cropHint').textContent = T('cropHint');
+    $('#cropCancel').textContent = T('cropCancel');
+    $('#cropScan').textContent = T('cropScan');
+    $('#cropWhole').textContent = T('cropWhole');
+  }
+
+  function closeCrop() {
+    $('#crop').hidden = true;
+    if (cropState.url) { URL.revokeObjectURL(cropState.url); cropState.url = null; }
+    $('#cropImg').src = '';
+    cropState.sel = null;
+  }
+
+  async function scanCrop() {
+    const sel = cropState.sel;
+    if (!sel || sel.w < 10 || sel.h < 10) { toast(T('cropPick'), true); return; }
+    const img = $('#cropImg');
+    const btn = $('#cropScan');
+    btn.disabled = true;
+    btn.textContent = T('camReading');
+    try {
+      let codes = [];
+      for (const f of [3, 4]) {
+        codes = await Scanner.decodeCanvas(cropCanvas(img, sel.x, sel.y, sel.w, sel.h, f));
+        if (codes && codes.length) break;
+      }
+      if (codes && codes.length) {
+        handleCodes(codes);
+        const box = $('#cropResults');
+        codes.forEach(c => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = c;
+          box.appendChild(b);
+        });
+        toast(T('codesFound', { n: codes.length }));
+      } else {
+        toast(T('cropNone'), true);
+      }
+    } catch (e) {
+      toast(T('cropNone'), true);
+    }
+    btn.disabled = false;
+    btn.textContent = T('cropScan');
+  }
+
+  async function scanWholePhoto() {
+    const btn = $('#cropScan');
+    btn.disabled = true;
+    btn.textContent = T('camReading');
+    try {
+      const r = await fetch(cropState.url);
+      const blob = await r.blob();
+      const codes = await Scanner.decodeFile(blob, (i, n) => { btn.textContent = T('camReading') + ' ' + i + '/' + n; });
+      if (codes && codes.length) {
+        handleCodes(codes);
+        const box = $('#cropResults');
+        codes.forEach(c => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = c;
+          box.appendChild(b);
+        });
+        toast(T('codesFound', { n: codes.length }));
+      } else {
+        toast(T('cropNone'), true);
+      }
+    } catch (e) {
+      toast(T('cropNone'), true);
+    }
+    btn.disabled = false;
+    btn.textContent = T('cropScan');
+  }
+
+  function wireCrop() {
+    const wrap = $('#cropWrap');
+    let mode = '', startPt = null, orig = null;
+
+    wrap.addEventListener('pointerdown', (e) => {
+      if ($('#crop').hidden) return;
+      const p = pointerToNatural(e);
+      const onHandle = !!e.target.closest('.h');
+      const inside = cropState.sel && p.x >= cropState.sel.x && p.x <= cropState.sel.x + cropState.sel.w &&
+        p.y >= cropState.sel.y && p.y <= cropState.sel.y + cropState.sel.h;
+      try { wrap.setPointerCapture(e.pointerId); } catch (err) {}
+      if (onHandle && cropState.sel) { mode = 'resize'; startPt = p; orig = Object.assign({}, cropState.sel); }
+      else if (inside) { mode = 'move'; startPt = p; orig = Object.assign({}, cropState.sel); }
+      else {
+        mode = 'new'; startPt = p;
+        cropState.sel = { x: p.x, y: p.y, w: 1, h: 1 };
+        renderSel();
+      }
+      e.preventDefault();
+    });
+
+    wrap.addEventListener('pointermove', (e) => {
+      if (!mode) return;
+      const p = pointerToNatural(e);
+      const img = $('#cropImg');
+      if (mode === 'new') cropState.sel = normRect(startPt, p);
+      else if (mode === 'move') cropState.sel = clampRect({ x: orig.x + (p.x - startPt.x), y: orig.y + (p.y - startPt.y), w: orig.w, h: orig.h }, img);
+      else cropState.sel = clampRect({ x: orig.x, y: orig.y, w: Math.max(10, orig.w + (p.x - startPt.x)), h: Math.max(10, orig.h + (p.y - startPt.y)) }, img);
+      renderSel();
+      e.preventDefault();
+    });
+
+    const end = () => { mode = ''; startPt = null; };
+    wrap.addEventListener('pointerup', end);
+    wrap.addEventListener('pointercancel', end);
+
+    $$('#cropZoom button').forEach(b => b.addEventListener('click', () => setZoom(Number(b.dataset.z))));
+    $('#cropCancel').addEventListener('click', closeCrop);
+    $('#cropScan').addEventListener('click', scanCrop);
+    $('#cropWhole').addEventListener('click', scanWholePhoto);
+    window.addEventListener('resize', () => { if (!$('#crop').hidden) fitCrop(); });
+  }
+
   /* ---------------- wiring ---------------- */
   function wire() {
     $$('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
@@ -802,31 +1002,10 @@
       }
     });
 
-    $('#fileIn').addEventListener('change', async (e) => {
+    $('#fileIn').addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
-      const el = $('#camState');
-      el.className = 'chip';
-      el.textContent = T('camReading');
-      try {
-        const codes = await Scanner.decodeFile(f, (i, n) => {
-          el.textContent = T('camReading') + ' ' + i + '/' + n;
-        });
-        if (codes && codes.length) {
-          handleCodes(codes);
-          el.className = 'chip live';
-          el.textContent = T('codesFound', { n: codes.length });
-          toast(T('codesFound', { n: codes.length }));
-        } else {
-          el.textContent = T('camNoCode');
-          showHint(T('camNoCode'));
-        }
-      } catch (err) {
-        const msg = String((err && err.message) || '');
-        el.className = 'chip';
-        if (msg.indexOf('zxing') >= 0 || msg.indexOf('wasm') >= 0) { el.textContent = T('decoderFail'); showHint(T('decoderFail')); }
-        else { el.textContent = T('camNoCode'); showHint(T('camNoCode')); }
-      }
+      openCrop(f);
       e.target.value = '';
     });
 
@@ -873,6 +1052,7 @@
       renderSend();
     });
 
+    wireCrop();
     $('#btnExport').addEventListener('click', doExport);
     $('#btnPreview').addEventListener('click', openPreview);
 
