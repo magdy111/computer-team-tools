@@ -574,3 +574,23 @@ html.grid-form .field.pick{grid-template-columns:96px 1fr 30px}
 .reqbtns button{font-size:11px;font-weight:700;padding:6px 10px;border-radius:999px;border:1px solid}
 .okbtn{color:var(--accent);background:var(--accent-dim);border-color:rgba(61,220,132,.4)}
 .nobtn{color:#FFB4B4;background:rgba(255,110,110,.12);border-color:rgba(255,110,110,.35)}
+.recentbox{display:flex;flex-direction:column;gap:6px}
+.recentrow{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:11px;background:var(--surface);border:1px solid var(--line)}
+.recentrow b{display:block;font-size:12.5px}
+.recentrow span{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+.recentrow .rtime{margin-inline-start:auto;font-family:var(--mono);font-size:11px;color:var(--text-2)}
+
+/* ---------- نموذج تجريبي: الفورم ٣ أقسام ---------- */
+html.sections-form .sectioncard{padding:0.35rem clamp(16px,3.6vw,24px) 0.6rem;margin-bottom:clamp(16px,3vw,24px)}
+html.sections-form .sectioncard .card-title{margin:0.6rem 0 0.25rem;font-size:clamp(11.5px,2.9vw,13px);color:var(--accent);font-weight:800}
+html.sections-form .sectioncard .field{min-height:clamp(56px,8.4vw + 24px,72px);display:flex;align-items:center;gap:clamp(8px,2.4vw,14px);border-bottom:1px solid var(--line);padding:0}
+html.sections-form .sectioncard .field:last-child{border-bottom:0}
+html.sections-form .sectioncard .field > label{font-size:clamp(13px,3.3vw,15px);font-weight:700;color:var(--muted);flex:0 0 auto;max-width:38%}
+html.sections-form .sectioncard .field > input{flex:1 1 auto;min-width:0;font-size:clamp(16px,4vw,18px);font-weight:600;color:var(--text);background:none;border:0;padding:0}
+html.sections-form .sectioncard .field[data-f="imei1"] > input,
+html.sections-form .sectioncard .field[data-f="imei2"] > input,
+html.sections-form .sectioncard .field[data-f="serial"] > input,
+html.sections-form .sectioncard .field[data-f="barcode"] > input,
+html.sections-form .sectioncard .field[data-f="storage"] > input,
+html.sections-form .sectioncard .field[data-f="ram"] > input{font-family:var(--mono);font-variant-numeric:tabular-nums;direction:ltr;text-align:start}
+html.sections-form .sectioncard .chips{padding:8px 0 4px}
