@@ -813,6 +813,21 @@
     cropState.sel = null;
   }
 
+  function applyOcrFields(f) {
+    const filled = [];
+    const d = state.draft;
+    if (f.name && !d.name) { setDraftField('name', f.name); filled.push(T('lName')); }
+    if (f.model && !d.code) { setDraftField('code', f.model); filled.push(T('lCode')); }
+    if (f.storage && !d.sr) {
+      const sr = f.ram ? f.storage + '|' + f.ram : f.storage;
+      setDraftField('sr', sr); filled.push(T('lSR'));
+    }
+    if (f.colour && !d.colour) { setDraftField('colour', f.colour); filled.push(T('lColour')); }
+    refreshFields();
+    if (filled.length) toast(T('ocrFound', { x: filled.join(' · ') }));
+    return filled.length;
+  }
+
   async function scanCrop() {
     const sel = cropState.sel;
     if (!sel || sel.w < 10 || sel.h < 10) { toast(T('cropPick'), true); return; }
@@ -836,7 +851,22 @@
           box.appendChild(b);
         });
         toast(T('codesFound', { n: codes.length }));
-      } else {
+      }
+
+      // قراءة النص من نفس المنطقة
+      let ocr = null;
+      try {
+        btn.textContent = window.OCR && window.OCR.isLoaded() ? T('ocrReading') : T('ocrLoading');
+        ocr = await window.OCR.recognize(cropCanvas(img, sel.x, sel.y, sel.w, sel.h, 1.6), (m) => {
+          if (m.status === 'recognizing text') btn.textContent = T('ocrReading');
+        });
+      } catch (e) {
+        ocr = null;
+      }
+      if (ocr && ocr.fields) {
+        const n = applyOcrFields(ocr.fields);
+        if (!n && !(codes && codes.length)) toast(T('ocrNothing'), true);
+      } else if (!(codes && codes.length)) {
         toast(T('cropNone'), true);
       }
     } catch (e) {
@@ -864,7 +894,22 @@
           box.appendChild(b);
         });
         toast(T('codesFound', { n: codes.length }));
-      } else {
+      }
+
+      // قراءة النص من نفس المنطقة
+      let ocr = null;
+      try {
+        btn.textContent = window.OCR && window.OCR.isLoaded() ? T('ocrReading') : T('ocrLoading');
+        ocr = await window.OCR.recognize(cropCanvas(img, sel.x, sel.y, sel.w, sel.h, 1.6), (m) => {
+          if (m.status === 'recognizing text') btn.textContent = T('ocrReading');
+        });
+      } catch (e) {
+        ocr = null;
+      }
+      if (ocr && ocr.fields) {
+        const n = applyOcrFields(ocr.fields);
+        if (!n && !(codes && codes.length)) toast(T('ocrNothing'), true);
+      } else if (!(codes && codes.length)) {
         toast(T('cropNone'), true);
       }
     } catch (e) {
@@ -1098,5 +1143,5 @@
   }
 
   document.addEventListener('DOMContentLoaded', boot);
-  window.__app = { state, luhn, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend };
+  window.__app = { state, luhn, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas };
 })();
