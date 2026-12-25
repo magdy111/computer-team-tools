@@ -387,3 +387,13 @@ table.sheet tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
 .dup-b{display:flex;gap:8px;margin-top:10px}
 .dup-b button{flex:1;padding:10px 8px;border-radius:12px;font-size:12.5px;font-weight:700;background:rgba(255,255,255,.06);color:var(--text);border:1px solid var(--line-2)}
 .dup-b button:first-child{background:rgba(255,196,0,.16);border-color:rgba(255,196,0,.45);color:#FFD86B}
+
+.field.pick{position:relative}
+.field.pick .pickbtn{position:absolute;inset-inline-end:8px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:9px;background:var(--surface-2);border:1px solid var(--line-2);color:var(--text-2);display:flex;align-items:center;justify-content:center}
+.field.pick input{padding-inline-end:44px}
+.namesheet{max-height:78vh;display:flex;flex-direction:column;gap:10px}
+.namesheet #nsSearch{padding:11px 13px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-2);color:var(--text);font-size:14px}
+.nslist{overflow-y:auto;max-height:42vh;display:flex;flex-direction:column;gap:6px;padding:2px}
+.nslist button{text-align:start;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);color:var(--text);font-size:13.5px}
+.nslist button.on{background:var(--accent-dim);border-color:rgba(61,220,132,.5);color:var(--accent)}
+.nslist .empty{opacity:.6;font-size:12.5px;padding:10px 4px}
