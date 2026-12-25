@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v2.9';
+  const APP_VERSION = 'v3.0';
 
   const state = {
     devices: [],
@@ -1508,7 +1508,7 @@
 
   function tryApplyUpdate(force) {
     if (reloading) return;
-    if (!force && (hasUnsaved() || !$('#crop').hidden)) {
+    if (!force && (hasUnsaved() || !$('#crop').hidden || (window.Scanner && Scanner.isActive && Scanner.isActive()))) {
       updatePending = true;
       showUpdateBar(true);
       return;
@@ -1556,14 +1556,145 @@
   }
 
   /* ---------------- الإعدادات ---------------- */
+
+  /* ---------------- مزامنة الفريق ---------------- */
+  const SYNC_BASE = 'https://devicelog-team.magdy-matbouly.workers.dev';
+
+  function syncCfg() {
+    return {
+      code: localStorage.getItem('dl.teamCode') || '',
+      name: localStorage.getItem('dl.savedBy') || '',
+      since: Number(localStorage.getItem('dl.since') || 0),
+      last: localStorage.getItem('dl.lastSync') || '',
+      deviceId: (function () {
+        let id = localStorage.getItem('dl.deviceId');
+        if (!id) { id = 'web-' + Math.random().toString(36).slice(2, 10); localStorage.setItem('dl.deviceId', id); }
+        return id;
+      })()
+    };
+  }
+
+  function toServerRec(d, cfg) {
+    const sr = String(d.sr || '').split('|');
+    return {
+      id: d.id,
+      deviceId: cfg.deviceId,
+      savedBy: cfg.name || '',
+      model: d.name || '',
+      code: d.code || '',
+      storage: sr[0] || '',
+      ram: sr[1] || '',
+      color: d.colour || '',
+      imei1: d.imei1 || '',
+      imei2: d.imei2 || '',
+      serial: d.serial || '',
+      barcode: d.barcode || '',
+      date: d.createdAt ? fmtDMY(d.createdAt) : '',
+      createdAt: d.createdAt ? Date.parse(d.createdAt) : Date.now(),
+      updatedAt: Date.now(),
+      deleted: false
+    };
+  }
+
+  function fromServerRec(r) {
+    const sr = [r.storage || '', r.ram || ''].filter(Boolean).join('|');
+    return {
+      id: r.id || ('d' + (r.createdAt || Date.now()).toString(36)),
+      name: r.model || '',
+      code: r.code || '',
+      sr: sr,
+      colour: r.color || '',
+      imei1: r.imei1 || '',
+      imei2: r.imei2 || '',
+      serial: r.serial || '',
+      barcode: r.barcode || '',
+      createdAt: new Date(r.createdAt || Date.now()).toISOString(),
+      savedBy: r.savedBy || ''
+    };
+  }
+
+  async function teamPull(code, since) {
+    const res = await fetch(SYNC_BASE + '/pull?since=' + (since || 0), {
+      headers: { 'X-Team-Code': code }
+    });
+    if (!res.ok) throw new Error('pull-' + res.status);
+    return res.json();
+  }
+
+  async function teamPush(code, cfg, records) {
+    const res = await fetch(SYNC_BASE + '/push', {
+      method: 'POST',
+      headers: { 'X-Team-Code': code, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deviceId: cfg.deviceId, records: records })
+    });
+    if (!res.ok) throw new Error('push-' + res.status);
+    return res.json();
+  }
+
+  async function syncNow(btn, statusEl) {
+    const codeEl = $('#teamCode');
+    const nameEl = $('#teamName');
+    const code = (codeEl && codeEl.value || '').trim();
+    if (!code) { toast(T('syncNeedCode'), true); if (codeEl) codeEl.focus(); return; }
+    localStorage.setItem('dl.teamCode', code);
+    if (nameEl) localStorage.setItem('dl.savedBy', (nameEl.value || '').trim());
+    const cfg = syncCfg();
+    if (btn) btn.disabled = true;
+    if (statusEl) statusEl.textContent = T('syncWorking');
+    try {
+      const data = await teamPull(code, cfg.since);
+      let pulled = 0;
+      const recs = data.records || [];
+      for (const r of recs) {
+        if (r.deleted) {
+          const cur = state.devices.find(x => x.id === r.id);
+          if (cur) { await DB.remove(r.id); }
+        } else {
+          const local = fromServerRec(r);
+          const cur = state.devices.find(x => x.id === local.id);
+          if (!cur) { await DB.add(local); pulled++; }
+          else if ((r.updatedAt || 0) > Date.parse(cur.createdAt || 0)) { await DB.update(Object.assign(cur, local)); pulled++; }
+        }
+      }
+      state.devices = await DB.all();
+      localStorage.setItem('dl.since', String(data.nextSince || cfg.since));
+
+      const cfg2 = syncCfg();
+      const mine = state.devices
+        .filter(d => !d.savedBy || d.savedBy === cfg2.name)
+        .slice(0, 200)
+        .map(d => toServerRec(d, cfg2));
+      let pushed = 0;
+      if (mine.length) {
+        const out = await teamPush(code, cfg2, mine);
+        pushed = out.accepted || 0;
+      }
+      const stamp = new Date().toISOString();
+      localStorage.setItem('dl.lastSync', stamp);
+      if (statusEl) statusEl.textContent = T('syncDone', { p: num(pulled), u: num(pushed), t: stamp.slice(11, 16) });
+      renderList(); renderSend();
+      toast(T('syncDoneShort'));
+    } catch (e) {
+      if (statusEl) statusEl.textContent = T('syncFail') + ' (' + (e && e.message ? e.message : 'error') + ')';
+    }
+    if (btn) btn.disabled = false;
+  }
+
   function openSettings() {
     const n = state.devices.length;
+    const cfg = syncCfg();
     $('#settingsCard').innerHTML =
       '<h3>' + esc(T('settings')) + '</h3>' +
+      '<div class="syncbox">' +
+      '<div class="synctitle">' + esc(T('teamSync')) + '</div>' +
+      '<input id="teamCode" type="text" autocomplete="off" spellcheck="false" placeholder="' + esc(T('teamCodePh')) + '" value="' + esc(cfg.code) + '">' +
+      '<input id="teamName" type="text" autocomplete="off" placeholder="' + esc(T('teamNamePh')) + '" value="' + esc(cfg.name) + '">' +
+      '<button class="btn primary" id="btnSync" type="button"><span>' + esc(T('syncNow')) + '</span></button>' +
+      '<div class="syncstat" id="syncStat">' + esc(cfg.last ? T('syncLast', { t: cfg.last.slice(11, 16) }) : T('syncNever')) + '</div>' +
+      '</div>' +
       '<div class="dgrid">' +
       '<div class="vrow"><span>' + esc(T('version')) + '</span><b>' + APP_VERSION + '</b></div>' +
       '<div class="vrow"><span>' + esc(T('devicesSaved')) + '</span><b>' + num(n) + '</b></div>' +
-      '</div>' +
       '<div class="vrow"><span>' + esc(T('learned')) + '</span><b>' + num((learnedCache || []).length) + '</b></div>' +
       '</div>' +
       '<button class="btn ghost" id="btnBackup" type="button"><span>' + esc(T('backup')) + '</span></button>' +
@@ -1579,6 +1710,7 @@
       b.textContent = T('checkUpdate');
       if (!updatePending) toast(T('upToDate'));
     });
+    $('#btnSync').addEventListener('click', () => syncNow($('#btnSync'), $('#syncStat')));
     $('#btnBackup').addEventListener('click', doBackup);
     $('#btnRestore').addEventListener('click', () => $('#restoreIn').click());
     $('#restoreIn').addEventListener('change', (e) => {
