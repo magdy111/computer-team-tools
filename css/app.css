@@ -203,7 +203,7 @@ main{padding:0 var(--pad) calc(96px + var(--safe-b));max-width:560px;margin:0 au
   height:50px;border-radius:16px;font-size:14.5px;font-weight:700;letter-spacing:.1px;
 }
 /* ---------- شريط الحفظ الثابت (شاشة المراجعة) ---------- */
-#screen-scan{padding-bottom:calc(96px + var(--safe-b))}
+#screen-scan{padding-bottom:calc(164px + var(--safe-b))}
 /* أزرار عايمة (FAB) للحفظ والمسح */
 .fabbar{
   position:fixed;inset-inline-end:16px;bottom:calc(86px + var(--safe-b));z-index:40;
@@ -518,8 +518,8 @@ html[dir="rtl"] .sw input:checked + i::after{transform:translateX(-17px)}
 .cam-mini{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px 0 14px}
 .cam-mini-txt{font-size:12px;font-weight:600;color:var(--muted)}
 .cam:not(.collapsed) .cam-mini{display:none}
-.listtools{display:flex;gap:8px}
-.listtools .btn{height:46px;font-size:14px}
+.listtools{display:none}
+.exportbtn{flex:none;height:44px;padding:0 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-2);color:var(--text-2);font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
 
 /* ---------- نموذج تجريبي: الفورم على شبكة واحدة ---------- */
 html.grid-form .card.fields{display:flex;flex-direction:column;gap:0;padding:2px 14px}
