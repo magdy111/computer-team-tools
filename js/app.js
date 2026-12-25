@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v5.3';
+  const APP_VERSION = 'v5.7';
 
   const state = {
     devices: [],
@@ -1116,6 +1116,7 @@
     state.forceDup = false;
     hideDupWarn();
     state.devices.unshift(rec);
+    snapshot();
     localStorage.setItem('dl.lastChoices', JSON.stringify({ code: rec.code, name: rec.name, sr: rec.sr, colour: rec.colour }));
     clearDraft();
     if (repeatOn()) applyLastChoices();
@@ -1919,22 +1920,37 @@
   }
 
   async function pullAll(code, since) {
-    let cursor = Number(since) || 0, guard = 0, recs = [], devices = [];
+    let cursor = Number(since) || 0, guard = 0, recs = [], devices = [], youOut = null;
     for (;;) {
       const res = await fetch(SYNC_BASE + '/pull?since=' + cursor + '&limit=' + SYNC_LIMIT + '&deviceId=' + encodeURIComponent(deviceId()), { headers: { 'x-team-code': code } });
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
       recs = recs.concat(data.records || []);
       if (data.devices && data.devices.length) devices = data.devices;
-      if ('you' in data) setYou(data.you);
+      if ('you' in data) { setYou(data.you); youOut = data.you; }
       const next = Number(data.nextSince || cursor) || cursor;
       if (!data.more || next <= cursor || ++guard > 40) { cursor = Math.max(next, cursor); break; }
       cursor = next;
     }
-    return { records: recs, since: cursor, devices: devices };
+    return { records: recs, since: cursor, devices: devices, you: youOut };
   }
 
-  async function applyPulled(recs) {
+  function trashPut(rec) {
+    try {
+      const list = JSON.parse(localStorage.getItem('dl.trash') || '[]') || [];
+      list.push({ at: Date.now(), rec: rec });
+      localStorage.setItem('dl.trash', JSON.stringify(list.slice(-50)));
+    } catch (e) {}
+  }
+
+  function snapshot() {
+    try {
+      const slim = (state.devices || []).filter(d => !d.deleted).slice(0, 2000);
+      localStorage.setItem('dl.snapshot', JSON.stringify({ at: Date.now(), count: slim.length, devices: slim }));
+    } catch (e) {}
+  }
+
+  async function applyPulled(recs, allowDelete) {
     let changed = 0;
     let list = tombs();
     const tombMap = new Map(list.map(t => [t.id, Number(t.updatedAt) || 0]));
@@ -1945,9 +1961,12 @@
       const tombAt = tombMap.get(r.id) || 0;
       if (r.deleted) {
         if (cur && up >= (Number(cur.updatedAt) || 0)) {
-          await DB.remove(r.id);
-          state.devices = state.devices.filter(x => x.id !== r.id);
-          changed++;
+          if (allowDelete && !cur.dirty) {
+            trashPut(cur);
+            await DB.remove(r.id);
+            state.devices = state.devices.filter(x => x.id !== r.id);
+            changed++;
+          }
         }
         if (up > tombAt) {
           list = list.filter(t => t.id !== r.id);
@@ -2023,6 +2042,230 @@
     catch (e) { window.prompt(T('shareTitle'), text); }
   }
 
+  /* ---------- الانضمام: طلب موافقة + قايمة أسماء جاهزة ---------- */
+  function myMember() {
+    try { return JSON.parse(localStorage.getItem('dl.member') || 'null'); } catch (e) { return null; }
+  }
+  function setMember(m) { localStorage.setItem('dl.member', JSON.stringify(m || null)); }
+  let joinPoll = null;
+  let joinState = 'none';
+
+  function stopJoinPoll() { if (joinPoll) { clearInterval(joinPoll); joinPoll = null; } }
+
+  function joinStatus(msg, bad) {
+    const el = $('#joinStat');
+    if (!el) return;
+    el.hidden = !msg;
+    el.textContent = msg || '';
+    el.className = 'admstat' + (bad ? ' bad' : ' ok');
+  }
+
+  async function teamStatus() {
+    const cfg = syncCfg();
+    const res = await fetch(SYNC_BASE + '/team/status?deviceId=' + encodeURIComponent(cfg.deviceId), { headers: { 'x-team-code': cfg.code } });
+    if (!res.ok) { const e = new Error(String(res.status)); e.status = res.status; throw e; }
+    return res.json();
+  }
+
+  async function teamMembers() {
+    const cfg = syncCfg();
+    const res = await fetch(SYNC_BASE + '/team/members', { headers: { 'x-team-code': cfg.code } });
+    if (!res.ok) { const e = new Error(String(res.status)); e.status = res.status; throw e; }
+    const data = await res.json();
+    return Array.isArray(data) ? data : (data.members || []);
+  }
+
+  function deviceInfo() {
+    return { model: (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || 'web', os: navigator.userAgent.slice(0, 80), app: APP_VERSION };
+  }
+
+  async function openJoinSheet(force) {
+    if (myMember() && !force) return;
+    if (!syncCfg().code) return;
+    const sheet = $('#joinSheet');
+    if (!sheet) return;
+    sheet.hidden = false;
+    lockBody(true);
+    await refreshJoin();
+  }
+
+  function closeJoinSheet() {
+    const sheet = $('#joinSheet');
+    if (sheet) sheet.hidden = true;
+    stopJoinPoll();
+    lockBody(false);
+  }
+
+  function renderJoin() {
+    const list = $('#joinList');
+    const note = $('#joinNote');
+    const t = $('#joinTitle');
+    if (!list) return;
+    if (t) t.textContent = T('joinTitle');
+    if (joinState === 'pending') {
+      if (note) note.textContent = T('joinPendingHint');
+      list.innerHTML = '<div class="empty">' + esc(T('joinPending')) + '</div>';
+      return;
+    }
+    if (joinState === 'rejected') {
+      if (note) note.textContent = state.joinReason ? (T('joinRejectedReason') + ': ' + state.joinReason) : T('joinRejected');
+      list.innerHTML = '<button type="button" id="joinAsk">' + esc(T('joinAskAgain')) + '</button>';
+      const b = $('#joinAsk');
+      if (b) b.addEventListener('click', askToJoin);
+      return;
+    }
+    if (note) note.textContent = T('joinNote');
+    list.innerHTML =
+      '<input id="joinName" type="text" autocomplete="off" placeholder="' + esc(T('joinNamePh')) + '">' +
+      '<button type="button" id="joinAsk">' + esc(T('joinAsk')) + '</button>' +
+      '<div class="joinsep">' + esc(T('joinOrPick')) + '</div>' +
+      '<div id="joinNames"><div class="empty">' + esc(T('joinLoading')) + '</div></div>';
+    const b = $('#joinAsk');
+    if (b) b.addEventListener('click', askToJoin);
+    loadNameList();
+  }
+
+  async function loadNameList() {
+    const box = $('#joinNames');
+    if (!box) return;
+    try {
+      const members = await teamMembers();
+      if (!members.length) { box.innerHTML = '<div class="empty">' + esc(T('joinNoNames')) + '</div>'; return; }
+      box.innerHTML = members.map(m =>
+        '<button type="button" data-mid="' + esc(m.memberId) + '"' + (m.claimed ? ' disabled class="taken"' : '') + '>' +
+        esc(m.name) + (m.claimed ? ' · ' + esc(T('joinTaken')) : '') + '</button>').join('');
+      box.querySelectorAll('button[data-mid]').forEach(btn => btn.addEventListener('click', () => claimMember(btn.dataset.mid)));
+    } catch (e) {
+      box.innerHTML = '<div class="empty">' + esc(e.status === 401 ? T('syncBadCode') : T('syncFail')) + '</div>';
+    }
+  }
+
+  async function refreshJoin() {
+    const cfg = syncCfg();
+    if (!cfg.code) return;
+    try {
+      const st = await teamStatus();
+      joinState = st.status || 'none';
+      if (joinState === 'approved') {
+        setMember({ memberId: st.memberId, name: st.name || '', role: st.role || '', permissions: st.permissions || null, at: Date.now() });
+        await adoptLocalRecords(myMember());
+        stopJoinPoll();
+        closeJoinSheet();
+        renderTeamScreen();
+        syncNow(null, null, true);
+        return;
+      }
+      state.joinReason = st.reason || '';
+      renderJoin();
+      if (joinState === 'pending') startJoinPoll();
+    } catch (e) {
+      joinState = 'none';
+      renderJoin();
+      joinStatus(e.status === 401 ? T('syncBadCode') : (T('syncFail') + ' (' + e.message + ')'), true);
+    }
+  }
+
+  function startJoinPoll() {
+    stopJoinPoll();
+    joinPoll = setInterval(async () => {
+      if (document.hidden) return;
+      try {
+        const st = await teamStatus();
+        if (st.status === 'approved') {
+          setMember({ memberId: st.memberId, name: st.name || '', role: st.role || '', permissions: st.permissions || null, at: Date.now() });
+          await adoptLocalRecords(myMember());
+          stopJoinPoll();
+          closeJoinSheet();
+          toast(T('joinDone'));
+          renderTeamScreen();
+          syncNow(null, null, true);
+        } else if (st.status === 'rejected') {
+          joinState = 'rejected';
+          state.joinReason = st.reason || '';
+          stopJoinPoll();
+          renderJoin();
+        }
+      } catch (e) {}
+    }, 15000);
+  }
+
+  async function askToJoin() {
+    const cfg = syncCfg();
+    const inp = $('#joinName');
+    const name = ((inp && inp.value) || '').trim();
+    joinStatus(T('joinSending'));
+    try {
+      const res = await fetch(SYNC_BASE + '/team/request', {
+        method: 'POST',
+        headers: { 'x-team-code': cfg.code, 'content-type': 'application/json' },
+        body: JSON.stringify({ teamCode: cfg.code, deviceId: cfg.deviceId, requestedName: name, deviceInfo: deviceInfo() })
+      });
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+      if (res.status === 409 && data && data.error === 'already_claimed') {
+        joinState = 'approved';
+        await refreshJoin();
+        return;
+      }
+      if (!res.ok) { joinStatus(T('syncFail') + ' (' + ((data && data.error) || res.status) + ')', true); return; }
+      joinState = 'pending';
+      joinStatus('');
+      renderJoin();
+      startJoinPoll();
+    } catch (e) {
+      joinStatus(T('syncFail') + ' (' + (e.message || 'error') + ')', true);
+    }
+  }
+
+  async function adoptLocalRecords(member) {
+    if (!member || !member.memberId) return 0;
+    const cfg = syncCfg();
+    let n = 0;
+    for (const d of state.devices || []) {
+      if (d.memberId) continue;
+      if (d.savedBy && d.savedBy !== member.name) continue;
+      trashPut(d);
+      d.memberId = member.memberId;
+      d.savedBy = member.name || d.savedBy || '';
+      d.deviceId = cfg.deviceId;
+      d.updatedAt = Date.now() + (n++);
+      d.dirty = true;
+      await DB.update(d);
+    }
+    if (n) { snapshot(); renderList(); renderSend(); }
+    return n;
+  }
+
+  async function claimMember(memberId) {
+    const cfg = syncCfg();
+    joinStatus(T('joinSending'));
+    try {
+      const res = await fetch(SYNC_BASE + '/team/claim', {
+        method: 'POST',
+        headers: { 'x-team-code': cfg.code, 'content-type': 'application/json' },
+        body: JSON.stringify({ memberId: memberId, deviceId: cfg.deviceId })
+      });
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+      if (!res.ok) {
+        const code = (data && data.error) || String(res.status);
+        if (code === 'already_claimed') return joinStatus(T('joinNameTaken'), true);
+        if (code === 'device_claimed') return joinStatus(T('joinDeviceTaken'), true);
+        if (code === 'unknown_member') { loadNameList(); return joinStatus(T('joinRefreshNeeded'), true); }
+        return joinStatus(T('syncFail') + ' (' + code + ')', true);
+      }
+      setMember({ memberId: data.memberId || memberId, name: data.name || '', permissions: data.permissions || null, at: Date.now() });
+      await adoptLocalRecords(myMember());
+      stopJoinPoll();
+      closeJoinSheet();
+      toast(T('joinDone'));
+      renderTeamScreen();
+      syncNow(null, null, true);
+    } catch (e) {
+      joinStatus(T('syncFail') + ' (' + (e.message || 'error') + ')', true);
+    }
+  }
+
   async function syncNow(btn, statusEl, silent) {
     const codeEl = $('#teamCode');
     const nameEl = $('#teamName');
@@ -2030,6 +2273,11 @@
     if (!code) {
       if (!silent) { toast(T('syncNeedCode'), true); if (codeEl) codeEl.focus(); }
       return;
+    }
+    const prevCode = localStorage.getItem('dl.teamCode') || '';
+    if (prevCode && prevCode !== code) {
+      const unsynced = (state.devices || []).filter(d => d.dirty).length;
+      if (unsynced && !window.confirm(T('switchWarn', { n: num(unsynced) }))) return;
     }
     localStorage.setItem('dl.teamCode', code);
     if (nameEl) {
@@ -2039,6 +2287,21 @@
       if (nm !== old) await restampMine(nm);
     }
     if (state.syncing) return;
+    if (!myMember()) {
+      try {
+        const st = await teamStatus();
+        if (st.status === 'approved') {
+          setMember({ memberId: st.memberId, name: st.name || '', role: st.role || '', permissions: st.permissions || null, at: Date.now() });
+        } else {
+          if (statusEl) statusEl.textContent = T('joinPendingShort');
+          setTimeout(() => openJoinSheet(false), 200);
+          return;
+        }
+      } catch (e) {
+        if (statusEl) statusEl.textContent = syncErr(e);
+        return;
+      }
+    }
     state.syncing = true;
     const cfg = syncCfg();
     if (btn) btn.disabled = true;
@@ -2046,9 +2309,10 @@
     try {
       const pushed = await pushDirty(code, cfg);
       const out = await pullAll(code, cfg.since);
-      const pulled = await applyPulled(out.records);
+      const pulled = await applyPulled(out.records, Number(cfg.since) > 0);
       if (out.devices && out.devices.length) setMembersCache(out.devices);
       localStorage.setItem('dl.since', String(out.since || cfg.since));
+      if (out.you && !out.you.memberId && !myMember()) { setTimeout(() => openJoinSheet(false), 400); }
       const stamp = new Date().toISOString();
       localStorage.setItem('dl.lastSync', stamp);
       if (statusEl) statusEl.textContent = T('syncDone', { p: num(pulled), u: num(pushed), t: stamp.slice(11, 16) });
@@ -2063,6 +2327,22 @@
     }
     if (btn) btn.disabled = false;
     state.syncing = false;
+  }
+
+  async function fullResync(silent) {
+    const cfg = syncCfg();
+    if (!cfg.code) return 0;
+    try {
+      const out = await pullAll(cfg.code, 0);
+      const got = await applyPulled(out.records, false);
+      localStorage.setItem('dl.since', String(out.since || cfg.since));
+      if (got) { renderList(); renderSend(); renderFieldChips(); }
+      if (!silent) toast(got ? T('resyncDone', { n: num(got) }) : T('resyncNone'));
+      return got;
+    } catch (e) {
+      if (!silent) toast(syncErr(e), true);
+      return 0;
+    }
   }
 
   function autoSync() {
@@ -2169,6 +2449,7 @@
       '<span>' + esc(T('memberSeen', { t: ago(m.lastSeen) })) + '</span></div>' +
       '<div class="mright"><div class="cnt">' + num(m.records || 0) + ' ' + esc(T('admRecs')) + '</div>' +
       '<span class="mperm">' + num(permCount) + '/5 ' + esc(T('admPermsShort')) + '</span></div>' +
+      (m.claimed && m.deviceId ? '<span class="unclaim" role="button" tabindex="0">' + esc(T('unclaim')) + '</span>' : '<span class="free">' + esc(T('freeMember')) + '</span>') +
       '</button>';
   }
 
@@ -2179,6 +2460,15 @@
       '<button class="admrefresh" id="admRefresh" type="button">' + esc(T('admRefresh')) + '</button></div>' +
       '<div class="memlist">' + rows + '</div>' +
       '<div class="adminrow"><button class="btn ghost jsShare" type="button"><svg width="16" height="16"><use href="#i-send"/></svg><span>' + esc(T('shareCode')) + '</span></button></div>' +
+      '<div class="addmember"><input id="newMemberName" type="text" autocomplete="off" placeholder="' + esc(T('addMemberPh')) + '"><button class="btn ghost" id="btnAddMember" type="button"><span>' + esc(T('addMember')) + '</span></button></div>' +
+      '<div class="admreqbox"><div class="admrow"><span class="admcount">' + esc(T('admRequests')) + ' · ' + num((state.admin.requests || []).length) + '</span></div>' +
+      ((state.admin.requests || []).length
+        ? (state.admin.requests || []).map(r =>
+          '<div class="reqrow"><div><b>' + esc(r.requestedName || T('memberNoName')) + '</b><span>' + esc((r.deviceInfo && (r.deviceInfo.model || r.deviceInfo)) || r.deviceId || '') + ' · ' + esc(ago(r.createdAt)) + '</span></div>' +
+          '<div class="reqbtns"><button type="button" class="okbtn" data-approve="' + esc(r.requestId) + '">' + esc(T('approve')) + '</button>' +
+          '<button type="button" class="nobtn" data-reject="' + esc(r.requestId) + '">' + esc(T('reject')) + '</button></div></div>').join('')
+        : '<div class="soon">' + esc(T('noRequests')) + '</div>') +
+      '</div>' +
       '<button class="btn ghost" id="admRotate" type="button"><span>' + esc(T('admRotate')) + '</span></button>' +
       '<div class="admstat" id="admStat" hidden></div>' +
       '<div class="admcodebox" id="admCodeBox" hidden></div>';
@@ -2266,6 +2556,74 @@
     $$('#adminBody .jsShare').forEach(b => b.addEventListener('click', shareTeamCode));
     const rot = $('#admRotate');
     if (rot) rot.addEventListener('click', rotateTeamCode);
+    const addBtn = $('#btnAddMember');
+    if (addBtn) addBtn.addEventListener('click', addMember);
+    $$('#adminBody [data-approve]').forEach(b => b.addEventListener('click', () => approveRequest(b.dataset.approve)));
+    $$('#adminBody [data-reject]').forEach(b => b.addEventListener('click', () => rejectRequest(b.dataset.reject)));
+    $$('#adminBody .member').forEach(row => {
+      const unb = row.querySelector('.unclaim');
+      if (unb) unb.addEventListener('click', (ev) => { ev.stopPropagation(); unclaimMember(row.dataset.dev); });
+    });
+  }
+
+  async function loadRequests() {
+    if (!canAdmin()) return;
+    try {
+      const data = await adminCall('/admin/requests');
+      state.admin.requests = Array.isArray(data) ? data : (data.requests || []);
+    } catch (e) { state.admin.requests = []; }
+  }
+
+  async function approveRequest(requestId) {
+    const req = (state.admin.requests || []).find(r => r.requestId === requestId) || {};
+    const name = window.prompt(T('approveName'), req.requestedName || '');
+    if (name === null) return;
+    adminStatus(T('admSaving'));
+    try {
+      await adminCall('/admin/request/approve', { requestId: requestId, name: (name || '').trim() });
+      adminStatus(T('admSaved'));
+      await loadRequests();
+      loadMembers(true);
+      renderAdmin();
+    } catch (e) { adminStatus(adminErrMsg(e), true); }
+  }
+
+  async function rejectRequest(requestId) {
+    const reason = window.prompt(T('rejectReason'), '') || '';
+    adminStatus(T('admSaving'));
+    try {
+      await adminCall('/admin/request/reject', { requestId: requestId, reason: reason });
+      adminStatus(T('admSaved'));
+      await loadRequests();
+      renderAdmin();
+    } catch (e) { adminStatus(adminErrMsg(e), true); }
+  }
+
+  async function addMember() {
+    const inp = $('#newMemberName');
+    const name = ((inp && inp.value) || '').trim();
+    if (!name) return;
+    adminStatus(T('admSaving'));
+    try {
+      await adminCall('/admin/members/precreate', { name: name });
+      if (inp) inp.value = '';
+      adminStatus(T('admSaved'));
+      loadMembers(true);
+    } catch (e) {
+      adminStatus(e.message === 'duplicate_name' ? T('dupMemberName') : adminErrMsg(e), true);
+    }
+  }
+
+  async function unclaimMember(memberId) {
+    if (!window.confirm(T('unclaimConfirm'))) return;
+    adminStatus(T('admSaving'));
+    try {
+      await adminCall('/admin/member/unclaim', { memberId: memberId });
+      adminStatus(T('admSaved'));
+      loadMembers(true);
+    } catch (e) {
+      adminStatus(adminErrMsg(e), true);
+    }
   }
 
   async function patchMember(patch) {
@@ -2273,7 +2631,8 @@
     if (!cur) return;
     adminStatus(T('admSaving'));
     try {
-      const out = await adminCall('/admin/member', Object.assign({ deviceId: cur.deviceId }, patch));
+      const body = Object.assign({ memberId: cur.memberId }, patch);
+      const out = await adminCall('/admin/members/update', body);
       const m = out.member || Object.assign({}, cur, patch);
       state.admin.current = m;
       const i = (state.admin.members || []).findIndex(x => x.deviceId === m.deviceId);
@@ -2360,9 +2719,12 @@
       '<div class="accbody" id="teamBody"' + (teamOpen ? '' : ' hidden') + '>' +
       '<div class="syncbox">' +
       '<input id="teamCode" type="text" autocomplete="off" spellcheck="false" placeholder="' + esc(T('teamCodePh')) + '" value="' + esc(cfg.code) + '">' +
-      '<input id="teamName" type="text" autocomplete="off" placeholder="' + esc(T('teamNamePh')) + '" value="' + esc(cfg.name) + '">' +
+      (myMember()
+        ? '<div class="lockedname"><b>' + esc(myMember().name || cfg.name || '') + '</b><span>' + esc(T('nameLocked')) + '</span></div>'
+        : '<input id="teamName" type="text" autocomplete="off" placeholder="' + esc(T('teamNamePh')) + '" value="' + esc(cfg.name) + '">') +
       '<button class="btn primary" id="btnSync" type="button"><span>' + esc(T('syncNow')) + '</span></button>' +
       '<button class="btn ghost jsShare" id="btnShareCode" type="button"><svg width="16" height="16"><use href="#i-send"/></svg><span>' + esc(T('shareCode')) + '</span></button>' +
+      '<button class="btn ghost" id="btnResync" type="button"><span>' + esc(T('resync')) + '</span></button>' +
       '<div class="syncstat" id="syncStat">' + esc(cfg.last ? T('syncLast', { t: cfg.last.slice(11, 16) }) : T('syncNever')) + '</div>' +
       '</div>' +
       '<div class="acc sub">' +
@@ -2382,6 +2744,8 @@
     if (!box) return;
     box.innerHTML = teamSectionHtml();
     $('#btnSync').addEventListener('click', () => syncNow($('#btnSync'), $('#syncStat')));
+    const rs = $('#btnResync');
+    if (rs) rs.addEventListener('click', () => fullResync(false));
     $$('.jsShare').forEach(b => b.addEventListener('click', shareTeamCode));
     const accToggle = (headId, bodyId, key) => {
       const head = $(headId), bodyEl = $(bodyId);
@@ -2398,7 +2762,7 @@
     state.admin.view = 'list';
     state.admin.current = null;
     renderAdmin();
-    if (canAdmin()) loadMembers(true);
+    if (canAdmin()) { loadMembers(true); loadRequests(); }
   }
 
   function openSettings() {
@@ -2702,6 +3066,10 @@
     window.addEventListener('resize', fitSheets);
     window.addEventListener('orientationchange', () => setTimeout(fitSaveBar, 250));
 
+    snapshot();
+    if (myMember()) adoptLocalRecords(myMember());
+    if (!state.devices.length && syncCfg().code) setTimeout(() => fullResync(true), 1200);
+    setInterval(snapshot, 5 * 60 * 1000);
     syncCatalog();
     setInterval(syncCatalog, 24 * 60 * 60 * 1000);
     setInterval(autoSync, 60000);
