@@ -149,7 +149,7 @@
 
   const STRICT_BRAND = /iphone|ipad|galaxy|redmi|infinix|tecno|oppo|vivo|realme|nokia|honor|huawei|pixel|oneplus|poco|motorola|xiaomi|itel|lenovo|samsung|\bhot\b|\bsmart\b|\bspark\b|camon|pova|phantom|\bpad\b|\btab\b/i;
 
-  const CODE_TOKEN = /^(?:[A-Z]{2,4}\d{3,5}[A-Z]?|X\d{4}|SM-[A-Z0-9]+|RMX\d+|CPH\d+)$/i;
+  const CODE_TOKEN = /^(?:[A-Z]{2,5}\d{2,5}[A-Z]{0,4}(?:\/[A-Z]{1,3})?|[A-Z]\d{4}|SM-[A-Z0-9]+|RMX\d+|CPH\d+|MF[A-Z0-9]{3,}\/[A-Z])$/i;
 
   function cleanName(n) {
     let t = String(n || '');
@@ -158,6 +158,7 @@
     const brand = words.length ? words[0] : '';
     const rest = words.slice(1).filter(w => {
       if (/^[A-Z]{3,}$/.test(w)) return STRICT_BRAND.test(w);
+      if (/^[A-Za-z]{2}$/.test(w)) return true;
       return (w.length > 2 && /[A-Za-z]/.test(w)) || /^\d{1,4}$/.test(w) || /^\d{1,2}[A-Za-z]$/.test(w);
     });
     if (!rest.length) return '';
@@ -172,7 +173,7 @@
     const words = line.split(/\s+/).filter(Boolean);
     if (words.length > 7) return '';
     if (!BRANDS.test(line)) return '';
-    if (!/\d/.test(line) && !/pro|max|ultra|plus|lite|mini|note|fold|flip/i.test(line)) return '';
+    if (!/\d/.test(line) && !/pro|max|ultra|plus|lite|mini|note|fold|flip|\bse\b|\bair\b|\b5g\b|\b4g\b|\bneo\b|\bprime\b/i.test(line)) return '';
     return cleanName(line.replace(/[^A-Za-z0-9\s\-\+]/g, ' ').replace(/\s+/g, ' ').trim());
   }
 
@@ -189,7 +190,7 @@
 
   /* أرقام الـIMEI والسيريال من نص الملصق: بنعتمد على الكلمة اللي قبل الرقم (IMEI / IMEI2 / Serial) */
   function extractIds(lines) {
-    const out = { imei1: '', imei2: '', serial: '' };
+    const out = { imei1: '', imei2: '', serial: '', labeled: false };
     const joined = lines.join('\n');
     const flat = joined.replace(/\n/g, '  ');
     const found = [];
@@ -210,11 +211,14 @@
       if (x.slot === 'imei1' && !out.imei1) out.imei1 = x.v;
       else if (x.slot === 'imei2' && !out.imei2) out.imei2 = x.v;
     });
+    const lab1 = pool.some(x => x.slot === 'imei1');
+    const lab2 = pool.some(x => x.slot === 'imei2');
+    out.labeled = !!(out.imei1 && out.imei2 && lab1 && lab2);
     const rest = pool.filter(x => x.v !== out.imei1 && x.v !== out.imei2);
     if (!out.imei1 && rest.length) { out.imei1 = rest.shift().v; }
     if (!out.imei2 && rest.length) { out.imei2 = rest.shift().v; }
 
-    const serialLine = /(?:\(\s*S\s*\)|S\s*\)|\(\s*5\s*\))?\s*(?:SERIAL|SERIA1|SER1AL|SER\s*NO|S\/N|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:.\-–]?\s*([A-Z0-9][A-Z0-9\-]{7,19})/i;
+    const serialLine = /(?:\(\s*S\s*\)|S\s*\)|\(\s*5\s*\))?\s*(?:SERIAL|SERIA1|SER1AL|SER\s*NO|S\/N|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:.,\-–]?\s*([A-Z0-9][A-Z0-9\-]{7,19})/i;
     for (let i = 0; i < lines.length; i++) {
       const L = lines[i];
       if (!/serial|s\/n|\bsn\b/i.test(L)) continue;
@@ -239,9 +243,9 @@
     const raw = String(text || '');
     const lines = raw.split(/\n+/).map(cleanLine).filter(Boolean);
     const all = lines.join(' | ');
-    const out = { name: '', model: '', storage: '', ram: '', colour: '', line: '', imei1: '', imei2: '', serial: '' };
+    const out = { name: '', model: '', storage: '', ram: '', colour: '', line: '', imei1: '', imei2: '', serial: '', labeled: false };
     const ids = extractIds(lines);
-    out.imei1 = ids.imei1; out.imei2 = ids.imei2; out.serial = ids.serial;
+    out.imei1 = ids.imei1; out.imei2 = ids.imei2; out.serial = ids.serial; out.labeled = !!ids.labeled;
 
     const spaced = lines.join('  ');
     const up = spaced.toUpperCase();
@@ -316,9 +320,11 @@
     if (storage) out.storage = storage;
     if (ram) out.ram = ram;
 
-    const low = all.toLowerCase();
+    const low = all.toLowerCase().replace(/bluetooth/g, ' ');
     for (let i = 0; i < COLOURS.length; i++) {
-      if (low.indexOf(COLOURS[i][0]) >= 0) { out.colour = COLOURS[i][1]; break; }
+      const key = COLOURS[i][0];
+      const re2 = new RegExp('(^|[^a-z])' + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z])', 'i');
+      if (re2.test(low)) { out.colour = COLOURS[i][1]; break; }
     }
 
     const modelRe = /(?:MODEL|MODE1|M0DEL|الموديل)\s*[:：]?\s*([A-Z0-9][A-Z0-9\-\/\.]{2,24})/i;
