@@ -1,8 +1,8 @@
 {
-  "version": "1.4.0",
-  "versionCode": 6,
-  "apk": "https://github.com/magdy111/computer-team-tools/releases/download/v1.4.0/IMEI-Log-1.4.0-release.apk",
-  "notes": "شاشة المراجعة بقى فيها خانات اختيار: اسم الموبايل (اقتراحات + بحث + اكتب بنفسك)، المساحة، والرام. الآيفون بيخفي خانة الرام وياخد المساحة بس. وكمان إصلاحات قراية من علب حقيقية: الاسم التجاري من سطر فيه ضوضاء، السيريال المقسوم على سطرين، «256+8 K»، والبراند واللون.",
-  "notes_en": "The review screen now has choice chips: phone name (suggestions + search + type it yourself), storage, and RAM. An iPhone hides the RAM row and keeps storage only. Plus real-box reading fixes: the market name from a noisy line, a serial wrapped over two lines, \"256+8 K\", brand and colour.",
+  "version": "1.4.2",
+  "versionCode": 8,
+  "apk": "https://github.com/magdy111/computer-team-tools/releases/download/v1.4.2/IMEI-Log-1.4.2-release.apk",
+  "notes": "خانة الاسم بقت قايمة منسدلة (فلتر ماركة + بحث + الأسماء المسجلة + اكتب بنفسك)، وخانات المساحة والرام بتكوينات الموديل المختار. محرّك قراية أعمم: آيفون SE وMXD22AA/A، سيريال (S) Serial No.، EID بيتجاهل، UPC/EAN للباركود، لون من غير كلمة Color. وتنبيه «الجهاز ده متسجل قبل كده» قبل الحفظ (إرشادي، مش بيمنع). ومشاركة الشيت من جوه التطبيق باسم سجل-الايمي-YYYY-MM-DD.xlsx.",
+  "notes_en": "The name field is now a dropdown (brand filter + search + recorded names + type it myself), and the storage/RAM chips show the chosen model's own configurations. A more general label engine: iPhone SE and MXD22AA/A, (S) Serial No., EID ignored, UPC/EAN for the barcode, colour without a Color: label. Plus a \"this device is already recorded\" warning before saving (informational, never blocks). The sheet can be shared straight from the app as سجل-الايمي-YYYY-MM-DD.xlsx.",
   "published": "2026-12-25"
 }
