@@ -424,3 +424,26 @@ body.modal-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
 .namesheet{overscroll-behavior:contain}
 .nslist{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .namesheet #nsSearch{touch-action:manipulation}
+
+/* ---------- accordion الإدارة ---------- */
+.acc{border:1px solid var(--line);border-radius:var(--r-md);background:var(--bg-2);overflow:hidden;margin-top:10px}
+.acchead{display:flex;align-items:center;gap:8px;width:100%;padding:13px 14px;background:none;border:0;color:var(--text);font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;text-align:start}
+.acchead .chev{margin-inline-start:auto;transition:transform .16s;color:var(--muted)}
+.acchead[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.accbody{padding:0 14px 14px;display:flex;flex-direction:column;gap:9px}
+.memlist{display:flex;flex-direction:column;gap:7px}
+.member{display:flex;align-items:center;gap:8px;padding:9px 11px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.member b{display:block;font-size:12.5px;font-weight:700;color:var(--text)}
+.member span{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
+.member .you{font-style:normal;font-size:10px;font-weight:700;color:var(--accent);margin-inline-start:4px}
+.member .cnt{margin-inline-start:auto;font-family:var(--mono);font-size:12px;font-weight:600;color:var(--accent);background:var(--accent-dim);border-radius:8px;padding:3px 8px}
+.adminrow{display:flex;gap:8px}
+.adminrow .btn{width:100%}
+.soon{font-size:11px;line-height:1.7;color:var(--muted)}
+
+.acc,.accbody,.syncbox,.memlist{flex:none}
+.acc.sub{margin-top:2px;background:var(--surface);border-color:var(--line-2)}
+.conn{font-style:normal;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;margin-inline-start:8px;white-space:nowrap}
+.conn.on{color:var(--accent);background:var(--accent-dim);border:1px solid rgba(61,220,132,.3)}
+.conn.off{color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.acchead .conn + .chev{margin-inline-start:auto}
