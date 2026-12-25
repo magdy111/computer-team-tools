@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v2.5';
+  const APP_VERSION = 'v2.6';
 
   const state = {
     devices: [],
@@ -336,56 +336,6 @@
     return '';
   }
 
-  function renderNameBrandChips() {
-    const box = $('#nameBrandChips');
-    if (!box) return;
-    const brands = ['الكل'].concat(Object.keys(NAME_CATALOG));
-    const sel = state.brandSel || 'الكل';
-    box.innerHTML = brands.map(b => '<button type="button" class="' + (b === sel ? 'on' : '') + '" data-brand="' + esc(b) + '">' + esc(b) + '</button>').join('');
-    box.querySelectorAll('button').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.brandSel = btn.dataset.brand === 'الكل' ? '' : btn.dataset.brand;
-        renderNameChips();
-        renderNameBrandChips();
-      });
-    });
-  }
-
-  function renderNameChips() {
-    const box = $('#nameChips');
-    if (!box) return;
-    const typed = String(state.draft.name || '').trim();
-    let q = typed.toLowerCase();
-    const b = brandOfName(typed);
-    if (b) {
-      state.brandSel = b;
-      q = typed.toLowerCase().replace(b.toLowerCase(), '').trim();
-    }
-    const exact = ALL_NAMES.find(x => x.name.toLowerCase() === typed.toLowerCase()) ||
-      (q && ALL_NAMES.find(x => x.name.toLowerCase() === q));
-    if (exact) q = '';
-    const used = [];
-    (state.devices || []).forEach(x => { if (x.name && used.indexOf(x.name) < 0) used.push(x.name); });
-    let list = used.map(n => ({ brand: brandOfName(n) || 'مسجّل قبل كده', name: n })).concat(ALL_NAMES);
-    const seen = {};
-    list = list.filter(x => { if (seen[x.name]) return false; seen[x.name] = 1; return true; });
-    if (state.brandSel) list = list.filter(x => x.brand === state.brandSel);
-    if (q) {
-      list = list.filter(x => x.name.toLowerCase().indexOf(q) >= 0 ||
-        x.brand.toLowerCase().indexOf(q) >= 0 ||
-        (x.name + ' ' + x.brand).toLowerCase().indexOf(q) >= 0);
-    }
-    list = list.slice(0, 14);
-    box.innerHTML = list.map(x => '<button type="button" data-name="' + esc(x.name) + '">' + esc(x.name) + '</button>').join('');
-    box.querySelectorAll('button').forEach(b => {
-      b.addEventListener('click', () => {
-        setDraftField('name', b.dataset.name);
-        fixAppleSerial();
-        refreshFields();
-      });
-    });
-  }
-
   function sizeOptions() {
     const spec = specFor(state.draft.name);
     let st = spec && spec.storage && spec.storage.length ? spec.storage.slice() : STORAGE_OPTS.slice();
@@ -394,6 +344,60 @@
     if (state.draft.ram && rm.indexOf(state.draft.ram) < 0) rm.push(state.draft.ram);
     return { st: st, rm: rm, spec: spec };
   }
+
+  /* ---------- شيت اختيار الاسم ---------- */
+  let nsBrand = '';
+  let nsQuery = '';
+
+  function nsList() {
+    const used = [];
+    (state.devices || []).forEach(x => { if (x.name && used.indexOf(x.name) < 0) used.push(x.name); });
+    let list = used.map(n => ({ brand: brandOfName(n) || 'مسجّل قبل كده', name: n })).concat(ALL_NAMES);
+    const seen = {};
+    list = list.filter(x => { if (seen[x.name]) return false; seen[x.name] = 1; return true; });
+    const q = nsQuery.trim().toLowerCase();
+    if (nsBrand) list = list.filter(x => x.brand === nsBrand);
+    if (q) list = list.filter(x => (x.name + ' ' + x.brand).toLowerCase().indexOf(q) >= 0);
+    return list;
+  }
+
+  function renderNameSheet() {
+    const box = $('#nsList');
+    if (!box) return;
+    const brands = ['الكل'].concat(Object.keys(NAME_CATALOG));
+    const sel = nsBrand || 'الكل';
+    $('#nsBrands').innerHTML = brands.map(b => '<button type="button" class="' + (b === sel ? 'on' : '') + '" data-brand="' + esc(b) + '">' + esc(b) + '</button>').join('');
+    $('#nsBrands').querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        nsBrand = btn.dataset.brand === 'الكل' ? '' : btn.dataset.brand;
+        renderNameSheet();
+      });
+    });
+    const list = nsList().slice(0, 60);
+    const cur = String(state.draft.name || '').trim().toLowerCase();
+    box.innerHTML = list.length
+      ? list.map(x => '<button type="button" class="' + (x.name.toLowerCase() === cur ? 'on' : '') + '" data-name="' + esc(x.name) + '">' + esc(x.name) + '</button>').join('')
+      : '<div class="empty">مفيش اسم مطابق — اكتبه بنفسك</div>';
+    box.querySelectorAll('button[data-name]').forEach(b => {
+      b.addEventListener('click', () => {
+        setDraftField('name', b.dataset.name);
+        fixAppleSerial();
+        refreshFields();
+        closeNameSheet();
+      });
+    });
+  }
+
+  function openNameSheet() {
+    const b = brandOfName(state.draft.name);
+    nsBrand = b || '';
+    nsQuery = '';
+    $('#nsSearch').value = '';
+    renderNameSheet();
+    $('#nameSheet').hidden = false;
+  }
+
+  function closeNameSheet() { $('#nameSheet').hidden = true; }
 
   function renderSizeChips() {
     const o = sizeOptions();
@@ -411,8 +415,6 @@
   }
 
   function renderChips() {
-    renderNameBrandChips();
-    renderNameChips();
     renderSizeChips();
     $('#colourChips').innerHTML = COLOURS.map(c =>
       '<button type="button" data-col="' + (I18N.lang === 'en' ? c.en : c.ar) + '">' + (I18N.lang === 'en' ? c.en : c.ar) + '</button>'
@@ -535,8 +537,7 @@
     renderSizeChips();
     const nb = brandOfName(d.name);
     if (nb) state.brandSel = nb;
-    renderNameChips();
-    renderNameBrandChips();
+    if (!$('#nameSheet').hidden) renderNameSheet();
     Object.keys(FIELD_IDS).forEach(k => {
       const wrap = $(FIELD_IDS[k]).closest('.field');
       const ok = wrap.querySelector('[data-ok]');
@@ -1591,6 +1592,10 @@
     $$('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
 
     $('#btnSettings').addEventListener('click', openSettings);
+    $('#namePick').addEventListener('click', openNameSheet);
+    $('#nsSearch').addEventListener('input', (e) => { nsQuery = e.target.value; renderNameSheet(); });
+    $('#nsOwn').addEventListener('click', () => { closeNameSheet(); $('#fName').focus(); });
+    $('#nameSheet').querySelector('[data-close]').addEventListener('click', closeNameSheet);
     $('#updateNow').addEventListener('click', () => {
       if (hasUnsaved() && !window.confirm(T('updateConfirm'))) return;
       tryApplyUpdate(true);
@@ -1776,5 +1781,5 @@
   }
 
   document.addEventListener('DOMContentLoaded', boot);
-  window.__app = { state, luhn, renderNameChips, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { state, luhn, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
