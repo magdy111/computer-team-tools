@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v4.0';
+  const APP_VERSION = 'v4.1';
 
   const state = {
     devices: [],
@@ -1717,11 +1717,12 @@
   async function pullAll(code, since) {
     let cursor = Number(since) || 0, guard = 0, recs = [], devices = [];
     for (;;) {
-      const res = await fetch(SYNC_BASE + '/pull?since=' + cursor + '&limit=' + SYNC_LIMIT, { headers: { 'x-team-code': code } });
+      const res = await fetch(SYNC_BASE + '/pull?since=' + cursor + '&limit=' + SYNC_LIMIT + '&deviceId=' + encodeURIComponent(deviceId()), { headers: { 'x-team-code': code } });
       if (!res.ok) throw new Error(String(res.status));
       const data = await res.json();
       recs = recs.concat(data.records || []);
       if (data.devices && data.devices.length) devices = data.devices;
+      if ('you' in data) setYou(data.you);
       const next = Number(data.nextSince || cursor) || cursor;
       if (!data.more || next <= cursor || ++guard > 40) { cursor = Math.max(next, cursor); break; }
       cursor = next;
@@ -1882,27 +1883,261 @@
     return T('agoDay', { n: num(Math.round(h / 24)) });
   }
 
+  const ADMIN_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode'];
+  state.admin = state.admin || { members: [], view: 'list', current: null };
+  const PERM_LABEL = { view: 'permView', edit: 'permEdit', export: 'permExport', addMembers: 'permAdd', changeCode: 'permCode' };
+  const ROLE_LABELS = ['roleMember', 'roleLeader', 'roleAdmin'];
+
+  function youInfo() {
+    try { return JSON.parse(localStorage.getItem('dl.you') || 'null'); } catch (e) { return null; }
+  }
+  function setYou(u) { try { localStorage.setItem('dl.you', JSON.stringify(u || null)); } catch (e) {} }
+  function adminCode() { return localStorage.getItem('dl.adminCode') || ''; }
+  function canAdmin() {
+    if (adminCode()) return true;
+    const y = youInfo();
+    return !!(y && !y.disabled && y.permissions && y.permissions.addMembers);
+  }
+
+  function adminErrMsg(e) {
+    const code = (e && e.message) || '';
+    const data = (e && e.data) || {};
+    if (code === 'missing_permission') return T('admNoPerm', { p: data.permission || '' });
+    const map = {
+      bad_admin_code: 'admBadCode', bad_team_code: 'syncBadCode', device_blocked: 'admBlocked',
+      last_admin: 'admLastAdmin', unknown_device: 'admUnknown', nothing_to_change: 'admNothing',
+      bad_code_format: 'admBadFormat', bad_permission: 'admBadPerm', rate_limited: 'syncBusy'
+    };
+    return map[code] ? T(map[code]) : (T('syncFail') + ' (' + code + ')');
+  }
+
+  async function adminCall(path, body) {
+    const cfg = syncCfg();
+    const headers = {};
+    if (adminCode()) headers['x-admin-code'] = adminCode();
+    else { headers['x-team-code'] = cfg.code; headers['x-device-id'] = cfg.deviceId; }
+    if (body) headers['content-type'] = 'application/json';
+    const res = await fetch(SYNC_BASE + path, {
+      method: body ? 'POST' : 'GET',
+      headers: headers,
+      body: body ? JSON.stringify(body) : undefined
+    });
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) {
+      const err = new Error((data && data.error) || String(res.status));
+      err.status = res.status;
+      err.data = data;
+      throw err;
+    }
+    return data || {};
+  }
+
+  function adminStatus(msg, bad) {
+    const el = $('#admStat');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'admstat' + (bad ? ' bad' : ' ok');
+    el.hidden = !msg;
+  }
+
   function adminBodyHtml() {
-    const list = membersCache();
+    if (!canAdmin()) {
+      return '<div class="adm-login">' +
+        '<input id="admCodeIn" type="password" autocomplete="off" spellcheck="false" placeholder="' + esc(T('admCodePh')) + '">' +
+        '<button class="btn primary" id="admLoginBtn" type="button"><span>' + esc(T('admLogin')) + '</span></button>' +
+        '<div class="soon">' + esc(T('admNote')) + '</div>' +
+        '<div class="admstat bad" id="admStat" hidden></div>' +
+        '</div>';
+    }
+    return '<div class="adm-loading">' + esc(T('admSaving')) + '</div><div class="admstat" id="admStat" hidden></div>';
+  }
+
+  function memberRowHtml(m) {
     const me = deviceId();
-    const rows = list.length
-      ? list.map(m => {
-        const cnt = state.devices.filter(d => (d.deviceId || '') === m.deviceId).length;
-        const label = m.owner || T('memberNoName');
-        return '<div class="member">' +
-          '<div><b>' + esc(label) + (m.deviceId === me ? ' <i class="you">' + esc(T('memberYou')) + '</i>' : '') + '</b>' +
-          '<span>' + esc(T('memberSeen', { t: ago(m.lastSeen) })) + '</span></div>' +
-          '<div class="cnt">' + num(cnt) + '</div>' +
-          '</div>';
-      }).join('')
-      : '<div class="soon">' + esc(T('membersEmpty')) + '</div>';
-    return '<div class="memlist">' + rows + '</div>' +
-      '<div class="adminrow">' +
-      '<button class="btn ghost jsShare" type="button"><svg width="16" height="16"><use href="#i-send"/></svg><span>' + esc(T('shareCode')) + '</span></button>' +
-      '</div>' +
-      '<button class="btn ghost" id="btnRenameMember" type="button" disabled><span>' + esc(T('memberRename')) + '</span></button>' +
-      '<button class="btn ghost" id="btnNewTeamCode" type="button" disabled><span>' + esc(T('changeTeamCode')) + '</span></button>' +
-      '<div class="soon">' + esc(T('adminServerNote')) + '</div>';
+    const badges = [];
+    if (m.role) badges.push('<i class="mrole">' + esc(m.role) + '</i>');
+    if (m.disabled) badges.push('<i class="moff">' + esc(T('admDisabled')) + '</i>');
+    if (m.deviceId === me) badges.push('<i class="myou">' + esc(T('admYou')) + '</i>');
+    const permCount = ADMIN_PERMS.filter(k => m.permissions && m.permissions[k]).length;
+    return '<button class="member" type="button" data-dev="' + esc(m.deviceId) + '">' +
+      '<div class="mmain"><b>' + esc(m.owner || T('memberNoName')) + badges.join('') + '</b>' +
+      '<span>' + esc(T('memberSeen', { t: ago(m.lastSeen) })) + '</span></div>' +
+      '<div class="mright"><div class="cnt">' + num(m.records || 0) + '</div>' +
+      '<span class="mperm">' + num(permCount) + '/5</span></div>' +
+      '</button>';
+  }
+
+  function membersListHtml() {
+    const list = (state.admin.members || []).slice().sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+    const rows = list.length ? list.map(memberRowHtml).join('') : '<div class="soon">' + esc(T('membersEmpty')) + '</div>';
+    return '<div class="admrow"><span class="admcount">' + esc(T('admMembers')) + ' · ' + num(list.length) + '</span>' +
+      '<button class="admrefresh" id="admRefresh" type="button">' + esc(T('admRefresh')) + '</button></div>' +
+      '<div class="memlist">' + rows + '</div>' +
+      '<div class="adminrow"><button class="btn ghost jsShare" type="button"><svg width="16" height="16"><use href="#i-send"/></svg><span>' + esc(T('shareCode')) + '</span></button></div>' +
+      '<button class="btn ghost" id="admRotate" type="button"><span>' + esc(T('admRotate')) + '</span></button>' +
+      '<div class="admstat" id="admStat" hidden></div>' +
+      '<div class="admcodebox" id="admCodeBox" hidden></div>';
+  }
+
+  function memberEditorHtml(m) {
+    const perms = m.permissions || {};
+    const sw = (key) => '<label class="sw"><input type="checkbox" data-perm="' + key + '"' + (perms[key] ? ' checked' : '') + '>' +
+      '<i></i><span>' + esc(T(PERM_LABEL[key])) + '</span></label>';
+    const roleBtns = ['<button type="button" class="rolechip' + (!m.role ? ' on' : '') + '" data-role="">' + esc(T('admRoleNone')) + '</button>']
+      .concat(ROLE_LABELS.map(k => {
+        const label = T(k);
+        return '<button type="button" class="rolechip' + (m.role === label ? ' on' : '') + '" data-role="' + esc(label) + '">' + esc(label) + '</button>';
+      })).join('');
+    return '<button class="admback" id="admBack" type="button">' + esc(T('admBack')) + '</button>' +
+      '<div class="admlabel">' + esc(T('admName')) + '</div>' +
+      '<input id="admNameIn" type="text" autocomplete="off" value="' + esc(m.owner || '') + '" placeholder="' + esc(T('memberNoName')) + '">' +
+      '<div class="admlabel">' + esc(T('admRole')) + '</div>' +
+      '<div class="rolechips">' + roleBtns + '</div>' +
+      '<div class="admlabel">' + esc(T('admMembers')) + '</div>' +
+      '<div class="switches">' + ADMIN_PERMS.map(sw).join('') + '</div>' +
+      '<label class="sw danger"><input type="checkbox" id="admDisableSw"' + (m.disabled ? ' checked' : '') + '><i></i><span>' + esc(T('admDisable')) + '</span></label>' +
+      '<div class="admstat" id="admStat" hidden></div>';
+  }
+
+  function renderAdmin() {
+    const box = $('#adminBody');
+    if (!box) return;
+    if (!canAdmin()) { box.innerHTML = adminBodyHtml(); wireAdminLogin(); return; }
+    if (state.admin.view === 'member' && state.admin.current) {
+      box.innerHTML = memberEditorHtml(state.admin.current);
+      wireMemberEditor();
+      return;
+    }
+    box.innerHTML = membersListHtml();
+    wireMembersList();
+  }
+
+  function wireAdminLogin() {
+    const btn = $('#admLoginBtn');
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+      const v = (($('#admCodeIn') || {}).value || '').trim();
+      if (!v) { adminStatus(T('admBadCode'), true); return; }
+      localStorage.setItem('dl.adminCode', v);
+      adminStatus(T('admSaving'));
+      try {
+        const out = await adminCall('/admin/members');
+        state.admin.members = out.members || [];
+        renderAdmin();
+      } catch (e) {
+        localStorage.removeItem('dl.adminCode');
+        const el = $('#admStat');
+        if (el) { el.hidden = false; el.className = 'admstat bad'; el.textContent = adminErrMsg(e); }
+      }
+    });
+  }
+
+  async function loadMembers(silent) {
+    if (!canAdmin()) return;
+    try {
+      const out = await adminCall('/admin/members');
+      state.admin.members = out.members || [];
+      if (state.admin.view === 'member' && state.admin.current) {
+        const fresh = state.admin.members.find(m => m.deviceId === state.admin.current.deviceId);
+        if (fresh) state.admin.current = fresh;
+      }
+      renderAdmin();
+    } catch (e) {
+      adminStatus(adminErrMsg(e), true);
+      if (!silent) toast(adminErrMsg(e), true);
+    }
+  }
+
+  function wireMembersList() {
+    $$('#adminBody .member').forEach(row => {
+      row.addEventListener('click', () => {
+        state.admin.current = (state.admin.members || []).find(m => m.deviceId === row.dataset.dev) || null;
+        state.admin.view = 'member';
+        renderAdmin();
+      });
+    });
+    const rf = $('#admRefresh');
+    if (rf) rf.addEventListener('click', () => loadMembers());
+    $$('#adminBody .jsShare').forEach(b => b.addEventListener('click', shareTeamCode));
+    const rot = $('#admRotate');
+    if (rot) rot.addEventListener('click', rotateTeamCode);
+  }
+
+  async function patchMember(patch) {
+    const cur = state.admin.current;
+    if (!cur) return;
+    adminStatus(T('admSaving'));
+    try {
+      const out = await adminCall('/admin/member', Object.assign({ deviceId: cur.deviceId }, patch));
+      const m = out.member || Object.assign({}, cur, patch);
+      state.admin.current = m;
+      const i = (state.admin.members || []).findIndex(x => x.deviceId === m.deviceId);
+      if (i >= 0) state.admin.members[i] = m; else state.admin.members.push(m);
+      const box = $('#adminBody');
+      if (box && state.admin.view === 'member') { box.innerHTML = memberEditorHtml(m); wireMemberEditor(); }
+      adminStatus(T('admSaved'));
+    } catch (e) {
+      adminStatus(adminErrMsg(e), true);
+    }
+  }
+
+  function wireMemberEditor() {
+    const back = $('#admBack');
+    if (back) back.addEventListener('click', () => { state.admin.view = 'list'; renderAdmin(); loadMembers(true); });
+    const nameIn = $('#admNameIn');
+    if (nameIn) {
+      const commit = () => {
+        const v = (nameIn.value || '').trim();
+        if (v === (state.admin.current.owner || '')) return;
+        patchMember({ name: v });
+      };
+      nameIn.addEventListener('blur', commit);
+      nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); nameIn.blur(); } });
+    }
+    $$('#adminBody .rolechip').forEach(b => {
+      b.addEventListener('click', () => {
+        const v = b.dataset.role || '';
+        if (v === (state.admin.current.role || '')) return;
+        patchMember({ role: v });
+      });
+    });
+    $$('#adminBody input[data-perm]').forEach(inp => {
+      inp.addEventListener('change', () => {
+        const next = {};
+        ADMIN_PERMS.forEach(k => {
+          const el = document.querySelector('#adminBody input[data-perm="' + k + '"]');
+          next[k] = !!(el && el.checked);
+        });
+        patchMember({ permissions: next });
+      });
+    });
+    const dis = $('#admDisableSw');
+    if (dis) dis.addEventListener('change', () => patchMember({ disabled: !!dis.checked }));
+  }
+
+  async function rotateTeamCode() {
+    if (!window.confirm(T('admRotateConfirm'))) return;
+    adminStatus(T('admSaving'));
+    try {
+      const out = await adminCall('/admin/team-code', {});
+      const code = out.teamCode || '';
+      localStorage.setItem('dl.teamCode', code);
+      const box = $('#admCodeBox');
+      if (box) {
+        box.hidden = false;
+        box.innerHTML = '<div class="admlabel">' + esc(T('admNewCode')) + '</div>' +
+          '<div class="admcode" dir="ltr">' + esc(code) + '</div>' +
+          '<button class="btn ghost" id="admCopyCode" type="button"><span>' + esc(T('admCopyCode')) + '</span></button>';
+        const cp = $('#admCopyCode');
+        if (cp) cp.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(code); toast(T('shareCopied')); } catch (e) { window.prompt(T('admNewCode'), code); }
+        });
+      }
+      adminStatus(T('admSaved'));
+    } catch (e) {
+      adminStatus(adminErrMsg(e), true);
+    }
   }
 
   function openSettings() {
@@ -1972,6 +2207,10 @@
     };
     accToggle('#teamHead', '#teamBody', 'dl.teamOpen');
     accToggle('#adminHead', '#adminBody', 'dl.adminOpen');
+    state.admin.view = 'list';
+    state.admin.current = null;
+    renderAdmin();
+    if (canAdmin()) loadMembers(true);
     $('#btnBackup').addEventListener('click', doBackup);
     $('#btnRestore').addEventListener('click', () => $('#restoreIn').click());
     $('#restoreIn').addEventListener('change', (e) => {
