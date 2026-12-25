@@ -214,7 +214,9 @@ main{padding:0 var(--pad) calc(96px + var(--safe-b));max-width:560px;margin:0 au
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
   transition:transform .16s ease;will-change:transform;
 }
-.savebar .btn{height:52px;font-size:15px}
+.savebar .btn{height:52px;font-size:15px;flex:1 1 0;min-width:0;padding:0 10px}
+.savebar .btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.savebar .btn svg{flex:none}
 .savebar .btn.primary{box-shadow:0 14px 30px -14px rgba(61,220,132,.85),inset 0 1px 0 rgba(255,255,255,.3)}
 @media (max-width:359px){.savebar .btn{font-size:13.5px}}
 
