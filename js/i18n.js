@@ -2,7 +2,7 @@
 (function () {
   const AR = {
     dir: 'rtl',
-    appTitle: 'DeviceLog',
+    appTitle: 'سجل الأجهزة',
     appSubZero: 'لا توجد أجهزة محفوظة',
     appSubOne: 'جهاز واحد محفوظ',
     appSubMany: '{n} جهازًا محفوظًا',
@@ -136,12 +136,32 @@
     dClose: 'إغلاق',
     dAdded: 'تاريخ الإضافة',
     dCode: 'كود العلبة',
-    dNone: '—'
+    dNone: '—',
+    teamSection: 'مزامنة الفريق',
+    teamCode: 'كود الفريق',
+    teamCodePh: 'الكود اللي خدته من صاحب الفريق',
+    teamName: 'اسمك في الفريق',
+    teamNamePh: 'مثال: أحمد',
+    teamSyncNow: 'زامن الآن',
+    teamSyncing: 'جارٍ المزامنة…',
+    teamOff: 'المزامنة مقفولة — اكتب كود الفريق واسمك.',
+    teamOk: 'آخر مزامنة {t} · {n} سجل من زمايلك',
+    teamErrCode: 'كود الفريق غلط — راجعه.',
+    teamErrNet: 'مفيش نت أو السيرفر مش راد. جرّب تاني.',
+    teamErrRate: 'طلبات كتير — استنى دقيقة وجرّب.',
+    teamNeedCode: 'اكتب كود الفريق واسمك الأول.',
+    teamLeave: 'إيقاف المزامنة',
+    teamLeft: 'المزامنة اتقفلت. سجلاتك المحلية زي ما هي.',
+    ownerAll: 'الكل',
+    ownerMine: 'سجلي',
+    ownerBy: 'سجل {name}',
+    ownerTagMine: 'أنا',
+
   };
 
   const EN = {
     dir: 'ltr',
-    appTitle: 'DeviceLog',
+    appTitle: 'Device Log',
     appSubZero: 'No devices saved',
     appSubOne: '1 device saved',
     appSubMany: '{n} devices saved',
@@ -275,7 +295,27 @@
     dClose: 'Close',
     dAdded: 'Added',
     dCode: 'Box code',
-    dNone: '—'
+    dNone: '—',
+    teamSection: 'Team sync',
+    teamCode: 'Team code',
+    teamCodePh: 'The code you got from the team owner',
+    teamName: 'Your name in the team',
+    teamNamePh: 'e.g. Ahmed',
+    teamSyncNow: 'Sync now',
+    teamSyncing: 'Syncing…',
+    teamOff: 'Sync is off — enter the team code and your name.',
+    teamOk: 'Last sync {t} · {n} records from teammates',
+    teamErrCode: 'Wrong team code — check it.',
+    teamErrNet: 'No connection or the server is not answering. Try again.',
+    teamErrRate: 'Too many requests — wait a minute.',
+    teamNeedCode: 'Enter the team code and your name first.',
+    teamLeave: 'Turn sync off',
+    teamLeft: 'Sync is off. Your local records are untouched.',
+    ownerAll: 'All',
+    ownerMine: 'Mine',
+    ownerBy: "{name}'s records",
+    ownerTagMine: 'Me',
+
   };
 
   let lang = 'ar';
