@@ -115,6 +115,8 @@
     const startSpan = $('#btnStart span');
     startSpan.textContent = Scanner.isActive() ? T('camStop') : T('camStart');
     $('#btnShot').textContent = T('camShot');
+    const tb = $('#btnTorch');
+    if (tb) tb.querySelector('span').textContent = Scanner.isTorchOn() ? T('torchOn') : T('torch');
     $('#btnPick span').textContent = T('camPick');
 
     $('#lCode').textContent = T('lCode');
@@ -182,13 +184,52 @@
     $('#screen-scan').hidden = name !== 'scan';
     $('#screen-list').hidden = name !== 'list';
     $('#screen-send').hidden = name !== 'send';
-    if (name !== 'scan') Scanner.stop();
+    if (name !== 'scan') { Scanner.stop(); stopWatchdogs(); }
     if (name === 'list') renderList();
     if (name === 'send') renderSend();
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   }
 
   /* ---------------- scan / draft ---------------- */
+  let hintTimer = 0, darkTimer = 0, chipTaps = 0, chipTapTimer = 0, debugOpen = false;
+
+  function showHint(text) {
+    const el = $('#camHint');
+    el.textContent = text;
+    el.hidden = false;
+  }
+  function clearHint() {
+    const el = $('#camHint');
+    el.hidden = true;
+    el.textContent = '';
+  }
+  function stopWatchdogs() {
+    if (hintTimer) { clearTimeout(hintTimer); hintTimer = 0; }
+    if (darkTimer) { clearInterval(darkTimer); darkTimer = 0; }
+  }
+  function refreshDebug() {
+    if (!debugOpen) return;
+    const d = Scanner.debug();
+    $('#camDebug').textContent = [
+      'active=' + d.active + '  frames=' + d.frames + '  ms/frame=' + d.lastMs,
+      'video=' + (d.videoRes || '-') + '  track=' + (d.track || '-'),
+      'zxing=' + d.zxing + '  native=' + d.native + '  torch=' + d.torch + '/' + d.torchOn,
+      'hit=' + (d.hit || '-') + '  dark=' + d.dark + '  err=' + (d.error || '-')
+    ].join('\n');
+    $('#camDebug').hidden = false;
+  }
+  function startWatchdogs() {
+    stopWatchdogs();
+    hintTimer = setTimeout(() => {
+      if (Scanner.isActive() && !state.draft.imei1) showHint(T('hintNoRead'));
+    }, 10000);
+    darkTimer = setInterval(() => {
+      if (!Scanner.isActive()) return;
+      refreshDebug();
+      if (Scanner.debug().dark) showHint(T('hintDark'));
+    }, 1600);
+  }
+
   const FIELD_IDS = { code: '#fCode', name: '#fName', imei1: '#fImei1', imei2: '#fImei2', sr: '#fSR', colour: '#fColour', barcode: '#fBarcode' };
 
   function bindInputs() {
@@ -246,6 +287,7 @@
   function handleCode(raw) {
     const v = String(raw || '').replace(/\s+/g, '');
     if (!v) return;
+    clearHint();
     const d = state.draft;
     if (/^\d{14,16}$/.test(v)) {
       const imei = v.length === 16 && v[15] === '0' ? v.slice(0, 15) : v.slice(0, 15);
@@ -650,14 +692,38 @@
       renderSend();
     });
 
+    $('#btnTorch').addEventListener('click', async () => {
+      const on = await Scanner.toggleTorch();
+      const b = $('#btnTorch');
+      b.classList.toggle('on', on);
+      b.querySelector('span').textContent = on ? T('torchOn') : T('torch');
+      b.style.background = on ? 'rgba(61,220,132,.92)' : '';
+      b.style.color = on ? '#052A15' : '';
+    });
+
+    $('#camState').addEventListener('click', () => {
+      chipTaps++;
+      clearTimeout(chipTapTimer);
+      chipTapTimer = setTimeout(() => { chipTaps = 0; }, 1800);
+      if (chipTaps >= 4) {
+        chipTaps = 0;
+        debugOpen = !debugOpen;
+        $('#camDebug').hidden = !debugOpen;
+        refreshDebug();
+      }
+    });
+
     $('#btnStart').addEventListener('click', async () => {
       if (Scanner.isActive()) {
         Scanner.stop();
+        stopWatchdogs();
+        clearHint();
         $('#camWrap').classList.add('idle');
         $('#camState').className = 'chip';
         $('#camState').textContent = T('camIdle');
         $('#btnStart span').textContent = T('camStart');
         $('#btnShot').hidden = true;
+        $('#btnTorch').hidden = true;
         return;
       }
       const ok = await Scanner.start($('#cam'), handleCode, (st) => {
@@ -672,16 +738,23 @@
         $('#camWrap').classList.remove('idle');
         $('#btnStart span').textContent = T('camStop');
         $('#btnShot').hidden = false;
-        Scanner.loadZXing().catch(() => {});
+        $('#btnTorch').hidden = !Scanner.torchAvailable();
+        startWatchdogs();
+        Scanner.loadZXing().catch(() => showHint(T('decoderFail')));
       }
     });
 
     $('#btnShot').addEventListener('click', async () => {
       const el = $('#camState');
       el.textContent = T('camReading');
-      const v = await Scanner.decodeVideoFrame($('#cam'));
+      let v = '';
+      try { v = await Scanner.decodeVideoFrame($('#cam')); }
+      catch (err) {
+        const msg = String((err && err.message) || '');
+        if (msg.indexOf('zxing') >= 0) { el.textContent = T('decoderFail'); showHint(T('decoderFail')); return; }
+      }
       if (v) { handleCode(v); el.className = 'chip live'; el.textContent = T('camLive'); }
-      else { el.className = 'chip'; el.textContent = T('camNoCode'); }
+      else { el.className = 'chip'; el.textContent = T('camNoCode'); showHint(T('camNoCode')); }
     });
 
     $('#fileIn').addEventListener('change', async (e) => {
@@ -692,9 +765,12 @@
       try {
         const v = await Scanner.decodeFile(f);
         if (v) { handleCode(v); el.className = 'chip live'; el.textContent = T('camLive'); }
-        else { el.className = 'chip'; el.textContent = T('camNoCode'); }
+        else { el.className = 'chip'; el.textContent = T('camNoCode'); showHint(T('camNoCode')); }
       } catch (err) {
-        el.className = 'chip'; el.textContent = T('camNoCode');
+        const msg = String((err && err.message) || '');
+        el.className = 'chip';
+        if (msg.indexOf('zxing') >= 0) { el.textContent = T('decoderFail'); showHint(T('decoderFail')); }
+        else { el.textContent = T('camNoCode'); showHint(T('camNoCode')); }
       }
       e.target.value = '';
     });
