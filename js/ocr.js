@@ -196,7 +196,7 @@
     let bestLine = '';
     for (let i = 0; i < lines.length; i++) {
       const L = lines[i];
-      if (/\b(GB|TB)\b/i.test(L) && BRANDS.test(L)) { bestLine = L; break; }
+      if (/(GB|TB)\b/i.test(L) && BRANDS.test(L)) { bestLine = L; break; }
     }
     if (!bestLine) {
       for (let i = 0; i < lines.length; i++) {
@@ -206,6 +206,8 @@
     if (bestLine) {
       out.line = bestLine;
       let s = bestLine;
+      const lead = /^([A-Z0-9]{3,12}\/[A-Z]{1,2})\s+/i.exec(bestLine);
+      if (lead) out.model = lead[1].toUpperCase();
       // شيل كود في أول السطر (زي MFYP4AF/A)
       s = s.replace(/^[A-Z0-9]{3,10}\/[A-Z]{1,2}\s+/i, '');
       // شيل أي كود موديل في النص
