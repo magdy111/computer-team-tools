@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v4.5';
+  const APP_VERSION = 'v4.6';
 
   const state = {
     devices: [],
@@ -345,12 +345,78 @@
   }
 
   function sizeOptions() {
-    const spec = specFor(state.draft.name);
+    const spec = catalogSpec(state.draft.name) || specFor(state.draft.name);
     let st = spec && spec.storage && spec.storage.length ? spec.storage.slice() : STORAGE_OPTS.slice();
     let rm = spec ? (spec.ram || []).slice() : RAM_OPTS.slice();
     if (state.draft.storage && st.indexOf(state.draft.storage) < 0) st.push(state.draft.storage);
     if (state.draft.ram && rm.indexOf(state.draft.ram) < 0) rm.push(state.draft.ram);
     return { st: st, rm: rm, spec: spec };
+  }
+
+  /* ---------- كاتالوج الموبايلات (من الريبو) ---------- */
+  const CATALOG_URL = 'catalog/phones.json';
+  const CATALOG_VER_URL = 'catalog/version.json';
+  const CATALOG_KEY = 'dl.catalog';
+  const CATALOG_VER_KEY = 'dl.catalogVer';
+  let catalog = null;
+
+  function catalogFromStorage() {
+    try {
+      const raw = localStorage.getItem(CATALOG_KEY);
+      if (!raw) return null;
+      const d = JSON.parse(raw);
+      if (!d || !Array.isArray(d.models) || !d.models.length) return null;
+      return d;
+    } catch (e) { return null; }
+  }
+
+  function catalogVersion() {
+    try { return JSON.parse(localStorage.getItem(CATALOG_VER_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+
+  async function syncCatalog() {
+    try {
+      const vr = await fetch(CATALOG_VER_URL + '?t=' + Date.now(), { cache: 'no-store' });
+      if (!vr.ok) return;
+      const v = await vr.json();
+      const have = catalogVersion();
+      if (Number(v.version || 0) <= Number(have.version || 0)) return;
+      const cr = await fetch(CATALOG_URL + '?t=' + Date.now(), { cache: 'no-store' });
+      if (!cr.ok) return;
+      const d = await cr.json();
+      if (!d || !Array.isArray(d.models) || !d.models.length) return;
+      localStorage.setItem(CATALOG_KEY, JSON.stringify(d));
+      localStorage.setItem(CATALOG_VER_KEY, JSON.stringify(v));
+      catalog = d;
+      if (state.tab === 'team') renderTeamScreen();
+      renderFieldChips();
+    } catch (e) { /* offline or bad file: keep the stored copy */ }
+  }
+
+  function catalogBrands() {
+    if (!catalog) return [];
+    const out = {};
+    catalog.models.forEach(m => {
+      const key = m.brand || '';
+      if (!key) return;
+      out[key] = (out[key] || 0) + 1;
+    });
+    return Object.keys(out).map(b => ({ brand: b, n: out[b] })).sort((a, b) => b.n - a.n);
+  }
+
+  function catalogModels(brand) {
+    if (!catalog) return [];
+    return catalog.models
+      .filter(m => !brand || m.brand === brand)
+      .map(m => ({ brand: m.brand, name: m.name, network: m.network || '', storage: m.storage || [], ram: m.ram || [] }));
+  }
+
+  function catalogSpec(name) {
+    if (!catalog) return null;
+    const n = normName(name);
+    const hit = catalog.models.find(m => normName(m.name) === n);
+    if (!hit) return null;
+    return { storage: hit.storage || [], ram: hit.ram || [], network: hit.network || '' };
   }
 
   /* ---------- شيت اختيار الاسم ---------- */
@@ -359,12 +425,19 @@
   let nsBrandOpen = false;
 
   function nsBrands() {
+    if (catalog) return catalogBrands();
     const counts = {};
     ALL_NAMES.forEach(x => { counts[x.brand] = (counts[x.brand] || 0) + 1; });
     return Object.keys(NAME_CATALOG).map(b => ({ brand: b, n: counts[b] || 0 }));
   }
 
   function nsList() {
+    if (catalog) {
+      let list = catalogModels(nsBrand);
+      const q = nsQuery.trim().toLowerCase();
+      if (q) list = list.filter(x => (x.name + ' ' + x.brand).toLowerCase().indexOf(q) >= 0);
+      return list;
+    }
     const used = [];
     (state.devices || []).forEach(x => { if (x.name && used.indexOf(x.name) < 0) used.push(x.name); });
     let list = used.map(n => ({ brand: brandOfName(n) || '', name: n })).concat(ALL_NAMES);
@@ -379,7 +452,7 @@
   function renderBrandList() {
     const box = $('#nsBrandList');
     if (!box) return;
-    const rows = [{ brand: '', n: ALL_NAMES.length }].concat(nsBrands());
+    const rows = [{ brand: '', n: catalog ? catalog.models.length : ALL_NAMES.length }].concat(nsBrands());
     box.innerHTML = rows.map(r => {
       const label = r.brand ? r.brand : T('nsAllBrands');
       const on = (r.brand || '') === (nsBrand || '') ? ' class="on"' : '';
@@ -2559,6 +2632,8 @@
     document.documentElement.dir = I18N.lang === 'en' ? 'ltr' : 'rtl';
 
     if (/[?&]grid=1/.test(location.search)) document.documentElement.classList.add('grid-form');
+    catalog = catalogFromStorage();
+    if (!catalog) localStorage.removeItem('dl.catalogVer');
     state.devices = (await DB.all()).filter(d => !d.deleted);
     for (const d of state.devices) {
       if (!d.updatedAt) {
@@ -2591,6 +2666,8 @@
     window.addEventListener('resize', fitSheets);
     window.addEventListener('orientationchange', () => setTimeout(fitSaveBar, 250));
 
+    syncCatalog();
+    setInterval(syncCatalog, 24 * 60 * 60 * 1000);
     setInterval(autoSync, 60000);
     window.addEventListener('online', autoSync);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) autoSync(); });
