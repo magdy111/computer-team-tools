@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v6.1';
+  const APP_VERSION = 'v6.2';
 
   const state = {
     devices: [],
@@ -1888,6 +1888,29 @@
     await DB.remove(id);
   }
 
+  async function persistTeamCode(code) {
+    try { localStorage.setItem('dl.teamCode', code || ''); } catch (e) {}
+    try { await DB.putProfile({ key: 'cfg:teamCode', value: code || '' }); } catch (e) {}
+  }
+
+  async function restoreTeamCode() {
+    let code = '';
+    try { code = localStorage.getItem('dl.teamCode') || ''; } catch (e) {}
+    if (code) return code;
+    try {
+      const rows = await DB.profiles();
+      const hit = (rows || []).find(r => r.key === 'cfg:teamCode');
+      if (hit && hit.value) { localStorage.setItem('dl.teamCode', hit.value); return hit.value; }
+    } catch (e) {}
+    return '';
+  }
+
+  function maskCode(code) {
+    const c = String(code || '');
+    if (c.length <= 6) return '\u2022\u2022\u2022\u2022';
+    return c.slice(0, Math.min(6, c.length - 4)) + '\u2022\u2022\u2022\u2022';
+  }
+
   function syncCfg() {
     return {
       code: (localStorage.getItem('dl.teamCode') || '').trim(),
@@ -2307,7 +2330,7 @@
       const unsynced = (state.devices || []).filter(d => d.dirty).length;
       if (unsynced && !window.confirm(T('switchWarn', { n: num(unsynced) }))) return;
     }
-    localStorage.setItem('dl.teamCode', code);
+    await persistTeamCode(code);
     if (nameEl) {
       const nm = (nameEl.value || '').trim();
       const old = localStorage.getItem('dl.savedBy') || '';
@@ -2721,12 +2744,21 @@
   }
 
   async function rotateTeamCode() {
+    if (!canAdmin()) return;
+    const typed = window.prompt(T('admAskAdminCode'), '');
+    if (typed === null || !typed.trim()) return;
+    const a = window.prompt(T('admTypeNewCode'), '');
+    if (a === null) return;
+    const b = window.prompt(T('admTypeNewCode2'), '');
+    if (b === null) return;
+    if (!a || a.trim() !== b.trim()) { adminStatus(T('admCodeMismatch'), true); return; }
     if (!window.confirm(T('admRotateConfirm'))) return;
+    localStorage.setItem('dl.adminCode', typed.trim());
     adminStatus(T('admSaving'));
     try {
-      const out = await adminCall('/admin/team-code', {});
+      const out = await adminCall('/admin/team-code', { code: a.trim() });
       const code = out.teamCode || '';
-      localStorage.setItem('dl.teamCode', code);
+      await persistTeamCode(code);
       const box = $('#admCodeBox');
       if (box) {
         box.hidden = false;
@@ -2759,7 +2791,9 @@
       '</button>' +
       '<div class="accbody" id="teamBody"' + (teamOpen ? '' : ' hidden') + '>' +
       '<div class="syncbox">' +
-      '<input id="teamCode" type="text" autocomplete="off" spellcheck="false" placeholder="' + esc(T('teamCodePh')) + '" value="' + esc(cfg.code) + '">' +
+      (canAdmin()
+        ? '<div class="codewrap"><input id="teamCode" type="text" autocomplete="off" spellcheck="false" dir="ltr" placeholder="' + esc(T('teamCodePh')) + '" value="' + esc(cfg.code) + '"><button class="copycode" id="btnCopyCode" type="button">' + esc(T('copyCode')) + '</button></div>'
+        : '<div class="codewrap masked"><b dir="ltr">' + esc(maskCode(cfg.code)) + '</b><span>' + esc(T('codeMaskedNote')) + '</span></div>') +
       (myMember()
         ? '<div class="lockedname"><b>' + esc(myMember().name || cfg.name || '') + '</b><span>' + esc(T('nameLocked')) + '</span></div>'
         : '<input id="teamName" type="text" autocomplete="off" placeholder="' + esc(T('teamNamePh')) + '" value="' + esc(cfg.name) + '">') +
@@ -2785,6 +2819,12 @@
     if (!box) return;
     box.innerHTML = teamSectionHtml();
     $('#btnSync').addEventListener('click', () => syncNow($('#btnSync'), $('#syncStat')));
+    const cp = $('#btnCopyCode');
+    if (cp) cp.addEventListener('click', async () => {
+      const v = (($('#teamCode') || {}).value || '').trim();
+      if (!v) return;
+      try { await navigator.clipboard.writeText(v); toast(T('shareCopied')); } catch (e) { window.prompt(T('copyCode'), v); }
+    });
     const rs = $('#btnResync');
     if (rs) rs.addEventListener('click', () => fullResync(false));
     $$('.jsShare').forEach(b => b.addEventListener('click', shareTeamCode));
@@ -3073,6 +3113,7 @@
     if (/[?&]grid=1/.test(location.search)) document.documentElement.classList.add('grid-form');
     document.documentElement.classList.add('sections-form');
     buildSectionCards();
+    await restoreTeamCode();
     catalog = catalogFromStorage();
     if (!catalog) localStorage.removeItem('dl.catalogVer');
     state.devices = (await DB.all()).filter(d => !d.deleted);
