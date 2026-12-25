@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v2.8';
+  const APP_VERSION = 'v2.9';
 
   const state = {
     devices: [],
@@ -17,6 +17,7 @@
     draft: { code: '', name: '', imei1: '', imei2: '', serial: '', storage: '', ram: '', sr: '', colour: '', barcode: '' },
     suggestName: '',
     brandSel: '',
+    ownerFilter: '*',
     forceDup: false,
     dupId: '',
     editId: ''
@@ -801,11 +802,15 @@
       const profiles = Array.isArray(data.profiles) ? data.profiles : [];
       await DB.putProfiles(profiles);
       for (const d of devices) await DB.add(d);
-      state.devices = await DB.all();
+      await loadDevices();
       learnedCache = null;
       renderList(); renderSend();
       toast(T('restoreDone'));
     } catch (e) { toast(T('restoreFail'), true); }
+  }
+
+  async function loadDevices() {
+    state.devices = (await DB.all()).filter(r => !r.deleted);
   }
 
   async function saveDevice() {
@@ -836,10 +841,16 @@
       sr: (d.sr || '').trim(),
       colour: (d.colour || '').trim(),
       barcode: (d.barcode || '').trim(),
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
+      owner: window.Sync ? Sync.myName() : '',
+      deviceId: window.Sync ? Sync.deviceId() : '',
+      updatedAt: Date.now(),
+      dirty: !!window.Sync,
+      deleted: false
     };
     await DB.add(rec);
     await learnFromRecord(rec);
+    if (window.Sync && Sync.enabled()) Sync.now();
     state.forceDup = false;
     hideDupWarn();
     state.devices.unshift(rec);
@@ -859,6 +870,8 @@
   function filtered() {
     const q = state.search.trim().toLowerCase();
     return state.devices.filter(d => {
+      if (d.deleted) return false;
+      if (state.ownerFilter !== '*' && (d.owner || '') !== state.ownerFilter) return false;
       if (state.brand !== '*' && brandOf(d) !== state.brand) return false;
       if (!q) return true;
       return [d.name, d.code, d.imei1, d.imei2, d.barcode, d.colour].some(v => v && String(v).toLowerCase().indexOf(q) >= 0);
@@ -924,6 +937,42 @@
     }
   }
 
+  function ownerPill(d) {
+    if (!window.Sync || !Sync.enabled()) return '';
+    if (!d.owner) return '';
+    const me = Sync.myName();
+    const mine = d.owner === me;
+    return '<span class="pill owner' + (mine ? ' mine' : '') + '">' + esc(mine ? T('ownerTagMine') : d.owner) + '</span>';
+  }
+
+  function teamOwners() {
+    const set = new Set();
+    state.devices.forEach(d => { if (d.owner) set.add(d.owner); });
+    return Array.from(set);
+  }
+
+  function renderOwnerChips() {
+    const box = $('#ownerChips');
+    if (!box) return;
+    const owners = teamOwners();
+    if (!window.Sync || !Sync.enabled() || owners.length < 2) {
+      box.hidden = true;
+      box.innerHTML = '';
+      if (state.ownerFilter !== '*') state.ownerFilter = '*';
+      return;
+    }
+    const me = Sync.myName();
+    const others = owners.filter(o => o !== me);
+    let html = '<button type="button" data-o="*" class="' + (state.ownerFilter === '*' ? 'on' : '') + '">' + esc(T('ownerAll')) + '</button>';
+    if (me) html += '<button type="button" data-o="' + esc(me) + '" class="' + (state.ownerFilter === me ? 'on' : '') + '">' + esc(T('ownerMine')) + '</button>';
+    others.forEach(o => {
+      html += '<button type="button" data-o="' + esc(o) + '" class="' + (state.ownerFilter === o ? 'on' : '') + '">' + esc(T('ownerBy', { name: o })) + '</button>';
+    });
+    box.innerHTML = html;
+    box.hidden = false;
+    box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { state.ownerFilter = b.dataset.o; renderList(); }));
+  }
+
   function deviceRow(d, withDate) {
     const sr = srText(d);
     const dot = colourDot(d.colour);
@@ -936,6 +985,7 @@
       '<div class="dev-time" dir="ltr">' + timeTxt + '</div>' +
       '</div>' +
       '<div class="dev-pills">' +
+      ownerPill(d) +
       (sr ? '<span class="pill mono" dir="ltr">' + esc(sr) + '</span>' : '') +
       (d.colour ? '<span class="pill">' + (dot ? '<i class="dot" style="background:' + dot + '"></i>' : '') + esc(colourLabel(d.colour)) + '</span>' : '') +
       (d.serial ? '<span class="pill mono" dir="ltr"><i class="lbl">SN</i>' + esc(d.serial) + '</span>' : '') +
@@ -963,6 +1013,7 @@
     renderStats();
     renderSub();
     renderBrandChips();
+    renderOwnerChips();
     updateGroupLabel();
 
     const rows = filtered();
@@ -1045,11 +1096,19 @@
       try { await navigator.clipboard.writeText(txt); toast(T('dCopied')); } catch (e) { toast(T('dCopied')); }
     });
     $('#dDel').addEventListener('click', async () => {
-      await DB.remove(id);
+      const gone = Object.assign({}, d, {
+        deleted: true,
+        updatedAt: Date.now(),
+        dirty: !!window.Sync,
+        owner: d.owner || (window.Sync ? Sync.myName() : ''),
+        deviceId: d.deviceId || (window.Sync ? Sync.deviceId() : '')
+      });
+      await DB.update(gone);
       state.devices = state.devices.filter(x => x.id !== id);
       $('#detail').hidden = true;
       toast(T('dDeleted'));
       renderList(); renderSend(); refreshFields();
+      if (window.Sync && Sync.enabled()) Sync.now();
     });
     $('#dClose').addEventListener('click', () => { $('#detail').hidden = true; });
   }
@@ -1059,6 +1118,8 @@
     const from = state.range.from ? new Date(state.range.from + 'T00:00:00') : null;
     const to = state.range.to ? new Date(state.range.to + 'T23:59:59') : null;
     return state.devices.filter(d => {
+      if (d.deleted) return false;
+      if (state.ownerFilter !== '*' && (d.owner || '') !== state.ownerFilter) return false;
       const t = new Date(d.createdAt);
       if (from && t < from) return false;
       if (to && t > to) return false;
@@ -1556,6 +1617,7 @@
   /* ---------------- الإعدادات ---------------- */
   function openSettings() {
     const n = state.devices.length;
+    const cfg = window.Sync ? Sync.cfg() : { code: '', name: '' };
     $('#settingsCard').innerHTML =
       '<h3>' + esc(T('settings')) + '</h3>' +
       '<div class="dgrid">' +
@@ -1563,6 +1625,14 @@
       '<div class="vrow"><span>' + esc(T('devicesSaved')) + '</span><b>' + num(n) + '</b></div>' +
       '</div>' +
       '<div class="vrow"><span>' + esc(T('learned')) + '</span><b>' + num((learnedCache || []).length) + '</b></div>' +
+      '</div>' +
+      '<div class="team">' +
+      '<h4>' + esc(T('teamSection')) + '</h4>' +
+      '<label class="tf"><span>' + esc(T('teamCode')) + '</span><input id="tCode" dir="ltr" autocapitalize="characters" autocomplete="off" spellcheck="false" value="' + esc(cfg.code) + '" placeholder="' + esc(T('teamCodePh')) + '"></label>' +
+      '<label class="tf"><span>' + esc(T('teamName')) + '</span><input id="tName" autocomplete="off" value="' + esc(cfg.name) + '" placeholder="' + esc(T('teamNamePh')) + '"></label>' +
+      '<button class="btn primary" id="tSync" type="button"><span>' + esc(T('teamSyncNow')) + '</span></button>' +
+      '<div class="tstat" id="tStat"></div>' +
+      (window.Sync && Sync.enabled() ? '<button class="btn ghost" id="tLeave" type="button"><span>' + esc(T('teamLeave')) + '</span></button>' : '') +
       '</div>' +
       '<button class="btn ghost" id="btnBackup" type="button"><span>' + esc(T('backup')) + '</span></button>' +
       '<button class="btn ghost" id="btnRestore" type="button"><span>' + esc(T('restore')) + '</span></button>' +
@@ -1585,6 +1655,66 @@
       e.target.value = '';
     });
     $('#btnCloseSettings').addEventListener('click', () => { $('#settings').hidden = true; });
+
+    const paintStatus = (msg, isErr) => {
+      const el = $('#tStat');
+      if (!el) return;
+      el.classList.toggle('bad', !!isErr);
+      if (msg) { el.textContent = msg; return; }
+      if (!window.Sync) { el.textContent = ''; return; }
+      if (!Sync.enabled()) { el.textContent = T('teamOff'); return; }
+      const s = Sync.status();
+      if (s.state === 'syncing') { el.textContent = T('teamSyncing'); return; }
+      if (s.state === 'bad_code') { el.textContent = T('teamErrCode'); el.classList.add('bad'); return; }
+      if (s.state === 'offline') { el.textContent = T('teamErrNet'); el.classList.add('bad'); return; }
+      if (s.state === 'error') { el.textContent = s.error === 'rate_limited' ? T('teamErrRate') : T('teamErrNet'); el.classList.add('bad'); return; }
+      if (s.at) {
+        el.textContent = T('teamOk', { t: new Date(s.at).toTimeString().slice(0, 5), n: num((s.counts && s.counts.others) || 0) });
+        return;
+      }
+      el.textContent = T('teamOff');
+    };
+
+    const persist = () => {
+      if (!window.Sync) return null;
+      const before = Sync.cfg();
+      const code = ($('#tCode').value || '').trim().toUpperCase();
+      const name = ($('#tName').value || '').trim();
+      Sync.save({ code: code, name: name, deviceId: before.deviceId, since: before.since });
+      if (name && name !== before.name) Sync.restamp(name);
+      Sync.start();
+      return { code: code, name: name, changedName: name !== before.name };
+    };
+
+    if (window.Sync) {
+      if ($('#tCode')) $('#tCode').addEventListener('input', (e) => { e.target.value = e.target.value.toUpperCase(); });
+      if ($('#tCode')) $('#tCode').addEventListener('change', () => { persist(); paintStatus(); });
+      if ($('#tName')) $('#tName').addEventListener('change', () => { persist(); paintStatus(); });
+      if ($('#tSync')) {
+        $('#tSync').addEventListener('click', async () => {
+          const p = persist();
+          const b = $('#tSync span');
+          if (!p || !p.code || !p.name) { paintStatus(T('teamNeedCode'), true); return; }
+          b.textContent = T('teamSyncing');
+          const res = await Sync.now();
+          b.textContent = T('teamSyncNow');
+          await loadDevices();
+          renderList(); renderSend();
+          paintStatus();
+          if (res.ok) toast(T('teamOk', { t: new Date().toTimeString().slice(0, 5), n: num((Sync.status().counts || {}).others || 0) }));
+        });
+      }
+      if ($('#tLeave')) {
+        $('#tLeave').addEventListener('click', () => {
+          Sync.stop();
+          Sync.save({ code: '', name: ($('#tName').value || '').trim() });
+          openSettings();
+          toast(T('teamLeft'));
+        });
+      }
+      Sync.on(() => paintStatus());
+      paintStatus();
+    }
   }
 
   /* ---------------- wiring ---------------- */
@@ -1764,7 +1894,7 @@
     document.documentElement.lang = I18N.lang;
     document.documentElement.dir = I18N.lang === 'en' ? 'ltr' : 'rtl';
 
-    state.devices = await DB.all();
+    await loadDevices();
     applyStatic();
     bindInputs();
     wire();
@@ -1778,6 +1908,11 @@
     });
 
     setupSW();
+
+    if (window.Sync) {
+      Sync.on(async () => { await loadDevices(); renderList(); renderSend(); });
+      Sync.start();
+    }
   }
 
   document.addEventListener('DOMContentLoaded', boot);
