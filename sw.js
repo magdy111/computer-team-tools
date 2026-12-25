@@ -1,5 +1,5 @@
 /* أوفلاين: تخزين التطبيق كامل على الجهاز بعد أول فتح */
-const CACHE = 'imei-log-v25';
+const CACHE = 'imei-log-v26';
 const ASSETS = [
   './',
   './index.html',
@@ -18,6 +18,10 @@ const ASSETS = [
   './vendor/zxing.min.js',
   './vendor/zxingwasm/reader.js',
   './vendor/zxingwasm/zxing_reader.wasm',
+  './vendor/tesseract/tesseract.min.js',
+  './vendor/tesseract/worker.min.js',
+  './vendor/tesseract/core.js',
+  './vendor/tesseract/eng.traineddata',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
