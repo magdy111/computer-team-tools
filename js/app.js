@@ -4,6 +4,8 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
+  const APP_VERSION = 'v1.4';
+
   const state = {
     devices: [],
     tab: 'scan',
@@ -106,6 +108,7 @@
     document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
 
     $('#appTitle').textContent = T('appTitle');
+    if (!$('#updateBar').hidden) $('#updateTxt').textContent = T('updateReady');
     $('#btnLang').textContent = T('langBtn');
     $('#tabScan').textContent = T('tabScan');
     $('#tabList').textContent = T('tabList');
@@ -185,7 +188,7 @@
     $('#screen-scan').hidden = name !== 'scan';
     $('#screen-list').hidden = name !== 'list';
     $('#screen-send').hidden = name !== 'send';
-    if (name !== 'scan') { Scanner.stop(); stopWatchdogs(); }
+    if (name !== 'scan') { Scanner.stop(); stopWatchdogs(); setTimeout(maybeApplyPending, 300); }
     if (name === 'list') renderList();
     if (name === 'send') renderSend();
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
@@ -289,6 +292,7 @@
   }
 
   function clearDraft() {
+    setTimeout(maybeApplyPending, 400);
     Object.keys(FIELD_IDS).forEach(k => { state.draft[k] = ''; const el = $(FIELD_IDS[k]); if (el) el.value = ''; });
     state.suggestName = '';
     $('#suggestBox').hidden = true;
@@ -968,9 +972,101 @@
     window.addEventListener('resize', () => { if (!$('#crop').hidden) fitCrop(); });
   }
 
+  /* ---------------- التحديث التلقائي ---------------- */
+  let swReg = null, updatePending = false, reloading = false;
+
+  function hasUnsaved() {
+    const d = state.draft;
+    return !!(d.code || d.name || d.imei1 || d.imei2 || d.serial || d.sr || d.colour || d.barcode);
+  }
+
+  function showUpdateBar(on) {
+    const el = $('#updateBar');
+    if (!el) return;
+    el.hidden = !on;
+    if (on) $('#updateTxt').textContent = T('updateReady');
+  }
+
+  function tryApplyUpdate(force) {
+    if (reloading) return;
+    if (!force && (hasUnsaved() || !$('#crop').hidden)) {
+      updatePending = true;
+      showUpdateBar(true);
+      return;
+    }
+    const n = Number(sessionStorage.getItem('imei.reloads') || '0');
+    if (n >= 3) return;
+    sessionStorage.setItem('imei.reloads', String(n + 1));
+    reloading = true;
+    location.reload();
+  }
+
+  function maybeApplyPending() {
+    if (!updatePending || reloading) return;
+    if (hasUnsaved() || !$('#crop').hidden) return;
+    tryApplyUpdate(false);
+  }
+
+  async function checkForUpdate() {
+    try {
+      if (!swReg) swReg = await navigator.serviceWorker.getRegistration();
+      if (swReg) await swReg.update();
+    } catch (e) {}
+  }
+
+  async function setupSW() {
+    if (!('serviceWorker' in navigator)) return;
+    try {
+      swReg = await navigator.serviceWorker.register('sw.js');
+    } catch (e) {
+      return;
+    }
+    swReg.addEventListener('updatefound', () => {
+      const nw = swReg.installing;
+      if (!nw) return;
+      nw.addEventListener('statechange', () => {
+        if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+          try { nw.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+        }
+      });
+    });
+    navigator.serviceWorker.addEventListener('controllerchange', () => { tryApplyUpdate(false); });
+    checkForUpdate();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });
+    setInterval(checkForUpdate, 60 * 60 * 1000);
+  }
+
+  /* ---------------- الإعدادات ---------------- */
+  function openSettings() {
+    const n = state.devices.length;
+    $('#settingsCard').innerHTML =
+      '<h3>' + esc(T('settings')) + '</h3>' +
+      '<div class="dgrid">' +
+      '<div class="vrow"><span>' + esc(T('version')) + '</span><b>' + APP_VERSION + '</b></div>' +
+      '<div class="vrow"><span>' + esc(T('devicesSaved')) + '</span><b>' + num(n) + '</b></div>' +
+      '</div>' +
+      '<button class="btn ghost" id="btnCheck" type="button"><span>' + esc(T('checkUpdate')) + '</span></button>' +
+      '<button class="btn primary" id="btnCloseSettings" type="button"><span>' + esc(T('close')) + '</span></button>';
+    $('#settings').hidden = false;
+    $('#btnCheck').addEventListener('click', async () => {
+      const b = $('#btnCheck span');
+      b.textContent = T('checking');
+      await checkForUpdate();
+      b.textContent = T('checkUpdate');
+      if (!updatePending) toast(T('upToDate'));
+    });
+    $('#btnCloseSettings').addEventListener('click', () => { $('#settings').hidden = true; });
+  }
+
   /* ---------------- wiring ---------------- */
   function wire() {
     $$('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+
+    $('#btnSettings').addEventListener('click', openSettings);
+    $('#updateNow').addEventListener('click', () => {
+      if (hasUnsaved() && !window.confirm(T('updateConfirm'))) return;
+      tryApplyUpdate(true);
+    });
 
     $('#btnLang').addEventListener('click', () => {
       I18N.set(I18N.lang === 'ar' ? 'en' : 'ar');
@@ -1111,6 +1207,8 @@
       if (e.target.closest('[data-close]')) {
         $('#modal').hidden = true;
         $('#detail').hidden = true;
+        $('#settings').hidden = true;
+        maybeApplyPending();
       }
     });
 
@@ -1139,15 +1237,9 @@
       localStorage.setItem('imeilog.lang', I18N.lang);
     });
 
-    if ('serviceWorker' in navigator) {
-      const reg = () => navigator.serviceWorker.register('sw.js').catch((e) => {
-        console.warn('sw register failed', e && e.message);
-      });
-      if (document.readyState === 'complete') reg();
-      else window.addEventListener('load', reg, { once: true });
-    }
+    setupSW();
   }
 
   document.addEventListener('DOMContentLoaded', boot);
-  window.__app = { state, luhn, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas };
+  window.__app = { state, luhn, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
