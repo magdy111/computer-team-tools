@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>سجل الإيمي — IMEI Log</title>
+<meta name="description" content="تطبيق لتجميع أرقام IMEI من علب الهواتف بالكاميرا وتصديرها شيت إكسل.">
+<meta name="theme-color" content="#0A0E12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="سجل الإيمي">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M4 12h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="4" cy="6" r="1.4" fill="currentColor"/><circle cx="4" cy="12" r="1.4" fill="currentColor"/><circle cx="4" cy="18" r="1.4" fill="currentColor"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M21 3 10.5 13.5M21 3l-6.5 18-4-8.5L2 8.5 21 3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1L9 4h6l1.5 2h1A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-8Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="9.5" r="1.6" fill="currentColor"/><path d="m4.5 17 4.8-4.6 3.4 3.2 2.6-2.3 4.2 3.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6.5 7l1 12.5h9L17.5 7M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 9h16M4 14.5h16M10 9v11.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" fill="none" stroke="#0A0E12" stroke-width="2.2" stroke-linecap="round"/><path d="M8.5 11.6v1M11.2 9.8v4.4M14 10.9v1.9M16.7 10v3" stroke="#0A0E12" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+    <div class="brand-text">
+      <h1 id="appTitle">سجل الإيمي</h1>
+      <p id="appSub">—</p>
+    </div>
+  </div>
+  <button class="langbtn" id="btnLang" type="button" aria-label="Language">EN</button>
+</header>
+
+<main id="main">
+
+  <!-- ===== SCAN ===== -->
+  <section class="screen" id="screen-scan">
+    <div class="cam" id="camWrap">
+      <video id="cam" playsinline muted autoplay></video>
+      <div class="cam-idle" id="camIdle">
+        <svg width="34" height="34"><use href="#i-cam"/></svg>
+        <span id="camIdleTxt">الكاميرا متوقفة</span>
+      </div>
+      <div class="frame" aria-hidden="true"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i></div>
+      <div class="scanline" id="scanline" aria-hidden="true"></div>
+      <div class="cam-top"><span class="chip" id="camState">—</span></div>
+      <div class="cam-tools">
+        <button class="cambtn" id="btnStart" type="button"><svg width="17" height="17"><use href="#i-cam"/></svg><span>تشغيل الكاميرا</span></button>
+        <button class="cambtn ghost" id="btnShot" type="button" hidden>التقاط صورة</button>
+        <label class="cambtn ghost" id="btnPick"><svg width="17" height="17"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileIn" accept="image/*" hidden></label>
+      </div>
+    </div>
+
+    <div class="progress">
+      <div class="progress-head">
+        <span id="progTxt">اكتملت 0 من 3</span>
+        <span class="dots" id="progDots"><i></i><i></i><i></i></span>
+      </div>
+      <div class="bar"><span id="progBar" style="width:0%"></span></div>
+    </div>
+
+    <div class="card fields">
+      <div class="field" data-f="code">
+        <label for="fCode" id="lCode">كود الموديل</label>
+        <input id="fCode" dir="ltr" inputmode="text" autocomplete="off" spellcheck="false" placeholder="X6895B">
+        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+      </div>
+      <div class="suggest" id="suggestBox" hidden>
+        <span id="suggestTxt"></span>
+        <button type="button" id="suggestUse">استخدام</button>
+      </div>
+      <div class="field" data-f="name">
+        <label for="fName" id="lName">الاسم السوقي</label>
+        <input id="fName" autocomplete="off" placeholder="Infinix Hot 70">
+        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+      </div>
+      <div class="field" data-f="imei1">
+        <label for="fImei1" id="lImei1">IMEI 1</label>
+        <input id="fImei1" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="356938035643809">
+        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+      </div>
+      <div class="field" data-f="imei2">
+        <label for="fImei2" id="lImei2">IMEI 2 <small>(اختياري)</small></label>
+        <input id="fImei2" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="356938035643908">
+        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+      </div>
+      <div class="field" data-f="sr">
+        <label for="fSR" id="lSR">المساحة والرام</label>
+        <input id="fSR" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="128|6">
+        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+      </div>
+      <div class="chips tight" id="srChips"></div>
+      <div class="field" data-f="colour">
+        <label for="fColour" id="lColour">اللون</label>
+        <input id="fColour" autocomplete="off" placeholder="أسود">
+        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+      </div>
+      <div class="chips tight" id="colourChips"></div>
+      <div class="field" data-f="barcode">
+        <label for="fBarcode" id="lBarcode">الباركود</label>
+        <input id="fBarcode" class="mono" dir="ltr" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="—">
+        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+      </div>
+    </div>
+
+    <div class="err" id="scanErr" hidden></div>
+
+    <div class="actions">
+      <button class="btn ghost" id="btnClear" type="button"><svg width="17" height="17"><use href="#i-x"/></svg><span>مسح</span></button>
+      <button class="btn primary" id="btnSave" type="button" disabled><svg width="17" height="17"><use href="#i-check"/></svg><span>حفظ الجهاز</span></button>
+    </div>
+  </section>
+
+  <!-- ===== LIST ===== -->
+  <section class="screen" id="screen-list" hidden>
+    <div class="stats">
+      <div class="stat"><b id="stToday">0</b><span id="stTodayL">اليوم</span></div>
+      <div class="stat"><b id="stYest">0</b><span id="stYestL">أمس</span></div>
+      <div class="stat"><b id="stMonth">0</b><span id="stMonthL">هذا الشهر</span></div>
+    </div>
+    <div class="searchrow">
+      <input id="search" type="search" autocomplete="off" placeholder="ابحث بالاسم أو الكود أو IMEI">
+    </div>
+    <div id="listBody"></div>
+  </section>
+
+  <!-- ===== SEND ===== -->
+  <section class="screen" id="screen-send" hidden>
+    <div class="card">
+      <div class="card-title" id="lPeriod">الفترة</div>
+      <div class="row2">
+        <label class="datef"><span id="lFrom">من تاريخ</span><input type="date" id="dFrom"></label>
+        <label class="datef"><span id="lTo">إلى تاريخ</span><input type="date" id="dTo"></label>
+      </div>
+      <div class="rangecap" id="rangeCap"></div>
+      <div class="chips" id="quickChips">
+        <button type="button" data-q="today" id="qToday">اليوم</button>
+        <button type="button" data-q="7d" id="q7">آخر 7 أيام</button>
+        <button type="button" data-q="month" id="qMonth">هذا الشهر</button>
+        <button type="button" data-q="all" id="qAll">الكل</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="summary">
+        <b id="sumCount">0</b>
+        <span id="sumLabel">جهازًا في الفترة</span>
+      </div>
+      <div class="chips breakdown" id="breakdown"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" id="lCols">أعمدة الشيت</div>
+      <div class="chips cols" id="sheetCols"></div>
+      <div class="filerow">
+        <svg width="18" height="18" class="fic"><use href="#i-sheet"/></svg>
+        <div class="fimeta"><b id="fileName">IMEI-2026-12-25.xlsx</b><span id="fileMeta">—</span></div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn ghost" id="btnPreview" type="button"><svg width="17" height="17"><use href="#i-sheet"/></svg><span>معاينة الشيت</span></button>
+      <button class="btn primary" id="btnExport" type="button"><svg width="17" height="17"><use href="#i-send"/></svg><span>تصدير وإرسال</span></button>
+    </div>
+    <div class="err" id="sendErr" hidden></div>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button type="button" class="tab active" data-tab="scan"><svg width="23" height="23"><use href="#i-scan"/></svg><span id="tabScan">سكان</span></button>
+  <button type="button" class="tab" data-tab="list"><svg width="23" height="23"><use href="#i-list"/></svg><span id="tabList">القايمة</span></button>
+  <button type="button" class="tab" data-tab="send"><svg width="23" height="23"><use href="#i-send"/></svg><span id="tabSend">إرسال</span></button>
+</nav>
+
+<div class="sheet-modal" id="modal" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-card" id="sheetCard">
+    <div class="sheet-head">
+      <b id="sheetTitle">معاينة الشيت</b>
+      <button type="button" class="xbtn" data-close><svg width="18" height="18"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="sheet-scroll" id="sheetScroll"></div>
+    <div class="sheet-foot"><span id="sheetNote"></span><span id="scrollHint" class="scrollhint" hidden>اسحب الشيت أفقيًا ←</span></div>
+  </div>
+</div>
+
+<div class="detail-modal" id="detail" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="detail-card" id="detailCard"></div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="js/i18n.js"></script>
+<script src="js/db.js"></script>
+<script src="js/xlsx.js"></script>
+<script src="js/scan.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
