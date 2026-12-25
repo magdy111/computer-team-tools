@@ -1,8 +1,8 @@
 {
-  "version": "1.3.1",
-  "versionCode": 5,
-  "apk": "https://github.com/magdy111/computer-team-tools/releases/download/v1.3.1/IMEI-Log-1.3.1-release.apk",
-  "notes": "الشيت بقى ٧ أعمدة: الموديل (وفيه المساحة والرام زي «Infinix Hot 70 128|6») | اللون | IMEI ١ | IMEI ٢ | السيريال | الباركود | التاريخ — عمود المساحة والرام المنفصل اتشال.",
-  "notes_en": "The sheet is now 7 columns: model (with storage|RAM inside it, e.g. Infinix Hot 70 128|6) | colour | IMEI 1 | IMEI 2 | serial | barcode | date. The separate storage/RAM column is gone.",
+  "version": "1.4.0",
+  "versionCode": 6,
+  "apk": "https://github.com/magdy111/computer-team-tools/releases/download/v1.4.0/IMEI-Log-1.4.0-release.apk",
+  "notes": "شاشة المراجعة بقى فيها خانات اختيار: اسم الموبايل (اقتراحات + بحث + اكتب بنفسك)، المساحة، والرام. الآيفون بيخفي خانة الرام وياخد المساحة بس. وكمان إصلاحات قراية من علب حقيقية: الاسم التجاري من سطر فيه ضوضاء، السيريال المقسوم على سطرين، «256+8 K»، والبراند واللون.",
+  "notes_en": "The review screen now has choice chips: phone name (suggestions + search + type it yourself), storage, and RAM. An iPhone hides the RAM row and keeps storage only. Plus real-box reading fixes: the market name from a noisy line, a serial wrapped over two lines, \"256+8 K\", brand and colour.",
   "published": "2026-12-25"
 }
