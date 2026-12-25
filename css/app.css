@@ -521,3 +521,25 @@ html[dir="rtl"] .sw input:checked + i::after{transform:translateX(-17px)}
 .cam:not(.collapsed) .cam-mini{display:none}
 .listtools{display:flex;gap:8px}
 .listtools .btn{height:46px;font-size:14px}
+
+/* ---------- نموذج تجريبي: الفورم على شبكة واحدة ---------- */
+html.grid-form .card.fields{display:flex;flex-direction:column;gap:0;padding:2px 14px}
+html.grid-form .field{display:grid;grid-template-columns:96px 1fr 24px;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid var(--line);position:static;padding:0}
+html.grid-form .field:last-child{border-bottom:0}
+html.grid-form .field > label{order:1;margin:0;font-size:12px;font-weight:700;color:var(--muted);text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.grid-form .field > input{order:2;width:100%;height:100%;padding:0;background:none;border:0;font-size:14.5px;font-weight:600;color:var(--text);text-align:start}
+html.grid-form .field > .ok{order:3;justify-self:end;position:static;transform:none;display:flex;align-items:center;justify-content:center}
+html.grid-form .field[data-f="imei1"] > input,
+html.grid-form .field[data-f="imei2"] > input,
+html.grid-form .field[data-f="serial"] > input,
+html.grid-form .field[data-f="barcode"] > input,
+html.grid-form .field[data-f="storage"] > input,
+html.grid-form .field[data-f="ram"] > input{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:.4px;direction:ltr;text-align:start}
+html.grid-form .field.pick .pickbtn{position:static;order:3;transform:none;width:28px;height:28px;border-radius:8px}
+html.grid-form .field.pick input{padding:0}
+html.grid-form .card.fields .chips{order:5}
+
+html.grid-form .field.pick .ok{display:none}
+html.grid-form .card.fields .chips{display:none}
+html.grid-form .field.pick{grid-template-columns:96px 1fr 30px}
+.fchip.soft{color:#BBD3E6;background:rgba(255,255,255,.08);border-color:var(--line-2)}
