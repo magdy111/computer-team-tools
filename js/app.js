@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v2.2';
+  const APP_VERSION = 'v2.3';
 
   const state = {
     devices: [],
@@ -1131,9 +1131,16 @@
     const filled = [];
     const d = state.draft;
     // IMEI 1 و2 من النص المطبوع: النص بيقول انهي واحد IMEI 1 وانهي واحد IMEI 2
-    if (f.imei1 && f.imei2 && d.imei1 === f.imei2 && d.imei2 === f.imei1) {
-      setDraftField('imei1', f.imei1);
-      setDraftField('imei2', f.imei2);
+    if (f.imei1 && f.imei2 && f.labeled) {
+      const set = [f.imei1, f.imei2];
+      const okCur = (v) => !v || set.indexOf(v) >= 0;
+      if (okCur(d.imei1) && okCur(d.imei2)) {
+        if (d.imei1 !== f.imei1) setDraftField('imei1', f.imei1);
+        if (d.imei2 !== f.imei2) setDraftField('imei2', f.imei2);
+      } else {
+        if (f.imei1 && !d.imei1) setDraftField('imei1', f.imei1);
+        if (f.imei2 && !d.imei2) setDraftField('imei2', f.imei2);
+      }
     } else {
       if (f.imei1 && !d.imei1 && f.imei1 !== d.imei2) { setDraftField('imei1', f.imei1); filled.push('IMEI 1'); }
       if (f.imei2 && !d.imei2 && f.imei2 !== (d.imei1 || f.imei1)) { setDraftField('imei2', f.imei2); filled.push('IMEI 2'); }
@@ -1198,11 +1205,18 @@
       let ocr = null;
       try {
         btn.textContent = window.OCR && window.OCR.isLoaded() ? T('ocrReading') : T('ocrLoading');
-        ocr = await window.OCR.recognize(cropCanvas(img, sel.x, sel.y, sel.w, sel.h, 1.6), (m) => {
+        ocr = await window.OCR.recognize(cropCanvas(img, sel.x, sel.y, sel.w, sel.h, 2.2), (m) => {
           if (m.status === 'recognizing text') btn.textContent = T('ocrReading');
         });
       } catch (e) { ocr = null; }
       if (ocr && ocr.fields) applyOcrFields(ocr.fields, ocr.confidence);
+
+      if (!state.draft.code || !state.draft.name) {
+        try {
+          const ocr3 = await window.OCR.recognize(cropCanvas(img, sel.x, sel.y, sel.w, sel.h, 1.4), () => {});
+          if (ocr3 && ocr3.fields) applyOcrFields(ocr3.fields, ocr3.confidence);
+        } catch (e) {}
+      }
 
       const d = state.draft;
       if (!d.name || !d.code) {
