@@ -127,7 +127,7 @@
   }
 
   /* ---------- parsing ---------- */
-  const BRANDS = /iphone|ipad|galaxy|redmi|infinix|tecno|oppo|vivo|realme|nokia|honor|huawei|pixel|oneplus|poco|motorola|xiaomi|itel|lenovo|samsung|note|pro max|ultra/i;
+  const BRANDS = /iphone|ipad|galaxy|redmi|infinix|tecno|oppo|vivo|realme|nokia|honor|huawei|pixel|oneplus|poco|motorola|xiaomi|itel|lenovo|samsung|note|pro max|ultra|\bhot\b|\bsmart\b|\bspark\b|\bpop\b|camon|pova|phantom|\bzero\b|\bedge\b|\bneo\b/i;
   const COLOURS = [
     ['deep blue', 'أزرق'], ['dark blue', 'أزرق'], ['space black', 'أسود'], ['awesome graygreen', 'رمادي'],
     ['titanium', 'تيتانيوم'], ['graphite', 'رمادي'], ['silver', 'فضي'], ['gold', 'ذهبي'],
@@ -137,52 +137,161 @@
   ];
 
   function cleanLine(s) {
-    return String(s || '').replace(/[|•·]+/g, ' ').replace(/\s+/g, ' ').trim();
+    let t = String(s || '');
+    t = t.replace(/(\d)\s*\|\s*(?=\d)/g, '$1|');
+    return t.replace(/[|•·]+/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  const BAD_WORDS = /\b(usb|lightning|cable|adapter|charger|package|box|card|guide|warranty|recycle|paper|importer|distributor|inc\b|cupertino|contents|included|scan|learn|more|about|support|app|store|visit|www|http|eid|imei|meid|sn\b|serial|model|date|made in|origin|product|designed|california)\b/i;
+  const NON_LATIN = /[\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF\uAC00-\uD7AF]/;
+
+  const BRAND_HEAD = /^(iphone|ipad|apple|galaxy|samsung|redmi|xiaomi|poco|infinix|tecno|itel|oppo|vivo|realme|nokia|honor|huawei|pixel|google|oneplus|motorola|lenovo|hot|smart|spark|pop|camon|pova|phantom|zero|edge|neo)\b/i;
+
+  const STRICT_BRAND = /iphone|ipad|galaxy|redmi|infinix|tecno|oppo|vivo|realme|nokia|honor|huawei|pixel|oneplus|poco|motorola|xiaomi|itel|lenovo|samsung|\bhot\b|\bsmart\b|\bspark\b|camon|pova|phantom|\bpad\b|\btab\b/i;
+
+  function nameFromLine(line) {
+    if (!line) return '';
+    if (NON_LATIN.test(line)) return '';
+    if (BAD_WORDS.test(line)) return '';
+    if (!BRAND_HEAD.test(line) && !STRICT_BRAND.test(line)) return '';
+    const words = line.split(/\s+/).filter(Boolean);
+    if (words.length > 7) return '';
+    if (!BRANDS.test(line)) return '';
+    if (!/\d/.test(line) && !/pro|max|ultra|plus|lite|mini|note|fold|flip/i.test(line)) return '';
+    return line.replace(/[^A-Za-z0-9\s\-\+]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  function luhnOk(d) {
+    if (!/^\d{15}$/.test(d)) return false;
+    let sum = 0;
+    for (let i = 0; i < 15; i++) {
+      let v = d.charCodeAt(14 - i) - 48;
+      if (i % 2 === 1) { v *= 2; if (v > 9) v -= 9; }
+      sum += v;
+    }
+    return sum % 10 === 0;
+  }
+
+  /* أرقام الـIMEI والسيريال من نص الملصق: بنعتمد على الكلمة اللي قبل الرقم (IMEI / IMEI2 / Serial) */
+  function extractIds(lines) {
+    const out = { imei1: '', imei2: '', serial: '' };
+    const joined = lines.join('\n');
+    const flat = joined.replace(/\n/g, '  ');
+    const found = [];
+    const re = /\d{15}/g;
+    let m;
+    while ((m = re.exec(flat))) {
+      const v = m[0];
+      if (!/^(35|86|49|01)/.test(v)) continue;
+      const before = flat.slice(Math.max(0, m.index - 46), m.index).toUpperCase();
+      let slot = '';
+      if (/IMEI\s*2|IMEI2|MEID\s*2/.test(before)) slot = 'imei2';
+      else if (/IMEI\s*1|IMEI1|IMEI\s*\/?\s*MEID|IMEI/.test(before)) slot = 'imei1';
+      found.push({ v: v, slot: slot, luhn: luhnOk(v), idx: m.index });
+    }
+    const good = found.filter(x => x.luhn);
+    const pool = good.length ? good : found;
+    pool.forEach(x => {
+      if (x.slot === 'imei1' && !out.imei1) out.imei1 = x.v;
+      else if (x.slot === 'imei2' && !out.imei2) out.imei2 = x.v;
+    });
+    const rest = pool.filter(x => x.v !== out.imei1 && x.v !== out.imei2);
+    if (!out.imei1 && rest.length) { out.imei1 = rest.shift().v; }
+    if (!out.imei2 && rest.length) { out.imei2 = rest.shift().v; }
+
+    const serialLine = /(?:\(\s*S\s*\)|S\s*\)|\(\s*5\s*\))?\s*(?:SERIAL|SERIA1|SER1AL|SER\s*NO|S\/N|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:.\-–]?\s*([A-Z0-9][A-Z0-9\-]{7,19})/i;
+    for (let i = 0; i < lines.length; i++) {
+      const L = lines[i];
+      if (!/serial|s\/n|\bsn\b/i.test(L)) continue;
+      let sm = serialLine.exec(L);
+      let val = sm ? sm[1] : '';
+      if (!val && lines[i + 1] && /^[A-Z0-9]{8,16}$/i.test(lines[i + 1].replace(/\s/g, ''))) {
+        val = lines[i + 1].replace(/\s/g, '');
+      }
+      val = String(val || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+      if (val.length < 8 || val.length > 20) continue;
+      if (/^\d+$/.test(val)) continue;
+      if (/^SM-|^MF[A-Z0-9]{3}\//.test(val)) continue;
+      if (val === out.imei1 || val === out.imei2) continue;
+      if (!/\d/.test(val) || !/[A-Z]/.test(val)) continue;
+      out.serial = val;
+      break;
+    }
+    return out;
   }
 
   function parse(text) {
     const raw = String(text || '');
     const lines = raw.split(/\n+/).map(cleanLine).filter(Boolean);
     const all = lines.join(' | ');
-    const out = { name: '', model: '', storage: '', ram: '', colour: '', line: '' };
+    const out = { name: '', model: '', storage: '', ram: '', colour: '', line: '', imei1: '', imei2: '', serial: '' };
+    const ids = extractIds(lines);
+    out.imei1 = ids.imei1; out.imei2 = ids.imei2; out.serial = ids.serial;
 
-    /* ---- المساحة والرام ---- */
-    const up = all.toUpperCase();
+    const spaced = lines.join('  ');
+    const up = spaced.toUpperCase();
     let ram = '', storage = '';
-    let m;
-    const ramRe = /(\d{1,2})\s*(?:GB|G)\s*(?:RAM|رام)/g;
-    while ((m = ramRe.exec(up))) ram = ram || m[1];
-    const romRe = /(\d{2,4})\s*(?:GB|G)\s*(?:ROM|STORAGE|MEMORY|ذاكرة)/g;
-    while ((m = romRe.exec(up))) storage = storage || m[1];
-    if (!storage) {
-      const pair = /(\d{1,2})\s*(?:GB|G)?\s*[|+]\s*(\d{2,4})\s*(?:GB|G)/i.exec(all);
-      if (pair) { ram = ram || pair[1]; storage = storage || pair[2]; }
+    const num = (x) => String(x || '').replace(/[^\d]/g, '');
+    // RAM مكتوب صريح
+    const ramPats = [
+      /(\d{1,2})\s*(?:GB|G)\s*(?:OF\s*)?(?:RAM|رام)/,
+      /(?:RAM|رام)\s*[:：=]?\s*(\d{1,2})\s*(?:GB|G)?/,
+      /(\d{1,2})\s*(?:GB|G)\s*(?:EXTENDED|ممتد)/
+    ];
+    for (let k = 0; k < ramPats.length; k++) { const r = ramPats[k].exec(up); if (r) { ram = num(r[1]); break; } }
+    // التخزين مكتوب صريح
+    const romPats = [
+      /(\d{2,4})\s*(GB|TB)\s*(?:ROM|STORAGE|MEMORY|ذاكرة|تخزين)/,
+      /(?:ROM|STORAGE|MEMORY|ذاكرة|تخزين)\s*[:：=]?\s*(\d{2,4})\s*(GB|TB)?/
+    ];
+    for (let k = 0; k < romPats.length; k++) {
+      const r = romPats[k].exec(up);
+      if (r) { storage = num(r[1]) + (/TB/i.test(r[0]) ? 'TB' : ''); break; }
+    }
+    // ٦+١٢٨ أو ١٢٨+٦ بالجمع
+    if (!ram || !storage) {
+      const sum = /(\d{1,4})\s*(?:GB|G)?\s*\+\s*(\d{1,4})\s*(?:GB|G)\b/.exec(up);
+      if (sum) {
+        const a = Number(sum[1]), b = Number(sum[2]);
+        const small = Math.min(a, b), big = Math.max(a, b);
+        if (small <= 24 && big >= 32) { ram = ram || String(small); storage = storage || String(big); }
+      }
+    }
+    // 128|6 أو 128/6 (التخزين الأول وبعده الرام)
+    if (!ram || !storage) {
+      const bar = /(\d{2,4})\s*(?:GB)?\s*[|\/\\]\s*(\d{1,2})\s*(?:GB)?\b/.exec(up);
+      if (bar) { storage = storage || num(bar[1]); ram = ram || num(bar[2]); }
+      const bar2 = /(\d{1,2})\s*(?:GB)?\s*[|\/\\]\s*(\d{2,4})\s*(?:GB)?\b/.exec(up);
+      if (bar2 && (!ram || !storage)) { ram = ram || num(bar2[1]); storage = storage || num(bar2[2]); }
     }
     if (!storage) {
       const sizes = [];
       const re = /(\d{2,4})\s*(GB|TB)\b/gi;
-      while ((m = re.exec(all))) sizes.push([m[1], m[2].toUpperCase()]);
+      let m2;
+      while ((m2 = re.exec(spaced))) sizes.push([m2[1], m2[2].toUpperCase()]);
       if (sizes.length === 1) storage = sizes[0][0];
       else if (sizes.length >= 2) {
-        // الأكبر هو المساحة، والأصغر (لو ≤ 24) هو الرام
-        const nums = sizes.map(s => Number(s[0]) * (s[1] === 'TB' ? 1024 : 1));
+        const nums = sizes.map(x => Number(x[0]) * (x[1] === 'TB' ? 1024 : 1));
         const maxI = nums.indexOf(Math.max.apply(null, nums));
         storage = sizes[maxI][0] + (sizes[maxI][1] === 'TB' ? 'TB' : '');
-        for (let i = 0; i < sizes.length; i++) {
-          if (i !== maxI && nums[i] <= 24) { ram = ram || sizes[i][0]; break; }
+        for (let k = 0; k < sizes.length; k++) {
+          if (k !== maxI && nums[k] <= 24) { ram = ram || sizes[k][0]; break; }
         }
       }
     }
+    const SIZES = [8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096];
+    storage = String(storage || '').replace(/TB$/i, '');
+    if (storage && SIZES.indexOf(Number(storage)) < 0) storage = '';
+    if (ram && (Number(ram) < 1 || Number(ram) > 24)) ram = '';
+    if (ram && storage && Number(ram) >= Number(storage)) { ram = ''; }
     if (storage) out.storage = storage;
     if (ram) out.ram = ram;
 
-    /* ---- اللون ---- */
     const low = all.toLowerCase();
     for (let i = 0; i < COLOURS.length; i++) {
       if (low.indexOf(COLOURS[i][0]) >= 0) { out.colour = COLOURS[i][1]; break; }
     }
 
-    /* ---- كود الموديل ---- */
     const modelRe = /(?:MODEL|MODE1|M0DEL|الموديل)\s*[:：]?\s*([A-Z0-9][A-Z0-9\-\/\.]{2,24})/i;
     const mm = modelRe.exec(all);
     if (mm) out.model = mm[1].replace(/[^\w\-\/\.]/g, '');
@@ -191,53 +300,59 @@
       if (codes && codes.length) out.model = codes[0];
     }
 
-    /* ---- الاسم السوقي ---- */
-    // السطر اللي فيه كلمة GB/TB (زي: MFYP4AF/A iPhone 17 Pro Max, Deep Blue, 256GB Model A3526)
-    let bestLine = '';
     for (let i = 0; i < lines.length; i++) {
       const L = lines[i];
-      if (/(GB|TB)\b/i.test(L) && BRANDS.test(L)) { bestLine = L; break; }
+      if (/(GB|TB)\b/i.test(L) && BRANDS.test(L)) {
+        const lead = /^([A-Z0-9]{3,12}\/[A-Z]{1,2})\s+/i.exec(L);
+        if (lead) out.model = lead[1].toUpperCase();
+        let s = L;
+        s = s.replace(/^[A-Z0-9]{3,10}\/[A-Z]{1,2}\s+/i, '');
+        s = s.replace(/\b(?:SM-[A-Z0-9]{3,}(?:\/[A-Z0-9]+)?|MF[A-Z0-9]{3,}\/[A-Z])\b/gi, ' ');
+        s = s.replace(/\b\d{1,4}\s*(GB|TB)\b/gi, ' ');
+        s = s.replace(/\b(?:RAM|ROM|STORAGE|MEMORY|Model|MODEL)\b/gi, ' ');
+        s = s.replace(/\bA\d{4}\b/g, ' ');
+        const parts = s.split(/[,،]/).map(cleanLine).filter(Boolean);
+        let namePart = '';
+        for (let k = 0; k < parts.length; k++) {
+          if (BRANDS.test(parts[k])) { namePart = parts[k]; break; }
+        }
+        if (!namePart && parts.length) namePart = parts[0];
+        for (let k = 0; k < COLOURS.length; k++) {
+          namePart = namePart.replace(new RegExp('\\s*' + COLOURS[k][0] + '\\s*$', 'i'), ' ');
+        }
+        const nm = nameFromLine(cleanLine(namePart).replace(/^[-–—:.,]+|[-–—:.,]+$/g, '').trim());
+        if (nm) { out.name = nm; out.line = L; break; }
+      }
     }
-    if (!bestLine) {
+    if (!out.name) {
       for (let i = 0; i < lines.length; i++) {
-        if (BRANDS.test(lines[i]) && !/model|sn\b|imei|eid/i.test(lines[i])) { bestLine = lines[i]; break; }
+        const nm = nameFromLine(lines[i]);
+        if (nm) { out.name = nm; out.line = lines[i]; break; }
       }
     }
-    if (bestLine) {
-      out.line = bestLine;
-      let s = bestLine;
-      const lead = /^([A-Z0-9]{3,12}\/[A-Z]{1,2})\s+/i.exec(bestLine);
-      if (lead) out.model = lead[1].toUpperCase();
-      // شيل كود في أول السطر (زي MFYP4AF/A)
-      s = s.replace(/^[A-Z0-9]{3,10}\/[A-Z]{1,2}\s+/i, '');
-      // شيل أي كود موديل في النص
-      s = s.replace(/\b(?:SM-[A-Z0-9]{3,}(?:\/[A-Z0-9]+)?|MF[A-Z0-9]{3,}\/[A-Z])\b/gi, ' ');
-      // شيل السعة والرام
-      s = s.replace(/\b\d{1,4}\s*(GB|TB)\b/gi, ' ');
-      s = s.replace(/\b(?:RAM|ROM|STORAGE|MEMORY|Model|MODEL)\b/gi, ' ');
-      s = s.replace(/\bA\d{4}\b/g, ' ');
-      // اقسم على الفواصل وخد الجزء اللي فيه براند
-      const parts = s.split(/[,،]/).map(cleanLine).filter(Boolean);
-      let namePart = '';
-      for (let i = 0; i < parts.length; i++) {
-        if (BRANDS.test(parts[i])) { namePart = parts[i]; break; }
+    if (out.name) {
+      for (let k = 0; k < COLOURS.length; k++) {
+        out.name = out.name.replace(new RegExp('\\s+' + COLOURS[k][0] + '\\s*$', 'i'), ' ').trim();
       }
-      if (!namePart && parts.length) namePart = parts[0];
-      // شيل اللون من آخر الاسم
-      for (let i = 0; i < COLOURS.length; i++) {
-        const re = new RegExp('\\s*' + COLOURS[i][0] + '\\s*$', 'i');
-        namePart = namePart.replace(re, ' ');
-      }
-      namePart = cleanLine(namePart).replace(/^[-–—:.,]+|[-–—:.,]+$/g, '').trim();
-      if (namePart.length >= 3 && /[A-Za-z\u0600-\u06FF]/.test(namePart)) out.name = namePart;
+      out.name = out.name.replace(/\s{2,}/g, ' ').trim();
     }
-
     return out;
+  }
+
+  function hasFields(f) {
+    return !!(f && (f.name || f.model || f.storage || f.colour || f.imei1 || f.imei2 || f.serial));
+  }
+
+  function score(t) {
+    const s = String(t || '');
+    let v = 0;
+    v += Math.min(12, (s.match(/\d{5,}/g) || []).length * 3);
+    v += Math.min(6, (s.match(/[A-Za-z]{3,}/g) || []).length);
+    return v;
   }
 
   function rotateCanvas(src, deg) {
     const c = document.createElement('canvas');
-    const rad = (deg * Math.PI) / 180;
     const swap = deg === 90 || deg === 270;
     c.width = swap ? src.height : src.width;
     c.height = swap ? src.width : src.height;
@@ -245,27 +360,12 @@
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, c.width, c.height);
     ctx.translate(c.width / 2, c.height / 2);
-    ctx.rotate(rad);
+    ctx.rotate((deg * Math.PI) / 180);
     ctx.drawImage(src, -src.width / 2, -src.height / 2);
     return c;
   }
 
-  function score(text) {
-    const t = String(text || '');
-    const words = t.match(/[A-Za-z]{3,}/g) || [];
-    let sc = words.length;
-    if (/\b(GB|TB)\b/i.test(t)) sc += 4;
-    if (/model|imei|ram|rom|color|colour|sn\b/i.test(t)) sc += 4;
-    const junk = t.match(/[^A-Za-z0-9\s:.,\/|\-()+#&]/g) || [];
-    if (t.length) sc -= Math.round((junk.length / t.length) * 12);
-    return sc;
-  }
-
-  function hasFields(f) {
-    return !!(f && (f.name || f.model || f.storage || f.colour));
-  }
-
-  async function recognize(canvas, onProgress) {
+  async function recognize(canvas, onProgress, opts) {
     const pre = preprocess(canvas);
     const w = await getWorker(onProgress);
     const first = await w.recognize(pre.canvas);
@@ -275,15 +375,16 @@
       rot: 0,
       fields: parse((first && first.data && first.data.text) || '')
     };
-    let bestScore = score(best.text) + (hasFields(best.fields) ? 10 : 0);
+    let bestScore = score(best.text) + (hasFields(best.fields) ? 12 : 0);
 
-    if (!hasFields(best.fields)) {
+    const tryRot = !(opts && opts.rotations === false);
+    if (!hasFields(best.fields) && tryRot) {
       for (const deg of [90, 270, 180]) {
         if (onProgress) onProgress({ status: 'rotating', progress: 0 });
         const r2 = await w.recognize(rotateCanvas(pre.canvas, deg));
         const t2 = (r2 && r2.data && r2.data.text) || '';
         const f2 = parse(t2);
-        const sc2 = score(t2) + (hasFields(f2) ? 10 : 0);
+        const sc2 = score(t2) + (hasFields(f2) ? 12 : 0);
         if (sc2 > bestScore) {
           bestScore = sc2;
           best = { text: t2, conf: (r2 && r2.data && r2.data.confidence) || 0, rot: deg, fields: f2 };
@@ -297,6 +398,7 @@
   window.OCR = {
     recognize: recognize,
     parse: parse,
+    extractIds: extractIds,
     preprocess: preprocess,
     warm: () => getWorker(),
     isLoaded: () => !!worker
