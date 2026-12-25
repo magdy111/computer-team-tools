@@ -1,7 +1,11 @@
-/* الكاميرا وقراءة الباركود: BarcodeDetector لو موجود، وإلا ZXing محلي */
+/* الكاميرا وقراءة الباركود:
+   zxing-wasm (ZXing-C++ في WASM) هو القارئ الأساسي، وzxing-js احتياطي، وBarcodeDetector لو المتصفح بيدعمه. */
 (function () {
   const NATIVE_FORMATS = ['code_128', 'itf', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_39', 'code_93', 'codabar', 'qr_code', 'data_matrix'];
+  const WASM_FORMATS = ['Code128', 'EAN13', 'EAN8', 'UPCA', 'UPCE', 'ITF', 'Code39', 'Code93', 'Codabar', 'DataMatrix', 'QRCode'];
+  const MAX_PX = 3000000;
 
+  let wasmPromise = null;
   let zxingPromise = null;
   let stream = null;
   let videoEl = null;
@@ -19,8 +23,31 @@
 
   const debug = {
     frames: 0, lastMs: 0, hit: '', videoRes: '', track: '', torch: false,
-    native: false, error: '', startedAt: 0, dark: false
+    native: false, wasm: false, error: '', startedAt: 0, dark: false
   };
+
+  /* ---------- loading ---------- */
+  function loadWasm() {
+    if (wasmPromise) return wasmPromise;
+    wasmPromise = (async () => {
+      if (!window.ZXingWASM) {
+        await new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = 'vendor/zxingwasm/reader.js';
+          s.async = true;
+          const timer = setTimeout(() => reject(new Error('wasm-timeout')), 20000);
+          s.onload = () => { clearTimeout(timer); resolve(); };
+          s.onerror = () => { clearTimeout(timer); reject(new Error('wasm-load-failed')); };
+          document.head.appendChild(s);
+        });
+      }
+      if (!window.ZXingWASM) throw new Error('wasm-missing');
+      await window.ZXingWASM.prepareZXingModule({ overrides: { locateFile: (p) => 'vendor/zxingwasm/' + p } });
+      debug.wasm = true;
+      return window.ZXingWASM;
+    })().catch((e) => { debug.error = (e && e.message) || 'wasm-error'; throw e; });
+    return wasmPromise;
+  }
 
   function loadZXing() {
     if (window.ZXing) return Promise.resolve(window.ZXing);
@@ -48,16 +75,22 @@
   }
 
   /* ---------- canvas helpers ---------- */
-  function crop(source, sw, sh, sx, sy, cw, ch, maxSide) {
-    let tw = cw, th = ch;
-    if (maxSide && Math.max(tw, th) > maxSide) {
-      const k = maxSide / Math.max(tw, th);
-      tw = Math.round(tw * k); th = Math.round(th * k);
+  function region(source, sx, sy, sw, sh, factor) {
+    factor = factor || 1;
+    let tw = Math.max(1, Math.round(sw * factor));
+    let th = Math.max(1, Math.round(sh * factor));
+    const px = tw * th;
+    if (px > MAX_PX) {
+      const k = Math.sqrt(MAX_PX / px);
+      tw = Math.max(1, Math.round(tw * k));
+      th = Math.max(1, Math.round(th * k));
     }
     const c = document.createElement('canvas');
     c.width = tw; c.height = th;
     const ctx = c.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(source, sx, sy, cw, ch, 0, 0, tw, th);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source, sx, sy, sw, sh, 0, 0, tw, th);
     return c;
   }
 
@@ -78,25 +111,38 @@
     } catch (e) { return 128; }
   }
 
-  /* ---------- detectors ---------- */
+  function isImeiLike(v) {
+    return /^\d{15}$/.test(v) && /^(35|86|49|01)/.test(v);
+  }
+
+  /* ---------- decoders ---------- */
+  async function wasmReadCanvas(canvas) {
+    const W = await loadWasm();
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const res = await W.readBarcodesFromImageData(img, {
+      formats: WASM_FORMATS,
+      tryHarder: true,
+      tryRotate: true,
+      maxNumberOfSymbols: 12
+    });
+    return (res || []).filter(r => r && r.text).map(r => String(r.text).trim());
+  }
+
   async function nativeDetect(canvas) {
-    if (!('BarcodeDetector' in window)) return null;
+    if (!('BarcodeDetector' in window)) return [];
     try {
       if (!detector) {
         const supported = await window.BarcodeDetector.getSupportedFormats();
         const use = NATIVE_FORMATS.filter(f => supported.indexOf(f) >= 0);
-        if (!use.length) return null;
+        if (!use.length) return [];
         detector = new window.BarcodeDetector({ formats: use });
         debug.native = true;
       }
       const out = await detector.detect(canvas);
-      if (out && out.length) {
-        const hit = out.find(o => o.rawValue) || out[0];
-        return hit && hit.rawValue ? String(hit.rawValue).trim() : '';
-      }
-      return '';
+      return (out || []).filter(o => o && o.rawValue).map(o => String(o.rawValue).trim());
     } catch (e) {
-      return null;
+      return [];
     }
   }
 
@@ -109,47 +155,34 @@
       BF.CODE_39, BF.CODE_93, BF.CODABAR, BF.QR_CODE, BF.DATA_MATRIX
     ]);
     hints.set(Z.DecodeHintType.TRY_HARDER, true);
-    hints.set(Z.DecodeHintType.ALSO_INVERTED, true);
     reader = new Z.MultiFormatReader();
     reader.setHints(hints);
     return reader;
   }
 
-  function luminanceSource(Z, canvas) {
-    try {
-      if (Z.HTMLCanvasElementLuminanceSource) return new Z.HTMLCanvasElementLuminanceSource(canvas);
-    } catch (e) {}
-    // احتياطي: تحويل يدوي RGBA → رمادي
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const luma = new Uint8ClampedArray(canvas.width * canvas.height);
-    for (let i = 0, j = 0; i < img.data.length; i += 4, j++) {
-      luma[j] = (img.data[i] * 299 + img.data[i + 1] * 587 + img.data[i + 2] * 114) / 1000;
-    }
-    return new Z.RGBLuminanceSource(luma, canvas.width, canvas.height);
-  }
-
-  async function zxingDecode(canvas) {
+  async function zxingReadCanvas(canvas) {
     const Z = await loadZXing();
     const rd = getReader(Z);
-    const bitmap = new Z.BinaryBitmap(new Z.HybridBinarizer(luminanceSource(Z, canvas)));
+    const bitmap = new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(canvas)));
     try {
       const res = rd.decode(bitmap);
       const txt = res && (typeof res.getText === 'function' ? res.getText() : res.text);
-      if (txt) {
-        const fmt = res && res.getBarcodeFormat ? res.getBarcodeFormat() : '';
-        debug.hit = 'zxing' + (fmt ? ':' + fmt : '');
-      }
-      return txt ? String(txt).trim() : '';
+      return txt ? [String(txt).trim()] : [];
     } catch (e) {
-      return '';
+      return [];
     }
   }
 
-  async function decodeCanvas(canvas) {
-    const v = await nativeDetect(canvas);
-    if (v) { debug.hit = 'native'; return v; }
-    return await zxingDecode(canvas);
+  /* يرجّع كل الباركودات في الصورة (مش واحد بس) */
+  async function readCanvas(canvas) {
+    let out = [];
+    try { out = await wasmReadCanvas(canvas); } catch (e) { out = []; }
+    if (out.length) { debug.hit = 'wasm'; return out; }
+    out = await nativeDetect(canvas);
+    if (out.length) { debug.hit = 'native'; return out; }
+    out = await zxingReadCanvas(canvas);
+    if (out.length) { debug.hit = 'zxing-js'; return out; }
+    return [];
   }
 
   /* ---------- camera ---------- */
@@ -179,7 +212,6 @@
     }
     if (!s) throw lastErr || new Error('camera-failed');
 
-    // تأكد إنها الكاميرا الخلفية، وإلا بدّلها
     try {
       const devs = (await md.enumerateDevices()).filter(d => d.kind === 'videoinput');
       const track = s.getVideoTracks()[0];
@@ -197,8 +229,7 @@
       }
     } catch (e) {}
 
-    const track = s.getVideoTracks()[0];
-    tuneTrack(track);
+    tuneTrack(s.getVideoTracks()[0]);
     return s;
   }
 
@@ -244,25 +275,28 @@
     lastValue = ''; lastAt = 0;
     onState && onState('live');
 
-    loadZXing().catch(() => { debug.error = 'zxing-load-failed'; });
+    loadWasm().catch(() => { loadZXing().catch(() => { debug.error = 'no-decoder'; }); });
 
     const tick = async () => {
       if (!active) return;
       const t0 = (window.performance || Date).now();
-      let val = '';
+      let vals = [];
       try {
-        val = await decodeFrame();
+        vals = await decodeFrame();
       } catch (e) {
         debug.error = (e && e.message) || 'decode-error';
       }
       debug.frames++;
       debug.lastMs = Math.round((window.performance || Date).now() - t0);
 
-      if (val && (val !== lastValue || Date.now() - lastAt > 2500)) {
-        lastValue = val; lastAt = Date.now();
-        onCodeCb && onCodeCb(val);
+      if (vals && vals.length) {
+        const fresh = vals.filter(v => v && (v !== lastValue || Date.now() - lastAt > 2500));
+        if (fresh.length) {
+          lastValue = fresh[0]; lastAt = Date.now();
+          onCodeCb && onCodeCb(fresh);
+        }
       }
-      if (active) loopTimer = setTimeout(tick, val ? 220 : 160);
+      if (active) loopTimer = setTimeout(tick, vals && vals.length ? 240 : 150);
     };
     tick();
     return true;
@@ -270,68 +304,86 @@
 
   async function decodeFrame() {
     let src = videoEl, w = videoEl.videoWidth, h = videoEl.videoHeight;
-
-    // صورة كاملة الدقة من ImageCapture لو المتصفح بيدعمها (أدق من فريم الفيديو)
     if (imageCapture) {
       try {
         const bmp = await imageCapture.grabFrame();
         if (bmp && bmp.width) { src = bmp; w = bmp.width; h = bmp.height; }
       } catch (e) { imageCapture = null; }
     }
-    if (!w || !h) return '';
+    if (!w || !h) return [];
 
     frameNo++;
-    const roi = { x: Math.round(w * 0.06), y: Math.round(h * 0.18), w: Math.round(w * 0.88), h: Math.round(h * 0.64) };
-    const slow = debug.lastMs > 260;
-    const plans = [
-      { sx: roi.x, sy: roi.y, sw: roi.w, sh: roi.h, max: slow ? 1100 : 1500 },
-      { sx: roi.x, sy: roi.y, sw: roi.w, sh: roi.h, max: 0 },
-      { sx: roi.x, sy: roi.y, sw: roi.w, sh: roi.h, max: 900 }
-    ];
-    if (slow) plans.splice(1, 1);
-    if (frameNo % 5 === 0) plans.push({ sx: 0, sy: 0, sw: w, sh: h, max: 1400 });
+    const roi = { x: Math.round(w * 0.06), y: Math.round(h * 0.16), w: Math.round(w * 0.88), h: Math.round(h * 0.68) };
+    const c1 = region(src, roi.x, roi.y, roi.w, roi.h, 1.4);
+    debug.dark = meanLuma(c1) < 42;
+    let vals = await readCanvas(c1);
+    if (vals.length) return vals;
 
-    for (let i = 0; i < plans.length; i++) {
-      const p = plans[i];
-      const c = crop(src, w, h, p.sx, p.sy, p.sw, p.sh, p.max);
-      if (i === 0) debug.dark = meanLuma(c) < 42;
-      const v = await decodeCanvas(c);
-      if (v) { debug.hit += '@' + (p.max || 'native'); return v; }
+    const c2 = region(src, roi.x, roi.y, roi.w, roi.h, 2.2);
+    vals = await readCanvas(c2);
+    if (vals.length) return vals;
+
+    if (frameNo % 10 === 0) {
+      const sh = h * 0.16;
+      for (let i = 0; i < 5; i++) {
+        const sy = Math.round((h - sh) * (i / 4));
+        const c = region(src, 0, sy, w, Math.round(sh), 2.2);
+        vals = await readCanvas(c);
+        if (vals.length) { debug.hit += '@strip'; return vals; }
+      }
     }
-    return '';
+    return [];
   }
 
   /* ---------- stills ---------- */
-  async function decodeStill(source, w, h) {
-    const full = crop(source, w, h, 0, 0, w, h, 0);
-    const plans = [
-      { sx: 0, sy: 0, sw: w, sh: h, max: 2200 },
-      { sx: 0, sy: 0, sw: w, sh: h, max: 0 },
-      { sx: Math.round(w * 0.06), sy: Math.round(h * 0.18), sw: Math.round(w * 0.88), sh: Math.round(h * 0.64), max: 0 }
-    ];
-    for (let i = 0; i < plans.length; i++) {
-      const p = plans[i];
-      const c = crop(source, w, h, p.sx, p.sy, p.sw, p.sh, p.max);
-      const v = await decodeCanvas(c);
-      if (v) return v;
+  function stillPlan(w, h) {
+    const plan = [];
+    plan.push({ sx: 0, sy: 0, sw: w, sh: h, f: 1 });
+    plan.push({ sx: 0, sy: 0, sw: w, sh: h, f: 2 });
+    const strips = 10;
+    const sh = h * 0.15;
+    for (let i = 0; i < strips; i++) {
+      const sy = Math.round((h - sh) * (i / (strips - 1)));
+      plan.push({ sx: 0, sy: sy, sw: w, sh: Math.round(sh), f: 3 });
     }
-    // محاولة أخيرة على الصورة المقلوبة الألوان (ملصقات فاتحة على خلفية داكنة)
-    try {
-      const Z = await loadZXing();
-      const base = new Z.HTMLCanvasElementLuminanceSource(full);
-      const inv = new Z.InvertedLuminanceSource(base);
-      const bitmap = new Z.BinaryBitmap(new Z.HybridBinarizer(inv));
-      const res = getReader(Z).decode(bitmap);
-      const txt = res && (typeof res.getText === 'function' ? res.getText() : res.text);
-      if (txt) return String(txt).trim();
-    } catch (e) {}
-    return '';
+    const vstrips = 6;
+    const sw = w * 0.26;
+    for (let i = 0; i < vstrips; i++) {
+      const sx = Math.round((w - sw) * (i / (vstrips - 1)));
+      plan.push({ sx: sx, sy: 0, sw: Math.round(sw), sh: h, f: 3 });
+    }
+    return plan;
+  }
+
+  async function decodeStillMulti(source, w, h, onProgress) {
+    const out = [];
+    const add = (list) => {
+      (list || []).forEach(v => {
+        const t = String(v || '').trim();
+        if (t && out.indexOf(t) < 0) out.push(t);
+      });
+      return out;
+    };
+    const plan = stillPlan(w, h);
+    for (let i = 0; i < plan.length; i++) {
+      const p = plan[i];
+      const c = region(source, p.sx, p.sy, p.sw, p.sh, p.f);
+      add(await readCanvas(c));
+      if (onProgress) onProgress(i + 1, plan.length, out.slice());
+      if (out.filter(isImeiLike).length >= 2) break;
+    }
+    return out;
+  }
+
+  async function decodeStill(source, w, h) {
+    const list = await decodeStillMulti(source, w, h);
+    return list.length ? list[0] : '';
   }
 
   function capture(el) {
     const w = el.videoWidth, h = el.videoHeight;
     if (!w || !h) return null;
-    return crop(el, w, h, 0, 0, w, h, 0);
+    return region(el, 0, 0, w, h, 1);
   }
 
   async function decodeVideoFrame(el) {
@@ -342,11 +394,11 @@
         if (bmp && bmp.width) { src = bmp; w = bmp.width; h = bmp.height; }
       } catch (e) {}
     }
-    if (!w || !h) return '';
-    return await decodeStill(src, w, h);
+    if (!w || !h) return [];
+    return await decodeStillMulti(src, w, h);
   }
 
-  async function decodeFile(file) {
+  async function decodeFile(file, onProgress) {
     const url = URL.createObjectURL(file);
     try {
       const img = await new Promise((resolve, reject) => {
@@ -355,7 +407,7 @@
         im.onerror = () => reject(new Error('image-load-failed'));
         im.src = url;
       });
-      return await decodeStill(img, img.naturalWidth || img.width, img.naturalHeight || img.height);
+      return await decodeStillMulti(img, img.naturalWidth || img.width, img.naturalHeight || img.height, onProgress);
     } finally {
       setTimeout(() => URL.revokeObjectURL(url), 4000);
     }
@@ -374,11 +426,11 @@
   }
 
   window.Scanner = {
-    start, stop, decodeFile, decodeVideoFrame, decodeCanvas, decodeStill,
-    loadZXing, toggleTorch, capture,
+    start, stop, decodeFile, decodeVideoFrame, decodeCanvas: readCanvas, decodeStill,
+    loadZXing, loadWasm, toggleTorch, capture,
     isActive: () => active,
     torchAvailable: () => torchSupported,
     isTorchOn: () => torchOn,
-    debug: () => Object.assign({}, debug, { active, torchOn, zxing: !!window.ZXing })
+    debug: () => Object.assign({}, debug, { active, torchOn, js: !!window.ZXing })
   };
 })();
