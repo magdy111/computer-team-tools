@@ -1,0 +1,8 @@
+{
+  "version": "1.2.0",
+  "versionCode": 3,
+  "apk": "https://github.com/magdy111/computer-team-tools/releases/download/v1.2.0/IMEI-Log-1.2.0-release.apk",
+  "notes": "التطبيق بقى بيحدّث نفسه: بيشوف النسخة الجديدة من ملف version.json، بيعرض ملاحظات التغيير، بينزّل الـAPK ويثبته من غير ما يمسح أي بيانات. وكل ٦ ساعات بيفحص تاني وهو مفتوح.",
+  "notes_en": "The app now updates itself: it checks version.json, shows the changelog, downloads the APK and installs it without touching your data. It re-checks every 6 hours while open.",
+  "published": "2026-12-25"
+}
