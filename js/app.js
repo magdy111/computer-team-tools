@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v1.7';
+  const APP_VERSION = 'v1.8';
 
   const state = {
     devices: [],
@@ -883,6 +883,20 @@
     return filled.length;
   }
 
+  function showAppliedChips() {
+    const box = $('#cropResults');
+    if (!box) return;
+    box.innerHTML = '';
+    const d = state.draft;
+    const items = [d.imei1, d.imei2, d.serial, d.barcode, d.code].filter(Boolean);
+    items.forEach(v => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = v;
+      box.appendChild(b);
+    });
+  }
+
   async function scanCrop() {
     const sel = cropState.sel;
     if (!sel || sel.w < 10 || sel.h < 10) { toast(T('cropPick'), true); return; }
@@ -907,13 +921,6 @@
       }
       if (codes && codes.length) {
         handleCodes(codes);
-        const box = $('#cropResults');
-        codes.forEach(c => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.textContent = c;
-          box.appendChild(b);
-        });
         toast(T('codesFound', { n: codes.length }));
       }
 
@@ -938,6 +945,7 @@
         } catch (e) {}
       }
 
+      showAppliedChips();
       const filledAny = !!(codes && codes.length) || !!(ocr && ocr.fields && (ocr.fields.name || ocr.fields.model || ocr.fields.storage || ocr.fields.colour));
       if (!filledAny) toast(T('cropNone'), true);
     } catch (e) {
@@ -957,13 +965,6 @@
       const codes = await Scanner.decodeFile(blob, (i, n) => { btn.textContent = T('camReading') + ' ' + i + '/' + n; });
       if (codes && codes.length) {
         handleCodes(codes);
-        const box = $('#cropResults');
-        codes.forEach(c => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.textContent = c;
-          box.appendChild(b);
-        });
         toast(T('codesFound', { n: codes.length }));
       }
 
@@ -986,6 +987,7 @@
       } else if (!(codes && codes.length)) {
         toast(T('cropNone'), true);
       }
+      showAppliedChips();
     } catch (e) {
       toast(T('cropNone'), true);
     }
