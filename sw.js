@@ -1,5 +1,5 @@
 /* أوفلاين: تخزين التطبيق كامل على الجهاز بعد أول فتح */
-const CACHE = 'imei-log-v3';
+const CACHE = 'imei-log-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -15,6 +15,8 @@ const ASSETS = [
   './js/scan.js',
   './js/app.js',
   './vendor/zxing.min.js',
+  './vendor/zxingwasm/reader.js',
+  './vendor/zxingwasm/zxing_reader.wasm',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
