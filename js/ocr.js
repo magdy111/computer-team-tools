@@ -156,7 +156,10 @@
     t = t.replace(/\b(?:mobile|phone|cellphone)\b.*$/i, ' ');
     const words = t.split(/\s+/).filter(Boolean).filter(w => !CODE_TOKEN.test(w) && !/^\d{3,}$/.test(w));
     const brand = words.length ? words[0] : '';
-    const rest = words.slice(1).filter(w => (w.length > 2 && /[A-Za-z]/.test(w)) || /^\d{1,4}$/.test(w) || /^\d{1,2}[A-Za-z]$/.test(w));
+    const rest = words.slice(1).filter(w => {
+      if (/^[A-Z]{3,}$/.test(w)) return STRICT_BRAND.test(w);
+      return (w.length > 2 && /[A-Za-z]/.test(w)) || /^\d{1,4}$/.test(w) || /^\d{1,2}[A-Za-z]$/.test(w);
+    });
     if (!rest.length) return '';
     return (brand + ' ' + rest.join(' ')).replace(/\s{2,}/g, ' ').trim();
   }
