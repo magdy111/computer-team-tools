@@ -326,6 +326,31 @@ table.sheet tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
 .drow{display:flex;gap:9px}
 .drow .btn{height:46px;font-size:13.5px}
 
+/* ---------- note ---------- */
+.note{font-size:12px;font-weight:600;line-height:1.55;color:#FFD79A;background:rgba(255,196,107,.08);border:1px solid rgba(255,196,107,.26);border-radius:12px;padding:9px 11px}
+
+/* ---------- crop modal ---------- */
+.crop-modal{position:fixed;inset:0;z-index:90;background:#05080B;display:flex;flex-direction:column}
+.crop-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(var(--safe-t) + 8px) 12px 8px;border-bottom:1px solid var(--line)}
+.crop-bar button{font-size:12.5px;font-weight:700;padding:8px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);color:var(--text-2)}
+#cropScan{background:linear-gradient(160deg,#5BE89B,#31CE78);color:#052A15;border:0}
+.crop-zoom{display:flex;gap:4px}
+.crop-zoom button{padding:7px 9px;font-size:11.5px}
+.crop-zoom button.on{background:var(--accent-dim);border-color:rgba(61,220,132,.5);color:var(--accent)}
+.crop-stage{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:flex-start;justify-content:center;padding:10px}
+.crop-imgwrap{position:relative;line-height:0;touch-action:none}
+.crop-imgwrap img{display:block;max-width:none;user-select:none;-webkit-user-drag:none}
+.crop-imgwrap .sel{position:absolute;border:2px solid var(--accent);background:rgba(61,220,132,.14);box-shadow:0 0 0 9999px rgba(0,0,0,.45)}
+.crop-imgwrap .sel .h{position:absolute;width:18px;height:18px;border-radius:50%;background:var(--accent);border:2px solid #052A15}
+.crop-imgwrap .sel .tl{top:-9px;left:-9px}
+.crop-imgwrap .sel .tr{top:-9px;right:-9px}
+.crop-imgwrap .sel .bl{bottom:-9px;left:-9px}
+.crop-imgwrap .sel .br{bottom:-9px;right:-9px}
+.crop-foot{padding:10px 12px calc(10px + var(--safe-b));border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.crop-whole{align-self:flex-start;font-size:12px;font-weight:700;color:var(--accent);background:none;border:0;padding:2px 0;text-decoration:underline}
+.crop-hint{font-size:11.5px;line-height:1.6;color:var(--muted);font-weight:600}
+#cropResults button{font-size:11.5px;font-family:var(--mono);direction:ltr}
+
 /* ---------- toast ---------- */
 .toast{
   position:fixed;bottom:calc(92px + var(--safe-b));inset-inline:0;margin:0 auto;width:max-content;max-width:82%;
