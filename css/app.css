@@ -594,3 +594,9 @@ html.sections-form .sectioncard .field[data-f="barcode"] > input,
 html.sections-form .sectioncard .field[data-f="storage"] > input,
 html.sections-form .sectioncard .field[data-f="ram"] > input{font-family:var(--mono);font-variant-numeric:tabular-nums;direction:ltr;text-align:start}
 html.sections-form .sectioncard .chips{padding:8px 0 4px}
+.codewrap{display:flex;gap:8px;align-items:center}
+.codewrap input{flex:1;min-width:0}
+.copycode{flex:none;font-size:11.5px;font-weight:700;color:var(--accent);background:var(--accent-dim);border:1px solid rgba(61,220,132,.35);border-radius:9px;padding:8px 10px}
+.codewrap.masked{flex-direction:column;align-items:flex-start;gap:3px;padding:10px 12px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line-2)}
+.codewrap.masked b{font-family:var(--mono);font-size:14px;letter-spacing:1px;color:var(--text-2)}
+.codewrap.masked span{font-size:10.5px;color:var(--muted)}
