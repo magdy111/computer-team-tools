@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v3.8';
+  const APP_VERSION = 'v3.9';
 
   const state = {
     devices: [],
@@ -579,7 +579,8 @@
     const hasImei = !!d.imei1 && luhn(d.imei1);
     const serialOnly = !d.imei1 && !d.imei2 && !!d.serial;
     const canSave = !!(d.code || d.name || d.serial) && (hasImei || serialOnly) && (!d.imei2 || luhn(d.imei2));
-    $('#btnSave').disabled = !canSave;
+    const anyInput = !!(d.code || d.name || d.serial || d.imei1 || d.imei2 || d.barcode);
+    $('#btnSave').disabled = !anyInput;
     const note = $('#imei2Note');
     if (note) {
       const showNote = hasImei && !d.imei2;
@@ -587,7 +588,7 @@
       if (showNote) note.textContent = T('imei2Missing');
     }
     const saveLabel = $('#btnSave span');
-    if (saveLabel) saveLabel.textContent = hasImei ? T('btnSave') : T('btnSaveNoImei');
+    if (saveLabel) saveLabel.textContent = (hasImei || !serialOnly) ? T('btnSave') : T('btnSaveNoImei');
     $('#scanErr').hidden = true;
     renderSub();
   }
@@ -2123,6 +2124,25 @@
     bar.style.transform = shift > 0 ? 'translateY(' + (-shift) + 'px)' : '';
   }
 
+  function fitSheets() {
+    const vv = window.visualViewport;
+    const kb = vv ? Math.max(0, window.innerHeight - (vv.height + vv.offsetTop)) : 0;
+    document.querySelectorAll('.detail-modal').forEach(modal => {
+      const card = modal.querySelector('.detail-card');
+      if (!card) return;
+      if (!modal.hidden && kb > 60) {
+        const h = Math.max(240, Math.round(vv.height - 18));
+        card.style.height = h + 'px';
+        card.style.maxHeight = h + 'px';
+        modal.style.paddingBottom = Math.round(kb) + 'px';
+      } else {
+        card.style.height = '';
+        card.style.maxHeight = '';
+        modal.style.paddingBottom = '';
+      }
+    });
+  }
+
   async function boot() {
     I18N.set(localStorage.getItem('imeilog.lang') || 'ar');
     const saved = localStorage.getItem('imeilog.lang');
@@ -2157,6 +2177,8 @@
       window.visualViewport.addEventListener('scroll', fitSaveBar);
     }
     window.addEventListener('resize', fitSaveBar);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', fitSheets);
+    window.addEventListener('resize', fitSheets);
     window.addEventListener('orientationchange', () => setTimeout(fitSaveBar, 250));
 
     setInterval(autoSync, 60000);
