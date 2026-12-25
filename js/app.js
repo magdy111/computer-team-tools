@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v1.6';
+  const APP_VERSION = 'v1.7';
 
   const state = {
     devices: [],
@@ -259,6 +259,7 @@
   }
 
   function refreshFields() {
+    fixAppleSerial();
     const d = state.draft;
     Object.keys(FIELD_IDS).forEach(k => {
       const wrap = $(FIELD_IDS[k]).closest('.field');
@@ -299,6 +300,26 @@
     refreshFields();
   }
 
+  function fixAppleSerial() {
+    const d = state.draft;
+    if (!d.serial || !/^S[A-Z0-9]{10}$/i.test(d.serial)) return;
+    if (!/iphone|ipad|apple/i.test(d.name || '')) return;
+    setDraftField('serial', d.serial.slice(1));
+  }
+
+  function looksLikeSerial(v) {
+    const s = String(v || '');
+    return s.length >= 10 && /\d/.test(s) && /[A-Za-z]/.test(s);
+  }
+
+  function looksLikeModel(v) {
+    const s = String(v || '');
+    return /^SM-[A-Z0-9]{3,}/i.test(s) ||
+      /^[A-Z]{2,4}-?\d{3,5}[A-Z]?(\/[A-Z]{2,3})?$/i.test(s) ||
+      /^(CPH|RMX|XT|M\d{4}|A\d{4}|X\d{4})/i.test(s) ||
+      /^\d{5}[A-Z]{2,}\d[A-Z]?$/i.test(s);
+  }
+
   function classify(raw) {
     const v = String(raw || '').replace(/\s+/g, '');
     if (!v) return { kind: 'none', v: v };
@@ -320,14 +341,19 @@
       else if (c.v !== d.imei1 && !d.imei2) { setDraftField('imei2', c.v); flash('#fImei2'); }
       else if (c.v !== d.imei1 && c.v !== d.imei2) { return; }
     } else if (c.kind === 'code') {
-      const looksSerial = c.v.length > 10 || !!d.code;
-      if (looksSerial && !d.serial) { setDraftField('serial', c.v); flash('#fSerial'); }
-      else if (!d.code) { setDraftField('code', c.v); flash('#fCode'); }
-      else if (!d.serial) { setDraftField('serial', c.v); flash('#fSerial'); }
-      if (!d.barcode) setDraftField('barcode', c.v);
+      const isSerial = looksLikeSerial(c.v) && !looksLikeModel(c.v);
+      const isModel = looksLikeModel(c.v);
+      if (isSerial) {
+        if (!d.serial) { setDraftField('serial', c.v); flash('#fSerial'); }
+      } else if (isModel || !d.code) {
+        if (!d.code) { setDraftField('code', c.v); flash('#fCode'); }
+        else if (!d.serial) { setDraftField('serial', c.v); flash('#fSerial'); }
+      } else if (!d.serial) {
+        setDraftField('serial', c.v); flash('#fSerial');
+      }
       updateSuggestion();
     } else {
-      if (!d.barcode) { setDraftField('barcode', c.v); flash('#fBarcode'); }
+      if (c.kind === 'ean' && !d.barcode) { setDraftField('barcode', c.v); flash('#fBarcode'); }
       return;
     }
     refreshFields();
@@ -476,7 +502,7 @@
       '<div class="dev-pills">' +
       (sr ? '<span class="pill mono" dir="ltr">' + esc(sr) + '</span>' : '') +
       (d.colour ? '<span class="pill">' + (dot ? '<i class="dot" style="background:' + dot + '"></i>' : '') + esc(colourLabel(d.colour)) + '</span>' : '') +
-      (d.serial ? '<span class="pill mono" dir="ltr">' + esc(d.serial) + '</span>' : '') +
+      (d.serial ? '<span class="pill mono" dir="ltr"><i class="lbl">SN</i>' + esc(d.serial) + '</span>' : '') +
       (d.code ? '<span class="pill mono" dir="ltr">' + esc(d.code) + '</span>' : '') +
       '</div>' +
       '<div class="dev-imeis">' +
@@ -610,14 +636,19 @@
     return 'IMEI-' + y + '-' + m + '-' + d + '.xlsx';
   }
 
+  function modelCell(d) {
+    const name = d.name || d.code || '';
+    const sr = srText(d);
+    return sr ? (name + ' ' + sr).trim() : name;
+  }
+
   function sheetHeaders() {
-    return [T('colModel'), T('colSR'), T('colColour'), T('colImei1'), T('colImei2'), T('colSerial'), T('colBarcode'), T('colDate')];
+    return [T('colModel'), T('colColour'), T('colImei1'), T('colImei2'), T('colSerial'), T('colBarcode'), T('colDate')];
   }
 
   function sheetRows(rows) {
     return rows.map(d => [
-      d.name || d.code || '',
-      srText(d),
+      modelCell(d),
       colourLabel(d.colour) || '',
       d.imei1 || '',
       d.imei2 || '',
@@ -663,8 +694,8 @@
     return IMEIXlsx.build({
       headers: sheetHeaders(),
       rows: sheetRows(rows),
-      widths: [28, 16, 13, 22, 22, 22, 20, 13],
-      monoCols: [3, 4, 5, 6, 7],
+      widths: [30, 13, 22, 22, 22, 20, 13],
+      monoCols: [2, 3, 4, 5, 6],
       sheetName: 'IMEI'
     });
   }
@@ -826,6 +857,20 @@
   function applyOcrFields(f, conf) {
     const filled = [];
     const d = state.draft;
+    // IMEI 1 و2 من النص المطبوع: النص بيقول انهي واحد IMEI 1 وانهي واحد IMEI 2
+    if (f.imei1 && f.imei2 && d.imei1 === f.imei2 && d.imei2 === f.imei1) {
+      setDraftField('imei1', f.imei1);
+      setDraftField('imei2', f.imei2);
+    } else {
+      if (f.imei1 && !d.imei1 && f.imei1 !== d.imei2) { setDraftField('imei1', f.imei1); filled.push('IMEI 1'); }
+      if (f.imei2 && !d.imei2 && f.imei2 !== (d.imei1 || f.imei1)) { setDraftField('imei2', f.imei2); filled.push('IMEI 2'); }
+    }
+    if (f.serial) {
+      const cur = String(d.serial || '').toUpperCase();
+      const want = String(f.serial).toUpperCase();
+      if (!cur) { setDraftField('serial', f.serial); filled.push(T('lSerial')); }
+      else if (cur !== want && cur.replace(/^S(?=[A-Z0-9]{10}$)/, '') === want) { setDraftField('serial', f.serial); }
+    }
     if (f.name && !d.name && f.name.length >= 4) { setDraftField('name', f.name); filled.push(T('lName')); }
     if (f.model && !d.code && validModelCode(f.model, conf || 0)) { setDraftField('code', f.model); filled.push(T('lCode')); }
     if (f.storage && !d.sr) {
@@ -847,9 +892,18 @@
     btn.textContent = T('camReading');
     try {
       let codes = [];
-      for (const f of [3, 4]) {
+      for (const f of [3, 5, 7]) {
         codes = await Scanner.decodeCanvas(cropCanvas(img, sel.x, sel.y, sel.w, sel.h, f));
         if (codes && codes.length) break;
+      }
+      if ((!codes || !codes.length) && sel.w > 240) {
+        const halfW = sel.w / 2;
+        const out = [];
+        for (const sx of [sel.x, sel.x + halfW]) {
+          const c2 = await Scanner.decodeCanvas(cropCanvas(img, sx, sel.y, halfW, sel.h, 5));
+          (c2 || []).forEach(v => { if (out.indexOf(v) < 0) out.push(v); });
+        }
+        codes = out;
       }
       if (codes && codes.length) {
         handleCodes(codes);
@@ -863,22 +917,29 @@
         toast(T('codesFound', { n: codes.length }));
       }
 
-      // قراءة النص من نفس المنطقة
       let ocr = null;
       try {
         btn.textContent = window.OCR && window.OCR.isLoaded() ? T('ocrReading') : T('ocrLoading');
         ocr = await window.OCR.recognize(cropCanvas(img, sel.x, sel.y, sel.w, sel.h, 1.6), (m) => {
           if (m.status === 'recognizing text') btn.textContent = T('ocrReading');
         });
-      } catch (e) {
-        ocr = null;
+      } catch (e) { ocr = null; }
+      if (ocr && ocr.fields) applyOcrFields(ocr.fields, ocr.confidence);
+
+      const d = state.draft;
+      if (!d.name || !d.code) {
+        btn.textContent = T('ocrReading');
+        try {
+          const nw = img.naturalWidth || 1;
+          const scale = Math.min(1, 1600 / nw);
+          const full = cropCanvas(img, 0, 0, nw, img.naturalHeight || 1, scale);
+          const ocr2 = await window.OCR.recognize(full, () => {}, { rotations: false });
+          if (ocr2 && ocr2.fields) applyOcrFields(ocr2.fields, ocr2.confidence);
+        } catch (e) {}
       }
-      if (ocr && ocr.fields) {
-        const n = applyOcrFields(ocr.fields, ocr.confidence);
-        if (!n && !(codes && codes.length)) toast(T('ocrNothing'), true);
-      } else if (!(codes && codes.length)) {
-        toast(T('cropNone'), true);
-      }
+
+      const filledAny = !!(codes && codes.length) || !!(ocr && ocr.fields && (ocr.fields.name || ocr.fields.model || ocr.fields.storage || ocr.fields.colour));
+      if (!filledAny) toast(T('cropNone'), true);
     } catch (e) {
       toast(T('cropNone'), true);
     }
@@ -910,7 +971,10 @@
       let ocr = null;
       try {
         btn.textContent = window.OCR && window.OCR.isLoaded() ? T('ocrReading') : T('ocrLoading');
-        ocr = await window.OCR.recognize(cropCanvas(img, sel.x, sel.y, sel.w, sel.h, 1.6), (m) => {
+        const im = $('#cropImg');
+        const nw = im.naturalWidth || 1, nh = im.naturalHeight || 1;
+        const sc = Math.min(1, 1600 / nw);
+        ocr = await window.OCR.recognize(cropCanvas(im, 0, 0, nw, nh, sc), (m) => {
           if (m.status === 'recognizing text') btn.textContent = T('ocrReading');
         });
       } catch (e) {
