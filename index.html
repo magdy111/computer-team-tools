@@ -145,6 +145,13 @@
     <div class="note" id="imei2Note" hidden></div>
     <div class="err" id="scanErr" hidden></div>
 
+    <div class="dup" id="dupWarn" hidden>
+      <div class="dup-t" id="dupTxt"></div>
+      <div class="dup-b">
+        <button type="button" id="dupOpen">افتح السجل القديم</button>
+        <button type="button" id="dupSave">احفظ برضه</button>
+      </div>
+    </div>
     <div class="actions">
       <button class="btn ghost" id="btnClear" type="button"><svg width="17" height="17"><use href="#i-x"/></svg><span>مسح</span></button>
       <button class="btn primary" id="btnSave" type="button" disabled><svg width="17" height="17"><use href="#i-check"/></svg><span>حفظ الجهاز</span></button>
@@ -153,11 +160,12 @@
 
   <!-- ===== LIST ===== -->
   <section class="screen" id="screen-list" hidden>
-    <div class="stats">
+    <div class="stats" id="statsBar">
       <div class="stat"><b id="stToday">0</b><span id="stTodayL">اليوم</span></div>
       <div class="stat"><b id="stYest">0</b><span id="stYestL">أمس</span></div>
       <div class="stat"><b id="stMonth">0</b><span id="stMonthL">هذا الشهر</span></div>
     </div>
+    <div class="chips tight" id="sumBrands" hidden></div>
     <div class="searchrow">
       <input id="search" type="search" autocomplete="off" placeholder="ابحث بالاسم أو الكود أو IMEI">
       <button class="groupbtn" id="btnGroup" type="button"><svg width="16" height="16"><use href="#i-group"/></svg><span id="groupLbl">باليوم</span></button>
