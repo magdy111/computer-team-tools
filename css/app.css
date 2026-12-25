@@ -49,11 +49,10 @@ input:focus{outline:none}
 
 /* ---------- topbar ---------- */
 .topbar{
-  position:sticky;top:0;z-index:20;
+  position:sticky;top:0;z-index:20;background:var(--bg);
   display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:calc(var(--safe-t) + 12px) var(--pad) 12px;
-  background:linear-gradient(to bottom,rgba(10,14,18,.96),rgba(10,14,18,.78) 70%,rgba(10,14,18,0));
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  background:linear-gradient(to bottom,var(--bg) 0%,var(--bg) 78%,rgba(10,14,18,.86) 90%,rgba(10,14,18,0) 100%);
 }
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .logo{
@@ -501,3 +500,24 @@ html[dir="rtl"] .sw input:checked + i::after{transform:translateX(-17px)}
 .admcode{font-family:var(--mono);font-size:15px;font-weight:700;letter-spacing:1px;color:var(--accent);background:var(--accent-dim);border:1px dashed rgba(61,220,132,.5);border-radius:10px;padding:11px;text-align:center}
 .adm-login{display:flex;flex-direction:column;gap:8px}
 .adm-login input{padding:11px 12px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line-2);color:var(--text);font-size:13.5px}
+
+/* ---------- شريط شيبس حالة الخانات ---------- */
+.fchips{display:flex;flex-wrap:nowrap;gap:5px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0;scroll-padding-inline:2px}
+.fchips::-webkit-scrollbar{display:none}
+.fchip{flex:none;font-size:10px;font-weight:700;padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);white-space:nowrap}
+.fchip.ok{color:var(--accent);background:var(--accent-dim);border-color:rgba(61,220,132,.35)}
+.fchip.unsure{color:#FFD86B;background:rgba(255,196,0,.12);border-color:rgba(255,196,0,.42)}
+
+.acc.jump{display:flex;align-items:center;gap:8px;width:100%;padding:13px 14px;background:var(--bg-2);border:1px solid var(--line);border-radius:var(--r-md);color:var(--text);font:inherit;font-size:13.5px;font-weight:700;text-align:start;margin-bottom:4px}
+.acc.jump .chev{margin-inline-start:auto;color:var(--muted)}
+.acc.jump .conn{margin-inline-start:8px}
+
+/* ---------- الكاميرا المطوية ---------- */
+.cam{transition:height .17s cubic-bezier(.22,.61,.36,1),aspect-ratio .17s cubic-bezier(.22,.61,.36,1)}
+.cam.collapsed{aspect-ratio:auto;height:56px;background:var(--surface);border-color:var(--line)}
+.cam.collapsed video,.cam.collapsed .frame,.cam.collapsed .scanline,.cam.collapsed .cam-tools,.cam.collapsed .cam-top,.cam.collapsed .cam-idle{display:none}
+.cam-mini{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px 0 14px}
+.cam-mini-txt{font-size:12px;font-weight:600;color:var(--muted)}
+.cam:not(.collapsed) .cam-mini{display:none}
+.listtools{display:flex;gap:8px}
+.listtools .btn{height:46px;font-size:14px}
