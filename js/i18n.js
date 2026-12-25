@@ -22,6 +22,11 @@
     camDenied: 'مفيش إذن للكاميرا. افتح الإعدادات واسمح للكاميرا، أو استخدم "من الصور".',
     camUnsupported: 'المتصفح لا يدعم الكاميرا هنا. استخدم "من الصور".',
     camNoCode: 'لم يُقرأ باركود في الصورة. جرّب صورة أوضح أو أدخل البيانات يدويًا.',
+    hintNoRead: 'مفيش قراءة؟ قرّب من الملصق، نوّر المكان، أو اضغط «التقاط صورة» — التقاط صورة أدق من الفيديو.',
+    hintDark: 'الصورة معتمة — نوّر المكان أو شغّل الفلاش.',
+    decoderFail: 'قارئ الباركود مش اتحمّل. اعمل تحديث للصفحة مرة، أو استخدم «من الصور».',
+    torch: 'فلاش',
+    torchOn: 'الفلاش شغال',
 
     progress: 'اكتملت {n} من 3',
     lCode: 'كود الموديل',
@@ -118,6 +123,11 @@
     camDenied: 'Camera permission denied. Allow it in settings, or use "From photos".',
     camUnsupported: 'This browser cannot use the camera here. Use "From photos".',
     camNoCode: 'No barcode found in that image. Try a clearer photo or enter it by hand.',
+    hintNoRead: 'No reading? Move closer, add light, or tap "Take photo" — a photo is more accurate than video.',
+    hintDark: 'The frame is dark — add light or turn the flash on.',
+    decoderFail: 'The barcode decoder failed to load. Refresh once, or use "From photos".',
+    torch: 'Flash',
+    torchOn: 'Flash on',
 
     progress: '{n} of 3 done',
     lCode: 'Model code',
