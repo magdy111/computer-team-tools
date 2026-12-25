@@ -460,3 +460,44 @@ body.modal-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
 .conn.on{color:var(--accent);background:var(--accent-dim);border:1px solid rgba(61,220,132,.3)}
 .conn.off{color:var(--muted);background:rgba(255,255,255,.05);border:1px solid var(--line)}
 .acchead .conn + .chev{margin-inline-start:auto}
+
+/* ---------- الإدارة: أعضاء وصلاحيات ---------- */
+.admrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.admcount{font-size:12px;font-weight:700;color:var(--text-2)}
+.admrefresh{background:none;border:0;color:var(--accent);font:inherit;font-size:12px;font-weight:700;padding:4px}
+.member{display:flex;align-items:center;gap:10px;width:100%;text-align:start;padding:11px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line);color:var(--text);font:inherit}
+.member .mmain{min-width:0;flex:1}
+.member b{display:block;font-size:13px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.member span{display:block;font-size:10.5px;color:var(--muted);margin-top:3px}
+.member .mright{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.member .cnt{font-family:var(--mono);font-size:12px;font-weight:600;color:var(--accent);background:var(--accent-dim);border-radius:8px;padding:2px 8px}
+.member .mperm{font-size:10px;color:var(--muted)}
+.mrole,.moff,.myou{font-style:normal;font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:999px;margin-inline-start:5px;vertical-align:middle}
+.mrole{color:var(--accent);background:var(--accent-dim);border:1px solid rgba(61,220,132,.3)}
+.moff{color:#FFB4B4;background:rgba(255,110,110,.12);border:1px solid rgba(255,110,110,.35)}
+.myou{color:var(--muted);background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.admback{background:none;border:0;color:var(--accent);font:inherit;font-size:12.5px;font-weight:700;padding:2px 0 6px;text-align:start}
+.admlabel{font-size:11px;font-weight:700;color:var(--muted);margin-top:4px}
+#admNameIn{padding:11px 12px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line-2);color:var(--text);font-size:13.5px}
+.rolechips{display:flex;flex-wrap:wrap;gap:6px}
+.rolechip{padding:7px 11px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);color:var(--text-2);font:inherit;font-size:12px;font-weight:700}
+.rolechip.on{background:var(--accent-dim);border-color:rgba(61,220,132,.5);color:var(--accent)}
+.switches{display:flex;flex-direction:column;gap:2px}
+.sw{display:flex;align-items:center;gap:10px;padding:9px 2px;font-size:12.5px;font-weight:600;color:var(--text-2)}
+.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw i{flex:none;width:40px;height:23px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line-2);position:relative;transition:background .15s,border-color .15s}
+.sw i::after{content:'';position:absolute;top:2px;inset-inline-start:2px;width:17px;height:17px;border-radius:50%;background:#8B9CAC;transition:transform .15s,background .15s}
+.sw input:checked + i{background:var(--accent-dim);border-color:rgba(61,220,132,.55)}
+.sw input:checked + i::after{background:var(--accent);transform:translateX(17px)}
+html[dir="rtl"] .sw input:checked + i::after{transform:translateX(-17px)}
+.sw.danger span{color:#FFB4B4}
+.sw.danger input:checked + i{background:rgba(255,110,110,.14);border-color:rgba(255,110,110,.5)}
+.sw.danger input:checked + i::after{background:#FF8A8A}
+.admstat{font-size:11.5px;font-weight:600;padding:6px 2px}
+.admstat.ok{color:var(--accent)}
+.admstat.bad{color:#FFB4B4}
+.adm-loading{font-size:12px;color:var(--muted);padding:6px 0}
+.admcodebox{display:flex;flex-direction:column;gap:8px}
+.admcode{font-family:var(--mono);font-size:15px;font-weight:700;letter-spacing:1px;color:var(--accent);background:var(--accent-dim);border:1px dashed rgba(61,220,132,.5);border-radius:10px;padding:11px;text-align:center}
+.adm-login{display:flex;flex-direction:column;gap:8px}
+.adm-login input{padding:11px 12px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line-2);color:var(--text);font-size:13.5px}
