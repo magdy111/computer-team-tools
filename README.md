@@ -23,7 +23,7 @@ Web tools for the computer team. Currently included: **IMEI Log**.
 - قراءة باركود بـ Code128 / EAN / UPC / QR من كاميرا الموبايل أو من صورة في الألبوم.
 - تحقق Luhn لأرقام IMEI قبل الحفظ، ومنع تكرار نفس الـIMEI.
 - IMEI 2 اختياري (بعض العلب فيها IMEI واحد بس).
-- قايمة مجمّعة باليوم مع عدّادات (اليوم / أمس / هذا الشهر) وبحث.
+- قايمة فيها عدّادات (اليوم / أمس / هذا الشهر) وبحث، وشرايط للشركات بعدد كل شركة، وزرار يبدّل التقسيمة بين «باليوم» و«بالشركة».
 - تصدير **xlsx** حقيقي (مش CSV) بنفس ترتيب الأعمدة: الموديل | المساحة والرام | اللون | IMEI 1 | IMEI 2 | الباركود | التاريخ.
 - إرسال بالـshare sheet بتاع النظام (واتساب/بريد/حفظ في الملفات)، ولو مش متاح ينزّل الملف.
 - واجهة عربي فصحى RTL + تبديل إنجليزي، ثيم داكن، وأكسنت أخضر.
@@ -57,7 +57,7 @@ Scan the barcode on a phone box to capture the model code, IMEI 1 and IMEI 2, fi
 - Barcode scanning (Code128 / EAN / UPC / QR) from the camera or a photo in the library.
 - Luhn validation before saving, and duplicate IMEI protection.
 - IMEI 2 is optional (some boxes carry only one).
-- List grouped by day with today / yesterday / this-month counters, plus search.
+- List with today / yesterday / this-month counters, search, brand chips with per-brand counts, and a toggle between grouping by day and by brand.
 - Real `.xlsx` export with the fixed column order: Model | Storage & RAM | Colour | IMEI 1 | IMEI 2 | Barcode | Date.
 - Share through the native share sheet (WhatsApp, Mail, Files); falls back to a download.
 - Arabic (RTL) and English UI, dark theme, green accent.
