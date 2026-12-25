@@ -1,0 +1,7908 @@
+{
+ "schema": "devicelog.catalog.v1",
+ "generated": "2026-12-26",
+ "coverage": "Phones announced 2025-2026, Egypt-relevant brands. Tablets and China-only variants excluded.",
+ "fields": {
+  "brand": "brand key used by the app",
+  "sub_brand": "Xiaomi only: Xiaomi | Redmi | POCO (empty for other brands)",
+  "name": "marketing name as printed by the maker; 4G/5G is appended when both variants exist",
+  "network": "4G | 5G",
+  "storage": "GB values, array",
+  "ram": "GB values, array",
+  "variant_flags": "Pro / Pro+ / Pro Max / Ultra / NFC / FE / Lite / Neo ... as they appear in the name",
+  "announced": "month + year from the source",
+  "source": "page the row was read from"
+ },
+ "caveats": [
+  "storage/ram hold the single variant printed in the source listing (the top variant); other variants are added by the app when the user reads a different value.",
+  "Apple rows: the source listing does not print 5G, all 2025-2026 iPhones are 5G so network is set to 5G.",
+  "Nokia and Lava returned no 2025-2026 phones with readable storage/RAM, so they are absent rather than guessed."
+ ],
+ "count": 500,
+ "models": [
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 16e",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Feb 2025",
+   "source": "https://www.gsmarena.com/apple-phones-48.php"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 17",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/apple-phones-48.php"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 17 Pro",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/apple-phones-48.php"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 17 Pro Max",
+   "network": "5G",
+   "storage": [
+    "2048"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/apple-phones-48.php"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 17e",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/apple-phones-48.php"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 18 Pro",
+   "network": "5G",
+   "storage": [
+    "2048"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/apple-phones-48.php"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 18 Pro Max",
+   "network": "5G",
+   "storage": [
+    "2048"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/apple-phones-48.php"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone Air",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/apple-phones-48.php"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone Duo",
+   "network": "5G",
+   "storage": [
+    "2048"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/apple-phones-48.php"
+  },
+  {
+   "brand": "Google",
+   "sub_brand": "",
+   "name": "Pixel 10",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2025",
+   "source": "https://www.gsmarena.com/google-phones-107.php"
+  },
+  {
+   "brand": "Google",
+   "sub_brand": "",
+   "name": "Pixel 10 Pro",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Aug 2025",
+   "source": "https://www.gsmarena.com/google-phones-107.php"
+  },
+  {
+   "brand": "Google",
+   "sub_brand": "",
+   "name": "Pixel 10 Pro Fold",
+   "network": "4G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Aug 2025",
+   "source": "https://www.gsmarena.com/google-phones-107.php"
+  },
+  {
+   "brand": "Google",
+   "sub_brand": "",
+   "name": "Pixel 10 Pro XL",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Aug 2025",
+   "source": "https://www.gsmarena.com/google-phones-107.php"
+  },
+  {
+   "brand": "Google",
+   "sub_brand": "",
+   "name": "Pixel 10a",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Feb 2026",
+   "source": "https://www.gsmarena.com/google-phones-107.php"
+  },
+  {
+   "brand": "Google",
+   "sub_brand": "",
+   "name": "Pixel 11",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/google-phones-107.php"
+  },
+  {
+   "brand": "Google",
+   "sub_brand": "",
+   "name": "Pixel 11 Pro",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/google-phones-107.php"
+  },
+  {
+   "brand": "Google",
+   "sub_brand": "",
+   "name": "Pixel 11 Pro Fold",
+   "network": "4G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/google-phones-107.php"
+  },
+  {
+   "brand": "Google",
+   "sub_brand": "",
+   "name": "Pixel 11 Pro XL",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/google-phones-107.php"
+  },
+  {
+   "brand": "Google",
+   "sub_brand": "",
+   "name": "Pixel 9a",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2025",
+   "source": "https://www.gsmarena.com/google-phones-107.php"
+  },
+  {
+   "brand": "Google",
+   "sub_brand": "",
+   "name": "Pixel Watch 4",
+   "network": "4G",
+   "storage": [
+    "32"
+   ],
+   "ram": [
+    "2"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2025",
+   "source": "https://www.gsmarena.com/google-phones-107.php"
+  },
+  {
+   "brand": "Google",
+   "sub_brand": "",
+   "name": "Pixel Watch 5",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "3"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/google-phones-107.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "500 Smart",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "600",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "600 Pro",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "600 Smart",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "600e",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "600s",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "700",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Nov 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "700 Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Nov 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "700S",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Nov 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "Choice T10",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "Choice T20",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Nov 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "Magic9",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "Magic9 Pro Max",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "Magic9 Super",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "Play10",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "Play11",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "Play11 Plus",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Plus"
+   ],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "Play11m",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Dec 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "Play20A",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "Play20C",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "Robot Phone",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "Turbo",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "Win Turbo",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "Win Turbo2",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "Win2",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "Win2 RT",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "X5d Plus",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [
+    "Plus"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "X5d s",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "X6e",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "X70 Pro Max",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "X70 Refresh",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "X7e",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "X7e Plus",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Plus"
+   ],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "X7e Plus 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [
+    "Plus"
+   ],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "X80 Pro Max",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "X8e",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "X9e Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "X9e s",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/honor-phones-121.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Enjoy 100",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Enjoy 100 Pro",
+   "network": "4G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Enjoy 100 Pro Max",
+   "network": "4G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Enjoy 90",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Enjoy 90 Plus",
+   "network": "4G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Plus"
+   ],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Enjoy 90 Pro Max",
+   "network": "4G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Enjoy 90m Plus",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Plus"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Mate 80 Pro Max Wind",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Mate 90",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Mate 90 Air",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Nov 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Mate 90 Pro",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Mate 90 Pro Max",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Mate 90 RS Ultimate",
+   "network": "5G",
+   "storage": [
+    "2048"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Mate X8",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Nov 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Mate XT 2 Ultimate",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Osta O1 Pro",
+   "network": "4G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Nov 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Pura 90",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Pura 90 Plus",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Plus"
+   ],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Pura 90 Pro",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Pura 90 Pro Max",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Pura 90s Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Pura 90s Pro Max",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Pura X Max",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Max"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "Pura X View",
+   "network": "4G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "nova 15 Max",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Max"
+   ],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "nova 15 Ultra",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Dec 2025",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "nova 16",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "nova 16 Pro",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "nova 16 SE",
+   "network": "4G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "nova 16 Ultra",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "nova 16s",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "nova 16s Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "nova 16z",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Huawei",
+   "sub_brand": "",
+   "name": "nova Y74",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "GT 30",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2025",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "GT 30 Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "May 2025",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "GT 50 Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Hot 60",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Hot 60 Pro",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Hot 60 Pro+",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Hot 60i",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2025",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Hot 60i 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Hot 70",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Hot 70 Pro",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Note 50 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2025",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Note 50 Pro 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Mar 2025",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Note 50 Pro+",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Mar 2025",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Note 50s",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2025",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Note 50x",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2025",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Note 60",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Feb 2026",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Note 60 Pro",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Feb 2026",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Note 60 Ultra",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Note Edge",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Smart 10",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2025",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Smart 10 HD",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "2"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2025",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Smart 10 Plus",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Plus"
+   ],
+   "announced": "Jun 2025",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Smart 20",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Smart 20 HD",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "3"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Infinix",
+   "sub_brand": "",
+   "name": "Smart 20e",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/infinix-phones-119.php"
+  },
+  {
+   "brand": "Lenovo",
+   "sub_brand": "",
+   "name": "Legion Y70 (2026)",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/lenovo-phones-73.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Edge (2026)",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Edge 60 Neo",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Neo"
+   ],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Edge 70",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2025",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Edge 70 Fusion",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Edge 70 Fusion+",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Edge 70 Max",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Max"
+   ],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Edge 70 Neo",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Neo"
+   ],
+   "announced": "Nov 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Edge 70 Plus",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Plus"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Edge 70 Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Edge 70 Pro+",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G (2026)",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Nov 2025",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G Max",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [
+    "Max"
+   ],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G Play (2026)",
+   "network": "5G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Nov 2025",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G Power (2026)",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Dec 2025",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G Stylus (2026)",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G06 Power",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G17",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G17 Power",
+   "network": "4G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G37",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G37 Power",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G47",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G47 Power",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G57",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Nov 2025",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G57 Power",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Nov 2025",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G67",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G67 Power",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Nov 2025",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G77",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G77 Power",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Moto G87",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Razr 2026",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Razr 70",
+   "network": "4G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Razr 70 Ultra",
+   "network": "4G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Razr 70+",
+   "network": "4G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Razr Fold",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Razr Ultra 2026",
+   "network": "4G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Razr+ 2026",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Signature",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Signature 27",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Motorola",
+   "sub_brand": "",
+   "name": "Watch Ultra",
+   "network": "4G",
+   "storage": [
+    "32"
+   ],
+   "ram": [
+    "2"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+  },
+  {
+   "brand": "Nothing",
+   "sub_brand": "",
+   "name": "CMF Phone 2 Pro",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Apr 2025",
+   "source": "https://www.gsmarena.com/nothing-phones-128.php"
+  },
+  {
+   "brand": "Nothing",
+   "sub_brand": "",
+   "name": "Phone (3)",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/nothing-phones-128.php"
+  },
+  {
+   "brand": "Nothing",
+   "sub_brand": "",
+   "name": "Phone (3a)",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2025",
+   "source": "https://www.gsmarena.com/nothing-phones-128.php"
+  },
+  {
+   "brand": "Nothing",
+   "sub_brand": "",
+   "name": "Phone (3a) Lite",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "Oct 2025",
+   "source": "https://www.gsmarena.com/nothing-phones-128.php"
+  },
+  {
+   "brand": "Nothing",
+   "sub_brand": "",
+   "name": "Phone (3a) Pro",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Mar 2025",
+   "source": "https://www.gsmarena.com/nothing-phones-128.php"
+  },
+  {
+   "brand": "Nothing",
+   "sub_brand": "",
+   "name": "Phone (4a)",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/nothing-phones-128.php"
+  },
+  {
+   "brand": "Nothing",
+   "sub_brand": "",
+   "name": "Phone (4a) Pro",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/nothing-phones-128.php"
+  },
+  {
+   "brand": "Nothing",
+   "sub_brand": "",
+   "name": "Phone (4b)",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/nothing-phones-128.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "A6c",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "A6k",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "A6s",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "A6s Pro",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Feb 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "A6t Pro 4G",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "A7 Pro",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "A7 Pro Max",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "A7 Ultra",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Dec 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "F33",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "F33 Pro",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "F35",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "F35 Pro",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "Find N6",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "Find X10",
+   "network": "4G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "Find X10 E",
+   "network": "4G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "Find X10 Pro Max",
+   "network": "4G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "Find X9 Ultra",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "Find X9s",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "Find X9s Pro",
+   "network": "4G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "K14",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "K14 Lite",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "K14 Plus",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Plus"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "K14x",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Feb 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "K15",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "K15 Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "K15 Pro+",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "K15s",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "K15x",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "Reno15 FS",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "Reno15c",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Feb 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "Reno16",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "Reno16 F",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "Reno16 FS",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "Reno16 Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "Reno16c",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "Watch X3",
+   "network": "4G",
+   "storage": [
+    "32"
+   ],
+   "ram": [
+    "2"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "13R",
+   "network": "4G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2025",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "13T",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2025",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "13s",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2025",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "15",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2025",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "15R",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Dec 2025",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "15T",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "16",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Ace 5 Racing",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "May 2025",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Ace 5 Ultra",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "May 2025",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Ace 6",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2025",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Ace 6 Ultra",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Ace 6T",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Dec 2025",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Ace 7",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Ace 7 Pro",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "N6",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "N6 Lite",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "N6x",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Nord 5",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Nord 6",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Nord CE5",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Nord CE6",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Nord CE6 Lite",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Turbo 6",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Turbo 6V",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Turbo 6X",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Turbo 6X Pro",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Turbo 7",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Dec 2026",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Turbo 7 Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Dec 2026",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Watch 3",
+   "network": "4G",
+   "storage": [
+    "32"
+   ],
+   "ram": [
+    "2"
+   ],
+   "variant_flags": [],
+   "announced": "Feb 2025",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Watch 3 43mm",
+   "network": "4G",
+   "storage": [
+    "32"
+   ],
+   "ram": [
+    "2"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "OnePlus",
+   "sub_brand": "",
+   "name": "Watch 4",
+   "network": "4G",
+   "storage": [
+    "32"
+   ],
+   "ram": [
+    "2"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "15",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "15 Lite",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "Oct 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "15 Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "15T",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "15x",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "16",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "16 Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "16 Pro+",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "16T",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "16x",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "C01",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "C100",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "C100 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "C100i",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "C100x",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "C73",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "C83",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "C85",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Nov 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "C85 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "C85 Pro",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Nov 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "Narzo 100 Lite",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "Narzo 100x",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "Narzo 80 Lite",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "Narzo 80 Lite 5G",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "Jun 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "Narzo 90",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Dec 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "Narzo 90X",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Dec 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "Narzo Power",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "Neo8",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "Note 70",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "Note 70T",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "Note 80",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "P3 Lite",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "P3 Lite 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "P4",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "P4 Lite",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "P4 Lite 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "Feb 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "P4 Power",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "P4 Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Aug 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "P4R",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "P4s",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "P4s Lite",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "P4x",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Dec 2025",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Realme",
+   "sub_brand": "",
+   "name": "P4x 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/realme-phones-118.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A07",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A07 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A07s",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A08 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A17",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A17 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A18 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A27",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A37",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A57",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy F07",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy F08",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy F17",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy F36",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy F56",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "May 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy F70",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy F70 Pro",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy F70e",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Feb 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy M07",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy M08",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy M17",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy M17e",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy M36",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy M47",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy M56",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy S25 Edge",
+   "network": "4G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "May 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy S25 FE",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "FE"
+   ],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy S26",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Feb 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy S26 FE",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "FE"
+   ],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy S26 Ultra",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Feb 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy S26+",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Feb 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy Watch Ultra2",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "2"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy Watch8",
+   "network": "4G",
+   "storage": [
+    "32"
+   ],
+   "ram": [
+    "2"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy Watch8 Classic",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "2"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy Watch9",
+   "network": "4G",
+   "storage": [
+    "32"
+   ],
+   "ram": [
+    "2"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy XCover7 Pro",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Apr 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy Z Flip7",
+   "network": "4G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy Z Flip7 FE",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "FE"
+   ],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy Z Flip8",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy Z Fold7",
+   "network": "4G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy Z Fold8",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy Z Fold8 Ultra",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy Z TriFold",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Dec 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Camon 40",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Camon 40 Premier",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Camon 40 Pro",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Mar 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Camon 40 Pro 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Mar 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Camon 50 4G",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Feb 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Camon 50 Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Camon 50 Pro 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Feb 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Camon 50 Ultra",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Camon Air",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Camon Slim",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Camon Slim 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Pop X",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Pop X 4G",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Pova 7",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Pova 7 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Pova 7 Pro",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Pova 7 Ultra",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Jun 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Pova 8",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Pova 8 Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Pova Curve",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "May 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Pova Curve 2",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Feb 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Pova Slim",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Spark 40",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Spark 40 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Spark 40 Pro",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Spark 40 Pro+",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Spark 40C",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Spark 50",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Spark 50 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Spark 50 Pro",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Spark 50c",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Spark 50s",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Spark Go",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Spark Go 1S",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "3"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Spark Go 2",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Spark Go 3",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Spark Go 3 Pro",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Tecno",
+   "sub_brand": "",
+   "name": "Spark Slim",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Xiaomi",
+   "name": "17 Max",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Max"
+   ],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Xiaomi",
+   "name": "17T",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Xiaomi",
+   "name": "17T Pro",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Xiaomi",
+   "name": "18",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Dec 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Xiaomi",
+   "name": "18 Fold",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Xiaomi",
+   "name": "18 Pro",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Xiaomi",
+   "name": "18 Pro Max",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "POCO",
+   "name": "Poco C81",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "POCO",
+   "name": "Poco C81 Pro",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "POCO",
+   "name": "Poco C81x",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "3"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "POCO",
+   "name": "Poco C95 Pro",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "POCO",
+   "name": "Poco F9 Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "POCO",
+   "name": "Poco F9 Ultra",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "POCO",
+   "name": "Poco M8 Power",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "POCO",
+   "name": "Poco M8x",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "POCO",
+   "name": "Poco X8",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "POCO",
+   "name": "Poco X8 Power",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "POCO",
+   "name": "Poco X8s",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Redmi",
+   "name": "Redmi 17",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Redmi",
+   "name": "Redmi 17 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Redmi",
+   "name": "Redmi 17C",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Redmi",
+   "name": "Redmi K100",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Redmi",
+   "name": "Redmi K100 Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Redmi",
+   "name": "Redmi K100 Pro Max",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Redmi",
+   "name": "Redmi K90 Max",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Max"
+   ],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Redmi",
+   "name": "Redmi K90 Ultra",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Redmi",
+   "name": "Redmi M100",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Redmi",
+   "name": "Redmi M100 Pro",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Nov 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Redmi",
+   "name": "Redmi Note 17",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Redmi",
+   "name": "Redmi Note 17 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Redmi",
+   "name": "Redmi Note 17 Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Redmi",
+   "name": "Redmi Note 17 Pro Max",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Redmi",
+   "name": "Redmi Note 17 Pro Refresh",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Redmi",
+   "name": "Redmi Note 18 Pro Max",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Dec 2026",
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "Blade A35e",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "2"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "Blade A36",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "Blade A56",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "Blade A76",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "Blade A76 4G",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "Blade V70 Max",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Max"
+   ],
+   "announced": "Feb 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "Blade V80 Design",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Nov 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "Blade V80 Max",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Max"
+   ],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "Blade V80 Pro",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Nov 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "Nubia Fold",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Dec 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia A37e",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "3"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia A57",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia A76 4G",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Feb 2026",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia A77",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia A77 4G",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia Air",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia Air Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia Flip2",
+   "network": "4G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia Flip3",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Dec 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia Focus 2",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia Focus 2 Ultra",
+   "network": "4G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Mar 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia Music 2",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia NaviX Ultra",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia Neo 3",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Neo"
+   ],
+   "announced": "Mar 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia Neo 3 GT",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Neo"
+   ],
+   "announced": "Mar 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia Neo 5",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Neo"
+   ],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia Neo 5 GT",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Neo"
+   ],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia Neo 5 Max",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Max",
+    "Neo"
+   ],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia Neo 5 Pro",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro",
+    "Neo"
+   ],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia RedMagic 10 Air",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia RedMagic 10S Pro",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "24"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "May 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia RedMagic 10SPro+",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "24"
+   ],
+   "variant_flags": [],
+   "announced": "May 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia RedMagic 11 Air",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia RedMagic 11 Pro",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "24"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Nov 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia RedMagic 11 Pro+",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "24"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Oct 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia RedMagic 11S Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia RedMagic 11S Pro+",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia RedMagic 12 Pro",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia Z70S Ultra",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "24"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Apr 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "ZTE",
+   "sub_brand": "",
+   "name": "nubia Z80 Ultra",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Oct 2025",
+   "source": "https://www.gsmarena.com/zte-phones-62.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "A100",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "A100 Pro",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "A100C",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2025",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "A100Cs",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "A200",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Feb 2026",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "A200+",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Feb 2026",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "A300+",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "A300C",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "A300X",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Dec 2026",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "A90",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2025",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "A90 Limited",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "A95",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2025",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "City 100",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2025",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "City 200",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Feb 2026",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "City 200s",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "City 300",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "Power 70",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2025",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "Power 80",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "Super 26 Ultra",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Sep 2025",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "TS Pro",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Oct 2025",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "Zeno 10",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2025",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "Zeno 100",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Mar 2026",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "Zeno 100 Pro",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "Zeno 20",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2025",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "Zeno 20 Max",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [
+    "Max"
+   ],
+   "announced": "Dec 2025",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "Zeno 200",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "itel",
+   "sub_brand": "",
+   "name": "Zeno 300",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/itel-phones-131.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "S2",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "S2 FE",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "FE"
+   ],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "S60",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "S60e",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "S70",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Dec 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "S70 Pro",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Dec 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "T5",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "T5 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "T5 Lite",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "T5e",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "V70 Lite",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "V70 Lite 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "V80",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "V80 FE",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "FE"
+   ],
+   "announced": "Nov 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "V80 Lite",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "V80 Lite (IN/PK)",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "X Fold6",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "X300 E",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "X500",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "X500 E",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Dec 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "X500 Pro",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "X500 Pro Max",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "Y05e",
+   "network": "4G",
+   "storage": [
+    "64"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "Y11d",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Jun 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "Y31t",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "Y32",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Nov 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "Y32 4G",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "Y500",
+   "network": "4G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "Y500s",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "Y6",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "Y60",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "Y600",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Oct 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "Y600 Turbo",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "Y600i",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "Y6t",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "iQOO 15T",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "May 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "iQOO 16",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "iQOO 16s",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Dec 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "iQOO Neo11 Ultra",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "16"
+   ],
+   "variant_flags": [
+    "Ultra"
+   ],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "iQOO Z11",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "iQOO Z11 Lite 44W",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [
+    "Lite"
+   ],
+   "announced": "Jul 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  },
+  {
+   "brand": "vivo",
+   "sub_brand": "",
+   "name": "iQOO Z11i",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2026",
+   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+  }
+ ]
+}
