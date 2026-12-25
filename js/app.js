@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v6.0';
+  const APP_VERSION = 'v6.1';
 
   const state = {
     devices: [],
@@ -2220,6 +2220,7 @@
     const cfg = syncCfg();
     const inp = $('#joinName');
     const name = ((inp && inp.value) || '').trim();
+    if (!name) { joinStatus(T('joinNameRequired'), true); if (inp) inp.focus(); return; }
     joinStatus(T('joinSending'));
     try {
       const res = await fetch(SYNC_BASE + '/team/request', {
@@ -2496,7 +2497,7 @@
       '<div class="admreqbox"><div class="admrow"><span class="admcount">' + esc(T('admRequests')) + ' · ' + num((state.admin.requests || []).length) + '</span></div>' +
       ((state.admin.requests || []).length
         ? (state.admin.requests || []).map(r =>
-          '<div class="reqrow"><div><b>' + esc(r.requestedName || T('memberNoName')) + '</b><span>' + esc((r.deviceInfo && (r.deviceInfo.model || r.deviceInfo)) || r.deviceId || '') + ' · ' + esc(ago(r.createdAt)) + '</span></div>' +
+          '<div class="reqrow"><div><b>' + esc(r.requestedName || T('memberNoName')) + '</b><span>' + esc(deviceLabel(r)) + ' · ' + esc(ago(r.createdAt)) + '</span></div>' +
           '<div class="reqbtns"><button type="button" class="okbtn" data-approve="' + esc(r.requestId) + '">' + esc(T('approve')) + '</button>' +
           '<button type="button" class="nobtn" data-reject="' + esc(r.requestId) + '">' + esc(T('reject')) + '</button></div></div>').join('')
         : '<div class="soon">' + esc(T('noRequests')) + '</div>') +
@@ -2596,6 +2597,14 @@
       const unb = row.querySelector('.unclaim');
       if (unb) unb.addEventListener('click', (ev) => { ev.stopPropagation(); unclaimMember(row.dataset.dev); });
     });
+  }
+
+  function deviceLabel(r) {
+    const info = r.deviceInfo;
+    if (!info) return r.deviceId || '';
+    if (typeof info === 'string') return info;
+    const bits = [info.model, info.os, info.app].filter(Boolean);
+    return bits.join(' · ') || r.deviceId || '';
   }
 
   async function loadRequests() {
