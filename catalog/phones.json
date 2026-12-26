@@ -3923,7 +3923,21 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Martini Olive"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "XT2609-2"
+   ],
+   "code": "XT2609-2",
+   "spec_source": "https://www.gsmarena.com/motorola_edge_5g_(2026)-14705.php"
   },
   {
    "brand": "Motorola",
@@ -3940,7 +3954,27 @@
     "Neo"
    ],
    "announced": "Sep 2025",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Latte",
+    "Frostbite",
+    "Poinciana",
+    "Grisaille"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "XT2509-1"
+   ],
+   "code": "XT2509-1",
+   "spec_source": "https://www.gsmarena.com/motorola_edge_60_neo_5g-14124.php"
   },
   {
    "brand": "Motorola",
@@ -3955,7 +3989,26 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2025",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Gadget Gray",
+    "Lily Pad",
+    "Bronze Green",
+    "Cloud Dancer"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "XT2601-2"
+   ],
+   "code": "XT2601-2",
+   "spec_source": "https://www.gsmarena.com/motorola_edge_70_5g-14216.php"
   },
   {
    "brand": "Motorola",
@@ -3970,7 +4023,30 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Orient Blue",
+    "Sporting Green",
+    "Blue Surf",
+    "Country Air",
+    "Silhouette"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "XT2605-1",
+    "XT2605-2",
+    "XT2605-4"
+   ],
+   "code": "XT2605-1",
+   "spec_source": "https://www.gsmarena.com/motorola_edge_70_fusion_5g-14432.php"
   },
   {
    "brand": "Motorola",
@@ -3985,7 +4061,21 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Orient Blue",
+    "Sporting Green",
+    "Silhouette",
+    "Blue Surf"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/motorola_edge_70_fusion+_5g-14540.php"
   },
   {
    "brand": "Motorola",
@@ -4002,7 +4092,24 @@
     "Max"
    ],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Onyx Black (Dark Shadow)",
+    "Sage Green (Aqua Gray)",
+    "Glacier Blue (Ice Melt)"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "XT2611-3"
+   ],
+   "code": "XT2611-3",
+   "spec_source": "https://www.gsmarena.com/motorola_edge_70_max_5g-14789.php"
   },
   {
    "brand": "Motorola",
@@ -4019,7 +4126,20 @@
     "Neo"
    ],
    "announced": "Nov 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Mountain View",
+    "Milky Blue",
+    "Sage",
+    "Gray Lilac"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/motorola_edge_70_neo_5g-15040.php"
   },
   {
    "brand": "Motorola",
@@ -4036,7 +4156,25 @@
     "Plus"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Mountain View",
+    "Sage",
+    "Milky Blue",
+    "Gray Lilac"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "XT2627-6"
+   ],
+   "code": "XT2627-6",
+   "spec_source": "https://www.gsmarena.com/motorola_edge_70_plus_5g-14920.php"
   },
   {
    "brand": "Motorola",
@@ -4053,7 +4191,27 @@
     "Pro"
    ],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Lily White",
+    "Titan",
+    "Tea",
+    "Zinfandel",
+    "Chicory Coffee"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "XT2607-1"
+   ],
+   "code": "XT2607-1",
+   "spec_source": "https://www.gsmarena.com/motorola_edge_70_pro_5g-14620.php"
   },
   {
    "brand": "Motorola",
@@ -4070,7 +4228,23 @@
     "Pro"
    ],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Stormy Sea (Green)",
+    "Zinfandel (Red)",
+    "Chicory Coffee (Wood)"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "XT2607-3"
+   ],
+   "code": "XT2607-3",
+   "spec_source": "https://www.gsmarena.com/motorola_edge_70_pro+_5g-14702.php"
   },
   {
    "brand": "Motorola",
@@ -4085,7 +4259,22 @@
    ],
    "variant_flags": [],
    "announced": "Nov 2025",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Slipstream",
+    "Cattleya Orchid"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "XT2613-1"
+   ],
+   "code": "XT2613-1",
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g_5g_(2026)-14138.php"
   },
   {
    "brand": "Motorola",
@@ -4102,7 +4291,25 @@
     "Max"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Alaskan Blue",
+    "Malaga (Burgundy)",
+    "Stargazer (Slate)"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "XT2629-1"
+   ],
+   "code": "XT2629-1",
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g_max_5g-14724.php"
   },
   {
    "brand": "Motorola",
@@ -4117,7 +4324,21 @@
    ],
    "variant_flags": [],
    "announced": "Nov 2025",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Tapestry"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "XT2615-1"
+   ],
+   "code": "XT2615-1",
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g_play_5g_(2026)-14139.php"
   },
   {
    "brand": "Motorola",
@@ -4132,7 +4353,22 @@
    ],
    "variant_flags": [],
    "announced": "Dec 2025",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Evening Blue",
+    "Pure Cashmere"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "XT2617-1"
+   ],
+   "code": "XT2617-1",
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g_power_5g_(2026)-14359.php"
   },
   {
    "brand": "Motorola",
@@ -4147,7 +4383,23 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Coal Smoke",
+    "Lavender Mist"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "XT2619-1"
+   ],
+   "code": "XT2619-1",
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g_stylus_(2026)-14581.php"
   },
   {
    "brand": "Motorola",
@@ -4162,7 +4414,26 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2025",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Laurel Oak",
+    "Tapestry",
+    "Tendril"
+   ],
+   "storages": [
+    "64GB",
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "XT2535-13"
+   ],
+   "code": "XT2535-13",
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g06_power-14125.php"
   },
   {
    "brand": "Motorola",
@@ -4177,7 +4448,25 @@
    ],
    "variant_flags": [],
    "announced": "Jan 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Bordeaux",
+    "Alaskan Blue",
+    "Evening Blue"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "XT2623-2"
+   ],
+   "code": "XT2623-2",
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g17-14455.php"
   },
   {
    "brand": "Motorola",
@@ -4192,7 +4481,19 @@
    ],
    "variant_flags": [],
    "announced": "Jan 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Alaskan Blue",
+    "Evening Blue"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g17_power-14452.php"
   },
   {
    "brand": "Motorola",
@@ -4207,7 +4508,26 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Nautical Blue",
+    "Impenetrable",
+    "Fuchsia Red",
+    "Capri"
+   ],
+   "storages": [
+    "64GB",
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "XT2625-4"
+   ],
+   "code": "XT2625-4",
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g37-14646.php"
   },
   {
    "brand": "Motorola",
@@ -4222,7 +4542,27 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Impenetrable",
+    "Capri",
+    "Nautical Blue",
+    "Fuchsia Red"
+   ],
+   "storages": [
+    "64GB",
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "XT2625-3"
+   ],
+   "code": "XT2625-3",
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g37_power-14647.php"
   },
   {
    "brand": "Motorola",
@@ -4237,7 +4577,27 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Impenetrable",
+    "Nautical Blue",
+    "Fuchsia Red"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "XT2625-1",
+    "XT2625-2",
+    "XT2625-5"
+   ],
+   "code": "XT2625-1",
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g47-14645.php"
   },
   {
    "brand": "Motorola",
@@ -4252,7 +4612,23 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Capri",
+    "Impenetrable",
+    "Nautical Blue"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "XT2625-15"
+   ],
+   "code": "XT2625-15",
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g47_power-15023.php"
   },
   {
    "brand": "Motorola",
@@ -4267,7 +4643,25 @@
    ],
    "variant_flags": [],
    "announced": "Nov 2025",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Fluidity",
+    "Pink Lemonade",
+    "Corsair",
+    "Regatta"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "XT2537-2"
+   ],
+   "code": "XT2537-2",
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g57_5g-14284.php"
   },
   {
    "brand": "Motorola",
@@ -4282,7 +4676,27 @@
    ],
    "variant_flags": [],
    "announced": "Nov 2025",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Fluidity",
+    "Pink Lemonade",
+    "Corsair",
+    "Meteorite",
+    "Regatta"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "XT2537-5"
+   ],
+   "code": "XT2537-5",
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g57_power_5g-14282.php"
   },
   {
    "brand": "Motorola",
@@ -4297,7 +4711,24 @@
    ],
    "variant_flags": [],
    "announced": "Jan 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Nile",
+    "Arctic Seal"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "XT2621-2"
+   ],
+   "code": "XT2621-2",
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g67_5g-14434.php"
   },
   {
    "brand": "Motorola",
@@ -4312,7 +4743,25 @@
    ],
    "variant_flags": [],
    "announced": "Nov 2025",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Cilantro",
+    "Parachute Purple",
+    "Blue Curacao"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "XT2533-3"
+   ],
+   "code": "XT2533-3",
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g67_power_5g-14266.php"
   },
   {
    "brand": "Motorola",
@@ -4327,7 +4776,24 @@
    ],
    "variant_flags": [],
    "announced": "Jan 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Black Olive",
+    "Shaded Spruce"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "XT2621-4"
+   ],
+   "code": "XT2621-4",
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g77_5g-14433.php"
   },
   {
    "brand": "Motorola",
@@ -4342,7 +4808,25 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Impenetrable Gray",
+    "Nautical Blue",
+    "Fuchsia Red",
+    "Laurel Green"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "XT2625-12"
+   ],
+   "code": "XT2625-12",
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g77_power_5g-14772.php"
   },
   {
    "brand": "Motorola",
@@ -4357,7 +4841,24 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Overture",
+    "Blue Atoll"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "XT2621-6"
+   ],
+   "code": "XT2621-6",
+   "spec_source": "https://www.gsmarena.com/motorola_moto_g87_5g-14644.php"
   },
   {
    "brand": "Motorola",
@@ -4372,7 +4873,21 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Hematite",
+    "Sporting Green",
+    "Violet Ice",
+    "Bright White"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/motorola_razr_2026-14640.php"
   },
   {
    "brand": "Motorola",
@@ -4387,7 +4902,27 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Hematite",
+    "Sporting Green",
+    "Bright White",
+    "Rose"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "XT2657-1",
+    "XT2657-2"
+   ],
+   "code": "XT2657-1",
+   "spec_source": "https://www.gsmarena.com/motorola_razr_70-14643.php"
   },
   {
    "brand": "Motorola",
@@ -4404,7 +4939,24 @@
     "Ultra"
    ],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Orient Blue",
+    "Cocoa"
+   ],
+   "storages": [
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "XT2655-1"
+   ],
+   "code": "XT2655-1",
+   "spec_source": "https://www.gsmarena.com/motorola_razr_70_ultra-14641.php"
   },
   {
    "brand": "Motorola",
@@ -4419,7 +4971,22 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Mountain View"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "XT2659-3"
+   ],
+   "code": "XT2659-3",
+   "spec_source": "https://www.gsmarena.com/motorola_razr_70+-14642.php"
   },
   {
    "brand": "Motorola",
@@ -4434,7 +5001,26 @@
    ],
    "variant_flags": [],
    "announced": "Jan 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Blackened Blue",
+    "Lily White"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "XT2651",
+    "XT2651-1"
+   ],
+   "code": "XT2651",
+   "spec_source": "https://www.gsmarena.com/motorola_razr_fold_5g-14402.php"
   },
   {
    "brand": "Motorola",
@@ -4451,7 +5037,18 @@
     "Ultra"
    ],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Orient Blue",
+    "Cocoa"
+   ],
+   "storages": [
+    "512GB"
+   ],
+   "rams": [
+    "16GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/motorola_razr_ultra_2026-14638.php"
   },
   {
    "brand": "Motorola",
@@ -4466,7 +5063,17 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Mountain View"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/motorola_razr+_2026-14639.php"
   },
   {
    "brand": "Motorola",
@@ -4481,7 +5088,25 @@
    ],
    "variant_flags": [],
    "announced": "Jan 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Carbon",
+    "Martini Olive"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "XT2603-2"
+   ],
+   "code": "XT2603-2",
+   "spec_source": "https://www.gsmarena.com/motorola_signature_5g-14397.php"
   },
   {
    "brand": "Motorola",
@@ -4496,7 +5121,26 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Coal Smoke",
+    "Capulet Olive"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "XT2701-1",
+    "XT2701-2",
+    "XT2701-5"
+   ],
+   "code": "XT2701-1",
+   "spec_source": "https://www.gsmarena.com/motorola_signature_27_5g-14955.php"
   },
   {
    "brand": "Motorola",
@@ -4513,7 +5157,18 @@
     "Ultra"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/motorola-phones-4.php"
+   "source": "https://www.gsmarena.com/motorola-phones-4.php",
+   "colors": [
+    "Titanium"
+   ],
+   "model_codes": [
+    "A2684",
+    "A2622",
+    "A2859",
+    "watch6,18"
+   ],
+   "code": "A2684",
+   "spec_source": "https://www.gsmarena.com/apple_watch_ultra-11827.php"
   },
   {
    "brand": "Nothing",
