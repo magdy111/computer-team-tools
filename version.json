@@ -1,11 +1,11 @@
 {
- "version": "1.5.7",
- "versionCode": 18,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.7.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.7.apk",
- "sha256": "6fb66517555c3615ce25beac5ce845ca4f88f8b6d9e393e52daf733540b89748",
- "size": 17564548,
- "notes": "تحسين الموارد: القراءة بقت على قصّة الملصق بدقتها الأصلية (من غير أي تصغير للصورة، بتباين ورمادي، ومحاولتين تدوير كحد أقصى، وفك ترميز واحد)، ولو مفيش ملصق بتقرا الصورة كاملة بالدقة الكاملة. رسايل إرشاد للكاميرا والمعرض. الأصل بيتحفظ بدون ضغط وجنبه نسخة 400 بكسل للعرض. المزامنة بقت تشتغل لما يكون فيه جديد أو كل 5 دقايق، وتعليم الدفعة باستعلام واحد، وحلقة المزامنة بتنام لما التطبيق يخرج من المقدمة.",
- "notes_en": "Resource pass: the label crop is read at its own resolution (no downscaling, grey plus contrast, at most two turns, a single decode), and the full frame at full resolution when no label is found. Camera and gallery hints. The original photo is stored without compression next to a 400px copy. Sync runs when something is new or every five minutes, marks a batch in one statement, and the loop sleeps when the app is in the background.",
+ "version": "1.5.8",
+ "versionCode": 19,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.8.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.8.apk",
+ "sha256": "feabac31c1809bdfe5a9cd2da313a5707a35ec9642abcaa6c2491333fb7cc756",
+ "size": 17568716,
+ "notes": "كل الشيتات اللي بتطلع من تحت بقى فيها زرار إغلاق (×) في العنوان: اختار الاسم السوقي، والإعدادات، وبروفايل العضو — مع بقاء السحب لتحت وزرار الرجوع. وكمان: الصورة المصغّرة بتتولد وقت الحفظ وبتظهر في كارت السجل، كاش في الرام لآخر 30 صورة (حد أقصى 19 ميجا)، فهرسة قاعدة البيانات على التاريخ والماركة، ودمج سجلات المزامنة في معاملة واحدة بدل سجل سجل.",
+ "notes_en": "Every sheet that slides up now has a visible close (x) in its header: the market-name picker, the settings sheet and the member profile, with drag-down and the back key still working. Also: the 400px copy is written at save time and shown on the log card, a 30-photo in-memory cache (19 MB ceiling), database indices on date and brand, and the sync merge in one transaction instead of per record.",
  "published": "2026-12-26"
 }
