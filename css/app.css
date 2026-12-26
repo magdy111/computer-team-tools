@@ -607,3 +607,5 @@ html.sections-form .sectioncard .chips{padding:8px 0 4px}
 .syncnote.bad{background:rgba(255,90,90,.1);border-color:rgba(255,90,90,.32);color:#FFC9C9}
 .syncjoin{flex:0 0 auto;font:inherit;font-size:11.5px;font-weight:700;color:#08150E;background:var(--accent);border:0;border-radius:9px;padding:7px 11px;cursor:pointer}
 .syncjoin.ghost{background:transparent;color:inherit;border:1px solid currentColor;opacity:.85}
+.sw.locked{opacity:.75}
+.sw.locked input{cursor:not-allowed}
