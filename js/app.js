@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.19';
+  const APP_VERSION = 'v10.20';
 
   const state = {
     devices: [],
@@ -4186,6 +4186,11 @@
       localStorage.setItem('dl.savedBy', nm);
       if (nm !== old) await restampMine(nm);
     }
+    if (navigator.onLine === false) {
+      if (statusEl) statusEl.textContent = T('syncOffline');
+      if (!silent) toast(T('syncOffline'), true);
+      return;
+    }
     if (state.syncing) return;
     if (!myMember()) {
       try {
@@ -4597,6 +4602,7 @@
   async function loadReports(day) {
     const st = $('#repStat'), box = $('#repList');
     if (st) { st.hidden = false; st.className = 'admstat'; st.textContent = T('admSaving'); }
+    if (box) box.innerHTML = '';
     try {
       if (!(state.branches || []).length) {
         try { const bs = await adminCall('/admin/branches'); state.branches = (bs && bs.branches) || []; } catch (e) {}
