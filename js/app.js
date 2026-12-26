@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.21';
+  const APP_VERSION = 'v10.22';
 
   const state = {
     devices: [],
@@ -4797,7 +4797,7 @@
     const ok = $('#brRenameOk span'); if (ok) ok.textContent = T('brRenameSave');
     const st = $('#brRenameStat'); if (st) { st.hidden = true; st.textContent = ''; }
     const inp = $('#brRenameIn');
-    if (inp) { inp.value = name || ''; setTimeout(() => { try { inp.focus(); inp.select(); } catch (e) {} }, 200); }
+    if (inp) { inp.value = name || ''; setTimeout(() => { try { inp.focus(); const n = inp.value.length; inp.setSelectionRange(n, n); } catch (e) {} }, 200); }
   }
 
   async function saveBrRename() {
