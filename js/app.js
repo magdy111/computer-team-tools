@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v7.6';
+  const APP_VERSION = 'v7.9';
 
   const state = {
     devices: [],
@@ -2422,6 +2422,10 @@
       const pulled = await applyPulled(out.records, Number(cfg.since) > 0);
       if (Array.isArray(out.devices)) setMembersCache(out.devices);
       localStorage.setItem('dl.since', String(out.since || cfg.since));
+      if (out.you && out.you.memberId) {
+        const me = myMember();
+        if (me && out.you.permissions) setMember(Object.assign({}, me, { permissions: out.you.permissions }));
+      }
       if (out.you && !out.you.memberId && !myMember()) setJoinPending(true);
       const stamp = new Date().toISOString();
       localStorage.setItem('dl.lastSync', stamp);
@@ -2432,6 +2436,7 @@
       const noteEl = document.querySelector('.syncnote');
       if (noteEl) noteEl.remove();
       renderList(); renderSend();
+      if (!$('#screen-team').hidden) renderTeamScreen();
       if (!silent) toast(T('syncDoneShort'));
     } catch (e) {
       const code403 = syncErrState(e);
@@ -2516,6 +2521,14 @@
     if (m && m.permissions && m.permissions.addMembers) return true;
     const y = youInfo();
     return !!(y && !y.disabled && y.permissions && y.permissions.addMembers);
+  }
+
+  function canManage() {
+    if (adminCode()) return true;
+    const m = myMember();
+    if (m && m.permissions && (m.permissions.addMembers || m.permissions.changeCode)) return true;
+    const y = youInfo();
+    return !!(y && !y.disabled && y.permissions && (y.permissions.addMembers || y.permissions.changeCode));
   }
 
   function canRotate() {
@@ -2603,7 +2616,7 @@
     if (m.disabled) badges.push('<i class="moff">' + esc(T('admDisabled')) + '</i>');
     if (m.deviceId === me) badges.push('<i class="myou">' + esc(T('admYou')) + '</i>');
     const permCount = ADMIN_PERMS.filter(k => m.permissions && m.permissions[k]).length;
-    return '<button class="member" type="button" data-dev="' + esc(m.deviceId) + '">' +
+    return '<button class="member" type="button" data-dev="' + esc(m.deviceId || '') + '" data-mid="' + esc(m.memberId || '') + '">' +
       '<div class="mmain"><b>' + esc(m.owner || T('memberNoName')) + badges.join('') + '</b>' +
       '<span>' + esc(T('memberSeen', { t: ago(m.lastSeen) })) + '</span></div>' +
       '<div class="mright"><div class="cnt">' + num(m.records || 0) + ' ' + esc(T('admRecs')) + '</div>' +
@@ -2669,6 +2682,15 @@
         ? '<div class="soon">' + esc(T('selfPermsLocked')) + '</div>'
         : '<label class="sw danger"><input type="checkbox" id="admDisableSw"' + (m.disabled ? ' checked' : '') + '><i></i><span>' + esc(T('admDisable')) + '</span></label>') +
       '<div class="admstat" id="admStat" hidden></div>';
+  }
+
+  function renderAdminInto() {
+    if (!canManage()) {
+      const box = $('#adminBody');
+      if (box) box.innerHTML = '';
+      return;
+    }
+    if ($('#adminBody')) renderAdmin();
   }
 
   function renderAdmin() {
@@ -2739,7 +2761,7 @@
       const out = await adminCall('/admin/members');
       state.admin.members = out.members || [];
       if (state.admin.view === 'member' && state.admin.current) {
-        const fresh = state.admin.members.find(m => m.deviceId === state.admin.current.deviceId);
+        const fresh = state.admin.members.find(m => (state.admin.current.memberId && m.memberId === state.admin.current.memberId) || (state.admin.current.deviceId && m.deviceId === state.admin.current.deviceId));
         if (fresh) state.admin.current = fresh;
       }
       renderAdmin();
@@ -2783,7 +2805,9 @@
 
     $$('#adminBody .member').forEach(row => {
       row.addEventListener('click', () => {
-        state.admin.current = (state.admin.members || []).find(m => m.deviceId === row.dataset.dev) || null;
+        const mid = row.dataset.mid || '';
+        const dev = row.dataset.dev || '';
+        state.admin.current = (state.admin.members || []).find(m => (mid && m.memberId === mid) || (dev && m.deviceId === dev)) || null;
         state.admin.view = 'member';
         renderAdmin();
       });
@@ -2946,7 +2970,7 @@
       }
       m = m || Object.assign({}, cur, patch);
       state.admin.current = m;
-      const i = (state.admin.members || []).findIndex(x => x.deviceId === m.deviceId);
+      const i = (state.admin.members || []).findIndex(x => (m.memberId && x.memberId === m.memberId) || (m.deviceId && x.deviceId === m.deviceId));
       if (i >= 0) state.admin.members[i] = m; else state.admin.members.push(m);
       const me = myMember();
       if (me && cur.deviceId === deviceId()) {
@@ -3122,12 +3146,50 @@
   }
 
   function focusAdminCode() {
-    const head = $('#adminHead');
-    const body = $('#adminBody');
-    if (head && body && body.hidden) head.click();
     const box = $('#adminBody');
-    if (box) box.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    setTimeout(() => { const i = $('#admCodeIn'); if (i) i.focus(); }, 250);
+    if (box && box.getClientRects().length) {
+      box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      setTimeout(() => { const i = $('#admCodeIn'); if (i) i.focus(); }, 250);
+      return;
+    }
+    const sheet = $('#admCodeSheet');
+    if (!sheet) return;
+    sheet.hidden = false;
+    lockBody(true);
+    setTimeout(() => { const i = $('#admSheetIn'); if (i) i.focus(); }, 200);
+  }
+
+  function closeAdminCodeSheet() {
+    const sheet = $('#admCodeSheet');
+    if (sheet) sheet.hidden = true;
+    lockBody(false);
+  }
+
+  async function submitAdminCode(v) {
+    const code = String(v || '').trim();
+    const st = $('#admSheetStat');
+    if (!code) { if (st) { st.hidden = false; st.className = 'admstat bad'; st.textContent = T('admBadCode'); } return; }
+    localStorage.setItem('dl.adminCode', code);
+    if (st) { st.hidden = false; st.className = 'admstat'; st.textContent = T('admSaving'); }
+    try {
+      const out = await adminCall('/admin/members');
+      state.admin.members = out.members || [];
+      closeAdminCodeSheet();
+      await adminSelfProvision();
+      renderTeamScreen();
+      if ($('#settings') && !$('#settings').hidden) openSettings();
+    } catch (e) {
+      localStorage.removeItem('dl.adminCode');
+      if (st) { st.hidden = false; st.className = 'admstat bad'; st.textContent = adminErrMsg(e); }
+    }
+  }
+
+  function membersReadonlyHtml() {
+    const list = membersCache();
+    if (!list.length) return '';
+    return '<div class="admrow"><span class="admcount">' + esc(T('admMembers')) + ' \u00b7 ' + num(list.length) + '</span></div>' +
+      '<div class="memlist">' + list.map(m =>
+        '<div class="member ro"><div class="mmain"><b>' + esc(m.owner || m.name || T('memberNoName')) + '</b></div></div>').join('') + '</div>';
   }
 
   function teamSectionHtml() {
@@ -3157,14 +3219,7 @@
       '<button class="btn ghost" id="btnResync" type="button"><span>' + esc(T('resync')) + '</span></button>' +
       '<div class="syncstat" id="syncStat">' + esc(cfg.last ? T('syncLast', { t: cfg.last.slice(11, 16) }) : T('syncNever')) + '</div>' +
       '</div>' +
-      '<div class="acc sub">' +
-      '<button class="acchead" id="adminHead" type="button" aria-expanded="' + (adminOpen ? 'true' : 'false') + '">' +
-      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/></svg>' +
-      '<span>' + esc(T('admin')) + '</span>' +
-      '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' +
-      '</button>' +
-      '<div class="accbody" id="adminBody"' + (adminOpen ? '' : ' hidden') + '>' + adminBodyHtml() + '</div>' +
-      '</div>' +
+      membersReadonlyHtml() +
       '</div>' +
       '</div>';
   }
@@ -3195,7 +3250,8 @@
     };
     wireSyncNote();
     accToggle('#teamHead', '#teamBody', 'dl.teamOpen');
-    accToggle('#adminHead', '#adminBody', 'dl.adminOpen');
+    if (canManage()) renderAdmin();
+
     state.admin.view = 'list';
     state.admin.current = null;
     renderAdmin();
@@ -3246,7 +3302,8 @@
       '<input type="file" id="restoreIn" accept="application/json,.json" hidden>' +
       '<button class="btn ghost" id="btnCheck" type="button"><span>' + esc(T('checkUpdate')) + '</span></button>' +
 
-      '<button class="btn primary" id="btnCloseSettings" type="button"><span>' + esc(T('close')) + '</span></button>';
+      '<button class="btn primary" id="btnCloseSettings" type="button"><span>' + esc(T('close')) + '</span></button>' +
+      (canManage() ? '<div class="adminset"><div class="admsectitle">' + esc(T('admin')) + '</div><div id="adminBody"><div class="adm-loading">' + esc(T('admSaving')) + '</div><div class="admstat" id="admStat" hidden></div></div></div>' : '');
     $('#settings').hidden = false;
     $('#btnOpenTeam').addEventListener('click', () => { $('#settings').hidden = true; setTab('team'); });
     $('#btnCheck').addEventListener('click', async () => {
@@ -3261,6 +3318,10 @@
       if (e.target.checked) applyLastChoices();
     });
 
+    if (canManage() && $('#adminBody')) {
+      renderAdmin();
+      if (canAdmin()) { loadMembers(true); loadRequests(); }
+    }
     $('#btnBackup').addEventListener('click', doBackup);
     $('#btnRestore').addEventListener('click', () => $('#restoreIn').click());
     $('#restoreIn').addEventListener('change', (e) => {
@@ -3568,6 +3629,15 @@
       }
     } catch (e) {}
   }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const ok = document.getElementById('admSheetOk');
+    const cancel = document.getElementById('admSheetCancel');
+    const inp = document.getElementById('admSheetIn');
+    if (ok) ok.addEventListener('click', () => submitAdminCode(inp && inp.value));
+    if (cancel) cancel.addEventListener('click', closeAdminCodeSheet);
+    if (inp) inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitAdminCode(inp.value); } });
+  });
 
   document.addEventListener('DOMContentLoaded', boot);
   window.__app = { state, luhn, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
