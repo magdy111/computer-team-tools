@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.54';
+  const APP_VERSION = 'v9.55';
 
   const state = {
     devices: [],
@@ -4537,11 +4537,11 @@
     updateReqBadge(n);
     if (n && !quiet) notifyNewRequests(n);
     if (canAdmin() && !state.admin.approving && !state.admin.current) renderAdmin();
-    try { renderTeamRequests(); } catch (e) {}
   }
 
   /* شارة عدد الطلبات على تاب الفريق + شارة أيقونة التطبيق */
   function updateReqBadge(n) {
+    if (!canAdmin()) n = 0;
     const tab = document.querySelector('.tab[data-tab="team"]');
     if (tab) {
       let b = tab.querySelector('.reqbadge');
@@ -4987,7 +4987,7 @@
     state.admin.view = 'list';
     state.admin.current = null;
     renderAdmin();
-    if (canAdmin()) { loadMembers(true); loadRequests(); askNotifPerm(); scheduleReqPoll(); renderTeamRequests(); }
+    if (canAdmin()) { loadMembers(true); loadRequests(); askNotifPerm(); scheduleReqPoll(); }
   }
 
   async function autoResetLocal() {
@@ -5344,7 +5344,7 @@
       '<div id="adminBody"><div class="adm-loading">' + esc(T('admSaving')) + '</div><div class="admstat" id="admStat" hidden></div></div>';
     $('#admPageBack').addEventListener('click', openSettings);
     renderAdmin();
-    if (canAdmin()) { loadMembers(true); loadRequests(); askNotifPerm(); scheduleReqPoll(); renderTeamRequests(); }
+    if (canAdmin()) { loadMembers(true); loadRequests(); askNotifPerm(); scheduleReqPoll(); }
   }
 
   /* ---------------- wiring ---------------- */
