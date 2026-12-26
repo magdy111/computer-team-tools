@@ -1,5 +1,5 @@
 /* أوفلاين: تخزين التطبيق كامل على الجهاز بعد أول فتح */
-const CACHE = 'imei-log-v173';
+const CACHE = 'imei-log-v174';
 const ASSETS = [
   './',
   './index.html',
@@ -107,4 +107,38 @@ self.addEventListener('fetch', (e) => {
       return hit || net;
     })
   );
+});
+
+/* ---------- Web Push (عقد v6 §12) ---------- */
+self.addEventListener('push', (event) => {
+  let p = {};
+  try { p = event.data ? event.data.json() : {}; } catch (e) { p = {}; }
+  const title = p.title || 'DeviceLog';
+  const opts = {
+    body: p.body || '',
+    tag: p.tag || p.kind || 'devicelog',
+    data: { url: (p.data && p.data.url) || p.url || '/', kind: p.kind || '', notificationId: p.notificationId || '' },
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-192.png',
+    dir: 'rtl',
+    lang: 'ar'
+  };
+  event.waitUntil(self.registration.showNotification(title, opts));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const data = event.notification.data || {};
+  const url = data.url || '/';
+  event.waitUntil((async () => {
+    const all = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of all) {
+      if (c.url.indexOf(self.registration.scope) === 0) {
+        try { await c.focus(); } catch (e) {}
+        try { c.postMessage({ type: 'devicelog-notification', kind: data.kind, url: url }); } catch (e) {}
+        return;
+      }
+    }
+    await clients.openWindow(url.indexOf('http') === 0 ? url : self.registration.scope + url.replace(/^\//, ''));
+  })());
 });
