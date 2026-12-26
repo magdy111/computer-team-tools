@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.20';
+  const APP_VERSION = 'v10.21';
 
   const state = {
     devices: [],
@@ -4487,7 +4487,7 @@
     }[kind];
     return '<button class="admback" id="glBack" type="button">' + esc(T('admBack')) + '</button>' +
       '<div class="admlabel">' + esc(T(meta.t)) + '</div>' +
-      '<button class="btn ghost" id="glGo" type="button"><span>' + esc(T('admRefresh')) + '</span></button>' +
+      '<button class="btn ghost" id="glGo" type="button"><span>' + esc(T(kind === 'errors' ? 'admRefreshErrors' : (kind === 'logs' ? 'admRefreshLogs' : 'admRefreshNotifs'))) + '</span></button>' +
       (kind === 'notifs' ? '<button class="btn ghost danger" id="glClear" type="button"><span>' + esc(T('admClear')) + '</span></button>' : '') +
       '<div class="admstat" id="glStat" hidden></div>' +
       '<div id="glList"><div class="soon">' + esc(T('admSaving')) + '</div></div>';
@@ -4496,6 +4496,24 @@
   function genericRowHtml(r) {
     if (r === null || typeof r !== 'object') return '<div class="brow"><span class="btxt"><b>' + esc(String(r).slice(0, 120)) + '</b></span></div>';
     const pick = (k) => (r[k] === undefined || r[k] === null ? '' : String(r[k]));
+    /* صفوف سجل الرفض: level/tag/text */
+    if (r.text && (r.level || r.tag)) {
+      const txt = String(r.text);
+      const rm = /reason=([^\s]+)/.exec(txt);
+      const pm = /path=([^\s]+)/.exec(txt);
+      const reason = reasonLabel(rm ? rm[1] : '');
+      const bits = [];
+      if (reason) bits.push(T('admLogReason', { r: reason }));
+      if (pm) bits.push(T('admLogPath', { p: pm[1] }));
+      if (r.deviceId) bits.push(T('admLogDevice', { d: String(r.deviceId).slice(0, 22) }));
+      return '<div class="brow"><span class="btxt"><b>' + esc(T('admLogReject', { c: String(r.level || '') })) + '</b><span>' +
+        esc(bits.join(' · ')) + '</span></span><span class="rtime">' + esc(r.ts ? ago(r.ts) : '') + '</span></div>';
+    }
+    if (r.action) {
+      return '<div class="brow"><span class="btxt"><b>' + esc(actLabel(r.action)) + '</b><span>' +
+        esc([r.actorName || r.memberName || '', r.branchName || r.branchId || '', r.ts ? ago(r.ts) : ''].filter(Boolean).join(' · ')) +
+        '</span></span></div>';
+    }
     const title = pick('name') || pick('message') || pick('msg') || pick('error') || pick('action') || pick('kind') || pick('title') || pick('deviceId') || pick('memberId') || '—';
     const sub = [pick('branchName') || pick('branchId'), pick('memberName') || pick('savedBy') || pick('actorName'), pick('path') || pick('route'), pick('appVersion') || pick('version'), pick('status')]
       .filter(Boolean).join(' · ');
@@ -4568,7 +4586,7 @@
     return '<button class="admback" id="repBack" type="button">' + esc(T('admBack')) + '</button>' +
       '<div class="admlabel">' + esc(T('admReports')) + '</div>' +
       '<div class="mfield"><label>' + esc(T('admReportDay')) + '</label><input id="repDay" type="date" dir="ltr" value="' + esc(iso) + '"></div>' +
-      '<button class="btn ghost" id="repGo" type="button"><span>' + esc(T('admReportGet')) + '</span></button>' +
+      '<button class="btn ghost" id="repGo" type="button"><span>' + esc(T('admRefreshReports')) + '</span></button>' +
       '<div class="admstat" id="repStat" hidden></div>' +
       '<div id="repList"><div class="soon">' + esc(T('admReportsHint')) + '</div></div>';
   }
@@ -4750,13 +4768,14 @@
     const cnt = $('#brOwnerCount');
     if (cnt) cnt.textContent = state.branches.length ? '· ' + num(state.branches.length) : '';
     box.innerHTML = state.branches.length
-      ? state.branches.map(b => '<div class="brow"><span class="bico"><svg width="17" height="17"><use href="#i-users"/></svg></span>' +
-          '<span class="btxt"><b>' + esc(b.name || b.branchId) + '</b><span>' +
-          esc(brStatsText(b)) + '</span></span>' +
-          '<span class="bractions">' +
+      ? state.branches.map(b => '<div class="brrow">' +
+          '<div class="brhead"><span class="bico"><svg width="17" height="17"><use href="#i-users"/></svg></span>' +
+          '<b>' + esc(b.name || b.branchId) + '</b>' + (b.active === false ? '<i class="reinst">' + esc(T('brOff')) + '</i>' : '') + '</div>' +
+          '<div class="brstats">' + esc(brStatsText(b)) + '</div>' +
+          '<div class="bractions">' +
           '<button class="brmini" type="button" data-br-rename="' + esc(b.branchId) + '">' + esc(T('brRename')) + '</button>' +
           '<button class="brmini' + (b.active === false ? '' : ' off') + '" type="button" data-br-toggle="' + esc(b.branchId) + '" data-br-active="' + (b.active === false ? '0' : '1') + '">' + esc(b.active === false ? T('brEnable') : T('brDisable')) + '</button>' +
-          '</span></div>').join('')
+          '</div></div>').join('')
       : '<div class="soon">' + esc(T('brOwnerEmpty')) + '</div>';
     wireBrRows();
     const sel = $('#brHeadBranch');
@@ -4766,17 +4785,44 @@
       state.branches.map(x => '<option value="' + esc(x.branchId) + '"' + (state.admBranch === x.branchId ? ' selected' : '') + '>' + esc(x.name || x.branchId) + '</option>').join('');
   }
 
+  function openBrRename(branchId, name) {
+    const sheet = $('#brRenameSheet');
+    if (!sheet) return;
+    state.brRenameId = branchId;
+    sheet.hidden = false;
+    lockBody(true);
+    ensureSheetClose();
+    const t = $('#brRenameTitle'); if (t) t.textContent = T('brRenameTitle');
+    const l = $('#brRenameLbl'); if (l) l.textContent = T('brRenameField');
+    const ok = $('#brRenameOk span'); if (ok) ok.textContent = T('brRenameSave');
+    const st = $('#brRenameStat'); if (st) { st.hidden = true; st.textContent = ''; }
+    const inp = $('#brRenameIn');
+    if (inp) { inp.value = name || ''; setTimeout(() => { try { inp.focus(); inp.select(); } catch (e) {} }, 200); }
+  }
+
+  async function saveBrRename() {
+    const id = state.brRenameId;
+    const inp = $('#brRenameIn');
+    const st = $('#brRenameStat');
+    const name = ((inp && inp.value) || '').trim();
+    if (!name) { if (st) { st.hidden = false; st.className = 'admstat bad'; st.textContent = T('brRenameEmpty'); } return; }
+    if (st) { st.hidden = false; st.className = 'admstat'; st.textContent = T('admSaving'); }
+    try {
+      await adminCall('/admin/branches/update', { branchId: id, name: name });
+      brClose('#brRenameSheet');
+      toast(T('brRenamed'));
+      await brLoadBranches();
+    } catch (e) {
+      if (st) { st.hidden = false; st.className = 'admstat bad'; st.textContent = adminErrMsg(e); }
+    }
+  }
+
   function wireBrRows() {
-    $$('#brOwnerList [data-br-rename]').forEach(b => b.addEventListener('click', async (ev) => {
+    $$('#brOwnerList [data-br-rename]').forEach(b => b.addEventListener('click', (ev) => {
       ev.stopPropagation();
       const id = b.dataset.brRename;
       const cur = (state.branches || []).find(x => x.branchId === id) || {};
-      const nm = window.prompt(T('brRenameAsk'), cur.name || '');
-      if (nm === null) return;
-      const name = String(nm).trim();
-      if (!name || name === cur.name) return;
-      try { await adminCall('/admin/branches/update', { branchId: id, name: name }); toast(T('brRenamed')); await brLoadBranches(); }
-      catch (e) { toast(adminErrMsg(e), true); }
+      openBrRename(id, cur.name || '');
     }));
     $$('#brOwnerList [data-br-toggle]').forEach(b => b.addEventListener('click', async (ev) => {
       ev.stopPropagation();
@@ -4872,9 +4918,30 @@
     request_approve: 'admActApprove', request_reject: 'admActReject',
     invite_create: 'admActInviteCreate', invite_revoke: 'admActInviteRevoke',
     team_code_change: 'admActCode', team_name_change: 'admActName',
-    owner_modify_denied: 'admActOwnerDenied'
+    owner_modify_denied: 'admActOwnerDenied',
+    head_claim: 'admActHeadClaim', head_claim_denied: 'admActHeadDenied',
+    head_claim_reset: 'admActHeadReset', code_entry_failed: 'admActCodeFailed',
+    member_move: 'admActMove', branch_create: 'admActBranchCreate', branch_update: 'admActBranchUpdate'
   };
-  function actLabel(k) { const key = ACTIVITY_LABELS[k]; return key ? T(key) : String(k || ''); }
+  /* أي مفتاح جديد مالوش ترجمة يتعرض بنص مفهوم، مش خام */
+  function actLabel(k) { const key = ACTIVITY_LABELS[k]; return key ? T(key) : T('admActOther'); }
+
+  /* سجل الرفض: نحوّل سبب الرفض الإنجليزي لعربي مفهوم */
+  const REASON_LABELS = {
+    not_approved: 'admRNotApproved', not_approved_pull: 'admRNotApproved',
+    not_approved_push: 'admRNotApproved', device_blocked: 'admRBlocked',
+    rate_limited: 'admRRate', bad_team_code: 'admRBadCode', bad_admin_code: 'admRBadAdmin',
+    missing_permission: 'admRNoPerm', unknown_device: 'admRUnknownDevice',
+    owner_only: 'admROwnerOnly', code_claimed: 'admRCodeClaimed', bad_invite: 'admRBadInvite'
+  };
+  function reasonLabel(r) {
+    const k = String(r || '').trim();
+    if (!k) return '';
+    const key = REASON_LABELS[k];
+    if (key) return T(key);
+    if (/^not_approved/.test(k)) return T('admRNotApproved');
+    return T('admROther');
+  }
   /* فلتر «أضاف عضوًا» بيجمع الإضافة المباشرة والموافقة على طلب انضمام */
   const ACTIVITY_FILTERS = { member_add: ['member_add', 'request_approve'] };
   const ACTIVITY_CHIPS = Object.keys(ACTIVITY_LABELS).filter(k => k !== 'request_approve');
@@ -6877,6 +6944,7 @@
     wire();
     wireNotifs();
     wireBranchSheets();
+  wireBrRenameSheet();
     notifUnread().catch(() => {});
     notifPollStart();
     document.addEventListener('visibilitychange', () => { if (!document.hidden) notifUnread().catch(() => {}); });
@@ -7138,11 +7206,16 @@
     lockBody(false);
   }
   function brInviteToken() {
+    let t = '';
     try {
       const q = new URLSearchParams(location.search || '');
-      const t = (q.get('invite') || '').trim();
-      return /^[A-Za-z0-9._-]{6,200}$/.test(t) ? t : '';
-    } catch (e) { return ''; }
+      t = (q.get('invite') || q.get('t') || '').trim();
+    } catch (e) {}
+    if (!t) {
+      const m = /#\/join\?t=([A-Za-z0-9._-]+)/.exec(location.hash || '');
+      t = m ? m[1] : '';
+    }
+    return /^[A-Za-z0-9._-]{6,200}$/.test(t) ? t : '';
   }
   function brErrMsg(status, d) {
     const code = (d && d.error) || '';
@@ -7277,6 +7350,13 @@
     const rv = $('#brInvRevoke');
     if (rv) rv.addEventListener('click', brRevokeInvite);
     if ($('#brInviteCard')) brLoadInvite();
+  }
+
+  function wireBrRenameSheet() {
+    const ok = $('#brRenameOk');
+    if (ok) ok.addEventListener('click', saveBrRename);
+    const inp = $('#brRenameIn');
+    if (inp) inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveBrRename(); } });
   }
 
   function wireBranchSheets() {
