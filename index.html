@@ -62,6 +62,7 @@
     <div class="camopenrow">
       <button class="btn camopen" id="btnOpenCam" type="button"><svg width="18" height="18"><use href="#i-cam"/></svg><span>تشغيل الكاميرا</span></button>
       <label class="btn camopen camopen-pick" id="btnPickMain"><svg width="17" height="17"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileInMain" accept="image/*" hidden></label>
+      <button class="btn camopen" id="btnCamFallback" type="button" hidden><svg width="18" height="18"><use href="#i-cam"/></svg><span>التقاط بالكاميرا</span></button>
       <input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
     </div>
 
@@ -376,7 +377,6 @@
       </div>
 
       <div class="camctl">
-        <button class="btn" id="btnCamFallback" type="button" hidden><svg width="18" height="18"><use href="#i-cam"/></svg><span>التقاط بالكاميرا</span></button>
         <button class="btn primary" id="btnShot" type="button" disabled><svg width="18" height="18"><use href="#i-cam"/></svg><span>التقاط صورة</span></button>
         <button class="btn ghost" id="btnStart" type="button"><span>تشغيل الكاميرا</span></button>
         <button class="btn ghost" id="btnRetake" type="button" hidden><span>إعادة التصوير</span></button>
