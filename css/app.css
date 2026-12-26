@@ -853,3 +853,9 @@ body.camfull-open{overflow:hidden}
 
 .tab{position:relative}
 .tab .reqbadge{position:absolute;top:2px;inset-inline-end:calc(50% - 18px);min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:#F5C542;color:#101418;font-size:10px;font-weight:800;line-height:16px;text-align:center;font-style:normal}
+
+/* تابين صفحة الفريق: الفريق / المديرين */
+.teamtabs{display:flex;gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:4px;margin:0 0 12px}
+.teamtabs button{flex:1;min-width:0;height:38px;border:0;border-radius:11px;background:transparent;color:var(--text-2);font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;transition:background .16s ease,color .16s ease}
+.teamtabs button.on{background:var(--accent-dim);color:var(--accent)}
+.ttab-body{min-width:0}
