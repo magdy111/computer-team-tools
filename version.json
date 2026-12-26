@@ -1,11 +1,11 @@
 {
- "version": "1.5.6",
- "versionCode": 17,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.6.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.6.apk",
- "sha256": "1ae3bd1645586a79caf5acd1d32a397ac73c60843c8a80e60733a7bb808af8f8",
- "size": 17555384,
- "notes": "إصلاح 26 بند من لفّة الباجز. الأهم: زر التحديث في شاشة الفريق مبقاش يمسح كود الفريق، وتعديل سجل قديم مبقاش يعمل نسخة مكررة على السيرفر، والمزامنة مابقتش تمسح صور السجلات، وزرار الرجوع ولفّ الشاشة مابقوش يضيّعوا الفورم، وأي عضو يقدر يغيّر كود الفريق مع سؤال «تنقل سجلاتك القديمة للفريق الجديد؟». ورسايل السيرفر بقت واضحة (موقوف/مش معتمد/كود غلط)، وشريط أحمر للجهاز الموقوف، وكود الإدارة مبقاش بيتخزن على الجهاز، وكل نص في الواجهة بيتبع اللغة، واسم ملف التصدير DeviceLog-IMEI-DATE.xlsx في الوضعين.",
- "notes_en": "All 26 items from the bug pass. The important ones: the refresh button in the team sheet no longer wipes the team code, editing an existing record no longer creates a duplicate on the server, a sync no longer deletes a record's photos, the back button and screen rotation no longer throw the form away, and any member can change the team code with a 'move your old records to the new team?' question. Server errors are now named (blocked, not approved, wrong code), a blocked phone gets a red strip, the admin code is no longer stored on the device, every UI string follows the language, and the export file is DeviceLog-IMEI-DATE.xlsx in both languages.",
+ "version": "1.5.7",
+ "versionCode": 18,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.7.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.7.apk",
+ "sha256": "6fb66517555c3615ce25beac5ce845ca4f88f8b6d9e393e52daf733540b89748",
+ "size": 17564548,
+ "notes": "تحسين الموارد: القراءة بقت على قصّة الملصق بدقتها الأصلية (من غير أي تصغير للصورة، بتباين ورمادي، ومحاولتين تدوير كحد أقصى، وفك ترميز واحد)، ولو مفيش ملصق بتقرا الصورة كاملة بالدقة الكاملة. رسايل إرشاد للكاميرا والمعرض. الأصل بيتحفظ بدون ضغط وجنبه نسخة 400 بكسل للعرض. المزامنة بقت تشتغل لما يكون فيه جديد أو كل 5 دقايق، وتعليم الدفعة باستعلام واحد، وحلقة المزامنة بتنام لما التطبيق يخرج من المقدمة.",
+ "notes_en": "Resource pass: the label crop is read at its own resolution (no downscaling, grey plus contrast, at most two turns, a single decode), and the full frame at full resolution when no label is found. Camera and gallery hints. The original photo is stored without compression next to a 400px copy. Sync runs when something is new or every five minutes, marks a batch in one statement, and the loop sleeps when the app is in the background.",
  "published": "2026-12-26"
 }
