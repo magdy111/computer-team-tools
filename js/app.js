@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.46';
+  const APP_VERSION = 'v9.47';
 
   const state = {
     devices: [],
@@ -1943,23 +1943,22 @@
   }
 
   function modelCell(d) {
-    const name = d.name || d.code || '';
-    const sr = srText(d);
-    return sr ? (name + ' ' + sr).trim() : name;
+    return d.name || d.code || '';
   }
 
   function sheetHeaders() {
-    return [T('colModel'), T('colColour'), T('colImei1'), T('colImei2'), T('colSerial'), T('colBarcode'), T('colDate')];
+    return [T('colModel'), T('colSize'), T('colColour'), T('colImei1'), T('colImei2'), T('colSerial'), T('colBarcode'), T('colDate')];
   }
 
   function sheetRows(rows) {
     return rows.map(d => [
       modelCell(d),
+      String(d.sr || '').trim(),
       colourLabel(d.colour) || '',
       d.imei1 || '',
       d.imei2 || '',
       d.serial || '',
-      d.barcode || d.code || '',
+      d.barcode || '',
       fmtDMY(d.createdAt)
     ]);
   }
@@ -2000,8 +1999,8 @@
     return IMEIXlsx.build({
       headers: sheetHeaders(),
       rows: sheetRows(rows),
-      widths: [30, 13, 22, 22, 22, 20, 13],
-      monoCols: [2, 3, 4, 5, 6],
+      widths: [30, 18, 13, 22, 22, 22, 20, 13],
+      monoCols: [3, 4, 5, 6, 7],
       sheetName: 'IMEI'
     });
   }
@@ -2184,7 +2183,12 @@
     if (!code || conf < 40) return false;
     if (/^\d+$/.test(code)) return false;
     const digits = (code.match(/\d/g) || []).length;
-    return code.length >= 5 && digits >= 2 && /^[A-Z0-9][A-Z0-9\-\/\.]+$/.test(code);
+    if (code.length >= 5 && digits >= 2 && /^[A-Z0-9][A-Z0-9\-\/\.]+$/.test(code)) return true;
+    // أكواد قصيرة معروفة عند بعض الماركات (TECNO KJ6، إلخ)
+    if (code.length >= 3 && /^[A-Z]{2,4}\d{1,3}$/.test(code)) return true;
+    // أكواد بشرطة: HONOR ALI-NX1، HUAWEI MIS-LX9، SONY XQ-DC54
+    if (code.length >= 6 && /^[A-Z0-9]{2,5}-[A-Z0-9]{2,5}$/.test(code) && /\d/.test(code)) return true;
+    return false;
   }
 
   function applyOcrFields(f, conf, silent) {
@@ -2231,8 +2235,34 @@
       if (cs2 && cs2.colours && cs2.colours.length === 1) { setDraftField('colour', colourAr(cs2.colours[0]) || cs2.colours[0]); filled.push(T('lColour')); }
     }
     refreshFields();
-    if (filled.length && !silent) toast(T('ocrFound', { x: filled.join(' · ') }));
-    return filled.length;
+    // الكلام في الرسالة لازم يعكس اللي اتكتب فعلًا (مش اللي اتجرّب واترفض)
+    const real = filled.filter((lbl) => {
+      if (lbl === T('lImei1') || lbl === 'IMEI 1') return !!d.imei1;
+      if (lbl === T('lImei2') || lbl === 'IMEI 2') return !!d.imei2;
+      if (lbl === T('lSerial')) return !!d.serial;
+      if (lbl === T('lName')) return !!d.name;
+      if (lbl === T('lCode')) return !!d.code;
+      if (lbl === T('lStorage')) return !!d.storage;
+      if (lbl === T('lRam')) return !!d.ram;
+      if (lbl === T('lColour')) return !!d.colour;
+      return true;
+    });
+    if (!silent) {
+      // الرسالة تتبني بعد ما التحقق النهائي يخلص (مش قبلها)
+      setTimeout(() => {
+        const now = [];
+        if (d.imei1 && (filled.indexOf('IMEI 1') >= 0 || filled.indexOf(T('lImei1')) >= 0)) now.push(T('lImei1'));
+        if (d.imei2 && (filled.indexOf('IMEI 2') >= 0 || filled.indexOf(T('lImei2')) >= 0)) now.push(T('lImei2'));
+        if (d.serial && filled.indexOf(T('lSerial')) >= 0) now.push(T('lSerial'));
+        if (d.name && filled.indexOf(T('lName')) >= 0) now.push(T('lName'));
+        if (d.code && filled.indexOf(T('lCode')) >= 0) now.push(T('lCode'));
+        if (d.storage && filled.indexOf(T('lStorage')) >= 0) now.push(T('lStorage'));
+        if (d.ram && filled.indexOf(T('lRam')) >= 0) now.push(T('lRam'));
+        if (d.colour && filled.indexOf(T('lColour')) >= 0) now.push(T('lColour'));
+        if (now.length) toast(T('ocrFound', { x: now.join(' · ') }));
+      }, 0);
+    }
+    return real.length;
   }
 
   /* قراءة الاسم السوقي/المساحة/اللون من فريم الكاميرا اللايف */
@@ -3069,7 +3099,7 @@
           if (m.status === 'recognizing text') btn.textContent = T('cropBusy');
         });
       } catch (e) { ocr = null; }
-      if (ocr && ocr.fields) applyOcrFields(ocr.fields, ocr.confidence);
+      if (ocr && ocr.fields) applyOcrFields(ocr.fields, ocr.confidence, true);
       // حقول ناقصة على المنطقة؟ محاولة تانية بتكبير أكبر
       const missF = () => !state.draft.storage || !state.draft.ram || !state.draft.name || !state.draft.serial || !state.draft.code;
       if (missF() && sel.w > 60) {
@@ -3083,7 +3113,7 @@
       if (!state.draft.code || !state.draft.name) {
         try {
           const ocr3 = await window.OCR.recognize(cropCanvas(img, sel.x, sel.y, sel.w, sel.h, 1.4), () => {});
-          if (ocr3 && ocr3.fields) applyOcrFields(ocr3.fields, ocr3.confidence);
+          if (ocr3 && ocr3.fields) applyOcrFields(ocr3.fields, ocr3.confidence, true);
         } catch (e) {}
       }
 
@@ -3095,7 +3125,7 @@
           const scale = Math.min(1, 1600 / nw);
           const full = cropCanvas(img, 0, 0, nw, img.naturalHeight || 1, scale);
           const ocr2 = await window.OCR.recognize(full, () => {}, { rotations: false });
-          if (ocr2 && ocr2.fields) applyOcrFields(ocr2.fields, ocr2.confidence);
+          if (ocr2 && ocr2.fields) applyOcrFields(ocr2.fields, ocr2.confidence, true);
         } catch (e) {}
       }
 
@@ -3103,6 +3133,23 @@
       showAppliedChips();
       const filledAny = JSON.stringify(state.draft) !== before;
       showCropFail(!filledAny);
+      // رسالة واحدة تعكس اللي اتكتب فعلًا بعد كل المحاولات والتحقق
+      try {
+        const was = JSON.parse(before || '{}');
+        const now = {};
+        Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); now[k] = el ? String(el.value || '').trim() : ''; });
+        const got = [];
+        if (now.imei1 && now.imei1 !== was.imei1) got.push(T('lImei1'));
+        if (now.imei2 && now.imei2 !== was.imei2) got.push(T('lImei2'));
+        if (now.serial && now.serial !== was.serial) got.push(T('lSerial'));
+        if (now.name && now.name !== was.name) got.push(T('lName'));
+        if (now.code && now.code !== was.code) got.push(T('lCode'));
+        if (now.storage && now.storage !== was.storage) got.push(T('lStorage'));
+        if (now.ram && now.ram !== was.ram) got.push(T('lRam'));
+        if (now.colour && now.colour !== was.colour) got.push(T('lColour'));
+        if (got.length) toast(T('ocrFound', { x: got.join(' · ') }));
+        else toast(T('cropNoRead'), true);
+      } catch (e) {}
     } catch (e) {
       showCropFail(true);
     }
@@ -3115,11 +3162,13 @@
     const before = JSON.stringify(state.draft);
     showCropFail(false);
     setCropBusy(true);
+    const __t0 = Date.now();
+    const __tick = setInterval(() => { const sec = Math.round((Date.now() - __t0) / 1000); if (sec >= 3) { const b2 = $('#cropScan'); if (b2) b2.textContent = T('cropBusyBig', { s: sec }); } }, 1000);
     btn.textContent = T('cropBusy');
     try {
       const r = await fetch(cropState.url);
       const blob = await r.blob();
-      const codes = await Scanner.decodeFile(blob, (i, n) => { btn.textContent = T('cropBusy') + ' ' + i + '/' + n; });
+      const codes = await Scanner.decodeFile(blob, (i, n) => { if (Date.now() - __t0 < 3000) btn.textContent = T('cropBusy') + ' ' + i + '/' + n; });
       if (codes && codes.length) {
         handleCodes(codes);
         toast(T('codesFound', { n: codes.length }));
@@ -3133,29 +3182,49 @@
         const nw = im.naturalWidth || 1, nh = im.naturalHeight || 1;
         const sc = Math.min(1, 1600 / nw);
         ocr = await window.OCR.recognize(cropCanvas(im, 0, 0, nw, nh, sc), (m) => {
-          if (m.status === 'recognizing text') btn.textContent = T('cropBusy');
+          if (m.status === 'recognizing text' && Date.now() - __t0 < 3000) btn.textContent = T('cropBusy');
         });
       } catch (e) {
         ocr = null;
       }
       try { await applyKnowledge(); } catch (e) {}
-      if (ocr && ocr.fields) applyOcrFields(ocr.fields, ocr.confidence);
-      // حقول ناقصة على المنطقة؟ محاولة تانية بتكبير أكبر
+      if (ocr && ocr.fields) applyOcrFields(ocr.fields, ocr.confidence, true);
+      // حقول ناقصة؟ محاولة تانية بتكبير أكبر على نفس الصورة
       const missF = () => !state.draft.storage || !state.draft.ram || !state.draft.name || !state.draft.serial || !state.draft.code;
-      if (missF() && sel.w > 60) {
+      if (missF()) {
         try {
-          const big = cropCanvas(img, sel.x, sel.y, sel.w, sel.h, 3.4);
-          const ocr2 = await window.OCR.recognize(big, null, { rotations: false, confirm: false, target: Math.min(1800, Math.max(1200, big.width)) });
+          const im2 = $('#cropImg');
+          const nw2 = im2.naturalWidth || 1, nh2 = im2.naturalHeight || 1;
+          const big = cropCanvas(im2, 0, 0, nw2, nh2, Math.min(2.2, 2400 / nw2));
+          const ocr2 = await window.OCR.recognize(big, null, { rotations: false, confirm: false });
           if (ocr2 && ocr2.fields) applyOcrFields(ocr2.fields, ocr2.confidence, true);
         } catch (e) {}
       }
       const got = JSON.stringify(state.draft) !== before;
       if (!got && !(codes && codes.length)) showCropFail(true);
       showAppliedChips();
+      // رسالة واحدة بعد التحقق: اللي اتكتب فعلًا بس
+      try {
+        const was = JSON.parse(before || '{}');
+        const now = {};
+        Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); now[k] = el ? String(el.value || '').trim() : ''; });
+        const gotList = [];
+        if (now.imei1 && now.imei1 !== was.imei1) gotList.push(T('lImei1'));
+        if (now.imei2 && now.imei2 !== was.imei2) gotList.push(T('lImei2'));
+        if (now.serial && now.serial !== was.serial) gotList.push(T('lSerial'));
+        if (now.name && now.name !== was.name) gotList.push(T('lName'));
+        if (now.code && now.code !== was.code) gotList.push(T('lCode'));
+        if (now.storage && now.storage !== was.storage) gotList.push(T('lStorage'));
+        if (now.ram && now.ram !== was.ram) gotList.push(T('lRam'));
+        if (now.colour && now.colour !== was.colour) gotList.push(T('lColour'));
+        if (gotList.length) toast(T('ocrFound', { x: gotList.join(' · ') }));
+        else if (!(codes && codes.length)) toast(T('cropNoRead'), true);
+      } catch (e) {}
     } catch (e) {
       showCropFail(true);
     }
     setCropBusy(false);
+    clearInterval(__tick);
     btn.textContent = T('cropScan');
   }
 
