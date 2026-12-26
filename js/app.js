@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.00';
+  const APP_VERSION = 'v10.01';
 
   const state = {
     devices: [],
@@ -4544,12 +4544,14 @@
   }
 
   async function brLoadBranches() {
-    const box = $('#brOwnerList');
-    if (!box) return;
+    if (!$('#brOwnerList')) return;
     try {
       const out = await adminCall('/admin/branches');
       state.branches = (out && out.branches) || [];
     } catch (e) { state.branches = []; }
+    /* الشاشة بتترسم تاني بعد تحميل الأعضاء، فبناخد العناصر بعد الانتظار */
+    const box = $('#brOwnerList');
+    if (!box) return;
     const cnt = $('#brOwnerCount');
     if (cnt) cnt.textContent = state.branches.length ? '· ' + num(state.branches.length) : '';
     box.innerHTML = state.branches.length
