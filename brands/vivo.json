@@ -1,0 +1,37 @@
+{
+ "id": "vivo",
+ "name": {
+  "ar": "فيفو",
+  "en": "vivo"
+ },
+ "aliases": [
+  "vivo",
+  "iqoo"
+ ],
+ "codePatterns": [
+  "^V\\d{4}[A-Z]?$",
+  "^I\\d{4}$"
+ ],
+ "nameLine": "^(vivo|iqoo)\\b",
+ "memory": {
+  "sep": [
+   "|",
+   "+"
+  ],
+  "order": "ram_storage"
+ },
+ "colour": {
+  "extra": [
+   "crystal purple",
+   "classic black"
+  ]
+ },
+ "label": {
+  "aspect": [
+   1.4,
+   1.9
+  ],
+  "mm": null,
+  "note": "مقاس الملصق بالمليمتر غير متوفر — بنستخدم نسبة أبعاد تقريبية"
+ }
+}
