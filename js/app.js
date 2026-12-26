@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v6.3';
+  const APP_VERSION = 'v6.4';
 
   const state = {
     devices: [],
@@ -1962,18 +1962,42 @@
     };
   }
 
+  async function httpErr(res) {
+    let code = '';
+    try { const d = await res.json(); code = (d && (d.error || d.code)) || ''; } catch (e) {}
+    const err = new Error(String(res.status) + (code ? ':' + code : ''));
+    err.status = res.status; err.code = code;
+    return err;
+  }
+
+  function syncStateGet() { return localStorage.getItem('dl.lastSyncState') || ''; }
+  function syncStateSet(v) { localStorage.setItem('dl.lastSyncState', v || ''); }
+
   function syncErr(e) {
     const m = (e && e.message) || 'error';
-    if (m === '401') return T('syncBadCode');
-    if (m === '429') return T('syncBusy');
+    const code = (e && e.code) || (m.split(':')[1] || '');
+    if (m === '401' || code === 'bad_team_code') return T('syncBadCode');
+    if (m === '429' || code === 'rate_limited') return T('syncBusy');
+    if (code === 'not_approved') return T('syncNotApproved');
+    if (code === 'device_blocked') return T('syncBlocked');
+    if (code === 'missing_permission') return T('syncNoPerm');
     return T('syncFail') + ' (' + m + ')';
+  }
+
+  function syncErrState(e) {
+    const m = (e && e.message) || '';
+    const code = (e && e.code) || (m.split(':')[1] || '');
+    if (code === 'not_approved') return 'not_approved';
+    if (code === 'device_blocked') return 'blocked';
+    if (m === '401' || code === 'bad_team_code') return 'bad_code';
+    return 'fail';
   }
 
   async function pullAll(code, since) {
     let cursor = Number(since) || 0, guard = 0, recs = [], devices = [], youOut = null;
     for (;;) {
       const res = await fetch(SYNC_BASE + '/pull?since=' + cursor + '&limit=' + SYNC_LIMIT + '&deviceId=' + encodeURIComponent(deviceId()), { headers: { 'x-team-code': code } });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) throw await httpErr(res);
       const data = await res.json();
       recs = recs.concat(data.records || []);
       if (data.devices && data.devices.length) devices = data.devices;
@@ -2055,7 +2079,7 @@
         headers: { 'x-team-code': code, 'content-type': 'application/json' },
         body: JSON.stringify({ deviceId: cfg.deviceId, owner: cfg.name || '', records: batch })
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) throw await httpErr(res);
       const out = await res.json();
       accepted += Number(out.accepted) || 0;
       const ids = new Set(batch.map(b => b.id));
@@ -2224,11 +2248,12 @@
       try {
         const st = await teamStatus();
         if (st.status === 'approved') {
+          const hadLocal = (state.devices || []).length > 0;
           setMember({ memberId: st.memberId, name: st.name || '', role: st.role || '', permissions: st.permissions || null, at: Date.now() });
           await adoptLocalRecords(myMember());
           stopJoinPoll();
           closeJoinSheet();
-          toast(T('joinDone'));
+          toast(hadLocal ? T('relinkedKeep') : T('joinDone'));
           renderTeamScreen();
           syncNow(null, null, true);
         } else if (st.status === 'rejected') {
@@ -2369,14 +2394,23 @@
       const stamp = new Date().toISOString();
       localStorage.setItem('dl.lastSync', stamp);
       if (statusEl) statusEl.textContent = T('syncDone', { p: num(pulled), u: num(pushed), t: stamp.slice(11, 16) });
-      const connEl = document.querySelector('#teamHead .conn');
-      if (connEl) { connEl.className = 'conn on'; connEl.textContent = T('syncLastShort', { t: stamp.slice(11, 16) }); }
+      syncStateSet('ok');
+      paintConnChip();
+      const noteEl = document.querySelector('.syncnote');
+      if (noteEl) noteEl.remove();
       renderList(); renderSend();
       if (!silent) toast(T('syncDoneShort'));
     } catch (e) {
+      syncStateSet(syncErrState(e));
+      paintConnChip();
       const msg = syncErr(e);
       if (statusEl) statusEl.textContent = msg;
       else if (!silent) toast(msg, true);
+      const box = document.querySelector('.syncbox');
+      if (box && !document.querySelector('.syncnote')) {
+        box.insertAdjacentHTML('afterbegin', syncNoteHtml());
+        wireSyncNote();
+      }
     }
     if (btn) btn.disabled = false;
     state.syncing = false;
@@ -2626,7 +2660,9 @@
   }
 
   function isReinstall(r) {
-    const n = String(r.requestedName || '').trim().toLowerCase();
+    if (r && r.reinstall === true) return true;
+    if (r && r.nameExists && r.linkedTo && r.linkedTo !== r.deviceId) return true;
+    const n = String((r && r.requestedName) || '').trim().toLowerCase();
     if (!n) return false;
     return (state.admin.members || []).some(m => String(m.name || '').trim().toLowerCase() === n && m.claimed);
   }
@@ -2645,6 +2681,7 @@
       const data = await adminCall('/admin/requests');
       state.admin.requests = Array.isArray(data) ? data : (data.requests || []);
     } catch (e) { state.admin.requests = []; }
+    if (canAdmin() && !state.admin.approving && !state.admin.current) renderAdmin();
   }
 
   function approveRequest(requestId) {
@@ -2664,7 +2701,7 @@
       '<div class="admlabel">' + esc(T('approveProfile')) + '</div>' +
       '<input id="approveName" type="text" list="preNames" value="' + esc(req.requestedName || '') + '" placeholder="' + esc(T('approveName')) + '">' +
       '<datalist id="preNames">' + free.map(n => '<option value="' + esc(n) + '"></option>').join('') + '</datalist>' +
-      (isReinstall(req) ? '<div class="soon">' + esc(T('reinstallNote')) + '</div>' : '') +
+      (isReinstall(req) ? '<div class="soon">' + esc(T('reinstallNote')) + (req.linkedTo ? ' (' + esc(String(req.linkedTo)) + ')' : '') + '</div>' : '') +
       '<div class="admlabel">' + esc(T('admRole')) + '</div>' +
       '<div class="rolechips">' + roles.map(r => '<button type="button" class="rolechip' + ((state.admin.approveRole || '') === r ? ' on' : '') + '" data-approverole="' + esc(r) + '">' + esc(r || T('admRoleNone')) + '</button>').join('') + '</div>' +
       '<div class="admlabel">' + esc(T('admMembers')) + '</div>' +
@@ -2695,7 +2732,7 @@
     if (!name) { adminStatus(T('approveNameRequired'), true); return; }
     adminStatus(T('admSaving'));
     try {
-      await adminCall('/admin/request/approve', {
+      const res = await adminCall('/admin/request/approve', {
         requestId: req.requestId,
         name: name,
         role: state.admin.approveRole || '',
@@ -2704,8 +2741,8 @@
       state.admin.approving = null;
       await loadRequests();
       await loadMembers(true);
-      adminStatus(T('admSaved'));
       renderAdmin();
+      adminStatus(res && res.rebound ? T('relinkedKeep') : T('admSaved'));
     } catch (e) { adminStatus(adminErrMsg(e), true); }
   }
 
@@ -2833,13 +2870,43 @@
     }
   }
 
+  function paintConnChip() {
+    const el = document.querySelector('#teamHead .conn');
+    if (!el) return;
+    const fresh = teamChipHtml();
+    el.outerHTML = fresh;
+  }
+
+  function wireSyncNote() {
+    const b = $('#btnGoJoin');
+    if (b) b.addEventListener('click', () => openJoinSheet(true));
+  }
+
+  function teamChipHtml(cfg) {
+    cfg = cfg || syncCfg();
+    if (!cfg.code) return '<i class="conn off">' + esc(T('teamOffline')) + '</i>';
+    const st = syncStateGet();
+    const t = cfg.last ? cfg.last.slice(11, 16) : '';
+    if (st === 'not_approved') return '<i class="conn warn">' + esc(T('connNotApproved')) + '</i>';
+    if (st === 'blocked') return '<i class="conn bad">' + esc(T('connBlocked')) + '</i>';
+    if (st === 'fail') return '<i class="conn bad">' + esc(T('connFail')) + '</i>';
+    if (st === 'ok') return '<i class="conn on">' + esc(t ? T('syncLastShort', { t: t }) : T('teamOnline')) + '</i>';
+    return '<i class="conn off">' + esc(t ? T('syncLastShort', { t: t }) : T('teamOnline')) + '</i>';
+  }
+
+  function syncNoteHtml() {
+    const st = syncStateGet();
+    if (st !== 'not_approved' && st !== 'blocked') return '';
+    return '<div class="syncnote' + (st === 'blocked' ? ' bad' : '') + '">' +
+      '<span>' + esc(st === 'blocked' ? T('syncBlocked') : T('syncNotApproved')) + '</span>' +
+      '<button type="button" class="syncjoin" id="btnGoJoin">' + esc(T('joinAsk')) + '</button></div>';
+  }
+
   function teamSectionHtml() {
     const cfg = syncCfg();
     const teamOpen = localStorage.getItem('dl.teamOpen') === '1';
     const adminOpen = localStorage.getItem('dl.adminOpen') === '1';
-    const chip = cfg.code
-      ? '<i class="conn on">' + esc(cfg.last ? T('syncLastShort', { t: cfg.last.slice(11, 16) }) : T('teamOnline')) + '</i>'
-      : '<i class="conn off">' + esc(T('teamOffline')) + '</i>';
+    const chip = teamChipHtml(cfg);
     return '<div class="acc">' +
       '<button class="acchead" id="teamHead" type="button" aria-expanded="' + (teamOpen ? 'true' : 'false') + '">' +
       '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' +
@@ -2848,6 +2915,7 @@
       '</button>' +
       '<div class="accbody" id="teamBody"' + (teamOpen ? '' : ' hidden') + '>' +
       '<div class="syncbox">' +
+      syncNoteHtml() +
       (canAdmin()
         ? '<div class="codewrap"><input id="teamCode" type="text" autocomplete="off" spellcheck="false" dir="ltr" placeholder="' + esc(T('teamCodePh')) + '" value="' + esc(cfg.code) + '"><button class="copycode" id="btnCopyCode" type="button">' + esc(T('copyCode')) + '</button></div>'
         : '<div class="codewrap masked"><b dir="ltr">' + esc(maskCode(cfg.code)) + '</b><span>' + esc(T('codeMaskedNote')) + '</span></div>') +
@@ -2895,6 +2963,7 @@
         localStorage.setItem(key, open ? '0' : '1');
       });
     };
+    wireSyncNote();
     accToggle('#teamHead', '#teamBody', 'dl.teamOpen');
     accToggle('#adminHead', '#adminBody', 'dl.adminOpen');
     state.admin.view = 'list';
@@ -2906,9 +2975,7 @@
   function openSettings() {
     const n = state.devices.length;
     const cfg = syncCfg();
-    const chip = cfg.code
-      ? '<i class="conn on">' + esc(cfg.last ? T('syncLastShort', { t: cfg.last.slice(11, 16) }) : T('teamOnline')) + '</i>'
-      : '<i class="conn off">' + esc(T('teamOffline')) + '</i>';
+    const chip = teamChipHtml(cfg);
     $('#settingsCard').innerHTML =
       '<h3>' + esc(T('settings')) + '</h3>' +
       '<button class="acc jump" id="btnOpenTeam" type="button">' +
