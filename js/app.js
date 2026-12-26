@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.35';
+  const APP_VERSION = 'v9.36';
 
   const state = {
     devices: [],
@@ -2721,7 +2721,7 @@
   }
 
   let labelBoxT = 0;
-  function showLabelBox(rect) {
+  function showLabelBox(rect, ready, hold) {
     const el = $('#camLabelBox');
     if (!el) return;
     const cam = $('#cam');
@@ -2736,8 +2736,10 @@
     el.style.width = Math.min(100, (rect.vw / v.cw) * 100) + '%';
     el.style.height = Math.min(100, (rect.vh / v.ch) * 100) + '%';
     el.hidden = false;
+    el.classList.toggle('ready', ready === true);
+    el.classList.toggle('warn', ready === false);
     clearTimeout(labelBoxT);
-    labelBoxT = setTimeout(() => { el.hidden = true; }, 1500);
+    labelBoxT = setTimeout(() => { el.hidden = true; }, hold || 1200);
   }
 
   function liveHint(text, ok) {
@@ -2885,12 +2887,21 @@
         const cr = grayRows(g, centerBox);
         if (cr.length > rows.length) { rows = cr; label = centerBox; showLabelBox(null); }
       }
-      // تلميحات بس لما تكون مفيدة — ومفيش تحذير انعكاس/ضباب من غير دليل
-      if (cut) liveHint(T('qCut'));
+      // مربع واحد: أخضر «جاهز» لما الجودة تسمح، وأصفر بتلميح لما لأ
+      const glareV = (g && label) ? labelGlare(g, label) : 0;
+      const sharp = !!(g && g.edge >= 6.5);
+      const contrast = !!(g && g.mean >= 55 && g.mean <= 235);
+      const bigEnough = !!(label && label.frac >= 0.08);
+      const ready = !!(label && !cut && rows.length >= 2 && glareV < 0.05 && sharp && contrast && bigEnough);
+      if (label) showLabelBox(label, ready);
+      if (ready) liveHint(T('camReady'), true);
+      else if (cut) liveHint(T('qCut'));
       else if (!label) liveHint(T('qNoLabel'));
-      else if (rows.length >= 2) liveHint(T('camHintLive'), true);
-      else if (g && g.mean < 55) liveHint(T('qDark'));
-      else liveHint(T('camHintLive'), true);
+      else if (rows.length < 2) liveHint(T('qCloser'));
+      else if (glareV >= 0.05) liveHint(T('qGlare'));
+      else if (!sharp) liveHint(T('qBlur'));
+      else if (!contrast) liveHint(T('qDark'));
+      else liveHint(T('qCloser'));
     } catch (e) { /* الإرشاد مش بيوقف الكاميرا */ }
     guideBusy = false;
   }
