@@ -3890,7 +3890,25 @@
    ],
    "variant_flags": [],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/lenovo-phones-73.php"
+   "source": "https://www.gsmarena.com/lenovo-phones-73.php",
+   "colors": [
+    "Black",
+    "White"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "XT2611-1"
+   ],
+   "code": "XT2611-1",
+   "spec_source": "https://www.gsmarena.com/lenovo_legion_y70_5g_(2026)-14666.php"
   },
   {
    "brand": "Motorola",
