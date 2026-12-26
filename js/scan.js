@@ -387,23 +387,16 @@
   }
 
   /* صورة ثابتة بأقصى دقة: takePhoto الأول (دقة السينسور)، وبعده grabFrame، وبعده إطار الفيديو */
+  /* صورة ثابتة بدقة السينسور بس. مفيش بديل من فريم الفيديو — القراءة من صورة حقيقية */
   async function captureStill(el) {
     if (imageCapture && imageCapture.takePhoto) {
       try {
         const blob = await imageCapture.takePhoto();
         const bmp = await createImageBitmap(blob);
         if (bmp && bmp.width) return { src: bmp, w: bmp.width, h: bmp.height, kind: 'photo' };
-      } catch (e) { /* مش كل المتصفحات بتدعم takePhoto */ }
+      } catch (e) { return null; }
     }
-    if (imageCapture && imageCapture.grabFrame) {
-      try {
-        const bmp = await imageCapture.grabFrame();
-        if (bmp && bmp.width) return { src: bmp, w: bmp.width, h: bmp.height, kind: 'frame' };
-      } catch (e) {}
-    }
-    const w = el && el.videoWidth, h = el && el.videoHeight;
-    if (!w || !h) return null;
-    return { src: el, w: w, h: h, kind: 'video' };
+    return null;
   }
 
   /* فك الباركود من صورة ثابتة: بنصغّرها الأول (الباركود بيتقرا عادي بمقاس أصغر) عشان السرعة */
@@ -468,6 +461,13 @@
 
   window.Scanner = {
     start, stop, decodeFile, decodeVideoFrame, decodeCanvas: readCanvas, decodeStill,
+    settings: () => {
+      try {
+        const t = stream && stream.getVideoTracks()[0];
+        const st = (t && t.getSettings) ? t.getSettings() : {};
+        return { w: st.width || 0, h: st.height || 0, aspect: st.width && st.height ? st.width / st.height : 0, facing: st.facingMode || '' };
+      } catch (e) { return { w: 0, h: 0, aspect: 0, facing: '' }; }
+    },
     captureStill, decodeSource,
     loadZXing, loadWasm, toggleTorch, capture,
     isActive: () => active,
