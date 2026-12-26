@@ -626,3 +626,24 @@ html.sections-form .sectioncard .chips{padding:8px 0 4px}
 #mmActions .btn{width:100%;flex:0 0 auto}
 #memberMenu .detail-card{padding-bottom:calc(20px + var(--safe-b));gap:14px}
 #mmTitle{white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+.sethead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 6px;position:sticky;top:0;background:var(--bg-2);z-index:2}
+.sethead h2{margin:0;font-size:17px;font-weight:700}
+.setx{width:34px;height:34px;border-radius:11px;border:1px solid var(--line-2);background:rgba(255,255,255,.03);color:var(--text-2);font-size:17px;line-height:1;display:grid;place-items:center;padding:0;cursor:pointer}
+.setgroup{margin-top:16px}
+.setgroup h3{margin:0 4px 8px;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.2px}
+.setcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;border-bottom:1px solid var(--line);font-size:14px;font-weight:600}
+.setrow:last-child,.setbtn:last-child{border-bottom:0}
+.setval{font-size:12.5px;color:var(--text-2);font-weight:600}
+.setbtn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:13px 14px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);font-family:inherit;font-size:14px;font-weight:600;text-align:start;cursor:pointer}
+.setbtn .chev{color:var(--muted);flex:0 0 auto}
+.setbtn.teamrow .setteam{flex:1 1 auto;min-width:0;display:flex}
+.setbtn.teamrow .teamname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.setseg{display:inline-flex;border:1px solid var(--line-2);border-radius:10px;overflow:hidden}
+.setseg button{border:0;background:none;color:var(--text-2);font-family:inherit;font-size:12px;font-weight:700;padding:5px 11px;cursor:pointer}
+.setseg button.on{background:var(--accent);color:#08150E}
+.setrow .sw{position:relative;width:44px;height:26px;border-radius:999px;background:rgba(255,255,255,.12);flex:0 0 auto}
+.setrow .sw i{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:right .16s ease-out}
+.setrow .sw.on{background:var(--accent)}
+.setrow .sw.on i{right:auto;left:3px}
+.setrow .sw input{position:absolute;inset:0;opacity:0;margin:0}
