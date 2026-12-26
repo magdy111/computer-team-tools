@@ -382,7 +382,27 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2025",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Indigo",
+    "Frost",
+    "Lemongrass",
+    "Obsidian"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "GK2MP",
+    "GLBW0",
+    "GL066"
+   ],
+   "code": "GK2MP",
+   "spec_source": "https://www.gsmarena.com/google_pixel_10_5g-13979.php"
   },
   {
    "brand": "Google",
@@ -399,7 +419,29 @@
     "Pro"
    ],
    "announced": "Aug 2025",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Moonstone",
+    "Jade",
+    "Porcelain",
+    "Obsidian"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "16GB"
+   ],
+   "model_codes": [
+    "GEHN3",
+    "G4QUR",
+    "GN4F5"
+   ],
+   "code": "GEHN3",
+   "spec_source": "https://www.gsmarena.com/google_pixel_10_pro_5g-13987.php"
   },
   {
    "brand": "Google",
@@ -416,7 +458,25 @@
     "Pro"
    ],
    "announced": "Aug 2025",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Moonstone",
+    "Jade"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "16GB"
+   ],
+   "model_codes": [
+    "GU0NP",
+    "GM66V"
+   ],
+   "code": "GU0NP",
+   "spec_source": "https://www.gsmarena.com/google_pixel_10_pro_fold-14014.php"
   },
   {
    "brand": "Google",
@@ -433,7 +493,28 @@
     "Pro"
    ],
    "announced": "Aug 2025",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Moonstone",
+    "Jade",
+    "Porcelain",
+    "Obsidian"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "16GB"
+   ],
+   "model_codes": [
+    "G45RY",
+    "GUL82",
+    "GYPW4"
+   ],
+   "code": "G45RY",
+   "spec_source": "https://www.gsmarena.com/google_pixel_10_pro_xl_5g-13988.php"
   },
   {
    "brand": "Google",
@@ -448,7 +529,27 @@
    ],
    "variant_flags": [],
    "announced": "Feb 2026",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Obsidian",
+    "Fog",
+    "Berry",
+    "Lavender"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "GE1GQ",
+    "GV0BP",
+    "G4H7L"
+   ],
+   "code": "GE1GQ",
+   "spec_source": "https://www.gsmarena.com/google_pixel_10a_5g-14474.php"
   },
   {
    "brand": "Google",
@@ -463,7 +564,26 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Frost",
+    "Pistachio",
+    "Hibiscus",
+    "Obsidian"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "GUJ0N",
+    "GPQQ7"
+   ],
+   "code": "GUJ0N",
+   "spec_source": "https://www.gsmarena.com/google_pixel_11_5g-14799.php"
   },
   {
    "brand": "Google",
@@ -480,7 +600,28 @@
     "Pro"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Canyon",
+    "Olive",
+    "Fog",
+    "Obsidian"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "GM45K",
+    "G7SWN"
+   ],
+   "code": "GM45K",
+   "spec_source": "https://www.gsmarena.com/google_pixel_11_pro_5g-14801.php"
   },
   {
    "brand": "Google",
@@ -497,7 +638,24 @@
     "Pro"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Obsidian",
+    "Olive"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "16GB"
+   ],
+   "model_codes": [
+    "GZDQ6"
+   ],
+   "code": "GZDQ6",
+   "spec_source": "https://www.gsmarena.com/google_pixel_11_pro_fold-14874.php"
   },
   {
    "brand": "Google",
@@ -514,7 +672,28 @@
     "Pro"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Canyon",
+    "Olive",
+    "Fog",
+    "Obsidian"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "G4HCD",
+    "GBC0H"
+   ],
+   "code": "G4HCD",
+   "spec_source": "https://www.gsmarena.com/google_pixel_11_pro_xl_5g-14800.php"
   },
   {
    "brand": "Google",
@@ -529,7 +708,27 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2025",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Obsidian",
+    "Porcelain",
+    "Iris",
+    "Peony"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "GXQ96",
+    "GTF7P",
+    "G3Y12"
+   ],
+   "code": "GXQ96",
+   "spec_source": "https://www.gsmarena.com/google_pixel_9a-13478.php"
   },
   {
    "brand": "Google",
@@ -544,7 +743,20 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2025",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Matte Black",
+    "Polished Silver",
+    "Champagne Gold",
+    "Satin Moonstone"
+   ],
+   "storages": [
+    "32GB"
+   ],
+   "rams": [
+    "2GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/google_pixel_watch_4-14088.php"
   },
   {
    "brand": "Google",
@@ -559,7 +771,27 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Matte Black",
+    "Polished Silver",
+    "Champagne Gold",
+    "Satin Pyrite"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "3GB"
+   ],
+   "model_codes": [
+    "G0F3Y",
+    "G1XJ6",
+    "G25QD",
+    "GFW3R"
+   ],
+   "code": "G0F3Y",
+   "spec_source": "https://www.gsmarena.com/google_pixel_watch_5-14860.php"
   },
   {
    "brand": "Honor",
@@ -14229,7 +14461,25 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2025",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Fresh Green",
+    "Star Titanium",
+    "Shadow Titanium"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "3GB",
+    "4GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "A673L"
+   ],
+   "code": "A673L",
+   "spec_source": "https://www.gsmarena.com/itel_a100-14211.php"
   },
   {
    "brand": "itel",
@@ -14246,7 +14496,20 @@
     "Pro"
    ],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Comet Orange",
+    "Natural Black",
+    "Cloud White"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "3GB",
+    "4GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/itel_a100_pro-14678.php"
   },
   {
    "brand": "itel",
@@ -14261,7 +14524,27 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2025",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Pure Black",
+    "Titanium Gold",
+    "Blaze Blue",
+    "Silk Green"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "2GB",
+    "3GB",
+    "4GB"
+   ],
+   "model_codes": [
+    "A6611L"
+   ],
+   "code": "A6611L",
+   "spec_source": "https://www.gsmarena.com/itel_a100c-14212.php"
   },
   {
    "brand": "itel",
@@ -14276,7 +14559,22 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Cloud White",
+    "Natural Black",
+    "Lake Green"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "2GB",
+    "3GB",
+    "4GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/itel_a100cs-14816.php"
   },
   {
    "brand": "itel",
@@ -14291,7 +14589,26 @@
    ],
    "variant_flags": [],
    "announced": "Feb 2026",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Comet Orange",
+    "Nightly Blue",
+    "Meteor Titanium",
+    "Nebula Green"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "3GB",
+    "4GB"
+   ],
+   "model_codes": [
+    "A675L"
+   ],
+   "code": "A675L",
+   "spec_source": "https://www.gsmarena.com/itel_a200-14478.php"
   },
   {
    "brand": "itel",
@@ -14306,7 +14623,26 @@
    ],
    "variant_flags": [],
    "announced": "Feb 2026",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Comet Orange",
+    "Nightly Blue",
+    "Meteor Titanium",
+    "Aura White"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "3GB",
+    "4GB"
+   ],
+   "model_codes": [
+    "A676L"
+   ],
+   "code": "A676L",
+   "spec_source": "https://www.gsmarena.com/itel_a200+-14477.php"
   },
   {
    "brand": "itel",
@@ -14321,7 +14657,27 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Midnight Black",
+    "Sunset Gold",
+    "Deep Cherry",
+    "Frost Blue"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "3GB",
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "A681L"
+   ],
+   "code": "A681L",
+   "spec_source": "https://www.gsmarena.com/itel_a300+-15008.php"
   },
   {
    "brand": "itel",
@@ -14336,7 +14692,22 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Comet Orange",
+    "Lavender Purple",
+    "Classic Black",
+    "Silver Mist"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "3GB",
+    "4GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/itel_a300c-14956.php"
   },
   {
    "brand": "itel",
@@ -14351,7 +14722,24 @@
    ],
    "variant_flags": [],
    "announced": "Dec 2026",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Wine Red",
+    "Ice Blue",
+    "Polar Black"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "A6613L"
+   ],
+   "code": "A6613L",
+   "spec_source": "https://www.gsmarena.com/itel_a300x-15121.php"
   },
   {
    "brand": "itel",
@@ -14366,7 +14754,27 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2025",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Starlit Black",
+    "Space Titanium",
+    "Aurora Blue",
+    "Cosmic Green"
+   ],
+   "storages": [
+    "64GB",
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "3GB",
+    "4GB"
+   ],
+   "model_codes": [
+    "A6610L"
+   ],
+   "code": "A6610L",
+   "spec_source": "https://www.gsmarena.com/itel_a90-13852.php"
   },
   {
    "brand": "itel",
@@ -14381,7 +14789,20 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2025",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Starlit Black",
+    "Space Titanium",
+    "Aurora Blue"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/itel_a90_limited-14209.php"
   },
   {
    "brand": "itel",
@@ -14396,7 +14817,20 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2025",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Calx Titanium",
+    "Black",
+    "Green"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/itel_a95_5g-14210.php"
   },
   {
    "brand": "itel",
@@ -14411,7 +14845,26 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2025",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Navy Blue",
+    "Pure Titanium",
+    "Fairy Purple"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "C671L"
+   ],
+   "code": "C671L",
+   "spec_source": "https://www.gsmarena.com/itel_city_100-13853.php"
   },
   {
    "brand": "itel",
@@ -14426,7 +14879,26 @@
    ],
    "variant_flags": [],
    "announced": "Feb 2026",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Bass Black",
+    "Echo Silver",
+    "Vibe Purple",
+    "Melody Pink"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "C681L"
+   ],
+   "code": "C681L",
+   "spec_source": "https://www.gsmarena.com/itel_city_200-14479.php"
   },
   {
    "brand": "itel",
@@ -14441,7 +14913,21 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Evo Titanium",
+    "Neo Blue",
+    "Nova Gold"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/itel_city_200s-14815.php"
   },
   {
    "brand": "itel",
@@ -14456,7 +14942,25 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Indigo Blue",
+    "Dark Ruby",
+    "Mist Beige"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "C672N"
+   ],
+   "code": "C672N",
+   "spec_source": "https://www.gsmarena.com/itel_city_300_5g-15092.php"
   },
   {
    "brand": "itel",
@@ -14471,7 +14975,27 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2025",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Black",
+    "Marine",
+    "Bronze",
+    "Silver"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "8GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "P673L"
+   ],
+   "code": "P673L",
+   "spec_source": "https://www.gsmarena.com/itel_power_70-13684.php"
   },
   {
    "brand": "itel",
@@ -14486,7 +15010,25 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Black",
+    "Green",
+    "Orange"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "P685L"
+   ],
+   "code": "P685L",
+   "spec_source": "https://www.gsmarena.com/itel_power_80-14814.php"
   },
   {
    "brand": "itel",
@@ -14503,7 +15045,25 @@
     "Ultra"
    ],
    "announced": "Sep 2025",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Silver",
+    "Blue",
+    "Gold",
+    "Silver/Gold"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "S688LN"
+   ],
+   "code": "S688LN",
+   "spec_source": "https://www.gsmarena.com/itel_super_26_ultra-14128.php"
   },
   {
    "brand": "itel",
@@ -14520,7 +15080,21 @@
     "Pro"
    ],
    "announced": "Oct 2025",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Black"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "V651L"
+   ],
+   "code": "V651L",
+   "spec_source": "https://www.gsmarena.com/itel_ts_pro-14223.php"
   },
   {
    "brand": "itel",
@@ -14535,7 +15109,19 @@
    ],
    "variant_flags": [],
    "announced": "Jan 2025",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Opal purple",
+    "Phantom crystal"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "3GB",
+    "4GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/itel_zeno_10-13618.php"
   },
   {
    "brand": "itel",
@@ -14550,7 +15136,21 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Pure Black",
+    "Titanium Gold",
+    "Silk Green"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "2GB",
+    "3GB",
+    "4GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/itel_zeno_100-14533.php"
   },
   {
    "brand": "itel",
@@ -14567,7 +15167,20 @@
     "Pro"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Comet Orange",
+    "Natural Black",
+    "Cloud White"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "3GB",
+    "4GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/itel_zeno_100_pro-14999.php"
   },
   {
    "brand": "itel",
@@ -14582,7 +15195,25 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2025",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Starlit Black",
+    "Space Titanium",
+    "Aurora Blue"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "3GB",
+    "4GB"
+   ],
+   "model_codes": [
+    "A6610L"
+   ],
+   "code": "A6610L",
+   "spec_source": "https://www.gsmarena.com/itel_zeno_20-14096.php"
   },
   {
    "brand": "itel",
@@ -14599,7 +15230,20 @@
     "Max"
    ],
    "announced": "Dec 2025",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Starlit Black",
+    "Space Titanium",
+    "Aurora Blue"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "3GB",
+    "4GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/itel_zeno_20_max-14374.php"
   },
   {
    "brand": "itel",
@@ -14614,7 +15258,19 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Comet Orange",
+    "Nightly Blue",
+    "Meteor Titanium"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/itel_zeno_200-14998.php"
   },
   {
    "brand": "itel",
@@ -14629,7 +15285,19 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/itel-phones-131.php"
+   "source": "https://www.gsmarena.com/itel-phones-131.php",
+   "colors": [
+    "Lavender Purple",
+    "Silver Mist",
+    "Classic Black"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/itel_zeno_300-14997.php"
   },
   {
    "brand": "vivo",
@@ -14644,7 +15312,24 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Sapphire Blue",
+    "Regal Bronze",
+    "Silk White"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "V2576"
+   ],
+   "code": "V2576",
+   "spec_source": "https://www.gsmarena.com/vivo_s2_5g-14839.php"
   },
   {
    "brand": "vivo",
@@ -14661,7 +15346,24 @@
     "FE"
    ],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Stellar Green",
+    "Zen White",
+    "Titan Black"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "V2640"
+   ],
+   "code": "V2640",
+   "spec_source": "https://www.gsmarena.com/vivo_s2_fe_5g-14962.php"
   },
   {
    "brand": "vivo",
@@ -14676,7 +15378,25 @@
    ],
    "variant_flags": [],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Black",
+    "Green",
+    "White"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "V2571A"
+   ],
+   "code": "V2571A",
+   "spec_source": "https://www.gsmarena.com/vivo_s60_5g-14692.php"
   },
   {
    "brand": "vivo",
@@ -14691,7 +15411,25 @@
    ],
    "variant_flags": [],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Black",
+    "White",
+    "Green"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "V2572A"
+   ],
+   "code": "V2572A",
+   "spec_source": "https://www.gsmarena.com/vivo_s60_vitality_5g-14693.php"
   },
   {
    "brand": "vivo",
@@ -14706,7 +15444,25 @@
    ],
    "variant_flags": [],
    "announced": "Dec 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Gray",
+    "Light Blue",
+    "White"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "V2637A"
+   ],
+   "code": "V2637A",
+   "spec_source": "https://www.gsmarena.com/vivo_s70_5g-15119.php"
   },
   {
    "brand": "vivo",
@@ -14723,7 +15479,25 @@
     "Pro"
    ],
    "announced": "Dec 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Gray",
+    "Light Blue",
+    "White"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "V2626A"
+   ],
+   "code": "V2626A",
+   "spec_source": "https://www.gsmarena.com/vivo_s70_pro_5g-15126.php"
   },
   {
    "brand": "vivo",
@@ -14738,7 +15512,25 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Royal Bronze",
+    "Silver Green"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "V2583"
+   ],
+   "code": "V2583",
+   "spec_source": "https://www.gsmarena.com/vivo_t5_5g-14899.php"
   },
   {
    "brand": "vivo",
@@ -14753,7 +15545,24 @@
    ],
    "variant_flags": [],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Gold",
+    "Black"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "V2545"
+   ],
+   "code": "V2545",
+   "spec_source": "https://www.gsmarena.com/vivo_t5-14697.php"
   },
   {
    "brand": "vivo",
@@ -14770,7 +15579,24 @@
     "Lite"
    ],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Twilight Shadow",
+    "Wave Blue"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "V2557"
+   ],
+   "code": "V2557",
+   "spec_source": "https://www.gsmarena.com/vivo_t5_lite_5g-14734.php"
   },
   {
    "brand": "vivo",
@@ -14785,7 +15611,18 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Shadow Grey",
+    "Aero Blue"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/vivo_t5e-14829.php"
   },
   {
    "brand": "vivo",
@@ -14802,7 +15639,21 @@
     "Lite"
    ],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Gold",
+    "Black"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB",
+    "12GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/vivo_v70_lite_5g-14710.php"
   },
   {
    "brand": "vivo",
@@ -14819,7 +15670,23 @@
     "Lite"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Midnight Blue",
+    "Pearl White"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "V2604"
+   ],
+   "code": "V2604",
+   "spec_source": "https://www.gsmarena.com/vivo_v70_lite-14898.php"
   },
   {
    "brand": "vivo",
@@ -14834,7 +15701,26 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Starwish Purple",
+    "Sunrise Anthem",
+    "Horizon Blue (Wander Green)",
+    "Stellar Black (Vast Gray)"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "V2648"
+   ],
+   "code": "V2648",
+   "spec_source": "https://www.gsmarena.com/vivo_v80_5g-14989.php"
   },
   {
    "brand": "vivo",
@@ -14851,7 +15737,26 @@
     "FE"
    ],
    "announced": "Nov 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Chill Green / Aspire Green / Mist Green",
+    "Sparkling Gold",
+    "Elite Red (Canyon Red)",
+    "Bold Black (Space Black)"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "V2624"
+   ],
+   "code": "V2624",
+   "spec_source": "https://www.gsmarena.com/vivo_v80_fe_5g-15061.php"
   },
   {
    "brand": "vivo",
@@ -14868,7 +15773,25 @@
     "Lite"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Green",
+    "Pink",
+    "Black"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "V2626"
+   ],
+   "code": "V2626",
+   "spec_source": "https://www.gsmarena.com/vivo_v80_lite_5g-14892.php"
   },
   {
    "brand": "vivo",
@@ -14885,7 +15808,25 @@
     "Lite"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Sapphire Blue",
+    "Regal Bronze",
+    "Silk White"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "V2643",
+    "V2644"
+   ],
+   "code": "V2643",
+   "spec_source": "https://www.gsmarena.com/vivo_v80_lite_5g_(india)-14863.php"
   },
   {
    "brand": "vivo",
@@ -14900,7 +15841,27 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Nebula Teal",
+    "Prism Black",
+    "White"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "V2545A",
+    "V2559"
+   ],
+   "code": "V2545A",
+   "spec_source": "https://www.gsmarena.com/vivo_x_fold6_5g-14748.php"
   },
   {
    "brand": "vivo",
@@ -14915,7 +15876,24 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "White",
+    "Gray",
+    "Orange"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "V2612A"
+   ],
+   "code": "V2612A",
+   "spec_source": "https://www.gsmarena.com/vivo_x300_e_5g-14826.php"
   },
   {
    "brand": "vivo",
@@ -14930,7 +15908,26 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Black",
+    "Gray",
+    "White",
+    "Pink"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "V2609A"
+   ],
+   "code": "V2609A",
+   "spec_source": "https://www.gsmarena.com/vivo_x500_5g-14951.php"
   },
   {
    "brand": "vivo",
@@ -14945,7 +15942,24 @@
    ],
    "variant_flags": [],
    "announced": "Dec 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Gray",
+    "Green"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "V2656",
+    "V2648"
+   ],
+   "code": "V2656",
+   "spec_source": "https://www.gsmarena.com/vivo_x500_e_5g-15009.php"
   },
   {
    "brand": "vivo",
@@ -14962,7 +15976,28 @@
     "Pro"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Black",
+    "Gray",
+    "White",
+    "Orange"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "V2622",
+    "V2621",
+    "V2608A"
+   ],
+   "code": "V2622",
+   "spec_source": "https://www.gsmarena.com/vivo_x500_pro_5g-14950.php"
   },
   {
    "brand": "vivo",
@@ -14981,7 +16016,28 @@
     "Max"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Black",
+    "Gray",
+    "White",
+    "Orange"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "V2610",
+    "V2602A"
+   ],
+   "code": "V2610",
+   "spec_source": "https://www.gsmarena.com/vivo_x500_pro_max_5g-14782.php"
   },
   {
    "brand": "vivo",
@@ -14996,7 +16052,18 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Teal",
+    "Black"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/vivo_y05e-15004.php"
   },
   {
    "brand": "vivo",
@@ -15011,7 +16078,25 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Horizon White",
+    "Pearl Black"
+   ],
+   "storages": [
+    "64GB",
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "V2555"
+   ],
+   "code": "V2555",
+   "spec_source": "https://www.gsmarena.com/vivo_y11d-14945.php"
   },
   {
    "brand": "vivo",
@@ -15026,7 +16111,21 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Crimson Red",
+    "Seashore Green",
+    "Golden Mist"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/vivo_y31t_5g-14884.php"
   },
   {
    "brand": "vivo",
@@ -15041,7 +16140,22 @@
    ],
    "variant_flags": [],
    "announced": "Nov 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Sunrise Gold",
+    "Jet Black"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "6GB"
+   ],
+   "model_codes": [
+    "V2639"
+   ],
+   "code": "V2639",
+   "spec_source": "https://www.gsmarena.com/vivo_y32_5g-15122.php"
   },
   {
    "brand": "vivo",
@@ -15056,7 +16170,24 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Twilight Red",
+    "Sunset Orange"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "V2638"
+   ],
+   "code": "V2638",
+   "spec_source": "https://www.gsmarena.com/vivo_y32_(2026)-14992.php"
   },
   {
    "brand": "vivo",
@@ -15071,7 +16202,24 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Midnight Blue",
+    "Pearl White"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "V2572"
+   ],
+   "code": "V2572",
+   "spec_source": "https://www.gsmarena.com/vivo_y500-14780.php"
   },
   {
    "brand": "vivo",
@@ -15086,7 +16234,27 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Black",
+    "Silver",
+    "Gold"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "V2531A"
+   ],
+   "code": "V2531A",
+   "spec_source": "https://www.gsmarena.com/vivo_y500s_5g-14631.php"
   },
   {
    "brand": "vivo",
@@ -15101,7 +16269,26 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Black",
+    "Silver",
+    "Gold"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "6GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "V2531A"
+   ],
+   "code": "V2531A",
+   "spec_source": "https://www.gsmarena.com/vivo_y6_5g-14632.php"
   },
   {
    "brand": "vivo",
@@ -15116,7 +16303,26 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Black",
+    "Purple",
+    "Blue"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "V2531A",
+    "V2559BA"
+   ],
+   "code": "V2531A",
+   "spec_source": "https://www.gsmarena.com/vivo_y60_5g-14633.php"
   },
   {
    "brand": "vivo",
@@ -15131,7 +16337,26 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "White",
+    "Blue",
+    "Black"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "V2626",
+    "V2607A"
+   ],
+   "code": "V2626",
+   "spec_source": "https://www.gsmarena.com/vivo_y600_5g-15030.php"
   },
   {
    "brand": "vivo",
@@ -15146,7 +16371,25 @@
    ],
    "variant_flags": [],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Gold",
+    "White",
+    "Blue"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "V2553A"
+   ],
+   "code": "V2553A",
+   "spec_source": "https://www.gsmarena.com/vivo_y600_turbo_5g-14687.php"
   },
   {
    "brand": "vivo",
@@ -15161,7 +16404,24 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Black",
+    "Blue",
+    "White"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB"
+   ],
+   "model_codes": [
+    "V2617A"
+   ],
+   "code": "V2617A",
+   "spec_source": "https://www.gsmarena.com/vivo_y600i_5g-14964.php"
   },
   {
    "brand": "vivo",
@@ -15176,7 +16436,25 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Black",
+    "Blue",
+    "Gold"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "V2559A"
+   ],
+   "code": "V2559A",
+   "spec_source": "https://www.gsmarena.com/vivo_y6t_5g-14649.php"
   },
   {
    "brand": "vivo",
@@ -15191,7 +16469,26 @@
    ],
    "variant_flags": [],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Black",
+    "Blue",
+    "White"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "V2564A"
+   ],
+   "code": "V2564A",
+   "spec_source": "https://www.gsmarena.com/vivo_iqoo_15t_5g-14661.php"
   },
   {
    "brand": "vivo",
@@ -15206,7 +16503,26 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Dark Blue",
+    "Silver",
+    "Chasing the Light"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "V2606A"
+   ],
+   "code": "V2606A",
+   "spec_source": "https://www.gsmarena.com/vivo_iqoo_16_5g-14976.php"
   },
   {
    "brand": "vivo",
@@ -15221,7 +16537,23 @@
    ],
    "variant_flags": [],
    "announced": "Dec 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Vector Grey",
+    "Alpha Black"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "I2606"
+   ],
+   "code": "I2606",
+   "spec_source": "https://www.gsmarena.com/vivo_iqoo_16s_5g-15115.php"
   },
   {
    "brand": "vivo",
@@ -15238,7 +16570,25 @@
     "Ultra"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Black",
+    "White",
+    "Blue"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "V2573A"
+   ],
+   "code": "V2573A",
+   "spec_source": "https://www.gsmarena.com/vivo_iqoo_neo11_ultra_5g-14878.php"
   },
   {
    "brand": "vivo",
@@ -15253,7 +16603,25 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Cosmic Black",
+    "Glacier Blue"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "I2512"
+   ],
+   "code": "I2512",
+   "spec_source": "https://www.gsmarena.com/vivo_iqoo_z11_5g-14654.php"
   },
   {
    "brand": "vivo",
@@ -15270,7 +16638,20 @@
     "Lite"
    ],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Solar Flame",
+    "Midnight Blue"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/vivo_iqoo_z11_lite_5g-14809.php"
   },
   {
    "brand": "vivo",
@@ -15285,7 +16666,25 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/vivo-phones-98.php"
+   "source": "https://www.gsmarena.com/vivo-phones-98.php",
+   "colors": [
+    "Dark Blue",
+    "Light Blue",
+    "Gold"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "V2559UA"
+   ],
+   "code": "V2559UA",
+   "spec_source": "https://www.gsmarena.com/vivo_iqoo_z11i_5g-14771.php"
   }
  ]
 }
