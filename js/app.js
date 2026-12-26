@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.85';
+  const APP_VERSION = 'v9.86';
 
   const state = {
     devices: [],
@@ -4443,6 +4443,13 @@
       const ch = c[k] || {};
       let from = ch.from;
       let to = ch.to;
+      /* الصلاحيات بترجع كأوبجكت كامل — نعرض اللي اتغيّر بس */
+      if (k === 'permissions' && from && typeof from === 'object' && to && typeof to === 'object') {
+        Object.keys(Object.assign({}, from, to)).forEach((pk) => {
+          if (!!from[pk] !== !!to[pk]) parts.push(permLabel(pk) + ': ' + (from[pk] ? '✓' : '✗') + ' ← ' + (to[pk] ? '✓' : '✗'));
+        });
+        return;
+      }
       if (typeof from === 'boolean' || typeof to === 'boolean') { from = from ? '✓' : '✗'; to = to ? '✓' : '✗'; }
       if (from === '' || from === null || from === undefined) from = '—';
       if (to === '' || to === null || to === undefined) to = '—';
