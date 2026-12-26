@@ -4176,9 +4176,9 @@
     return T('agoDay', { n: num(Math.round(h / 24)) });
   }
 
-  const ADMIN_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode', 'viewLogs'];
+  const ADMIN_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode', 'viewTeam'];
   state.admin = state.admin || { members: [], view: 'list', current: null };
-  const PERM_LABEL = { view: 'permView', edit: 'permEdit', export: 'permExport', addMembers: 'permAdd', changeCode: 'permCode', viewLogs: 'permLogs' };
+  const PERM_LABEL = { view: 'permView', edit: 'permEdit', export: 'permExport', addMembers: 'permAdd', changeCode: 'permCode', viewTeam: 'permTeam' };
   const ROLE_LABELS = ['roleMember', 'roleLeader', 'roleAdmin'];
 
   function youInfo() {
