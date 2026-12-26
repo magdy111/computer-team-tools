@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.78';
+  const APP_VERSION = 'v9.79';
 
   const state = {
     devices: [],
@@ -4217,7 +4217,8 @@
   }
 
   const ADMIN_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode', 'viewTeam'];
-  const ADMIN_PERMS_OWNER = ADMIN_PERMS.concat(['admin']);   /* صلاحية «مدير» تظهر للمالك بس */
+  const SERVER_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode'];
+  const ADMIN_PERMS_OWNER = SERVER_PERMS.concat(['admin']);   /* صلاحية «مدير» تظهر للمالك بس */
   state.admin = state.admin || { members: [], view: 'list', current: null };
   const PERM_LABEL = {
     view: 'permView', edit: 'permEdit', export: 'permExport', addMembers: 'permAdd', changeCode: 'permCode',
@@ -4242,7 +4243,7 @@
     const y = youInfo();
     return !!(y && y.ownerMember);
   }
-  function permsList() { return amOwner() ? ADMIN_PERMS_OWNER : ADMIN_PERMS; }
+  function permsList() { return amOwner() ? ADMIN_PERMS_OWNER : SERVER_PERMS; }
 
   function canAdmin() {
     if (adminCode()) return true;
