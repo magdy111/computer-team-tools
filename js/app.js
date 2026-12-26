@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.14';
+  const APP_VERSION = 'v10.15';
 
   const state = {
     devices: [],
@@ -4891,6 +4891,7 @@
       '<div class="admlabel">' + esc(T('admActivity')) + '</div>' +
       '<div class="actfil"><button type="button" class="rolechip on" data-act="">' + esc(T('admActAll')) + '</button>' +
       actions.map(k => '<button type="button" class="rolechip" data-act="' + k + '">' + esc(actLabel(k)) + '</button>').join('') + '</div>' +
+      (isOwnerNow() ? '<button class="btn ghost danger" id="actClear" type="button"><span>' + esc(T('admActClear')) + '</span></button>' : '') +
       '<div id="activityList"><div class="adm-loading">' + esc(T('admSaving')) + '</div></div>' +
       '<div class="admstat" id="admStat" hidden></div>';
   }
@@ -4902,6 +4903,12 @@
       b.classList.add('on');
       loadActivity(b.dataset.act || '');
     }));
+    const cl = $('#actClear');
+    if (cl) cl.addEventListener('click', async () => {
+      if (!window.confirm(T('admActClearAsk'))) return;
+      try { await adminCall('/admin/activity/clear', { before: Date.now() }); toast(T('admActCleared')); loadActivity(''); }
+      catch (e) { toast(adminErrMsg(e), true); }
+    });
     loadActivity('');
   }
 
@@ -5088,6 +5095,7 @@
     if (m.claimed && m.deviceId && !(m.ownerMember && !adminCode())) acts.push('<button class="btn ghost" id="mmUnclaim" type="button"><span>' + esc(T('unclaim')) + '</span></button>');
     if (isOwnerNow() && (state.branches || []).length && !m.ownerMember) acts.push('<button class="btn ghost" id="mmMove" type="button"><span>' + esc(T('brMove')) + '</span></button>');
     if (isOwnerNow() && m.isHead && m.deviceId) acts.push('<button class="btn ghost" id="mmResetClaim" type="button"><span>' + esc(T('brResetClaim')) + '</span></button>');
+    if (isOwnerNow() && m.deviceId) acts.push('<button class="btn ghost danger" id="mmDevDel" type="button"><span>' + esc(T('admDevDelete')) + '</span></button>');
     if (!(m.ownerMember && !adminCode()) && m.deviceId !== deviceId() && !isLastManager(m)) acts.push('<button class="btn ghost danger" id="mmDelete" type="button"><span>' + esc(T('admDelete')) + '</span></button>');
     $('#mmActions').innerHTML = acts.join('');
     sheet.hidden = false;
@@ -5105,6 +5113,13 @@
       const br = (state.branches || [])[Number(String(pick).trim()) - 1];
       if (!br) { toast(T('brMoveBad'), true); return; }
       try { await adminCall('/admin/members/move', { memberId: m.memberId, branchId: br.branchId }); toast(T('brMoved')); await loadMembers(true); }
+      catch (e) { toast(adminErrMsg(e), true); }
+    });
+    const dd = $('#mmDevDel');
+    if (dd) dd.addEventListener('click', async () => {
+      closeMemberMenu();
+      if (!window.confirm(T('admDevDeleteAsk'))) return;
+      try { await adminCall('/admin/device/delete', { deviceId: m.deviceId, keepRecords: true }); toast(T('admDevDeleted')); await loadMembers(true); }
       catch (e) { toast(adminErrMsg(e), true); }
     });
     const rc = $('#mmResetClaim');
