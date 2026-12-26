@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.36';
+  const APP_VERSION = 'v9.37';
 
   const state = {
     devices: [],
@@ -2529,19 +2529,82 @@
   }
 
   /* التحليل الكامل على الصورة الثابتة: قراءة عامة + مناطق الملصق */
-  async function analyzeStill(still) {
+  /* حالة المعالجة: بتفضل ظاهرة على الرئيسية حتى لو خرج من شاشة الكاميرا */
+  function jobSet(st, pct, text) {
+    state.job = state.job || { state: 'idle' };
+    state.job.state = st;
+    state.job.pct = pct || 0;
+    state.job.text = text || '';
+    const card = $('#jobCard'), txt = $('#jobTxt'), bar = $('#jobBar'), btn = $('#jobBtn');
+    if (!card) return;
+    if (st === 'idle') { card.hidden = true; return; }
+    card.hidden = false;
+    card.classList.toggle('done', st === 'done');
+    card.classList.toggle('fail', st === 'failed');
+    if (txt) txt.textContent = text || (st === 'done' ? T('jobDone') : st === 'failed' ? T('jobFail') : T('jobRunning'));
+    if (bar) {
+      bar.style.width = Math.max(6, Math.min(100, st === 'done' ? 100 : pct || 8)) + '%';
+      bar.parentElement.style.display = st === 'running' ? '' : 'none';
+    }
+    if (btn) {
+      btn.hidden = st === 'running';
+      btn.textContent = st === 'failed' ? T('jobRetry') : T('jobOpen');
+    }
+  }
+
+  function showShotProgress(on, pct, text) {
+    const box = $('#shotProg'), bar = $('#shotProgBar'), lab = $('#shotProgL');
+    if (!box) return;
+    box.hidden = !on;
+    if (!on) return;
+    if (bar) bar.style.width = Math.max(4, Math.min(100, pct || 8)) + '%';
+    if (lab && text) lab.textContent = text;
+  }
+
+  /* إعادة التصوير: نرجع الكاميرا */
+  function retakePhoto() {
+    showShotProgress(false);
+    const img = $('#shotPreview');
+    if (img) { img.hidden = true; img.src = ''; }
+    if ($('#btnRetake')) $('#btnRetake').hidden = true;
+    if ($('#btnStart')) $('#btnStart').hidden = false;
+    const b = $('#btnStart');
+    if (b && !Scanner.isActive()) b.click();
+  }
+
+  /* إطار القراءة: الملصق لازم يكون جواه — أي ملصق برّه بيتجاهل */
+  function guideFrame(still) {
+    return { vx: still.w * 0.13, vy: still.h * 0.20, vw: still.w * 0.74, vh: still.h * 0.58 };
+  }
+  function insideFrame(box, fr) {
+    const cx = box.vx + box.vw / 2, cy = box.vy + box.vh / 2;
+    return cx > fr.vx && cx < fr.vx + fr.vw && cy > fr.vy && cy < fr.vy + fr.vh;
+  }
+
+  async function analyzeStill(still, onStep) {
     const out = { fields: {}, label: null, rows: [], ms: 0 };
     const t0 = Date.now();
-    // ١) كشف الملصق بعتبة محلية، وبعده الطريقة القديمة، وبعده مركز الفريم
+    const step = (k, p) => { try { if (onStep) onStep(k, p); } catch (e) {} };
+    step('prepare', 12);
+    // ١) كشف الملصق بعتبة محلية، وبعده الطريقة القديمة — وبنقبل اللي جوه الإطار بس
+    const fr = guideFrame(still);
     let box = detectLabelAdaptive(still);
-    if (!box) box = labelBoxStill(still);
-    if (!box) box = { vx: still.w * 0.08, vy: still.h * 0.20, vw: still.w * 0.84, vh: still.h * 0.60, center: true };
+    if (!box || !insideFrame(box, fr)) {
+      const b2 = labelBoxStill(still);
+      if (b2 && insideFrame(b2, fr) && b2.frac < 0.95) box = b2;
+    }
+    if (!box || !insideFrame(box, fr)) {
+      // مفيش ملصق جوه الإطار: نقرا الإطار نفسه
+      box = { vx: fr.vx, vy: fr.vy, vw: fr.vw, vh: fr.vh, center: true };
+    }
     out.label = box;
+    step('label', 30);
     // ٢) سطور النص جوه الملصق
     let rows = labelRows(still, box);
     if (!rows.length) rows = [{ x0: box.vx, x1: box.vx + box.vw, y0: box.vy, y1: box.vy + box.vh }];
     const pick = rows.slice(0, 8);
     out.rows = pick;
+    step('rows', 45);
     out.serialVotes = {};
     const voteSerial = (v) => {
       const k = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -2594,7 +2657,9 @@
         merge(o && o.fields);
       } catch (e) { /* سطر واحد فشل مش يوقف الباقي */ }
     }
+    step('match', 85);
     out.brand = labelBrand(out.fields);
+    step('done', 100);
     out.ms = Date.now() - t0;
     return out;
   }
@@ -5140,6 +5205,13 @@
       }
     });
 
+    $('#btnRetake').addEventListener('click', () => retakePhoto());
+    $('#jobBtn').addEventListener('click', () => {
+      if (state.job && state.job.state === 'failed') { retakePhoto(); return; }
+      setCamCollapsed(true);
+      const el = $('#fImei1');
+      if (el) { el.scrollIntoView({ block: 'center' }); }
+    });
     $('#btnShot').addEventListener('click', async () => {
       haptic('shot');
       const el = $('#camState');
@@ -5158,18 +5230,36 @@
           showHint(T('camNoPhoto'), 'warn');
           return;
         }
+        // نقفل الكاميرا فورًا ونعرض الصورة الملتقطة — كل التحليل من الصورة دي
+        try {
+          Scanner.stop();
+          stopGuide();
+          const img = $('#shotPreview');
+          if (img) {
+            const cv = document.createElement('canvas');
+            cv.width = still.w; cv.height = still.h;
+            cv.getContext('2d').drawImage(still.src, 0, 0, still.w, still.h);
+            img.src = cv.toDataURL('image/jpeg', 0.9);
+            img.hidden = false;
+          }
+          if ($('#btnRetake')) $('#btnRetake').hidden = false;
+          if ($('#btnStart')) $('#btnStart').hidden = true;
+        } catch (e) {}
+        showShotProgress(true, 8);
+        jobSet('running', 8, T('jobRunning'));
         // بعد التصوير: نضمن إن المعاينة رجعت بنفس النسبة (بعض المتصفحات بتوقف الفيديو لحظة takePhoto)
         try {
           const camEl = $('#cam');
           if (camEl && camEl.paused && camEl.play) camEl.play().catch(() => {});
           syncCamAspect();
         } catch (e) {}
-        setStep('stepAnalyze');
-        await new Promise((r) => setTimeout(r, 16));
-        // ٢) تحليل الصورة الأول: مناطق الملصق + التكبير + OCR
-        const res = await analyzeStill(still);
-        setStep('stepMatch');
-        await new Promise((r) => setTimeout(r, 16));
+        const STEP_TXT = { prepare: T('stepPrepare'), label: T('stepLabel'), rows: T('stepRows'), match: T('stepMatch'), done: T('stepDone') };
+        showShotProgress(true, 10, STEP_TXT.prepare);
+        // ٢) تحليل الصورة (بمراحل حقيقية)
+        const res = await analyzeStill(still, (k, p) => {
+          showShotProgress(true, p, STEP_TXT[k] || '');
+          jobSet('running', p, STEP_TXT[k] || T('jobRunning'));
+        });
         // ٣) الباركودات من نفس الصورة
         let codes = [];
         try { codes = await Scanner.decodeSource(still.src, still.w, still.h); } catch (e) { codes = []; }
@@ -5257,11 +5347,13 @@
         sendDailyLog();
         el.className = 'chip live';
         el.textContent = T('stepDone');
+        setTimeout(() => showShotProgress(false), 350);
+        jobSet('done', 100, T('jobDone'));
       } catch (err) {
         haptic('error');
         el.className = 'chip';
         el.textContent = T('camFailShort');
-        console.log('SHOTERR ' + ((err && err.message) || err) + ' @ ' + ((err && err.stack) || '').split('\n')[1]);
+        jobSet('failed', 0, T('jobFail'));
       } finally {
         if (shot) shot.disabled = false;
       }
