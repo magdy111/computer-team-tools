@@ -104,8 +104,24 @@ main{padding:0 var(--pad) calc(96px + var(--safe-b));max-width:560px;margin:0 au
   box-shadow:0 18px 40px -24px #000;
 }
 .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#070A0D;transition:transform .16s ease;transform-origin:50% 50%}
-.camzones{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3;display:block}
-.camzones.off{display:none}
+.jobcard{display:flex;align-items:center;gap:10px;margin:10px 0 2px;padding:10px 12px;border-radius:14px;
+  background:rgba(61,220,132,.08);border:1px solid rgba(61,220,132,.25)}
+.jobcard[hidden]{display:none}
+.jobcard-t{font-size:12.5px;font-weight:700;color:#DFF6E8;flex:1 1 auto;min-width:0}
+.jobcard-b{flex:0 0 64px;height:4px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
+.jobcard-b i{display:block;height:100%;width:10%;background:var(--accent);border-radius:999px;transition:width .22s ease}
+.jobcard.done{background:rgba(61,220,132,.14);border-color:rgba(61,220,132,.45)}
+.jobcard.fail{background:rgba(240,96,96,.10);border-color:rgba(240,96,96,.35)}
+.jobcard-btn{flex:0 0 auto;border:0;border-radius:10px;padding:7px 10px;font:inherit;font-size:12px;font-weight:800;
+  background:var(--accent);color:#04120A}
+.shotpreview{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#070A0D;z-index:2}
+.shotprog{position:absolute;inset-inline:0;bottom:0;z-index:6;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(180deg,rgba(4,7,10,0),rgba(4,7,10,.86) 40%);text-align:center}
+.shotprog-l{font-size:13px;font-weight:700;color:#E8F0F6;margin-bottom:7px}
+.shotprog-b{height:4px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
+.shotprog-b i{display:block;height:100%;width:6%;background:var(--accent);border-radius:999px;transition:width .22s ease}
+.shotprog[hidden]{display:none}
+.shotpreview[hidden]{display:none}
 #zoomLbl{min-width:38px;text-align:center;font-variant-numeric:tabular-nums;pointer-events:none}
 .cam.idle video{opacity:0;display:none}
 .cam-idle{
