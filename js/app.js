@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v8.4';
+  const APP_VERSION = 'v8.5';
 
   const state = {
     devices: [],
@@ -2318,9 +2318,10 @@
     if (!member || !member.memberId) return 0;
     const cfg = syncCfg();
     let n = 0;
+    let renamed = 0;
     for (const d of state.devices || []) {
       if (d.memberId) continue;
-      if (d.savedBy && d.savedBy !== member.name) continue;
+      if (d.savedBy && member.name && d.savedBy !== member.name) renamed++;
       trashPut(d);
       d.memberId = member.memberId;
       d.savedBy = member.name || d.savedBy || '';
@@ -2331,6 +2332,7 @@
     }
     window.__lastAdopted = n;
     if (n) { setJoinPending(false); snapshot(); renderList(); renderSend(); }
+    if (n && renamed) toast(T('adoptRenamed', { n: num(n) }), false);
     return n;
   }
 
@@ -2660,6 +2662,36 @@
       '<button class="btn ghost" id="admRelogin" type="button"><span>' + esc(T('admRelogin')) + '</span></button>' +
       '<div class="admstat" id="admStat" hidden></div>' +
       '<div class="admcodebox" id="admCodeBox" hidden></div>';
+  }
+
+  function memberEditorHtml(m) {
+    const perms = m.permissions || {};
+    const isSelf = !!(m.deviceId && m.deviceId === deviceId());
+    const sw = (key) => '<label class="sw' + (isSelf ? ' locked' : '') + '"><input type="checkbox" data-perm="' + key + '"' +
+      (isSelf || perms[key] ? ' checked' : '') + (isSelf ? ' disabled' : '') + '>' +
+      '<i></i><span>' + esc(T(PERM_LABEL[key])) + '</span></label>';
+    const roleBtns = ['<button type="button" class="rolechip' + (!m.role ? ' on' : '') + '" data-role="">' + esc(T('admRoleNone')) + '</button>']
+      .concat(ROLE_LABELS.map(k => {
+        const label = T(k);
+        return '<button type="button" class="rolechip' + (m.role === label ? ' on' : '') + '" data-role="' + esc(label) + '">' + esc(label) + '</button>';
+      })).join('');
+    return '<button class="admback" id="admBack" type="button">' + esc(T('admBack')) + '</button>' +
+      '<div class="admlabel">' + esc(T('admName')) + '</div>' +
+      '<input id="admNameIn" type="text" autocomplete="off" value="' + esc(m.owner || m.name || '') + '" placeholder="' + esc(T('memberNoName')) + '">' +
+      '<div class="admlabel">' + esc(T('admBadge')) + '</div>' +
+      '<div class="soon">' + esc(T('admBadgeHint')) + '</div>' +
+      '<input id="admBadgeIn" type="text" autocomplete="off" maxlength="30" value="' + esc(m.badge || '') + '" placeholder="' + esc(T('admBadgePh')) + '">' +
+      '<div class="admlabel">' + esc(T('admRole')) + '</div>' +
+      '<div class="rolechips">' + roleBtns + '</div>' +
+      '<div class="admlabel">' + esc(T('admMembers')) + '</div>' +
+      '<div class="switches">' + ADMIN_PERMS.map(sw).join('') + '</div>' +
+      (!isSelf && !(m.ownerMember && !adminCode()) && canAdmin()
+        ? '<button class="btn ghost danger" id="admDeleteMember" type="button"><span>' + esc(T('admDelete')) + '</span></button>'
+        : '') +
+      (isSelf
+        ? '<div class="soon">' + esc(T('selfPermsLocked')) + '</div>'
+        : '<label class="sw danger"><input type="checkbox" id="admDisableSw"' + (m.disabled ? ' checked' : '') + '><i></i><span>' + esc(T('admDisable')) + '</span></label>') +
+      '<div class="admstat" id="admStat" hidden></div>';
   }
 
   function renderAdminInto() {
@@ -3678,7 +3710,12 @@
         if (res.status === 401) {
           let d = null;
           try { d = await res.json(); } catch (e) {}
-          if (d && d.error === 'bad_admin_code') return autoResetLocal();
+          if (d && d.error === 'bad_admin_code') {
+            localStorage.removeItem('dl.adminCode');
+            toast(T('codeChangedAdmin'), true);
+            setTimeout(focusAdminCode, 400);
+            return;
+          }
         }
         return;
       }
@@ -3687,7 +3724,13 @@
         if (res.status === 401) {
           let d = null;
           try { d = await res.json(); } catch (e) {}
-          if (d && d.error === 'bad_team_code') return autoResetLocal();
+          if (d && d.error === 'bad_team_code') {
+            localStorage.removeItem('dl.teamCode');
+            try { await DB.putProfile({ key: 'cfg:teamCode', value: '' }); } catch (e) {}
+            syncStateSet('bad_code');
+            paintConnChip();
+            toast(T('codeChangedTeam'), true);
+          }
         }
       }
     } catch (e) {}
