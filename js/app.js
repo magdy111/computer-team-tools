@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.40';
+  const APP_VERSION = 'v9.41';
 
   const state = {
     devices: [],
@@ -2602,12 +2602,14 @@
     }
     out.label = box;
     out.altCount = box && box.count ? box.count : 1;
+    dlog('label_pick', { x: Math.round(box.vx), y: Math.round(box.vy), w: Math.round(box.vw), h: Math.round(box.vh), inside: insideFrame(box, fr), alts: out.altCount, center: !!box.center });
     step('label', 30);
     // ٢) سطور النص جوه الملصق
     let rows = labelRows(still, box);
     if (!rows.length) rows = [{ x0: box.vx, x1: box.vx + box.vw, y0: box.vy, y1: box.vy + box.vh }];
     const pick = rows.slice(0, 8);
     out.rows = pick;
+    dlog('rows', { n: rows.length, read: pick.length });
     step('rows', 45);
     out.serialVotes = {};
     const voteSerial = (v) => {
@@ -2661,6 +2663,7 @@
         merge(o && o.fields);
       } catch (e) { /* سطر واحد فشل مش يوقف الباقي */ }
     }
+    dlog('fields', { imei1: out.fields.imei1, imei2: out.fields.imei2, model: out.fields.model, serial: out.fields.serial ? 'yes' : '', ms: Date.now() - t0 });
     step('match', 85);
     out.brand = labelBrand(out.fields);
     step('done', 100);
@@ -4993,6 +4996,9 @@
         setBtn(T('backup'), 'btnBackup') +
         setBtn(T('restore'), 'btnRestore') +
         '<input type="file" id="restoreIn" accept="application/json,.json" hidden>') +
+      settingsGroup(T('setGroupDiag'),
+        '<label class="setrow"><span>' + esc(T('autoReport')) + '</span><span class="sw' + (autoReportOn() ? ' on' : '') + '"><input type="checkbox" id="swAutoReport"' + (autoReportOn() ? ' checked' : '') + '><i></i></span></label>' +
+        setBtn(T('logDownload'), 'btnDlog')) +
       settingsGroup(T('setGroupUpdates'),
         setBtn(T('checkUpdate'), 'btnCheck') +
         '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>') +
@@ -5009,6 +5015,14 @@
 
     $$('#settingsCard [data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
     $('#btnCloseSettings').addEventListener('click', closeSettings);
+    const dlBtn = $('#btnDlog');
+    if (dlBtn) dlBtn.addEventListener('click', dlogExport);
+    const arSw = $('#swAutoReport');
+    if (arSw) arSw.addEventListener('change', () => {
+      localStorage.setItem('dl.autoReport', arSw.checked ? '1' : '0');
+      arSw.parentElement.classList.toggle('on', arSw.checked);
+      if (arSw.checked) sendDailyLog(true);
+    });
     $('#btnOpenTeam').addEventListener('click', () => { closeSettings(); setTab('team'); });
     $('#btnCheck').addEventListener('click', async () => {
       const b = $('#btnCheck span');
@@ -5172,6 +5186,7 @@
 
     $('#btnStart').addEventListener('click', async () => {
       if (Scanner.isActive()) {
+        dlog('cam_stop');
         Scanner.stop();
         stopWatchdogs();
         clearHint();
@@ -5194,7 +5209,9 @@
         else if (st === 'unsupported') { el.className = 'chip'; el.textContent = T('camUnsupportedShort'); showHint(T('camUnsupported')); }
         else { el.className = 'chip'; el.textContent = T('camIdle'); }
       });
+      dlog('cam_start', ok ? 'ok' : 'fail');
       if (ok) {
+        try { const st = Scanner.settings ? Scanner.settings() : null; dlog('cam_stream', { w: st && st.w, h: st && st.h, aspect: st && +((st.aspect || 0).toFixed(3)) }); } catch (e) {}
         setCamCollapsed(false);
         $('#camWrap').classList.remove('idle');
         $('#btnStart span').textContent = T('camStop');
@@ -5224,6 +5241,7 @@
       clearHint();
       if (shot) shot.disabled = true;
       // الحالة تظهر فورًا قبل أي شغل
+      dlog('shot_click');
       showShotProgress(true, 6, T('stepCapture'));
       jobSet('running', 6, T('stepCapture'));
       showLabelBox(null);
@@ -5239,6 +5257,7 @@
           showHint(T('camNoPhoto'), 'warn');
           return;
         }
+        dlog('shot_captured', { kind: still.kind, w: still.w, h: still.h });
         // نقفل الكاميرا فورًا ونعرض الصورة الملتقطة — كل التحليل من الصورة دي
         try {
           Scanner.stop();
@@ -5363,22 +5382,38 @@
           }
           showLabelBox(null);
         } catch (e) {}
-        if (res.altCount > 1) showHint(T('multiLabel'), 'warn');
+        if (res.altCount > 1) { dlog('multi_label', { alts: res.altCount }); showHint(T('multiLabel'), 'warn'); }
         state.lastShotMs = res.ms;
         logBump('shots');
         const readState = (state.draft.imei1 && state.draft.imei2 && state.draft.name) ? 'readOk'
           : ((state.draft.imei1 || state.draft.serial || state.draft.name) ? 'readPartial' : 'readFail');
         logBump(readState);
+        try {
+          const o = logRead();
+          if (res && res.ms) { o.msSum += res.ms; o.msN++; }
+          const d = state.draft;
+          const missing = [];
+          if (!d.imei1) missing.push('no_imei1');
+          if (!d.imei2) missing.push('no_imei2');
+          if (!d.name) missing.push('no_name');
+          if (!d.serial) missing.push('no_serial');
+          if (readState !== 'readOk') logCount(o.reasons, missing.join('+') || 'unknown');
+          if (res && res.brand) logCount(o.brands, res.brand);
+          logWrite(o);
+        } catch (e) {}
         sendDailyLog();
         el.className = 'chip live';
         el.textContent = T('stepDone');
         setTimeout(() => showShotProgress(false), 350);
         jobSet('done', 100, T('jobDone'));
+        dlog('shot_done', { ms: res.ms, paths: state.paths || null });
       } catch (err) {
         haptic('error');
         el.className = 'chip';
         el.textContent = T('camFailShort');
         jobSet('failed', 0, T('jobFail'));
+        dlog('shot_error', { msg: String((err && err.message) || err) });
+        try { const o = logRead(); logCount(o.errors, String((err && err.message) || err).slice(0, 40)); logWrite(o); } catch (e) {}
       } finally {
         if (shot) shot.disabled = false;
       }
@@ -5571,12 +5606,67 @@
     syncCatalog();
     setInterval(syncCatalog, 24 * 60 * 60 * 1000);
     setInterval(autoSync, 60000);
-    window.addEventListener('online', autoSync);
+    window.addEventListener('online', () => { autoSync(); sendDailyLog(); });
+    setTimeout(() => sendDailyLog(), 8000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) autoSync(); });
     window.addEventListener('popstate', () => {
       const el = $('#settings');
       if (el && !el.hidden) { el.hidden = true; lockBody(false); }
     });
+  }
+
+  /* ---------- لوج تشخيصي: من غير أي بيانات حساسة (IMEI مقصوص لآخر ٤ أرقام) ---------- */
+  const DLOG_KEY = 'dl.dlog';
+  let dlogBuf = null;
+  function dlogMask(v) {
+    const d = String(v || '').replace(/\D/g, '');
+    if (!d) return '';
+    return d.length > 4 ? '…' + d.slice(-4) : d;
+  }
+  function dlog(ev, data) {
+    try {
+      if (!dlogBuf) {
+        dlogBuf = [];
+        try { const raw = localStorage.getItem(DLOG_KEY); if (raw) dlogBuf = JSON.parse(raw) || []; } catch (e) { dlogBuf = []; }
+      }
+      const row = { t: new Date().toISOString(), ev: ev };
+      if (data) {
+        row.d = {};
+        Object.keys(data).forEach((k) => {
+          const v = data[k];
+          if (k === 'imei' || k === 'imei1' || k === 'imei2') row.d[k] = dlogMask(v);
+          else if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' || v === null) row.d[k] = v;
+        });
+      }
+      dlogBuf.push(row);
+      if (dlogBuf.length > 600) dlogBuf = dlogBuf.slice(-600);
+      try { localStorage.setItem(DLOG_KEY, JSON.stringify(dlogBuf)); } catch (e) {}
+    } catch (e) {}
+  }
+  function dlogExport() {
+    const head = {
+      app: 'DeviceLog', version: APP_VERSION,
+      ua: navigator.userAgent,
+      lang: lang, tz: (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || '',
+      screen: window.screen ? window.screen.width + 'x' + window.screen.height : '',
+      dpr: window.devicePixelRatio || 1,
+      exportedAt: new Date().toISOString()
+    };
+    const txt = JSON.stringify({ head: head, events: dlogBuf || [] }, null, 1);
+    try {
+      const blob = new Blob([txt], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'DeviceLog-log-' + new Date().toISOString().slice(0, 10) + '.json';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
+      dlog('log_export', { bytes: txt.length });
+      toast(T('logSaved'));
+    } catch (e) {
+      toast(T('logFail'), true);
+    }
   }
 
   /* ---------- السجل اليومي: عدّادات بس، من غير أي IMEI أو سيريال أو أسماء ---------- */
@@ -5585,25 +5675,42 @@
   function logRead() {
     try {
       const raw = JSON.parse(localStorage.getItem(LOG_KEY) || 'null');
-      if (raw && raw.day === logToday()) return raw;
+      if (raw && raw.day === logToday()) {
+        raw.reasons = raw.reasons || {};
+        raw.brands = raw.brands || {};
+        raw.errors = raw.errors || {};
+        return raw;
+      }
     } catch (e) {}
-    return { day: logToday(), shots: 0, readOk: 0, readPartial: 0, readFail: 0, saves: 0, sentAt: 0 };
+    return { day: logToday(), shots: 0, readOk: 0, readPartial: 0, readFail: 0, saves: 0, sentAt: 0, msSum: 0, msN: 0, reasons: {}, brands: {}, errors: {} };
   }
+  function logCount(map, k) {
+    if (!k) return;
+    const key = String(k).slice(0, 40);
+    map[key] = (map[key] || 0) + 1;
+  }
+  function autoReportOn() { return localStorage.getItem('dl.autoReport') !== '0'; }
   function logWrite(o) { try { localStorage.setItem(LOG_KEY, JSON.stringify(o)); } catch (e) {} }
   function logBump(k) {
     const o = logRead();
     if (typeof o[k] === 'number') o[k]++;
     logWrite(o);
   }
-  async function sendDailyLog() {
+  async function sendDailyLog(force) {
+    if (!autoReportOn() && !force) return;
     const team = (localStorage.getItem('dl.teamCode') || '').trim();
     if (!team) return;
     const o = logRead();
     if (!o.shots && !o.saves) return;
-    if (o.sentAt && Date.now() - o.sentAt < 3600000) return; // مرة كل ساعة على الأكثر
+    // تقرير واحد كل ٢٤ ساعة؛ لو فشل الإرسال بنحاول تاني أول ما النت يرجع
+    if (!force && o.sentAt && Date.now() - o.sentAt < 86400000) return;
+    const top = (map) => Object.keys(map || {}).sort((a, b) => map[b] - map[a]).slice(0, 5).map((k) => ({ k: k, n: map[k] }));
     const body = {
-      day: o.day, shots: o.shots, readOk: o.readOk, readPartial: o.readPartial,
-      readFail: o.readFail, saves: o.saves, ver: APP_VERSION,
+      day: o.day,
+      shots: o.shots, readOk: o.readOk, readPartial: o.readPartial, readFail: o.readFail, saves: o.saves,
+      avgMs: o.msN ? Math.round(o.msSum / o.msN) : 0,
+      reasons: top(o.reasons), brands: top(o.brands), errors: top(o.errors),
+      ver: APP_VERSION,
       platform: (navigator.userAgent || '').indexOf('iPhone') >= 0 ? 'ios' : (/(Android)/.test(navigator.userAgent || '') ? 'android' : 'web')
     };
     try {
@@ -5612,8 +5719,9 @@
         headers: { 'content-type': 'application/json', 'x-team-code': team },
         body: JSON.stringify(body)
       });
-      if (res.ok) { o.sentAt = Date.now(); logWrite(o); }
-    } catch (e) { /* فشل صامت: السجل مش بيوقف الشغل */ }
+      if (res.ok) { o.sentAt = Date.now(); logWrite(o); dlog('report_sent', { ok: 1 }); }
+      else dlog('report_fail', { status: res.status });
+    } catch (e) { dlog('report_fail', { msg: String((e && e.message) || e) }); }
   }
 
   async function checkStaleCodes() {
