@@ -1831,7 +1831,25 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Orange",
+    "Blue"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB"
+   ],
+   "model_codes": [
+    "JAL-AL90"
+   ],
+   "code": "JAL-AL90",
+   "spec_source": "https://www.gsmarena.com/huawei_enjoy_100-15037.php"
   },
   {
    "brand": "Huawei",
@@ -1848,7 +1866,26 @@
     "Pro"
    ],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Blue",
+    "Pink"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "6GB"
+   ],
+   "model_codes": [
+    "CHZ-AL60"
+   ],
+   "code": "CHZ-AL60",
+   "spec_source": "https://www.gsmarena.com/huawei_enjoy_100_pro-15036.php"
   },
   {
    "brand": "Huawei",
@@ -1867,7 +1904,27 @@
     "Max"
    ],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Blue",
+    "Gold"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "YEW-AL80",
+    "YEW-AL90"
+   ],
+   "code": "YEW-AL80",
+   "spec_source": "https://www.gsmarena.com/huawei_enjoy_100_pro_max-15035.php"
   },
   {
    "brand": "Huawei",
@@ -1882,7 +1939,24 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Blue"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "JUY-AL80"
+   ],
+   "code": "JUY-AL80",
+   "spec_source": "https://www.gsmarena.com/huawei_enjoy_90-14556.php"
   },
   {
    "brand": "Huawei",
@@ -1899,7 +1973,25 @@
     "Plus"
    ],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Blue"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "JUY-AL50"
+   ],
+   "code": "JUY-AL50",
+   "spec_source": "https://www.gsmarena.com/huawei_enjoy_90_plus-14554.php"
   },
   {
    "brand": "Huawei",
@@ -1918,7 +2010,26 @@
     "Max"
    ],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Blue",
+    "Gold"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "CHZ-AL00"
+   ],
+   "code": "CHZ-AL00",
+   "spec_source": "https://www.gsmarena.com/huawei_enjoy_90_pro_max-14553.php"
   },
   {
    "brand": "Huawei",
@@ -1935,7 +2046,20 @@
     "Plus"
    ],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Orange"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/huawei_enjoy_90m_plus-14587.php"
   },
   {
    "brand": "Huawei",
@@ -1954,7 +2078,23 @@
     "Max"
    ],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "Gold"
+   ],
+   "storages": [
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "16GB"
+   ],
+   "model_codes": [
+    "SGT-AL10"
+   ],
+   "code": "SGT-AL10",
+   "spec_source": "https://www.gsmarena.com/huawei_mate_80_pro_max_wind_5g-14555.php"
   },
   {
    "brand": "Huawei",
@@ -1969,7 +2109,26 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Green",
+    "Pink"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "HLS-AL00"
+   ],
+   "code": "HLS-AL00",
+   "spec_source": "https://www.gsmarena.com/huawei_mate_90_5g-14984.php"
   },
   {
    "brand": "Huawei",
@@ -1984,7 +2143,24 @@
    ],
    "variant_flags": [],
    "announced": "Nov 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Gold"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "SUP-AL91"
+   ],
+   "code": "SUP-AL91",
+   "spec_source": "https://www.gsmarena.com/huawei_mate_90_air_5g-15099.php"
   },
   {
    "brand": "Huawei",
@@ -2001,7 +2177,27 @@
     "Pro"
    ],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "White",
+    "Green",
+    "Black",
+    "Orange"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "CMS-AL20"
+   ],
+   "code": "CMS-AL20",
+   "spec_source": "https://www.gsmarena.com/huawei_mate_90_pro_5g-14983.php"
   },
   {
    "brand": "Huawei",
@@ -2020,7 +2216,27 @@
     "Max"
    ],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "White",
+    "Green",
+    "Black",
+    "Gold"
+   ],
+   "storages": [
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "CMM-AL00",
+    "CMM-AL10"
+   ],
+   "code": "CMM-AL00",
+   "spec_source": "https://www.gsmarena.com/huawei_mate_90_pro_max_5g-14982.php"
   },
   {
    "brand": "Huawei",
@@ -2035,7 +2251,25 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "White",
+    "Black",
+    "Red"
+   ],
+   "storages": [
+    "512GB",
+    "1TB",
+    "2TB"
+   ],
+   "rams": [
+    "16GB"
+   ],
+   "model_codes": [
+    "CMU-AL10"
+   ],
+   "code": "CMU-AL10",
+   "spec_source": "https://www.gsmarena.com/huawei_mate_90_rs_ultimate_5g-14985.php"
   },
   {
    "brand": "Huawei",
@@ -2050,7 +2284,28 @@
    ],
    "variant_flags": [],
    "announced": "Nov 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Red",
+    "Purple",
+    "Green"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "SKY-AL00"
+   ],
+   "code": "SKY-AL00",
+   "spec_source": "https://www.gsmarena.com/huawei_mate_x8_5g-15022.php"
   },
   {
    "brand": "Huawei",
@@ -2065,7 +2320,25 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "Black/Purple",
+    "White"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "16GB"
+   ],
+   "model_codes": [
+    "LAP-AL10"
+   ],
+   "code": "LAP-AL10",
+   "spec_source": "https://www.gsmarena.com/huawei_mate_xt_2_ultimate_5g-14929.php"
   },
   {
    "brand": "Huawei",
@@ -2082,7 +2355,26 @@
     "Pro"
    ],
    "announced": "Nov 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "White",
+    "Black",
+    "Purple"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "ACO-AL00"
+   ],
+   "code": "ACO-AL00",
+   "spec_source": "https://www.gsmarena.com/huawei_osta_o1_pro-15088.php"
   },
   {
    "brand": "Huawei",
@@ -2097,7 +2389,25 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Dark Purple"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "KEE-AL00"
+   ],
+   "code": "KEE-AL00",
+   "spec_source": "https://www.gsmarena.com/huawei_pura_90_5g-14612.php"
   },
   {
    "brand": "Huawei",
@@ -2114,7 +2424,26 @@
     "Plus"
    ],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Purple",
+    "Gold"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "LCI-AL00"
+   ],
+   "code": "LCI-AL00",
+   "spec_source": "https://www.gsmarena.com/huawei_pura_90_plus_5g-15033.php"
   },
   {
    "brand": "Huawei",
@@ -2131,7 +2460,27 @@
     "Pro"
    ],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Orange",
+    "Pink/Green"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "MLN-AL00"
+   ],
+   "code": "MLN-AL00",
+   "spec_source": "https://www.gsmarena.com/huawei_pura_90_pro_5g-14610.php"
   },
   {
    "brand": "Huawei",
@@ -2150,7 +2499,28 @@
     "Max"
    ],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "Gold",
+    "Green",
+    "Orange",
+    "Purple"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "SCA-AL00"
+   ],
+   "code": "SCA-AL00",
+   "spec_source": "https://www.gsmarena.com/huawei_pura_90_pro_max_5g-14609.php"
   },
   {
    "brand": "Huawei",
@@ -2167,7 +2537,25 @@
     "Pro"
    ],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Guava Soda",
+    "Orange Soda",
+    "Coconut White",
+    "Mulberry Black"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "MLN-LX9"
+   ],
+   "code": "MLN-LX9",
+   "spec_source": "https://www.gsmarena.com/huawei_pura_90s_pro_5g-14795.php"
   },
   {
    "brand": "Huawei",
@@ -2186,7 +2574,25 @@
     "Max"
    ],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Blush Gold",
+    "Orange Ocean",
+    "Blaze Purple",
+    "Graphite Black"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "SCA-LX9"
+   ],
+   "code": "SCA-LX9",
+   "spec_source": "https://www.gsmarena.com/huawei_pura_90s_pro_max_5g-14794.php"
   },
   {
    "brand": "Huawei",
@@ -2203,7 +2609,30 @@
     "Max"
    ],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Midnight Black",
+    "Ice White",
+    "Olive Gold",
+    "Bordeaux Red",
+    "Orange",
+    "Blue"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "HOP-LX9",
+    "HOP-AL00"
+   ],
+   "code": "HOP-LX9",
+   "spec_source": "https://www.gsmarena.com/huawei_pura_x_max_5g-14607.php"
   },
   {
    "brand": "Huawei",
@@ -2218,7 +2647,26 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Red",
+    "Gray",
+    "White",
+    "Black"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "VOL-AL00"
+   ],
+   "code": "VOL-AL00",
+   "spec_source": "https://www.gsmarena.com/huawei_pura_x_view-14887.php"
   },
   {
    "brand": "Huawei",
@@ -2235,7 +2683,23 @@
     "Max"
    ],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Blush Gold",
+    "Lake Cyan",
+    "Golden Black"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "CHZ-LX1"
+   ],
+   "code": "CHZ-LX1",
+   "spec_source": "https://www.gsmarena.com/huawei_nova_15_max-14656.php"
   },
   {
    "brand": "Huawei",
@@ -2252,7 +2716,26 @@
     "Ultra"
    ],
    "announced": "Dec 2025",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Purple",
+    "Green"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "SLY-AL00"
+   ],
+   "code": "SLY-AL00",
+   "spec_source": "https://www.gsmarena.com/huawei_nova_15_ultra_5g-14370.php"
   },
   {
    "brand": "Huawei",
@@ -2267,7 +2750,25 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Blue/Pink",
+    "Blue"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "EMA-AL00U"
+   ],
+   "code": "EMA-AL00U",
+   "spec_source": "https://www.gsmarena.com/huawei_nova_16_5g-14700.php"
   },
   {
    "brand": "Huawei",
@@ -2284,7 +2785,26 @@
     "Pro"
    ],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Blue/Pink",
+    "Blue"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "CRS-AL00"
+   ],
+   "code": "CRS-AL00",
+   "spec_source": "https://www.gsmarena.com/huawei_nova_16_pro_5g-14699.php"
   },
   {
    "brand": "Huawei",
@@ -2299,7 +2819,26 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Orange",
+    "Blue"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "CAS-AL50"
+   ],
+   "code": "CAS-AL50",
+   "spec_source": "https://www.gsmarena.com/huawei_nova_16_se-14861.php"
   },
   {
    "brand": "Huawei",
@@ -2316,7 +2855,25 @@
     "Ultra"
    ],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Blue"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "HIP-AL00"
+   ],
+   "code": "HIP-AL00",
+   "spec_source": "https://www.gsmarena.com/huawei_nova_16_ultra_5g-14698.php"
   },
   {
    "brand": "Huawei",
@@ -2331,7 +2888,25 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Blue/Pink",
+    "Blue"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "EMA-LX9"
+   ],
+   "code": "EMA-LX9",
+   "spec_source": "https://www.gsmarena.com/huawei_nova_16s_5g-14923.php"
   },
   {
    "brand": "Huawei",
@@ -2348,7 +2923,24 @@
     "Pro"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "Blue/Pink",
+    "Blue"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "CRS-LX9"
+   ],
+   "code": "CRS-LX9",
+   "spec_source": "https://www.gsmarena.com/huawei_nova_16s_pro_5g-14922.php"
   },
   {
    "brand": "Huawei",
@@ -2363,7 +2955,24 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "White",
+    "Blue/Pink"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "PKN-AL00"
+   ],
+   "code": "PKN-AL00",
+   "spec_source": "https://www.gsmarena.com/huawei_nova_16z_5g-14701.php"
   },
   {
    "brand": "Huawei",
@@ -2378,7 +2987,23 @@
    ],
    "variant_flags": [],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/huawei-phones-58.php"
+   "source": "https://www.gsmarena.com/huawei-phones-58.php",
+   "colors": [
+    "Black",
+    "Blue"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "MGA-LX3"
+   ],
+   "code": "MGA-LX3",
+   "spec_source": "https://www.gsmarena.com/huawei_nova_y74-14703.php"
   },
   {
    "brand": "Infinix",
