@@ -1,0 +1,21 @@
+{
+ "brands": [
+  "samsung.json",
+  "apple.json",
+  "xiaomi.json",
+  "infinix.json",
+  "tecno.json",
+  "itel.json",
+  "oppo.json",
+  "realme.json",
+  "vivo.json",
+  "honor.json",
+  "huawei.json",
+  "motorola.json",
+  "nokia.json",
+  "oneplus.json",
+  "sony.json",
+  "lg.json",
+  "google.json"
+ ]
+}
