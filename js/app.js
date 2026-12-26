@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v6.4';
+  const APP_VERSION = 'v6.6';
 
   const state = {
     devices: [],
@@ -2122,7 +2122,15 @@
   }
   function setMember(m) { localStorage.setItem('dl.member', JSON.stringify(m || null)); }
   let joinPoll = null;
-  let joinState = 'none';
+  let joinState = localStorage.getItem('dl.joinState') || 'none';
+
+  function setJoinPending(on) {
+    localStorage.setItem('dl.joinState', on ? 'pending' : '');
+    if (on) localStorage.setItem('dl.joinAt', String(Date.now()));
+    paintConnChip();
+  }
+
+
 
   function stopJoinPoll() { if (joinPoll) { clearInterval(joinPoll); joinPoll = null; } }
 
@@ -2227,7 +2235,7 @@
         stopJoinPoll();
         closeJoinSheet();
         renderTeamScreen();
-        toast(hadLocal ? T('relinkedKeep') : T('joinDone'));
+        toast((hadLocal || (window.__lastAdopted || 0) > 0) ? T('relinkedKeep') : T('joinDone'));
         syncNow(null, null, true);
         return;
       }
@@ -2253,7 +2261,7 @@
           await adoptLocalRecords(myMember());
           stopJoinPoll();
           closeJoinSheet();
-          toast(hadLocal ? T('relinkedKeep') : T('joinDone'));
+          toast((hadLocal || (window.__lastAdopted || 0) > 0) ? T('relinkedKeep') : T('joinDone'));
           renderTeamScreen();
           syncNow(null, null, true);
         } else if (st.status === 'rejected') {
@@ -2287,6 +2295,7 @@
       }
       if (!res.ok) { joinStatus(T('syncFail') + ' (' + ((data && data.error) || res.status) + ')', true); return; }
       joinState = 'pending';
+      setJoinPending(true);
       joinStatus('');
       renderJoin();
       startJoinPoll();
@@ -2310,7 +2319,8 @@
       d.dirty = true;
       await DB.update(d);
     }
-    if (n) { snapshot(); renderList(); renderSend(); }
+    window.__lastAdopted = n;
+    if (n) { setJoinPending(false); snapshot(); renderList(); renderSend(); }
     return n;
   }
 
@@ -2370,9 +2380,12 @@
         const st = await teamStatus();
         if (st.status === 'approved') {
           setMember({ memberId: st.memberId, name: st.name || '', role: st.role || '', permissions: st.permissions || null, at: Date.now() });
+          setJoinPending(false);
+          await adoptLocalRecords(myMember());
         } else {
-          if (statusEl) statusEl.textContent = T('joinPendingShort');
-          setTimeout(() => openJoinSheet(false), 200);
+          joinState = st.status || 'none';
+          setJoinPending(st.status === 'pending');
+          if (statusEl) statusEl.textContent = st.status === 'pending' ? T('joinPendingShort') : T('syncNotApproved');
           return;
         }
       } catch (e) {
@@ -2390,7 +2403,7 @@
       const pulled = await applyPulled(out.records, Number(cfg.since) > 0);
       if (out.devices && out.devices.length) setMembersCache(out.devices);
       localStorage.setItem('dl.since', String(out.since || cfg.since));
-      if (out.you && !out.you.memberId && !myMember()) { setTimeout(() => openJoinSheet(false), 400); }
+      if (out.you && !out.you.memberId && !myMember()) setJoinPending(true);
       const stamp = new Date().toISOString();
       localStorage.setItem('dl.lastSync', stamp);
       if (statusEl) statusEl.textContent = T('syncDone', { p: num(pulled), u: num(pushed), t: stamp.slice(11, 16) });
@@ -2612,12 +2625,40 @@
         const out = await adminCall('/admin/members');
         state.admin.members = out.members || [];
         renderAdmin();
+        await adminSelfProvision();
       } catch (e) {
         localStorage.removeItem('dl.adminCode');
         const el = $('#admStat');
         if (el) { el.hidden = false; el.className = 'admstat bad'; el.textContent = adminErrMsg(e); }
       }
     });
+  }
+
+  async function adminSelfProvision() {
+    const me = deviceId();
+    const name = (localStorage.getItem('dl.savedBy') || '').trim() || T('admOwnerDefault');
+    const perms = { view: true, edit: true, export: true, addMembers: true, changeCode: true };
+    try {
+      const out = await adminCall('/admin/self-approve', { deviceId: me, name: name });
+      const m = (out && out.member) || out || {};
+      if (out && out.teamCode) await persistTeamCode(out.teamCode);
+      setMember({
+        memberId: m.memberId || out.memberId || memberId,
+        name: m.name || out.name || name,
+        role: m.role || out.role || T('roleAdmin'),
+        permissions: m.permissions || out.permissions || perms,
+        at: Date.now()
+      });
+      setJoinPending(false);
+      await adoptLocalRecords(myMember());
+      await loadMembers(true);
+      renderTeamScreen();
+      toast(T('admLinked'));
+      syncNow(null, null, true);
+    } catch (e) {
+      const el = $('#admStat');
+      if (el) { el.hidden = false; el.className = 'admstat bad'; el.textContent = adminErrMsg(e); }
+    }
   }
 
   async function loadMembers(silent) {
@@ -2887,6 +2928,7 @@
     if (!cfg.code) return '<i class="conn off">' + esc(T('teamOffline')) + '</i>';
     const st = syncStateGet();
     const t = cfg.last ? cfg.last.slice(11, 16) : '';
+    if (!myMember() && localStorage.getItem('dl.joinState') === 'pending') return '<i class="conn warn">' + esc(T('syncPendingChip')) + '</i>';
     if (st === 'not_approved') return '<i class="conn warn">' + esc(T('connNotApproved')) + '</i>';
     if (st === 'blocked') return '<i class="conn bad">' + esc(T('connBlocked')) + '</i>';
     if (st === 'fail') return '<i class="conn bad">' + esc(T('connFail')) + '</i>';
