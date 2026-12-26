@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.14';
+  const APP_VERSION = 'v9.15';
 
   const state = {
     devices: [],
@@ -111,6 +111,10 @@
   }
 
   const COLOURS = [
+    { ar: 'أزرق سماوي', en: 'Sky Blue', dot: '#4FA8E8' },
+    { ar: 'بنفسجي كوبالت', en: 'Cobalt Violet', dot: '#7A5BD6' },
+    { ar: 'فضي', en: 'Silver Shadow', dot: '#C9D2DA' },
+    { ar: 'ذهبي وردي', en: 'Pink Gold', dot: '#E0B49B' },
     { ar: 'أسود', en: 'Black', dot: '#151A1F' },
     { ar: 'أزرق', en: 'Blue', dot: '#2D6CDF' },
     { ar: 'أبيض', en: 'White', dot: '#EEF3F7' },
@@ -397,6 +401,27 @@
     'Galaxy A06': ['أسود', 'فضي', 'أزرق فاتح']
   };
 
+  let codeIndex = null;
+  function buildCodeIndex() {
+    const idx = {};
+    if (catalog) {
+      catalog.models.forEach((m) => {
+        const codes = [].concat(m.model_codes || [], m.code ? [m.code] : []);
+        codes.forEach((c) => {
+          const k = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+          if (k.length >= 4) idx[k] = m.name;
+        });
+      });
+    }
+    codeIndex = idx;
+  }
+
+  function modelFromCode(code) {
+    if (!codeIndex) buildCodeIndex();
+    const k = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return (k && codeIndex && codeIndex[k]) || '';
+  }
+
   function coloursFor(name) {
     const t = String(name || '').trim();
     if (!t) return null;
@@ -581,6 +606,19 @@
     toast(T('tacFound', { x: m }));
   }
 
+  function maybeCodeFill() {
+    if (tacBusy) return;
+    const d = state.draft;
+    if (d.name || !d.code) return;
+    const m = modelFromCode(d.code);
+    if (!m) return;
+    tacBusy = true;
+    setDraftField('name', m);
+    tacBusy = false;
+    refreshFields();
+    toast(T('codeFound', { x: m }));
+  }
+
   /* اسم الموديل الرسمي من الكاتالوج (أطول تطابق) */
   function canonicalName(raw) {
     const n = normName(raw);
@@ -739,14 +777,24 @@
       .map(m => ({ brand: m.brand, name: m.name, network: m.network || '', storage: m.storage || [], ram: m.ram || [] }));
   }
 
+  function sizeNum(v) {
+    const t = String(v == null ? '' : v).toUpperCase().replace(/\s+/g, '');
+    const m = /^(\d+(?:\.\d+)?)(GB|TB|G|T)?$/.exec(t);
+    if (!m) return String(v == null ? '' : v).trim();
+    let n = Number(m[1]);
+    if (m[2] === 'TB' || m[2] === 'T') n = n * 1024;
+    return String(Math.round(n));
+  }
+
   function catalogSpec(name) {
     if (!catalog) return null;
     const n = normName(name);
     const hit = catalog.models.find(m => normName(m.name) === n);
     if (!hit) return null;
-    const st = (hit.storages && hit.storages.length ? hit.storages : (hit.storage || [])).slice();
+    const st = (hit.storages && hit.storages.length ? hit.storages : (hit.storage || [])).map(sizeNum);
+    const rm = (hit.rams && hit.rams.length ? hit.rams : (hit.ram || [])).map(sizeNum);
     const col = (hit.colors || hit.colours || []).slice();
-    return { storage: st, ram: hit.ram || [], network: hit.network || '', colours: col };
+    return { storage: st, ram: rm, network: hit.network || '', colours: col };
   }
 
   /* ---------- شيت اختيار الاسم ---------- */
@@ -1222,6 +1270,7 @@
     $('#btnSave').disabled = !anyInput;
     paintImei();
     maybeTacFill();
+    maybeCodeFill();
     const note = $('#imei2Note');
     if (note) {
       const showNote = hasImei && !d.imei2;
