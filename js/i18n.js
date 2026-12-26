@@ -171,6 +171,8 @@
     connBlocked: 'موقوف',
     connFail: 'فشلت المزامنة',
     connFailWhy: 'فشلت المزامنة ({w})',
+    tabTeam: 'الفريق',
+    tabAdmins: 'المديرين',
     teamMembersServer: 'أعضاء الفريق',
     teamMemberNotJoined: 'لسه ما دخلش',
     teamMemberLinked: 'مربوط بجهاز',
