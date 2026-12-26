@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v7.3';
+  const APP_VERSION = 'v7.4';
 
   const state = {
     devices: [],
@@ -2502,8 +2502,18 @@
   function adminCode() { return localStorage.getItem('dl.adminCode') || ''; }
   function canAdmin() {
     if (adminCode()) return true;
+    const m = myMember();
+    if (m && m.permissions && m.permissions.addMembers) return true;
     const y = youInfo();
     return !!(y && !y.disabled && y.permissions && y.permissions.addMembers);
+  }
+
+  function canRotate() {
+    if (adminCode()) return true;
+    const m = myMember();
+    if (m && m.permissions && m.permissions.changeCode) return true;
+    const y = youInfo();
+    return !!(y && !y.disabled && y.permissions && y.permissions.changeCode);
   }
 
   function adminErrMsg(e) {
@@ -2611,7 +2621,7 @@
         : '<div class="soon">' + esc(T('noRequests')) + '</div>') +
       '</div>' +
       '<button class="btn ghost" id="admRelogin" type="button"><span>' + esc(T('admRelogin')) + '</span></button>' +
-      '<button class="btn ghost" id="admRotate" type="button"><span>' + esc(T('admRotate')) + '</span></button>' +
+      (canRotate() ? '<button class="btn ghost" id="admRotate" type="button"><span>' + esc(T('admRotate')) + '</span></button>' : '') +
       '<div class="admstat" id="admStat" hidden></div>' +
       '<div class="admcodebox" id="admCodeBox" hidden></div>';
   }
