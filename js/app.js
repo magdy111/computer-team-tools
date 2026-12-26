@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.18';
+  const APP_VERSION = 'v10.19';
 
   const state = {
     devices: [],
@@ -4539,6 +4539,24 @@
     loadGeneric(kind);
   }
 
+  async function serverBackup() {
+    adminStatus(T('admSaving'));
+    try {
+      const txt = await adminRaw('/admin/backup');
+      const d = new Date();
+      const p2 = (n) => String(n).padStart(2, '0');
+      const name = 'DeviceLog-backup-' + d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()) + '-' + p2(d.getHours()) + p2(d.getMinutes()) + '.json';
+      const blob = new Blob([txt], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) {} }, 1500);
+      adminStatus(T('admBackupDone'));
+    } catch (e) { adminStatus(adminErrMsg(e), true); }
+  }
+
   function reportsHtml() {
     const today = new Date();
     const iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
@@ -4833,6 +4851,7 @@
       '<button class="btn ghost" id="btnActivity" type="button"><span>' + esc(T('admActivity')) + '</span></button>' +
       (canExport() ? '<button class="btn ghost" id="btnAdmReports" type="button"><span>' + esc(T('admReports')) + '</span></button>' : '') +
       (canExport() ? '<button class="btn ghost" id="btnAdmExport" type="button"><span>' + esc(T('admExport')) + '</span></button>' : '') +
+      (isOwnerNow() ? '<button class="btn ghost" id="btnAdmBackup" type="button"><span>' + esc(T('admBackup')) + '</span></button>' : '') +
       (isOwnerNow() ? '<button class="btn ghost" id="btnAdmErrors" type="button"><span>' + esc(T('admErrors')) + '</span></button>' : '') +
       (isOwnerNow() ? '<button class="btn ghost" id="btnAdmLogs" type="button"><span>' + esc(T('admLogs')) + '</span></button>' : '') +
       (isOwnerNow() ? '<button class="btn ghost" id="btnAdmNotifs" type="button"><span>' + esc(T('admNotifs')) + '</span></button>' : '') +
@@ -5207,6 +5226,7 @@
     if (btnRep) btnRep.addEventListener('click', () => { state.admin.view = 'reports'; renderAdmin(); });
     const btnExp = $('#btnAdmExport');
     if (btnExp) btnExp.addEventListener('click', serverExport);
+    const bk = $('#btnAdmBackup'); if (bk) bk.addEventListener('click', serverBackup);
     const eB = $('#btnAdmErrors'); if (eB) eB.addEventListener('click', () => { state.admin.view = 'errors'; renderAdmin(); });
     const lB = $('#btnAdmLogs'); if (lB) lB.addEventListener('click', () => { state.admin.view = 'logs'; renderAdmin(); });
     const nB = $('#btnAdmNotifs'); if (nB) nB.addEventListener('click', () => { state.admin.view = 'notifs'; renderAdmin(); });
