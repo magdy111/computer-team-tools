@@ -128,7 +128,7 @@
   }
 
   /* ---------- parsing ---------- */
-  const BRANDS = /iphone|ipad|galaxy|redmi|infinix|tecno|oppo|vivo|realme|nokia|honor|huawei|pixel|oneplus|poco|motorola|xiaomi|itel|lenovo|samsung|note|pro max|ultra|\bhot\b|\bsmart\b|\bspark\b|\bpop\b|camon|pova|phantom|\bzero\b|\bedge\b|\bneo\b|reno|xperia|moto|nord|magic|blade|axon/i;
+  const BRANDS = /iphone|ipad|galaxy|redmi|infinix|tecno|oppo|vivo|realme|nokia|honor|huawei|pixel|oneplus|poco|motorola|xiaomi|itel|lenovo|samsung|note|pro max|ultra|\bhot\b|\bsmart\b|\bspark\b|\bpop\b|camon|pova|phantom|\bzero\b|\bedge\b|\bneo\b|reno|xperia|moto|nord|magic|blade|axon|lg|velvet/i;
   const COLOURS = [
     ['deep blue', 'أزرق'], ['dark blue', 'أزرق'], ['space black', 'أسود'], ['awesome graygreen', 'رمادي'],
     ['titanium', 'تيتانيوم'], ['graphite', 'رمادي'], ['silver', 'فضي'], ['gold', 'ذهبي'],
@@ -159,7 +159,7 @@
   const BAD_WORDS = /\b(usb|lightning|cable|adapter|charger|package|box|card|guide|warranty|recycle|paper|importer|distributor|inc\b|cupertino|contents|included|scan|learn|more|about|support|app|store|visit|www|http|eid|imei|meid|sn\b|serial|model|date|made in|origin|product|designed|california|email|e-mail|website|factory|service|\.com|@)\b/i;
   const NON_LATIN = /[\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF\uAC00-\uD7AF]/;
 
-  const BRAND_HEAD = /^(iphone|ipad|apple|galaxy|samsung|redmi|xiaomi|poco|infinix|tecno|itel|oppo|vivo|realme|nokia|honor|huawei|pixel|google|oneplus|motorola|lenovo|hot|smart|spark|pop|camon|pova|phantom|zero|edge|neo|reno|find|magic|nova|xperia|moto|nord|blade|axon|pixel)\b/i;
+  const BRAND_HEAD = /^(iphone|ipad|apple|galaxy|samsung|redmi|xiaomi|poco|infinix|tecno|itel|oppo|vivo|realme|nokia|honor|huawei|pixel|google|oneplus|motorola|lenovo|hot|smart|spark|pop|camon|pova|phantom|zero|edge|neo|reno|find|magic|nova|xperia|moto|nord|blade|axon|lg|velvet)\b/i;
 
   const STRICT_BRAND = /iphone|ipad|galaxy|redmi|infinix|tecno|oppo|vivo|realme|nokia|honor|huawei|pixel|oneplus|poco|motorola|xiaomi|itel|lenovo|samsung|\bhot\b|\bsmart\b|\bspark\b|camon|pova|phantom|\bpad\b|\btab\b/i;
 
@@ -486,13 +486,25 @@
         out.model = hyp[1].replace(/1/g, 'I').replace(/0/g, 'O') + '-' + hyp[2];
       }
     }
+    // سطر فيه كود لوحده (من غير كلمة Model)
+    if (!out.model) {
+      for (let i = 0; i < lines.length; i++) {
+        const L = cleanLine(lines[i]).replace(/\s+/g, '');
+        if (!L || L.length < 3 || L.length > 14) continue;
+        if (/^(IMEI|SN|SERIAL|COLOR|COLOUR|RAM|ROM)/i.test(L)) continue;
+        if (/^[A-Z]{2,5}-?\d{2,5}(-\d{1,2})?$/.test(L) || /^\d{4,5}[A-Z]{2,8}\d{0,2}[A-Z]?$/.test(L) || /^(SM|RMX|CPH)[A-Z0-9\-\/]+$/.test(L)) {
+          out.model = L;
+          break;
+        }
+      }
+    }
     if (out.model && /^(TECNO|INFINIX|ITEL|OPPO|VIVO|HONOR|HUAWEI|NOKIA|SAMSUNG|XIAOMI|REDMI|POCO|REALME|ONEPLUS)$/i.test(out.model)) {
       const m2 = /(?:MODEL|MODE1|M0DEL|الموديل)\s*[:：]?\s*(?:TECNO|INFINIX|ITEL|OPPO|VIVO|HONOR|HUAWEI|NOKIA|SAMSUNG|XIAOMI|REDMI|POCO|REALME|ONEPLUS)\s+([A-Z0-9][A-Z0-9\-\/\.]{1,24})/i.exec(all);
       if (m2) out.model = m2[1].replace(/[^\w\-\/\.]/g, '');
     }
     if (!out.model) {
-      const codes = all.match(/\b(?:SM-[A-Z0-9]{3,}(?:\/[A-Z0-9]+)?|RMX\d{4,6}|CPH\d{4,5}|[A-Z0-9]{2,5}-[A-Z0-9]{2,5}|\d{4,5}[A-Z]{2,8}\d{0,2}[A-Z]?|[A-Z]{2,4}\d{3,5}[A-Z]?(?:\/[A-Z]{2,3})?|[A-Z]\d{4})\b/g);
-      if (codes && codes.length) out.model = codes[0];
+      const codes = all.match(/\b(?:SM-[A-Z0-9]{3,}(?:\/[A-Z0-9]+)?|RMX\d{4,6}|CPH\d{4,5}|[A-Z0-9]{2,5}-[A-Z0-9]{2,5}(?:-\d{1,2})?|\d{4,5}[A-Z]{2,8}\d{0,2}[A-Z]?|[A-Z]{2,4}\d{3,5}[A-Z]?(?:\/[A-Z]{2,3})?|[A-Z]\d{4})\b/g);
+      if (codes && codes.length) out.model = codes.slice().sort((a, b) => b.length - a.length)[0];
     }
 
     for (let i = 0; i < lines.length; i++) {
@@ -534,6 +546,22 @@
       for (let i = 0; i < lines.length; i++) {
         const nm = nameFromLine(lines[i]);
         if (nm) { out.name = nm; out.line = lines[i]; break; }
+      }
+    }
+    // السطر اللي بعد اسم ماركة لوحده (VIVO / LG / OPPO) هو الاسم السوقي
+    if (!out.name) {
+      const PURE_BRAND = /^(vivo|lg|oppo|samsung|apple|xiaomi|redmi|poco|infinix|tecno|itel|realme|nokia|honor|huawei|motorola|sony|oneplus|lenovo|google|asus|tcl|alcatel)$/i;
+      for (let i = 1; i < lines.length; i++) {
+        if (!PURE_BRAND.test(cleanLine(lines[i - 1]))) continue;
+        const cand = cleanLine(lines[i]);
+        if (!cand || cand.length > 32) continue;
+        if (/(IMEI|S\/N|SERIAL|MODEL|COLOR|COLOUR|GB|TB)/i.test(cand)) continue;
+        const words = cand.split(/\s+/);
+        if (words.length > 4) continue;
+        if (!/\d/.test(cand) && !/[A-Za-z]{3,}/.test(cand)) continue;
+        out.name = cand.replace(/\b([A-Z])O(\d)\b/g, '$10$2');
+        out.line = lines[i];
+        break;
       }
     }
     if (out.name) {
