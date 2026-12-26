@@ -5185,7 +5185,25 @@
     "Pro"
    ],
    "announced": "Apr 2025",
-   "source": "https://www.gsmarena.com/nothing-phones-128.php"
+   "source": "https://www.gsmarena.com/nothing-phones-128.php",
+   "colors": [
+    "White",
+    "Black",
+    "Orange",
+    "Light Green"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "A001"
+   ],
+   "code": "A001",
+   "spec_source": "https://www.gsmarena.com/nothing_cmf_phone_2_pro_5g-13821.php"
   },
   {
    "brand": "Nothing",
@@ -5200,7 +5218,24 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2025",
-   "source": "https://www.gsmarena.com/nothing-phones-128.php"
+   "source": "https://www.gsmarena.com/nothing-phones-128.php",
+   "colors": [
+    "White",
+    "Black"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "A024"
+   ],
+   "code": "A024",
+   "spec_source": "https://www.gsmarena.com/nothing_phone_(3)_5g-13969.php"
   },
   {
    "brand": "Nothing",
@@ -5215,7 +5250,26 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2025",
-   "source": "https://www.gsmarena.com/nothing-phones-128.php"
+   "source": "https://www.gsmarena.com/nothing-phones-128.php",
+   "colors": [
+    "Black",
+    "White",
+    "Blue",
+    "Community Edition green"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "A059"
+   ],
+   "code": "A059",
+   "spec_source": "https://www.gsmarena.com/nothing_phone_(3a)-13672.php"
   },
   {
    "brand": "Nothing",
@@ -5232,7 +5286,24 @@
     "Lite"
    ],
    "announced": "Oct 2025",
-   "source": "https://www.gsmarena.com/nothing-phones-128.php"
+   "source": "https://www.gsmarena.com/nothing-phones-128.php",
+   "colors": [
+    "Black",
+    "White",
+    "Blue"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "A001T"
+   ],
+   "code": "A001T",
+   "spec_source": "https://www.gsmarena.com/nothing_phone_(3a)_lite_5g-14267.php"
   },
   {
    "brand": "Nothing",
@@ -5249,7 +5320,24 @@
     "Pro"
    ],
    "announced": "Mar 2025",
-   "source": "https://www.gsmarena.com/nothing-phones-128.php"
+   "source": "https://www.gsmarena.com/nothing-phones-128.php",
+   "colors": [
+    "Black",
+    "Gray"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "A059P"
+   ],
+   "code": "A059P",
+   "spec_source": "https://www.gsmarena.com/nothing_phone_(3a)_pro-13649.php"
   },
   {
    "brand": "Nothing",
@@ -5264,7 +5352,26 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/nothing-phones-128.php"
+   "source": "https://www.gsmarena.com/nothing-phones-128.php",
+   "colors": [
+    "Pink",
+    "White",
+    "Black",
+    "Blue"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "A069"
+   ],
+   "code": "A069",
+   "spec_source": "https://www.gsmarena.com/nothing_phone_(4a)_5g-14503.php"
   },
   {
    "brand": "Nothing",
@@ -5281,7 +5388,25 @@
     "Pro"
    ],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/nothing-phones-128.php"
+   "source": "https://www.gsmarena.com/nothing-phones-128.php",
+   "colors": [
+    "Black",
+    "Silver",
+    "Pink"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "A069P"
+   ],
+   "code": "A069P",
+   "spec_source": "https://www.gsmarena.com/nothing_phone_(4a)_pro_5g-14529.php"
   },
   {
    "brand": "Nothing",
@@ -5296,7 +5421,24 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/nothing-phones-128.php"
+   "source": "https://www.gsmarena.com/nothing-phones-128.php",
+   "colors": [
+    "White",
+    "Black",
+    "Blue"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "A009P"
+   ],
+   "code": "A009P",
+   "spec_source": "https://www.gsmarena.com/nothing_phone_(4b)_5g-14781.php"
   },
   {
    "brand": "OPPO",
