@@ -1,0 +1,36 @@
+{
+ "id": "oneplus",
+ "name": {
+  "ar": "ون بلس",
+  "en": "OnePlus"
+ },
+ "aliases": [
+  "oneplus",
+  "nord"
+ ],
+ "codePatterns": [
+  "^CPH\\d{4}$",
+  "^[A-Z]{2,4}\\d{4}$"
+ ],
+ "nameLine": "^(oneplus|nord)\\b",
+ "memory": {
+  "sep": [
+   "+",
+   "|"
+  ],
+  "order": "ram_storage"
+ },
+ "colour": {
+  "extra": [
+   "emerald forest"
+  ]
+ },
+ "label": {
+  "aspect": [
+   1.4,
+   1.9
+  ],
+  "mm": null,
+  "note": "مقاس الملصق بالمليمتر غير متوفر — بنستخدم نسبة أبعاد تقريبية"
+ }
+}
