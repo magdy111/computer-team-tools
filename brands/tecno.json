@@ -1,0 +1,40 @@
+{
+ "id": "tecno",
+ "name": {
+  "ar": "تكنو",
+  "en": "Tecno"
+ },
+ "aliases": [
+  "tecno",
+  "spark",
+  "camon",
+  "pova",
+  "phantom"
+ ],
+ "codePatterns": [
+  "^[A-Z]{2}\\d{1,2}[A-Za-z]?$",
+  "^[A-Z]{2}\\d{4}[A-Z]?$"
+ ],
+ "nameLine": "^(tecno|spark|camon|pova|phantom|pop)\\b",
+ "memory": {
+  "sep": [
+   "+",
+   "|"
+  ],
+  "order": "ram_storage"
+ },
+ "colour": {
+  "extra": [
+   "magic skin",
+   "eco black"
+  ]
+ },
+ "label": {
+  "aspect": [
+   1.4,
+   1.9
+  ],
+  "mm": null,
+  "note": "مقاس الملصق بالمليمتر غير متوفر — بنستخدم نسبة أبعاد تقريبية"
+ }
+}
