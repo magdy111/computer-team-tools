@@ -10,6 +10,7 @@
     tabScan: 'سكان',
     tabList: 'القايمة',
     tabSend: 'إرسال',
+    tabTeam: 'الفريق',
 
     camIdle: 'الكاميرا متوقفة',
     camStart: 'تشغيل الكاميرا',
@@ -333,6 +334,7 @@
     tabScan: 'Scan',
     tabList: 'List',
     tabSend: 'Send',
+    tabTeam: 'Team',
 
     camIdle: 'Camera is off',
     camStart: 'Start camera',
