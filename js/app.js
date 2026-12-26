@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.48';
+  const APP_VERSION = 'v9.49';
 
   const state = {
     devices: [],
@@ -1096,7 +1096,7 @@
       const unsure = (state.unsure && state.unsure[r.k]) || (r.k === 'name' && conf.level === 'conflict');
       if (val && unsure) cls = 'unsure';
       if (val && (r.k === 'imei1' || r.k === 'imei2') && !luhn(d[r.k])) cls = 'unsure';
-      if (val && r.k === 'serial' && serialAmbiguous(d.serial)) cls = 'unsure';
+      if (val && r.k === 'serial' && (serialAmbiguous(d.serial || val) || (state.unsure && state.unsure.serial))) cls = 'unsure';
       const mark = cls === 'ok' ? '<i class="mk">✓</i>' : (cls === 'unsure' ? '<i class="mk">؟</i>' : '');
       return '<span class="cc ' + cls + '">' + mark + '<span class="l">' + esc(r.label) + '</span>' +
         (val ? '<span class="v">' + esc(val) + '</span>' : '<span class="v na">' + esc(T('notCaught')) + '</span>') + '</span>';
