@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.26';
+  const APP_VERSION = 'v9.27';
 
   const state = {
     devices: [],
@@ -1168,7 +1168,7 @@
     $('#screen-list').hidden = name !== 'list';
     $('#screen-send').hidden = name !== 'send';
     if ($('#screen-team')) $('#screen-team').hidden = name !== 'team';
-    if (name !== 'scan') { Scanner.stop(); stopWatchdogs(); stopLiveOcr(); setTimeout(maybeApplyPending, 300); }
+    if (name !== 'scan') { Scanner.stop(); stopWatchdogs(); stopGuide(); setTimeout(maybeApplyPending, 300); }
     if (name === 'list') renderList();
     if (name === 'send') renderSend();
     if (name === 'team') renderTeamScreen();
@@ -2219,7 +2219,8 @@
   }
 
   /* قراءة الاسم السوقي/المساحة/اللون من فريم الكاميرا اللايف */
-  let liveOcrT = null, liveOcrBusy = false, liveOcrTries = 0;
+  let guideT = null, guideBusy = false, guideTries = 0;
+  let liveOcrTries = 0;
   let liveImeiVotes = { imei1: {}, imei2: {} }, liveLabelPair = null;
   function voteImei(k, v) {
     if (!v) return;
@@ -2257,23 +2258,7 @@
     });
     if (typeof renderCamChips === 'function') renderCamChips();
   }
-  function liveOcrNeeded() {
-    const d = state.draft;
-    if (!(d.name && d.storage && d.colour)) return true;
-    // لسه IMEI ناقص؟ نكمّل شوية كمان (بحد أقصى) بدل ما نقفل على طول
-    if ((!d.imei1 || !d.imei2) && liveOcrTries < 40) return true;
-    return false;
-  }
-  function stopLiveOcr() {
-    if (liveOcrT) { clearInterval(liveOcrT); liveOcrT = null; }
-    liveOcrBusy = false;
-  }
-  function startLiveOcr() {
-    stopLiveOcr();
-    liveOcrTries = 0;
-    liveOcrT = setInterval(liveOcrTick, 1600);
-    setTimeout(liveOcrTick, 800);
-  }
+  function liveOcrNeeded() { return false; }
   /* تكبير الكاميرا: زرار +/− و pinch. والـOCR بيقرا المنطقة المكبّرة زي ما هي على الشاشة */
   let camZoom = 1;
   function setCamZoom(z) {
@@ -2446,7 +2431,10 @@
       });
     };
     out.zones = [];
+    // بنسيب الـmain thread يتنفس بين كل منطقة عشان الشاشة متتلخبطش
+    const breathe = () => new Promise((r) => setTimeout(r, 0));
     const runZone = async (box) => {
+      await breathe();
       const c = stillZone(still, box[0], box[1], box[2], box[3], box[4]);
       if (!c || !c.width || !c.height) { if (window.__ocrDebug) out.zones.push({ box: box, skipped: true }); return; }
       try {
@@ -2646,97 +2634,111 @@
     el.textContent = text;
   }
 
-  async function liveOcrTick() {
-    if (liveOcrBusy) return;
-    if (!window.OCR || !Scanner.isActive()) { stopLiveOcr(); return; }
-    if (!liveOcrNeeded()) { stopLiveOcr(); liveHint('', true); return; }
+  /* رسم مناطق القراءة على المعاينة: مستطيلات رفيعة + تعتيم برّه */
+  function camBrandNow() {
+    const d = state.draft;
+    return labelBrand({ name: d.name, model: d.code, line: '' });
+  }
+
+  function drawZones(box) {
+    const cv = $('#camZones'), cam = $('#cam'), wrap = $('#camWrap');
+    if (!cv || !cam || !wrap) return;
+    if (state.showZones === false) { cv.classList.add('off'); return; }
+    cv.classList.remove('off');
+    const r = wrap.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) {
+      cv.width = Math.round(r.width * dpr);
+      cv.height = Math.round(r.height * dpr);
+    }
+    const ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, r.width, r.height);
+    // الملصق داخل الصندوق (نسب)
+    const v = liveVisible(cam);
+    let bx = 0.06, by = 0.16, bw = 0.88, bh = 0.68;
+    if (box && v.vw) {
+      bx = (box.vx - v.cx) / v.cw; by = (box.vy - v.cy) / v.ch;
+      bw = box.vw / v.cw; bh = box.vh / v.ch;
+    }
+    const Z = LABEL_ZONES[camBrandNow()] || LABEL_ZONES.generic;
+    const rects = Z.map((z) => ({
+      x: (bx + bw * z.x0) * r.width, y: (by + bh * z.y0) * r.height,
+      w: bw * (z.x1 - z.x0) * r.width, h: bh * (z.y1 - z.y0) * r.height
+    })).filter((q) => q.w > 4 && q.h > 3);
+    // تعتيم برّه المناطق
+    ctx.save();
+    ctx.fillStyle = 'rgba(4,7,10,.45)';
+    ctx.beginPath();
+    ctx.rect(0, 0, r.width, r.height);
+    rects.forEach((q) => { ctx.rect(q.x, q.y, q.w, q.h); });
+    ctx.fill('evenodd');
+    ctx.restore();
+    // حدود المناطق
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(61,220,132,.95)';
+    rects.forEach((q) => { ctx.strokeRect(q.x + 0.5, q.y + 0.5, q.w - 1, q.h - 1); });
+  }
+
+  /* الحاوية تاخد نفس نسبة الفيديو بالظبط — مفيش حواف سوداء */
+  function syncCamAspect() {
+    const wrap = $('#camWrap'), cam = $('#cam');
+    if (!wrap || !cam) return;
+    let w = cam.videoWidth, h = cam.videoHeight;
+    if (!w || !h) {
+      const st = Scanner.settings ? Scanner.settings() : null;
+      if (st && st.w && st.h) { w = st.w; h = st.h; }
+    }
+    if (!w || !h) return;
+    let asp = w / h;
+    // نسبة معقولة للصندوق (مش طويلة أو عريضة أوي) — والباقي بيتغطى بـcover
+    asp = Math.min(1.9, Math.max(0.56, asp));
+    wrap.style.setProperty('--cam-ar', String(asp.toFixed(4)));
+    wrap.style.aspectRatio = String(asp.toFixed(4));
+    cam.style.objectFit = 'cover';
+    if (state.camAutoDone) state.camAutoDone = false;
+  }
+
+  /* حلقة الإرشاد: معاينة + كشف الملصق + تلميح الجودة. مفيش قراءة OCR هنا خالص */
+  async function guideTick() {
+    if (guideBusy) return;
+    if (!Scanner.isActive()) { stopGuide(); return; }
     if (document.hidden) return;
     const scr = $('#camScreen');
     if (scr && scr.hidden) return;
     const cam = $('#cam');
     if (!cam || !cam.videoWidth) return;
-    if (++liveOcrTries > 120) { stopLiveOcr(); return; }
-    liveOcrBusy = true;
+    if (++guideTries > 400) { stopGuide(); return; }
+    guideBusy = true;
     try {
       const g = grabGray(cam, 220);
       let label = g ? detectLabel(g) : null;
-      if (label && label.touch) label = null; // الملصق لامس الحافة: منقصّش جزء منه
-      let got = false;
-      const passes = label ? [1, 1.6] : [1, 1.8];
-      for (let pass = 0; pass < passes.length; pass++) {
-        const c = label ? cropVideo(cam, label, 1500 * passes[pass]) : liveFrameCanvas(cam, passes[pass]);
-        if (!c) continue;
-        const ocr = await window.OCR.recognize(c, null, { rotations: false });
-        const f = (ocr && ocr.fields) || null;
-        if (!f) continue;
-        const canon = f.name ? canonicalName(f.name) : '';
-        const patch = { name: canon, model: f.model || '', storage: f.storage || '', ram: f.ram || '', colour: f.colour ? colourLabel(f.colour) : '', serial: f.serial || '', labeled: !!f.labeled };
-        if (patch.name || patch.storage || patch.colour || patch.model) { applyOcrFields(patch, ocr.confidence, true); got = true; }
-        // تصويت على أرقام الـIMEI: الرقم لازم يتقرأ في مسارين قبل ما يتسجل
-        if (f.imei1) voteImei('imei1', f.imei1);
-        if (f.imei2) voteImei('imei2', f.imei2);
-        if (f.imei1 && f.imei2 && f.labeled) liveLabelPair = { imei1: f.imei1, imei2: f.imei2 };
-        if (!liveOcrNeeded()) break;
-      }
-      // مناطق الملصق: اليسار فوق (Model / اللون / المساحة والرام) واليسار وسط (السيريال)
-      if (true) {
-        // لو مفيش مربع ملصق متعرف عليه، نستخدم وسط الكادر كتقدير
-        let zl = label;
-        if (!zl) {
-          const vv = liveVisible(cam);
-          if (vv.vw) zl = { vx: vv.cx + vv.cw * 0.10, vy: vv.cy + vv.ch * 0.15, vw: vv.cw * 0.80, vh: vv.ch * 0.70 };
-        }
-        label = zl;
-        const zones = [];
-        if (!state.draft.code || !state.draft.colour || !state.draft.name) {
-          zones.push([{ vx: label.vx, vy: label.vy, vw: label.vw * 0.52, vh: label.vh * 0.34 }, 2400, true]);
-        }
-        if (!state.draft.serial) {
-          zones.push([{ vx: label.vx, vy: label.vy + label.vh * 0.34, vw: label.vw * 0.40, vh: label.vh * 0.28 }, 2400, false]);
-        }
-        for (let zi = 0; zi < zones.length; zi++) {
-          const c5 = cropVideo(cam, zones[zi][0], zones[zi][1]);
-          if (!c5) continue;
-          const o5 = await window.OCR.recognize(c5, null, { rotations: false });
-          const f5 = (o5 && o5.fields) || null;
-          if (!f5) continue;
-          if (zones[zi][2]) {
-            applyOcrFields({
-              name: f5.name ? canonicalName(f5.name) : '', model: f5.model || '',
-              storage: f5.storage || '', ram: f5.ram || '', colour: f5.colour ? colourLabel(f5.colour) : ''
-            }, o5.confidence, true);
-          } else if (f5.serial) {
-            applyOcrFields({ serial: f5.serial }, o5.confidence, true);
-          }
-        }
-      }
-      // IMEI لسه ناقص؟ مسار زيادة على الجزء اللي فيه سطور الأرقام في الملصق
-      const dNow = state.draft;
-      if (label && (!dNow.imei1 || !dNow.imei2)) {
-        const low = { vx: label.vx, vy: label.vy + label.vh * 0.30, vw: label.vw, vh: label.vh * 0.70 };
-        const c3 = cropVideo(cam, low, 2100);
-        if (c3) {
-          const o3 = await window.OCR.recognize(c3, null, { rotations: false });
-          const f3 = (o3 && o3.fields) || null;
-          if (f3) {
-            if (f3.imei1) voteImei('imei1', f3.imei1);
-            if (f3.imei2) voteImei('imei2', f3.imei2);
-            if (f3.imei1 && f3.imei2 && f3.labeled) liveLabelPair = { imei1: f3.imei1, imei2: f3.imei2 };
-          }
-        }
-      }
-      applyLiveImeis();
+      const cut = !!(g && label && label.touch);
+      if (label && label.touch) label = null;
       if (label) showLabelBox(label);
-      const cut = !!(g && detectLabel(g) && detectLabel(g).touch);
-      if (got || !liveOcrNeeded()) liveHint('', true);
-      else if (cut) liveHint(T('qCut'));
+      else if ($('#camLabelBox')) $('#camLabelBox').hidden = true;
+      drawZones(label);
+      if (cut) liveHint(T('qCut'));
       else if (!label) liveHint(T('qNoLabel'));
       else if (g && g.glare > 0.07) liveHint(T('qGlare'));
       else if (g && g.mean < 62) liveHint(T('qDark'));
       else if (g && g.edge < 5.5) liveHint(T('qBlur'));
-      else if (liveOcrTries >= 3) liveHint(T('qCloser'));
-    } catch (e) { /* الكاميرا اللايف مش هتوقف لو القراءة فشلت */ }
-    liveOcrBusy = false;
+      else { liveHint(T('camHintLive'), true); }
+    } catch (e) { /* الإرشاد مش بيوقف الكاميرا */ }
+    guideBusy = false;
+  }
+
+  function stopGuide() {
+    if (guideT) { clearInterval(guideT); guideT = null; }
+    guideBusy = false;
+  }
+
+  function startGuide() {
+    stopGuide();
+    guideTries = 0;
+    guideT = setInterval(guideTick, 450);
+    setTimeout(guideTick, 300);
   }
 
   function showAppliedChips() {
@@ -4879,6 +4881,11 @@
 
     $('#btnSettings').addEventListener('click', openSettings);
     $('#camToggle').addEventListener('click', () => { if (state.camCollapsed) openCamScreen(); else closeCamScreen(); });
+    $('#btnZones').addEventListener('click', () => {
+      state.showZones = state.showZones === false;
+      $('#btnZones').classList.toggle('on', state.showZones !== false);
+      drawZones(null);
+    });
     const openBtn = $('#btnOpenCam');
     if (openBtn) openBtn.addEventListener('click', () => openCamScreen());
 
@@ -4932,7 +4939,7 @@
         $('#btnStart span').textContent = T('camStart');
         $('#btnShot').disabled = true;
         $('#btnTorch').hidden = true;
-        stopLiveOcr();
+        stopGuide();
         setCamZoom(1);
         setCamCollapsed(true);
         return;
@@ -4953,7 +4960,10 @@
         $('#btnTorch').hidden = !Scanner.torchAvailable();
         startWatchdogs();
         Scanner.loadWasm().catch(() => showHint(T('decoderFail')));
-        startLiveOcr();
+        syncCamAspect();
+        $('#cam').addEventListener('loadedmetadata', syncCamAspect);
+        setTimeout(syncCamAspect, 600);
+        startGuide();
       }
     });
 
@@ -4961,15 +4971,32 @@
       haptic('shot');
       const el = $('#camState');
       const shot = $('#btnShot');
-      el.textContent = T('camReading');
+      el.textContent = T('stepCapture');
       clearHint();
       if (shot) shot.disabled = true;
+      const setStep = (k) => { try { el.textContent = T(k); } catch (e) {} };
       try {
         // ١) صورة ثابتة بأقصى دقة متاحة
         const still = await Scanner.captureStill($('#cam'));
-        if (!still) { el.className = 'chip'; el.textContent = T('camNoCodeShort'); showHint(T('camNoCode')); return; }
+        if (!still) {
+          haptic('error');
+          el.className = 'chip';
+          el.textContent = T('camNoPhotoShort');
+          showHint(T('camNoPhoto'), 'warn');
+          return;
+        }
+        // بعد التصوير: نضمن إن المعاينة رجعت بنفس النسبة (بعض المتصفحات بتوقف الفيديو لحظة takePhoto)
+        try {
+          const camEl = $('#cam');
+          if (camEl && camEl.paused && camEl.play) camEl.play().catch(() => {});
+          syncCamAspect();
+        } catch (e) {}
+        setStep('stepAnalyze');
+        await new Promise((r) => setTimeout(r, 16));
         // ٢) تحليل الصورة الأول: مناطق الملصق + التكبير + OCR
         const res = await analyzeStill(still);
+        setStep('stepMatch');
+        await new Promise((r) => setTimeout(r, 16));
         // ٣) الباركودات من نفس الصورة
         let codes = [];
         try { codes = await Scanner.decodeSource(still.src, still.w, still.h); } catch (e) { codes = []; }
@@ -5003,7 +5030,7 @@
         }
         if (state.draft.code) {
           // كود الموديل مش معروف في الكتالوج وفيه حرف ملتبس؟ يبقى «مش متأكد»
-          if (!modelFromCode(state.draft.code) && /[1IlOoSBZ]/.test(String(state.draft.code).slice(-4))) {
+          if (!modelFromCode(state.draft.code) && /[1IlO]/.test(String(state.draft.code).slice(-4))) {
             state.unsure = state.unsure || {};
             state.unsure.code = true;
           }
@@ -5027,6 +5054,8 @@
           showHint(T('hintNoRead'), 'warn');
         }
         state.lastShotMs = res.ms;
+        el.className = 'chip live';
+        el.textContent = T('stepDone');
       } catch (err) {
         haptic('error');
         el.className = 'chip';
@@ -5069,6 +5098,8 @@
     });
 
     $('#btnSave').addEventListener('click', saveDevice);
+    window.addEventListener('orientationchange', () => setTimeout(syncCamAspect, 400));
+    window.addEventListener('resize', () => setTimeout(syncCamAspect, 300));
 
     $('#btnGroup').addEventListener('click', () => {
       state.groupBy = state.groupBy === 'day' ? 'brand' : 'day';
