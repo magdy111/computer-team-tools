@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.47';
+  const APP_VERSION = 'v9.48';
 
   const state = {
     devices: [],
@@ -1096,6 +1096,7 @@
       const unsure = (state.unsure && state.unsure[r.k]) || (r.k === 'name' && conf.level === 'conflict');
       if (val && unsure) cls = 'unsure';
       if (val && (r.k === 'imei1' || r.k === 'imei2') && !luhn(d[r.k])) cls = 'unsure';
+      if (val && r.k === 'serial' && serialAmbiguous(d.serial)) cls = 'unsure';
       const mark = cls === 'ok' ? '<i class="mk">✓</i>' : (cls === 'unsure' ? '<i class="mk">؟</i>' : '');
       return '<span class="cc ' + cls + '">' + mark + '<span class="l">' + esc(r.label) + '</span>' +
         (val ? '<span class="v">' + esc(val) + '</span>' : '<span class="v na">' + esc(T('notCaught')) + '</span>') + '</span>';
@@ -1241,6 +1242,13 @@
     });
   }
 
+  // سيريال فيه حروف/أرقام محتمل تتبادل (I/1، O/0، J/I) → «مش متأكد»
+  function serialAmbiguous(v) {
+    const t = String(v || '').toUpperCase();
+    if (!t) return false;
+    return /[IOJ]/.test(t) || /[A-Z][0-9]{2,}|[0-9]{2,}[A-Z]/.test(t);
+  }
+
   function setDraftField(k, v) {
     state.forceDup = false;
     state.draft[k] = v;
@@ -1317,6 +1325,10 @@
   function refreshFields() {
     fixAppleSerial();
     const d = state.draft;
+    if (d.serial) {
+      state.unsure = state.unsure || {};
+      state.unsure.serial = serialAmbiguous(d.serial);
+    }
     if (isIphone()) { if (d.ram) { d.ram = ''; const rf = $('#fRam'); if (rf) rf.value = ''; } }
     d.sr = [d.storage, d.ram].filter(Boolean).join('|');
     const ramF = $('#ramField'), ramC = $('#ramChips');
