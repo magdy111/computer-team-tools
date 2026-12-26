@@ -3,9 +3,9 @@
  "versionCode": 21,
  "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.0.apk",
  "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.0.apk",
- "sha256": "7746eed5522d352afc978683ec73a0a8b11d3b23bedc72930fbeb6f7ee628a5b",
- "size": 18079638,
- "notes": "تصميم الكاميرا الجديد: قراءة من صورة ثابتة فقط، واللايف إرشاد يكشف الملصق ويرسم مربعًا واحدًا حوله أخضر عند الجاهزية، والمعاينة تملأ الشاشة، والقراءة داخل الإطار فقط، وتتوقف المعاينة بعد اللقطة. جدول TAC محلي داخل التطبيق (٣٠٦١٥ كودًا) ومنطق المسارات المتعددة (TAC + القارئ + كود الموديل + الباركود) بعلامة ✓ أو «مش متأكد». اهتزاز في اللمس والحفظ والتصدير والأخطاء. سجل عمليات يومي (٧ أيام، رفع تقرير واحد يوميًا، دون أرقام IMEI أو سيريال أو أسماء) مع زرار اللوج وزرار إرسال تقرير بالأخطاء في الإعدادات. قراءة سطر الذاكرة (12GB | 256GB) للرام والمساحة. كل النصوص فصحى. — تحديث البناء: ١٩ إصلاحًا في نفس الإصدار 1.6.0.",
- "notes_en": "New camera design: reading from the still photo only, a live guide that finds the label and draws one box around it (green when ready), an edge-to-edge preview, reading inside the frame only, and the preview freezing after the shot. Local TAC table (30,615 codes) and multi-path matching (TAC + OCR + model code + barcode) with a tick or «not sure». Haptics on touch, save, export and errors. A daily operations log (7 days, one report a day, no IMEIs, serials or names) with a log button and an error-report button in the settings. The memory line (12GB | 256GB) now fills RAM and storage. All texts in Modern Standard Arabic. — Build refresh: 19 fixes on the same 1.6.0 version.",
+ "sha256": "26224534e3ac16d570163b48d2ddfe31e06a952ecef513e635d92c7d1bfbc618",
+ "size": 18096398,
+ "notes": "مطابقة الويب: قواعد القراءة منقولة حرفيًا من js/ocr.js (الاسم والماركة والأكواد القصيرة وبالشرطة، ٧٠+ كلمة لون، سطر الذاكرة بكل صيغه، تصحيح O↔0، سيريال مشكوك فيه = «مش متأكد»)، والتصدير ٨ أعمدة بخانة 512|12، والرسائل من js/i18n.js، والتاب بار ٤ تابات، وتوكنز الألوان والتايب من css/app.css.",
+ "notes_en": "Web parity: reading rules ported line for line from js/ocr.js (names, brands, short and hyphenated model codes, 70+ colour words, every memory-line format, O/0 repair, an ambiguous serial marked not-sure), the export is the web's eight columns with 512|12 in one cell, messages from js/i18n.js, a four-tab bar, and colours/type from css/app.css.",
  "published": "2026-12-26"
 }
