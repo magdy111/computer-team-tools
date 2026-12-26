@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.95';
+  const APP_VERSION = 'v9.96';
 
   const state = {
     devices: [],
@@ -3904,7 +3904,8 @@
   function myMember() {
     try { return JSON.parse(localStorage.getItem('dl.member') || 'null'); } catch (e) { return null; }
   }
-  function setMember(m) { localStorage.setItem('dl.member', JSON.stringify(m || null)); }
+  function setMember(m) {
+    try { setTimeout(() => { try { paintBell(); notifUnread().catch(() => {}); } catch (e) {} }, 60); } catch (e) {} localStorage.setItem('dl.member', JSON.stringify(m || null)); }
   let joinPoll = null;
   let joinState = localStorage.getItem('dl.joinState') || 'none';
 
@@ -4167,6 +4168,7 @@
       if (unsynced && !window.confirm(T('switchWarn', { n: num(unsynced) }))) return;
     }
     await persistTeamCode(code);
+    try { paintBell(); } catch (e) {}
     if (nameEl) {
       const nm = (nameEl.value || '').trim();
       const old = localStorage.getItem('dl.savedBy') || '';
@@ -4270,6 +4272,7 @@
   }
 
   async function fullResync(silent) {
+    try { paintBell(); } catch (e) {}
     const cfg = syncCfg();
     if (!cfg.code) {
       if (!silent) {
@@ -6404,6 +6407,8 @@
         $('#modal').hidden = true;
         $('#detail').hidden = true;
         $('#settings').hidden = true;
+        const ns = $('#notifSheet');
+        if (ns && !ns.hidden) { ns.hidden = true; lockBody(false); }
         maybeApplyPending();
       }
     });
@@ -6784,7 +6789,10 @@
     }
     try {
       const res = await fetch(SYNC_BASE + '/notifications?since=0&limit=50', { headers: notifHeaders() });
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) {
+        box.innerHTML = '<div class="empty">' + esc(res.status === 403 ? T('syncNotApproved') : T('notifFail')) + '</div>';
+        return;
+      }
       const d = await res.json();
       const seen = {};
       notifItems = ((d && d.items) || []).filter(x => { if (!x || !x.id || seen[x.id]) return false; seen[x.id] = 1; return true; });
@@ -6795,16 +6803,18 @@
     box.innerHTML = notifItems.length
       ? notifItems.map(notifRowHtml).join('')
       : '<div class="empty">' + esc(T('notifEmpty')) + '</div>';
+    box.classList.toggle('noscroll', notifItems.length <= 3);
     notifUnreadN = notifItems.filter(x => !x.read).length;
     paintBell();
   }
 
   async function notifRead(payload) {
     try {
-      await fetch(SYNC_BASE + '/notifications/read', {
+      const res = await fetch(SYNC_BASE + '/notifications/read', {
         method: 'POST', headers: notifHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(payload)
       });
-    } catch (e) {}
+      return !!res.ok;
+    } catch (e) { return false; }
   }
 
   async function openNotifSheet() {
@@ -6824,6 +6834,8 @@
     ensureSheetClose();
     const t = $('#notifTitle'); if (t) t.textContent = T('notifTitle');
     const pb = $('#btnPushOn span'); if (pb) pb.textContent = T('pushOn');
+    const card = document.querySelector('#notifSheet .notifcard');
+    if (card) card.classList.remove('namesheet');
     const ab = $('#btnNotifAll span'); if (ab) ab.textContent = T('notifAll');
     paintPushState();
     await notifLoad();
@@ -6909,9 +6921,14 @@
     });
     const all = $('#btnNotifAll');
     if (all) all.addEventListener('click', async () => {
-      await notifRead({ all: true });
+      if (!syncCfg().code) { toast(T('notifNoTeam'), true); return; }
+      if (!myMember() && !deviceToken()) { toast(T('syncNotApproved'), true); return; }
+      const ok = await notifRead({ all: true });
+      if (!ok) { toast(T('notifFail'), true); return; }
       notifItems = notifItems.map(x => Object.assign({}, x, { read: true }));
-      notifUnreadN = 0; paintBell(); notifLoad();
+      notifUnreadN = 0; paintBell();
+      const list = $('#notifList');
+      if (list) list.querySelectorAll('.notifrow.unread').forEach(r => { r.classList.remove('unread'); const d = r.querySelector('.ndot'); if (d) d.remove(); });
       toast(T('notifAllDone'));
     });
     const pb = $('#btnPushOn');
