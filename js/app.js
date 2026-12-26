@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.55';
+  const APP_VERSION = 'v9.56';
 
   const state = {
     devices: [],
