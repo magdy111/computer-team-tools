@@ -1,0 +1,38 @@
+{
+ "id": "itel",
+ "name": {
+  "ar": "إيتل",
+  "en": "Itel"
+ },
+ "aliases": [
+  "itel"
+ ],
+ "codePatterns": [
+  "^[APS]\\d{3}[A-Z]{0,3}$",
+  "^L\\d{4}[A-Z]?$",
+  "^[A-Z]{2}\\d{4}[A-Z]?$"
+ ],
+ "nameLine": "^(itel|smart|vision|power)\\b",
+ "memory": {
+  "sep": [
+   "|",
+   "+"
+  ],
+  "order": "ram_storage"
+ },
+ "colour": {
+  "extra": [
+   "starry blue",
+   "azure blue",
+   "galaxy blue"
+  ]
+ },
+ "label": {
+  "aspect": [
+   1.4,
+   1.9
+  ],
+  "mm": null,
+  "note": "مقاس الملصق بالمليمتر غير متوفر — بنستخدم نسبة أبعاد تقريبية"
+ }
+}
