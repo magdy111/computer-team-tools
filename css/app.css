@@ -478,6 +478,10 @@ table.sheet tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
   *{animation:none !important;transition:none !important}
 }
 
+.editbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px;padding:10px 12px;border-radius:14px;background:rgba(61,200,100,.12);border:1px solid rgba(61,200,100,.35)}
+.editbar[hidden]{display:none}
+.editbar span{font-size:13px;font-weight:700;color:#8BE7AC}
+.editbar button{flex:0 0 auto;background:transparent;border:1px solid rgba(255,255,255,.18);color:var(--text-2);font:inherit;font-size:12.5px;padding:6px 12px;border-radius:10px;cursor:pointer}
 .dup{margin:0 0 12px;padding:13px 14px;border-radius:16px;background:rgba(255,196,0,.10);border:1px solid rgba(255,196,0,.38)}
 .dup-t{font-size:13.5px;line-height:1.7;color:#FFD86B;font-weight:600}
 .dup-b{display:flex;gap:8px;margin-top:10px}
