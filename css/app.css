@@ -617,8 +617,9 @@ html.sections-form .sectioncard .chips{padding:8px 0 4px}
 .mrow{display:flex;align-items:flex-start;gap:10px;padding:11px 10px;border-radius:13px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:8px;cursor:pointer}
 .mavatar{width:34px;height:34px;border-radius:11px;background:rgba(61,220,132,.12);border:1px solid rgba(61,220,132,.25);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--accent);flex:0 0 auto}
 .mgrow{flex:1 1 auto;min-width:0}
-.mflat{display:flex;align-items:center;gap:6px;min-width:0}
-.mname{font-size:14px;font-weight:700;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mbadges{display:flex;flex-wrap:nowrap;gap:5px;max-width:100%;overflow:hidden;margin-top:4px}
+.mbadges > i{max-width:46%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mname{display:block;font-size:14px;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
 .mmeta{display:block;font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mdots{width:30px;height:30px;border-radius:9px;border:1px solid var(--line-2);background:rgba(255,255,255,.03);color:var(--text-2);font-size:16px;line-height:1;display:grid;place-items:center;flex:0 0 auto;padding:0;cursor:pointer}
 .mready{font-style:normal;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;color:#9FD4FF;background:rgba(90,170,255,.13);border:1px solid rgba(90,170,255,.32);white-space:nowrap;flex:0 0 auto}
@@ -647,3 +648,11 @@ html.sections-form .sectioncard .chips{padding:8px 0 4px}
 .setrow .sw.on{background:var(--accent)}
 .setrow .sw.on i{right:auto;left:3px}
 .setrow .sw input{position:absolute;inset:0;opacity:0;margin:0}
+#adminBody .btn{width:100%;flex:0 0 auto;margin-top:9px}
+#adminBody .adminrow{display:flex;gap:8px}
+#adminBody .admnamebox{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#adminBody .admnamebox input{flex:1 1 60%;min-width:0}
+#adminBody .admnamebox .btn{flex:0 0 auto;width:auto;margin-top:0}
+#adminBody .addmember{display:flex;gap:8px;margin-top:10px}
+#adminBody .addmember input{flex:1 1 55%;min-width:0}
+#adminBody .addmember .btn{width:auto;flex:0 0 auto;margin-top:0}
