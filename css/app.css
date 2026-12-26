@@ -886,6 +886,7 @@ body.camfull-open{overflow:hidden}
 
 /* ---------- التنبيهات ---------- */
 .bellbtn{position:relative}
+.bellbtn.off{opacity:.45}
 .bellbadge{position:absolute;top:-4px;inset-inline-end:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:#FF5A5A;color:#fff;font-size:10px;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1}
 .notifacts{display:flex;gap:8px;margin:4px 0 10px}
 .notifacts .btn{flex:1;height:40px;font-size:12.5px;border-radius:12px}
