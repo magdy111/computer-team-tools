@@ -8990,7 +8990,25 @@
    ],
    "variant_flags": [],
    "announced": "Jan 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Black",
+    "Light Violet"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "SM-A076B",
+    "SM-A076B/DS"
+   ],
+   "code": "SM-A076B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a07_5g-14409.php"
   },
   {
    "brand": "Samsung",
@@ -9005,7 +9023,32 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Gray",
+    "Light Violet",
+    "Dark Green"
+   ],
+   "storages": [
+    "64GB",
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-A075B",
+    "SM-A075B/DS",
+    "SM-A075F",
+    "SM-A075F/DS",
+    "SM-A075M",
+    "SM-A075M/DS"
+   ],
+   "code": "SM-A075B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a07-14066.php"
   },
   {
    "brand": "Samsung",
@@ -9020,7 +9063,28 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Gray",
+    "Light Violet",
+    "Dark Green"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "SM-A077F",
+    "SM-A077F/DS",
+    "SM-A077M",
+    "SM-A077M/DS"
+   ],
+   "code": "SM-A077F",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a07s-14930.php"
   },
   {
    "brand": "Samsung",
@@ -9035,7 +9099,27 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Navy Blue",
+    "Silver",
+    "Green"
+   ],
+   "storages": [
+    "64GB",
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "SM-A085F",
+    "SM-A085F/DS"
+   ],
+   "code": "SM-A085F",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a08-14938.php"
   },
   {
    "brand": "Samsung",
@@ -9050,7 +9134,27 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Black",
+    "Gray",
+    "Blue"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-A176B",
+    "SM-A176B/DS"
+   ],
+   "code": "SM-A176B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a17_5g-14041.php"
   },
   {
    "brand": "Samsung",
@@ -9065,7 +9169,30 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Black",
+    "Gray",
+    "Light blue"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-A175F",
+    "SM-A175F/DS",
+    "SM-A175M",
+    "SM-A175M/DS",
+    "SM-A175F/DSB"
+   ],
+   "code": "SM-A175F",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a17-14157.php"
   },
   {
    "brand": "Samsung",
@@ -9080,7 +9207,31 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Black",
+    "Gray",
+    "Light blue"
+   ],
+   "storages": [
+    "64GB",
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-A185F",
+    "SM-A185F/DS",
+    "SM-A185M",
+    "SM-A185M/DS",
+    "SM-A185F/DSB"
+   ],
+   "code": "SM-A185F",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a18-14941.php"
   },
   {
    "brand": "Samsung",
@@ -9095,7 +9246,34 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Black",
+    "Blue",
+    "Light Green",
+    "Light Pink"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-A276E",
+    "SM-A276E/DS",
+    "SM-A276E/DSN",
+    "SM-A276B",
+    "SM-A276B/DS",
+    "SM-A276B/DSN",
+    "SM-A276U",
+    "SM-A276U1",
+    "SM-A276W"
+   ],
+   "code": "SM-A276E",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a27_5g-14606.php"
   },
   {
    "brand": "Samsung",
@@ -9110,7 +9288,34 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Graygreen",
+    "Charkoal",
+    "White",
+    "Light Violet"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "SM-A376E",
+    "SM-A376E/DS",
+    "SM-A376B",
+    "SM-A376B/DS",
+    "SM-A376U",
+    "SM-A376U1",
+    "SM-A376W",
+    "SM-A3760"
+   ],
+   "code": "SM-A376E",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a37_5g-14378.php"
   },
   {
    "brand": "Samsung",
@@ -9125,7 +9330,34 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Navy",
+    "Gray",
+    "Icyblue",
+    "Lilac"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "SM-A576B",
+    "SM-A576B/DS",
+    "SM-A576Q",
+    "SM-A576U",
+    "SM-A576U1",
+    "SM-A576W",
+    "SM-A576Z",
+    "SM-A5760"
+   ],
+   "code": "SM-A576B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a57_5g-14379.php"
   },
   {
    "brand": "Samsung",
@@ -9140,7 +9372,22 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Green"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "SM-E075F/DS",
+    "SM-E075F"
+   ],
+   "code": "SM-E075F/DS",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f07-14205.php"
   },
   {
    "brand": "Samsung",
@@ -9155,7 +9402,22 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Blue"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "SM-E085F",
+    "SM-E085F/DS"
+   ],
+   "code": "SM-E085F",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f08-14988.php"
   },
   {
    "brand": "Samsung",
@@ -9170,7 +9432,25 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Black",
+    "Violet"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-E176B",
+    "SM-E176B/DS"
+   ],
+   "code": "SM-E176B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f17_5g-14107.php"
   },
   {
    "brand": "Samsung",
@@ -9185,7 +9465,26 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Luxe Violet",
+    "Coral Red",
+    "Onyx Black"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-E366B",
+    "SM-E366B/DS"
+   ],
+   "code": "SM-E366B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f36_5g-14009.php"
   },
   {
    "brand": "Samsung",
@@ -9200,7 +9499,24 @@
    ],
    "variant_flags": [],
    "announced": "May 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Green",
+    "Violet"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-E566B",
+    "SM-E566B/DS"
+   ],
+   "code": "SM-E566B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f56_5g-13855.php"
   },
   {
    "brand": "Samsung",
@@ -9215,7 +9531,25 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Vivid Violet",
+    "Bold Black"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-E176E",
+    "SM-E176E/DS"
+   ],
+   "code": "SM-E176E",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f70_5g-15014.php"
   },
   {
    "brand": "Samsung",
@@ -9232,7 +9566,25 @@
     "Pro"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Aurora Green",
+    "Alpha Black"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-E476B",
+    "SM-E476B/DS"
+   ],
+   "code": "SM-E476B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f70_pro_5g-14856.php"
   },
   {
    "brand": "Samsung",
@@ -9247,7 +9599,24 @@
    ],
    "variant_flags": [],
    "announced": "Feb 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Limelight Green",
+    "Spotlight Blue"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "SM-E076B",
+    "SM-E076B/DS"
+   ],
+   "code": "SM-E076B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f70e_5g-14459.php"
   },
   {
    "brand": "Samsung",
@@ -9262,7 +9631,22 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Black"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "SM-M075F/DS",
+    "SM-M075F"
+   ],
+   "code": "SM-M075F/DS",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m07-14100.php"
   },
   {
    "brand": "Samsung",
@@ -9277,7 +9661,22 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Silver"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "SM-M085F",
+    "SM-M085F/DS"
+   ],
+   "code": "SM-M085F",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m08-14987.php"
   },
   {
    "brand": "Samsung",
@@ -9292,7 +9691,26 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Moonlight Silver",
+    "Sapphire Black"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "M-M176B",
+    "M-M176B/DS",
+    "SM-M176B"
+   ],
+   "code": "M-M176B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m17_5g-14221.php"
   },
   {
    "brand": "Samsung",
@@ -9307,7 +9725,24 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Blitz Blue",
+    "Vibe Violet"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "SM-M076B",
+    "SM-M076B/DS"
+   ],
+   "code": "SM-M076B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m17e_5g-14534.php"
   },
   {
    "brand": "Samsung",
@@ -9322,7 +9757,26 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Orange Haze",
+    "Velvet Black",
+    "Serene Green"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-M366B",
+    "SM-M366B/DS"
+   ],
+   "code": "SM-M366B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m36_5g-13967.php"
   },
   {
    "brand": "Samsung",
@@ -9337,7 +9791,25 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Blaze Blue",
+    "Rogue Red"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-M476B/DS",
+    "SM-M476B"
+   ],
+   "code": "SM-M476B/DS",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m47_5g-14749.php"
   },
   {
    "brand": "Samsung",
@@ -9352,7 +9824,24 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Black",
+    "Light Green"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-M566B",
+    "SM-M566B/DS"
+   ],
+   "code": "SM-M566B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m56_5g-13801.php"
   },
   {
    "brand": "Samsung",
@@ -9367,7 +9856,28 @@
    ],
    "variant_flags": [],
    "announced": "May 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Titanium Icyblue",
+    "Titanium Silver",
+    "Titanium Jetblack"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "SM-S937U",
+    "SM-S937U1",
+    "SM-S937B",
+    "SM-S937B/DS",
+    "SM-S9370"
+   ],
+   "code": "SM-S937U",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_s25_edge-13506.php"
   },
   {
    "brand": "Samsung",
@@ -9384,7 +9894,28 @@
     "FE"
    ],
    "announced": "Sep 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Icyblue",
+    "Jetblack",
+    "Navy",
+    "White"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-S731B",
+    "SM-S731B/DS",
+    "SM-S731U"
+   ],
+   "code": "SM-S731B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_s25_fe_5g-14042.php"
   },
   {
    "brand": "Samsung",
@@ -9399,7 +9930,36 @@
    ],
    "variant_flags": [],
    "announced": "Feb 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Cobalt Violet",
+    "Sky Blue",
+    "Black",
+    "White",
+    "Silver Shadow",
+    "Pink Gold"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "SM-S942B",
+    "SM-S942B/DS",
+    "SM-S942U",
+    "SM-S942U1",
+    "SM-S942W",
+    "SM-S942N",
+    "SM-S9420",
+    "SM-S942E",
+    "SM-S942E/DS"
+   ],
+   "code": "SM-S942B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_s26_5g-14456.php"
   },
   {
    "brand": "Samsung",
@@ -9416,7 +9976,26 @@
     "FE"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Blueberry",
+    "Graphite",
+    "Pistachio"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-S741B",
+    "SM-S741B/DS"
+   ],
+   "code": "SM-S741B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_s26_fe_5g-14870.php"
   },
   {
    "brand": "Samsung",
@@ -9433,7 +10012,37 @@
     "Ultra"
    ],
    "announced": "Feb 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Cobalt Violet",
+    "Sky Blue",
+    "Black",
+    "White",
+    "Silver Shadow",
+    "Pink Gold"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "SM-S948B",
+    "SM-S948B/DS",
+    "SM-S948U",
+    "SM-S948U1",
+    "SM-S948W",
+    "SM-S948N",
+    "SM-S9480",
+    "SM-S948E",
+    "SM-S948E/DS"
+   ],
+   "code": "SM-S948B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_s26_ultra_5g-14320.php"
   },
   {
    "brand": "Samsung",
@@ -9448,7 +10057,35 @@
    ],
    "variant_flags": [],
    "announced": "Feb 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Cobalt Violet",
+    "Sky Blue",
+    "Black",
+    "White",
+    "Silver Shadow",
+    "Pink Gold"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "SM-S947B",
+    "SM-S947B/DS",
+    "SM-S947U",
+    "SM-S947U1",
+    "SM-S947W",
+    "SM-S947N",
+    "SM-S9470",
+    "SM-S947E",
+    "SM-S947E/DS"
+   ],
+   "code": "SM-S947B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_s26+_5g-14457.php"
   },
   {
    "brand": "Samsung",
@@ -9463,7 +10100,23 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Titanium Gray",
+    "Titanium Silver"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "2GB"
+   ],
+   "model_codes": [
+    "SM-L715F",
+    "SM-L715U"
+   ],
+   "code": "SM-L715F",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_watch_ultra2-14805.php"
   },
   {
    "brand": "Samsung",
@@ -9478,7 +10131,27 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Graphite",
+    "Silver"
+   ],
+   "storages": [
+    "32GB"
+   ],
+   "rams": [
+    "2GB"
+   ],
+   "model_codes": [
+    "SM-L320",
+    "SM-L325",
+    "SM-L330",
+    "SM-L335",
+    "SM-L325U",
+    "SM-L335U"
+   ],
+   "code": "SM-L320",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_watch8-13997.php"
   },
   {
    "brand": "Samsung",
@@ -9493,7 +10166,23 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Black",
+    "White"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "2GB"
+   ],
+   "model_codes": [
+    "SM-L500",
+    "SM-L505U"
+   ],
+   "code": "SM-L500",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_watch8_classic-13998.php"
   },
   {
    "brand": "Samsung",
@@ -9508,7 +10197,28 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Graphite",
+    "Silver",
+    "Cream"
+   ],
+   "storages": [
+    "32GB"
+   ],
+   "rams": [
+    "2GB"
+   ],
+   "model_codes": [
+    "SM-L340",
+    "SM-L350",
+    "SM-L345F",
+    "SM-L355F",
+    "SM-L345U",
+    "SM-L355U"
+   ],
+   "code": "SM-L340",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_watch9-14813.php"
   },
   {
    "brand": "Samsung",
@@ -9525,7 +10235,25 @@
     "Pro"
    ],
    "announced": "Apr 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Black"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-G766B",
+    "SM-G766BU1",
+    "SM-G766B/DS"
+   ],
+   "code": "SM-G766B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_xcover7_pro-13780.php"
   },
   {
    "brand": "Samsung",
@@ -9540,7 +10268,28 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Blue Shadow",
+    "Jet Black",
+    "Coral Red",
+    "Mint"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "SM-F766B",
+    "SM-F766B/DS",
+    "SM-F766U",
+    "SM-F766U1"
+   ],
+   "code": "SM-F766B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_z_flip7-13712.php"
   },
   {
    "brand": "Samsung",
@@ -9557,7 +10306,26 @@
     "FE"
    ],
    "announced": "Jul 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Black",
+    "White"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-F761B",
+    "SM-F761B/DS",
+    "SM-F761U1",
+    "SM-F761U"
+   ],
+   "code": "SM-F761B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_z_flip7_fe_5g-13844.php"
   },
   {
    "brand": "Samsung",
@@ -9572,7 +10340,28 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Graphite",
+    "Cream",
+    "Pink",
+    "Mint"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "SM-F776B",
+    "SM-F776B/DS",
+    "SM-F776U",
+    "SM-F776U1"
+   ],
+   "code": "SM-F776B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_z_flip8_5g-14803.php"
   },
   {
    "brand": "Samsung",
@@ -9587,7 +10376,31 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Blue Shadow",
+    "Silver Shadow",
+    "Jet Black",
+    "Mint"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "SM-F966B",
+    "SM-F966B/DS",
+    "SM-F966U",
+    "SM-F966U1",
+    "SM-F966W"
+   ],
+   "code": "SM-F966B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_z_fold7-13826.php"
   },
   {
    "brand": "Samsung",
@@ -9602,7 +10415,30 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Graphite",
+    "Cream",
+    "Lavender",
+    "Pistachio"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "SM-F971B",
+    "SM-F971B/DS",
+    "SM-F971U",
+    "SM-F971U1"
+   ],
+   "code": "SM-F971B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_z_fold_wide_5g-14673.php"
   },
   {
    "brand": "Samsung",
@@ -9619,7 +10455,29 @@
     "Ultra"
    ],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Graphite",
+    "Cream",
+    "Violet Shadow"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "SM-F976B",
+    "SM-F976B/DS",
+    "SM-F976U",
+    "SM-F976U1"
+   ],
+   "code": "SM-F976B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_z_fold8_ultra_5g-14802.php"
   },
   {
    "brand": "Samsung",
@@ -9634,7 +10492,29 @@
    ],
    "variant_flags": [],
    "announced": "Dec 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php"
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Crafted Black"
+   ],
+   "storages": [
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "16GB"
+   ],
+   "model_codes": [
+    "SM-F968B",
+    "SM-F968B/DS",
+    "SM-D639B",
+    "SM-D639B/DS",
+    "SM-D639U",
+    "SM-D639U1",
+    "SM-D639N",
+    "SM-D6390"
+   ],
+   "code": "SM-F968B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_z_trifold_5g-14292.php"
   },
   {
    "brand": "Tecno",
