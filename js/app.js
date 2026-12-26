@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.22';
+  const APP_VERSION = 'v9.23';
 
   const state = {
     devices: [],
@@ -2367,7 +2367,7 @@
       const c = stillZone(still, box[0], box[1], box[2], box[3], box[4]);
       if (!c || !c.width || !c.height) { if (window.__ocrDebug) out.zones.push({ box: box, skipped: true }); return; }
       try {
-        const o = await window.OCR.recognize(c, null, { rotations: false, confirm: false });
+        const o = await window.OCR.recognize(c, null, { rotations: false, confirm: false, target: Math.min(1800, Math.max(1200, c.width)) });
         if (window.__ocrDebug) out.zones.push({ box: box, size: c.width + 'x' + c.height, text: (o && o.text) || '', f: (o && o.fields) || null });
         merge(o && o.fields);
       } catch (e) {
@@ -2375,15 +2375,15 @@
       }
     };
     // ١) فوق شمال: Model / اللون / المساحة والرام
-    await runZone([zx(0), zy(0), zx(0.55), zy(0.42), 1800]);
+    await runZone([zx(0), zy(0), zx(0.55), zy(0.42), 1300]);
     // ٢) سطر IMEI 1 / IMEI 2 (أهم حقل) — المنطقة الضيقة اللي بتقرا الرقمين نظيفين
-    await runZone([zx(0.50), zy(0.42), zx(0.90), zy(0.54), 1600]);
+    await runZone([zx(0.50), zy(0.42), zx(0.90), zy(0.54), 1200]);
     // ٣) سطر السيريال
-    if (!out.fields.serial) await runZone([zx(0), zy(0.44), zx(0.32), zy(0.58), 1400]);
+    if (!out.fields.serial) await runZone([zx(0), zy(0.44), zx(0.32), zy(0.58), 1100]);
     // ٤) لو لسه فيه IMEI ناقص: صفوف الباركود تحت
-    if (!out.fields.imei1 || !out.fields.imei2) await runZone([zx(0), zy(0.52), zx(1), zy(1), 2000]);
+    if (!out.fields.imei1 || !out.fields.imei2) await runZone([zx(0), zy(0.52), zx(1), zy(1), 1600]);
     // ٥) لو لسه المساحة/الرام ناقصين: السطر التالت من فوق
-    if (!out.fields.storage || !out.fields.ram) await runZone([zx(0), zy(0.28), zx(0.55), zy(0.46), 1600]);
+    if (!out.fields.storage || !out.fields.ram) await runZone([zx(0), zy(0.28), zx(0.55), zy(0.46), 1300]);
     // ٥) قراءة عامة — بس لو مفيش أي حاجة اتقرأت
     if (!out.fields.imei1 && !out.fields.model && !out.fields.serial) {
       try {
@@ -4869,7 +4869,9 @@
         // ١) صورة ثابتة بأقصى دقة متاحة
         const still = await Scanner.captureStill($('#cam'));
         if (!still) { el.className = 'chip'; el.textContent = T('camNoCodeShort'); showHint(T('camNoCode')); return; }
-        // ٢) الباركودات من نفس الصورة
+        // ٢) تحليل الصورة الأول: مناطق الملصق + التكبير + OCR
+        const res = await analyzeStill(still);
+        // ٣) الباركودات من نفس الصورة
         let codes = [];
         try { codes = await Scanner.decodeSource(still.src, still.w, still.h); } catch (e) { codes = []; }
         if (codes && codes.length) {
@@ -4877,8 +4879,6 @@
           el.className = 'chip live';
           el.textContent = T('codesFound', { n: codes.length });
         }
-        // ٣) تحليل الصورة: مناطق الملصق + التكبير + OCR
-        const res = await analyzeStill(still);
         const f = res.fields || {};
         if (f.imeiUnsure) { state.unsure = state.unsure || {}; state.unsure.imei1 = !!f.imeiUnsure.imei1; state.unsure.imei2 = !!f.imeiUnsure.imei2; }
         applyOcrFields({
