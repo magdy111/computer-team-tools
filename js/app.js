@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.56';
+  const APP_VERSION = 'v9.57';
 
   const state = {
     devices: [],
@@ -5415,11 +5415,11 @@
       }
       const ok = await Scanner.start($('#cam'), handleCode, (st) => {
         const el = $('#camState');
-        if (st === 'live') { el.className = 'chip live'; el.textContent = T('camLive'); showHint(T('camHintLive'), 'info'); }
+        if (st === 'live') { el.className = 'chip live'; el.textContent = T('camLive'); showHint(T('camHintLive'), 'info'); const fb = $('#btnCamFallback'); if (fb) fb.hidden = true; }
         else if (st === 'starting') { el.className = 'chip'; el.textContent = T('camStarting'); }
-        else if (st === 'denied') { el.className = 'chip'; el.textContent = T('camDeniedShort'); showHint(T('camDenied')); }
-        else if (st === 'unsupported') { el.className = 'chip'; el.textContent = T('camUnsupportedShort'); showHint(T('camUnsupported')); }
-        else if (st === 'error') { el.className = 'chip'; el.textContent = T('camErrorShort'); showHint(T('camError')); }
+        else if (st === 'denied') { el.className = 'chip'; el.textContent = T('camDeniedShort'); showHint(T('camDenied')); showCamFallback(); }
+        else if (st === 'unsupported') { el.className = 'chip'; el.textContent = T('camUnsupportedShort'); showHint(T('camUnsupported')); showCamFallback(); }
+        else if (st === 'error') { el.className = 'chip'; el.textContent = T('camErrorShort'); showHint(T('camError')); showCamFallback(); }
         else { el.className = 'chip'; el.textContent = T('camIdle'); }
       });
       dlog('cam_start', ok ? 'ok' : 'fail');
@@ -5639,6 +5639,21 @@
       openCrop(f);
       e.target.value = '';
     });
+    /* بديل الكاميرا على سفاري/آيفون: input capture يفتح كاميرا الجهاز نفسها */
+    function showCamFallback() {
+      const b = $('#btnCamFallback');
+      if (b) b.hidden = false;
+    }
+    const fileCam = $('#fileCam');
+    if (fileCam) fileCam.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      haptic('tap');
+      openCrop(f);
+      e.target.value = '';
+    });
+    const btnCamFb = $('#btnCamFallback');
+    if (btnCamFb) btnCamFb.addEventListener('click', () => { const i = $('#fileCam'); if (i) i.click(); });
     const fileInMain = $('#fileInMain');
     if (fileInMain) fileInMain.addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
