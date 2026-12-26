@@ -3,9 +3,9 @@
  "versionCode": 21,
  "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.0.apk",
  "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.0.apk",
- "sha256": "26224534e3ac16d570163b48d2ddfe31e06a952ecef513e635d92c7d1bfbc618",
- "size": 18096398,
- "notes": "مطابقة الويب: قواعد القراءة منقولة حرفيًا من js/ocr.js (الاسم والماركة والأكواد القصيرة وبالشرطة، ٧٠+ كلمة لون، سطر الذاكرة بكل صيغه، تصحيح O↔0، سيريال مشكوك فيه = «مش متأكد»)، والتصدير ٨ أعمدة بخانة 512|12، والرسائل من js/i18n.js، والتاب بار ٤ تابات، وتوكنز الألوان والتايب من css/app.css.",
- "notes_en": "Web parity: reading rules ported line for line from js/ocr.js (names, brands, short and hyphenated model codes, 70+ colour words, every memory-line format, O/0 repair, an ambiguous serial marked not-sure), the export is the web's eight columns with 512|12 in one cell, messages from js/i18n.js, a four-tab bar, and colours/type from css/app.css.",
+ "sha256": "91043c9b550f5b511277386e37f5d1aec35b591a037ff06780ea3a6188a2b7e2",
+ "size": 18109790,
+ "notes": "إصلاح عاجل للانضمام: زرار «اطلب الانضمام» بقى بيبعت الطلب فعلاً (كان بيرجع بسكوت لو الجهاز لسه من غير اسم)، وبيستخدم كود الفريق المكتوب في الخانة، وبيحفظه، وبيبدأ يسأل /team/status، وكل خطأ بيظهر للمستخدم (كود غلط / لا يوجد اتصال / تعذّر الإرسال). وكمان: زرار «التحقق من التحديثات» في الإعدادات مع فحص تلقائي مرة يوميًا وشريط صغير عند وجود تحديث، وطلبات الانضمام بشارة على تاب الفريق وتحديث كل ٣٠ ثانية وإشعار نظام.",
+ "notes_en": "Urgent join fix: the join button now actually posts the request (it used to return silently while the phone had no name yet), uses the team code typed in the field, saves it, starts polling /team/status, and shows every error (wrong code / no connection / send failed). Also: a manual Check-for-updates button with a once-a-day automatic check and a small bar when an update exists, and join requests with a badge on the team tab, a 30-second refresh and a system notification.",
  "published": "2026-12-26"
 }
