@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.80';
+  const APP_VERSION = 'v9.82';
 
   const state = {
     devices: [],
@@ -4217,7 +4217,7 @@
   }
 
   const ADMIN_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode', 'viewTeam'];
-  const SERVER_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode'];
+  const SERVER_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode', 'viewTeam'];
   const ADMIN_PERMS_OWNER = SERVER_PERMS.concat(['admin']);   /* صلاحية «مدير» تظهر للمالك بس */
   state.admin = state.admin || { members: [], view: 'list', current: null };
   const PERM_LABEL = {
@@ -4248,9 +4248,17 @@
   function canAdmin() {
     if (adminCode()) return true;
     const m = myMember();
-    if (m && m.permissions && (m.permissions.addMembers || m.permissions.admin)) return true;
+    if (m && m.permissions && (m.permissions.admin || m.ownerMember)) return true;
     const y = youInfo();
-    return !!(y && !y.disabled && y.permissions && (y.permissions.addMembers || y.permissions.admin));
+    return !!(y && !y.disabled && (y.ownerMember || (y.permissions && y.permissions.admin)));
+  }
+  /* «يضيف أعضاء» = إضافة عضو + دعوات + الموافقة على الطلبات، من غير أي تحكم في عضو موجود */
+  function canAddMembers() {
+    if (canAdmin()) return true;
+    const m = myMember();
+    if (m && m.permissions && m.permissions.addMembers) return true;
+    const y = youInfo();
+    return !!(y && !y.disabled && y.permissions && y.permissions.addMembers);
   }
 
   function canManage() {
@@ -4968,13 +4976,33 @@
       if (!m) {
         try { const one = await adminCall('/admin/member?memberId=' + encodeURIComponent(cur.memberId)); m = one.member || null; } catch (e) {}
       }
-      m = m || Object.assign({}, cur, patch);
+      /* مفيش رد من السيرفر؟ نجيب القيمة الحقيقية قبل ما نقول «تم الحفظ» */
+      if (!out || !out.member) {
+        try { const one = await adminCall('/admin/member?memberId=' + encodeURIComponent(cur.memberId)); m = (one && one.member) || null; } catch (e) {}
+      }
+      if (!m) { adminStatus(T('syncFail'), true); return; }
+      /* لو الطلب كان تغيير صلاحيات: لازم اللي رجع يطابق اللي اتطلب */
+      if (patch && patch.permissions) {
+        const want = patch.permissions;
+        const got = m.permissions || {};
+        const diff = Object.keys(want).filter(k => !!want[k] !== !!got[k]);
+        if (diff.length) {
+          state.admin.current = m;
+          const i2 = (state.admin.members || []).findIndex(x => (m.memberId && x.memberId === m.memberId) || (m.deviceId && x.deviceId === m.deviceId));
+          if (i2 >= 0) state.admin.members[i2] = m; else state.admin.members.push(m);
+          const box2 = $('#adminBody');
+          if (box2 && state.admin.view === 'member') { box2.innerHTML = memberEditorHtml(m); wireMemberEditor(); }
+          adminStatus(T('admPermNotApplied', { p: diff.join(', ') }), true);
+          return;
+        }
+      }
       state.admin.current = m;
       const i = (state.admin.members || []).findIndex(x => (m.memberId && x.memberId === m.memberId) || (m.deviceId && x.deviceId === m.deviceId));
       if (i >= 0) state.admin.members[i] = m; else state.admin.members.push(m);
       const me = myMember();
       if (me && cur.deviceId === deviceId()) {
-        setMember({ memberId: m.memberId || me.memberId, name: m.name || m.owner || me.name, role: m.role || '', permissions: me.permissions, at: Date.now() });
+        /* صلاحياتي أنا: نستخدم اللي رجع من السيرفر */
+        setMember({ memberId: m.memberId || me.memberId, name: m.name || m.owner || me.name, role: m.role || '', ownerMember: !!m.ownerMember, permissions: m.permissions || me.permissions, at: Date.now() });
         localStorage.setItem('dl.savedBy', m.name || m.owner || me.name || '');
         paintConnChip();
       }
