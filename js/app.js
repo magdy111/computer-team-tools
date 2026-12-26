@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.2';
+  const APP_VERSION = 'v9.3';
 
   const state = {
     devices: [],
@@ -3920,7 +3920,7 @@
     if (!vv) { bar.style.transform = ''; return; }
     const tab = document.querySelector('.tabbar');
     const tabH = tab ? Math.round(tab.getBoundingClientRect().height) : 0;
-    if (tabH) bar.style.bottom = (tabH + 8) + 'px';
+    if (tabH && getComputedStyle(bar).position === 'fixed') bar.style.bottom = (tabH + 8) + 'px';
     const kb = Math.max(0, window.innerHeight - (vv.height + vv.offsetTop));
     const shift = Math.max(0, Math.round(kb - tabH));
     bar.style.transform = shift > 0 ? 'translateY(' + (-shift) + 'px)' : '';
