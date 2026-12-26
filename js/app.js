@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.10';
+  const APP_VERSION = 'v9.11';
 
   const state = {
     devices: [],
@@ -425,6 +425,77 @@
     return s;
   }
 
+  /* fetch بمهلة قصيرة: أي مسار بطيء بيرجع fallback بدل ما يعلّق الواجهة */
+  function fetchT(url, opts, ms) {
+    const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const to = setTimeout(() => { if (ctl) { try { ctl.abort(); } catch (e) {} } }, ms || 5000);
+    const o = Object.assign({}, opts || {}, ctl ? { signal: ctl.signal } : {});
+    return fetch(url, o).finally(() => clearTimeout(to));
+  }
+
+  /* ---------- قاعدة TAC: أول ٨ أرقام من الـIMEI → الموديل ---------- */
+  const TAC_URL = 'tac/tac.json';
+  const TAC_KEY = 'dl.tac';
+  let tacMap = null, tacPromise = null, tacBusy = false;
+
+  function buildTacMap(d) {
+    const out = {};
+    const models = (d && d.models) || {};
+    Object.keys(models).forEach((m) => {
+      const list = models[m] || [];
+      for (let i = 0; i < list.length; i++) out[String(list[i])] = m;
+    });
+    tacMap = out;
+  }
+
+  function tacFromStorage() {
+    try {
+      const raw = localStorage.getItem(TAC_KEY);
+      if (!raw) return null;
+      const d = JSON.parse(raw);
+      return d && d.models ? d : null;
+    } catch (e) { return null; }
+  }
+
+  async function loadTac() {
+    if (tacMap) return tacMap;
+    const cached = tacFromStorage();
+    if (cached) buildTacMap(cached);
+    if (tacPromise) return tacPromise;
+    tacPromise = (async () => {
+      try {
+        const r = await fetchT(TAC_URL, { cache: 'force-cache' }, 4000);
+        if (!r.ok) throw new Error('tac ' + r.status);
+        const d = await r.json();
+        if (d && d.models) {
+          buildTacMap(d);
+          try { localStorage.setItem(TAC_KEY, JSON.stringify(d)); } catch (e) {}
+        }
+      } catch (e) { /* أوفلاين: بنكمل بالكاش */ }
+      return tacMap;
+    })();
+    return tacPromise;
+  }
+
+  function tacModel(imei) {
+    const d = String(imei || '').replace(/\D/g, '');
+    if (!tacMap || d.length < 8) return '';
+    return tacMap[d.slice(0, 8)] || '';
+  }
+
+  function maybeTacFill() {
+    if (tacBusy || !tacMap) return;
+    const d = state.draft;
+    if (d.name) return;
+    const m = tacModel(d.imei1) || tacModel(d.imei2);
+    if (!m) return;
+    tacBusy = true;
+    setDraftField('name', m);
+    tacBusy = false;
+    refreshFields();
+    toast(T('tacFound', { x: m }));
+  }
+
   /* اسم الموديل الرسمي من الكاتالوج (أطول تطابق) */
   function canonicalName(raw) {
     const n = normName(raw);
@@ -545,12 +616,12 @@
 
   async function syncCatalog() {
     try {
-      const vr = await fetch(CATALOG_VER_URL + '?t=' + Date.now(), { cache: 'no-store' });
+      const vr = await fetchT(CATALOG_VER_URL + '?t=' + Date.now(), { cache: 'no-store' }, 5000);
       if (!vr.ok) return;
       const v = await vr.json();
       const have = await catalogHaveVersion();
       if (Number(v.version || 0) <= Number(have.version || 0)) return;
-      const cr = await fetch(CATALOG_URL + '?t=' + Date.now(), { cache: 'no-store' });
+      const cr = await fetchT(CATALOG_URL + '?t=' + Date.now(), { cache: 'no-store' }, 7000);
       if (!cr.ok) return;
       const d = await cr.json();
       if (!d || !Array.isArray(d.models) || !d.models.length) return;
@@ -1065,6 +1136,7 @@
     const anyInput = !!(d.code || d.name || d.serial || d.imei1 || d.imei2 || d.barcode);
     $('#btnSave').disabled = !anyInput;
     paintImei();
+    maybeTacFill();
     const note = $('#imei2Note');
     if (note) {
       const showNote = hasImei && !d.imei2;
@@ -4512,6 +4584,7 @@
     buildSectionCards();
     await restoreTeamCode();
     await loadCatalog();
+    loadTac();
     if (!catalog) localStorage.removeItem('dl.catalogVer');
     state.devices = (await DB.all()).filter(d => !d.deleted);
     for (const d of state.devices) {
