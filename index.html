@@ -332,6 +332,31 @@
   </div>
 </div>
 
+<div class="detail-modal" id="branchEnter" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="detail-card brcard">
+    <div class="nsgrip" aria-hidden="true"></div>
+    <h3 id="brEnterTitle">ادخل بكودك</h3>
+    <div class="soon" id="brEnterNote">اكتب كود الموظف اللي ادّاهولك مسؤول الفرع</div>
+    <div class="mfield"><label id="brEnterLbl">كود الموظف</label><input id="brEnterCode" type="text" autocomplete="off" dir="ltr" placeholder="EMP-0000"></div>
+    <div class="admstat" id="brEnterStat" hidden></div>
+    <button class="btn primary" id="brEnterGo" type="button"><span>دخول</span></button>
+  </div>
+</div>
+
+<div class="detail-modal" id="branchJoin" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="detail-card brcard">
+    <div class="nsgrip" aria-hidden="true"></div>
+    <h3 id="brJoinTitle">دعوة لفرع</h3>
+    <div class="soon" id="brJoinNote"></div>
+    <div class="mfield"><label id="brJoinNameLbl">الاسم</label><input id="brJoinName" type="text" autocomplete="off"></div>
+    <div class="mfield"><label id="brJoinCodeLbl">كود الموظف</label><input id="brJoinCode" type="text" autocomplete="off" dir="ltr"></div>
+    <div class="admstat" id="brJoinStat" hidden></div>
+    <button class="btn primary" id="brJoinGo" type="button"><span>ابعت الطلب لرئيس القسم</span></button>
+  </div>
+</div>
+
 <div class="detail-modal" id="settings" hidden>
   <div class="sheet-backdrop" data-close></div>
   <div class="detail-card" id="settingsCard"></div>
