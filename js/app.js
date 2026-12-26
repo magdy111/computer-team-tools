@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.12';
+  const APP_VERSION = 'v9.13';
 
   const state = {
     devices: [],
@@ -497,35 +497,63 @@
     });
   }
 
-  /* مراحل إضافية بتتحمل في الخلفية مرة واحدة، وبتتخزن على الجهاز */
-  async function loadTacStages() {
+  /* مراحل إضافية بتتحمل في الخلفية مرة واحدة، وبتتخزن على الجهاز — اتنين بالكتير في نفس الوقت */
+  function tacNetOk() {
     try {
-      const r = await fetchT('tac/index.json', {}, 4000);
-      if (!r.ok) return;
-      const man = await r.json();
-      const list = (man && man.stages) || [];
-      for (let i = 0; i < list.length; i++) {
-        const f = list[i].file;
-        if (!f) continue;
-        const g = String(f).replace(/\.json$/, '');
-        let d = null;
-        try {
-          const raw = localStorage.getItem(TAC_STAGE_KEY + g);
-          if (raw) d = JSON.parse(raw);
-        } catch (e) { d = null; }
-        if (!d) {
-          try {
-            const rr = await fetchT('tac/' + f, { cache: 'force-cache' }, 5000);
-            if (!rr.ok) continue;
-            d = await rr.json();
-            try { localStorage.setItem(TAC_STAGE_KEY + g, JSON.stringify(d)); } catch (e) {}
-          } catch (e) { continue; }
-        }
+      if (navigator.onLine === false) return false;
+      const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (!c) return true;
+      if (c.saveData) return false;
+      if (/^(slow-2g|2g|3g)$/.test(String(c.effectiveType || ''))) return false;
+      return true;
+    } catch (e) { return true; }
+  }
+
+  function tacStageOnce(f) {
+    const g = String(f).replace(/\.json$/, '');
+    try {
+      const raw = localStorage.getItem(TAC_STAGE_KEY + g);
+      if (raw) { mergeTac(JSON.parse(raw)); return Promise.resolve(); }
+    } catch (e) {}
+    return fetchT('tac/' + f, { cache: 'force-cache' }, 6000)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return;
         mergeTac(d);
-        await new Promise((res) => setTimeout(res, 300));
+        try { localStorage.setItem(TAC_STAGE_KEY + g, JSON.stringify(d)); } catch (e) {}
+      })
+      .catch(() => {});
+  }
+
+  let tacStagesRunning = false;
+  async function loadTacStages() {
+    if (tacStagesRunning) return;
+    if (!tacNetOk()) {
+      window.addEventListener('online', () => setTimeout(loadTacStages, 4000), { once: true });
+      return;
+    }
+    tacStagesRunning = true;
+    try {
+      let list = [];
+      try {
+        const r = await fetchT('tac/index.json', {}, 4000);
+        if (r.ok) {
+          const man = await r.json();
+          list = ((man && man.stages) || []).map((x) => x.file).filter(Boolean);
+        }
+      } catch (e) { list = []; }
+      for (let i = 0; i < list.length; i += 2) {
+        if (!tacNetOk()) {
+          tacStagesRunning = false;
+          window.addEventListener('online', () => setTimeout(loadTacStages, 4000), { once: true });
+          return;
+        }
+        await Promise.all(list.slice(i, i + 2).map(tacStageOnce));
+        await new Promise((res) => setTimeout(res, 250));
       }
       maybeTacFill();
     } catch (e) { /* المراحل الإضافية اختيارية */ }
+    tacStagesRunning = false;
   }
 
   function tacModel(imei) {
