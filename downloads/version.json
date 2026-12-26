@@ -1,0 +1,11 @@
+{
+ "version": "1.6.1",
+ "versionCode": 22,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.1.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.1.apk",
+ "sha256": "af7b9d4b316ce4d7c3f43cbba1fba64cb4049bdd78c068f0a65850749fac8c8b",
+ "size": 18152570,
+ "notes": "شاشة الفريق بقت شاشة كاملة مكان الشيت، كل الأزرار بمقاس الويب (ارتفاع ٥٠، نصف قطر ١٦، ١٤.٥ عريض)، الـchips بألوان الويب (surface-2 والمفعّل accent-dim بنص accent)، شريط التابات بألوان الويب، وحركة انتقال بين التابات (تلاشي ١٨٠مث + انزلاق خفيف). الأيقونة وشاشة البدء زي اللايف بالظبط — مفيش تغيير.",
+ "notes_en": "Team tab is a full screen instead of a bottom sheet, every button uses the web size (50 high, radius 16, 14.5 bold), chips use the web colours (surface-2, active accent-dim with accent text), the tab bar uses the web colours, and tabs cross-fade and slide. Icon and splash are unchanged from the live build.",
+ "published": "2026-12-26"
+}
