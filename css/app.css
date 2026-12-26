@@ -601,3 +601,8 @@ html.sections-form .sectioncard .chips{padding:8px 0 4px}
 .codewrap.masked b{font-family:var(--mono);font-size:14px;letter-spacing:1px;color:var(--text-2)}
 .codewrap.masked span{font-size:10.5px;color:var(--muted)}
 .reinst{font-style:normal;font-size:9.5px;font-weight:700;color:#FFD86B;background:rgba(255,196,0,.14);border:1px solid rgba(255,196,0,.4);border-radius:999px;padding:1px 6px;margin-inline-start:5px}
+.conn.warn{color:#FFD86B;background:rgba(255,196,0,.13);border:1px solid rgba(255,196,0,.38)}
+.conn.bad{color:#FF8A8A;background:rgba(255,90,90,.12);border:1px solid rgba(255,90,90,.35)}
+.syncnote{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:9px 11px;border-radius:11px;background:rgba(255,196,0,.1);border:1px solid rgba(255,196,0,.32);font-size:12px;line-height:1.5;color:#FFE6A6}
+.syncnote.bad{background:rgba(255,90,90,.1);border-color:rgba(255,90,90,.32);color:#FFC9C9}
+.syncjoin{flex:0 0 auto;font:inherit;font-size:11.5px;font-weight:700;color:#08150E;background:var(--accent);border:0;border-radius:9px;padding:7px 11px;cursor:pointer}
