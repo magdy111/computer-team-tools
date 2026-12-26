@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.98';
+  const APP_VERSION = 'v10.00';
 
   const state = {
     devices: [],
@@ -20,6 +20,9 @@
     forceDup: false,
     dupId: '',
     dupDraft: null,
+    brInvite: '',
+    branches: [],
+    brToken: '',
     editId: ''
   };
 
@@ -4511,6 +4514,89 @@
       '</div>';
   }
 
+  function brOwnerCardHtml() {
+    if (!adminCode() && !amOwner()) return '';
+    return '<div class="card" id="brOwnerCard"><div class="card-title">' + esc(T('brOwnerTitle')) + ' <span id="brOwnerCount"></span></div>' +
+      '<div id="brOwnerList"><div class="soon">' + esc(T('admSaving')) + '</div></div>' +
+      '<div class="mfield" style="margin-top:10px"><label>' + esc(T('brOwnerNewName')) + '</label><input id="brNewName" type="text" placeholder="' + esc(T('brOwnerNewPh')) + '"></div>' +
+      '<button class="btn ghost" id="brNewGo" type="button"><span>' + esc(T('brOwnerCreate')) + '</span></button>' +
+      '<div class="admlabel" style="margin-top:12px">' + esc(T('brHeadTitle')) + '</div>' +
+      '<div class="mfield"><label>' + esc(T('brHeadBranch')) + '</label><select id="brHeadBranch"></select></div>' +
+      '<div class="mfield"><label>' + esc(T('admName')) + '</label><input id="brHeadName" type="text"></div>' +
+      '<div class="mfield"><label>' + esc(T('joinEmpShort')) + '</label><input id="brHeadCode" type="text" dir="ltr"></div>' +
+      '<button class="btn ghost" id="brHeadGo" type="button"><span>' + esc(T('brHeadAdd')) + '</span></button></div>';
+  }
+
+  /* جمع عربي مبسّط للأعداد: 1 / 2 / 3-10 / 11+ */
+  function arCount(n, forms) {
+    const v = Number(n) || 0;
+    if (I18N.lang === 'en') return forms[3].replace('{n}', String(v));
+    if (v === 1) return forms[0];
+    if (v === 2) return forms[1];
+    if (v >= 3 && v <= 10) return forms[2].replace('{n}', String(v));
+    return forms[3].replace('{n}', String(v));
+  }
+  function brStatsText(b) {
+    const m = arCount(b.members, ['عضو واحد', 'عضوان', '{n} أعضاء', '{n} عضوًا']);
+    const d = arCount(b.devices, ['جهاز واحد', 'جهازان', '{n} أجهزة', '{n} جهازًا']);
+    const r = arCount(b.records, ['سجل واحد', 'سجلان', '{n} سجلات', '{n} سجلًا']);
+    return m + ' · ' + d + ' · ' + r;
+  }
+
+  async function brLoadBranches() {
+    const box = $('#brOwnerList');
+    if (!box) return;
+    try {
+      const out = await adminCall('/admin/branches');
+      state.branches = (out && out.branches) || [];
+    } catch (e) { state.branches = []; }
+    const cnt = $('#brOwnerCount');
+    if (cnt) cnt.textContent = state.branches.length ? '· ' + num(state.branches.length) : '';
+    box.innerHTML = state.branches.length
+      ? state.branches.map(b => '<div class="brow"><span class="bico"><svg width="17" height="17"><use href="#i-users"/></svg></span>' +
+          '<span class="btxt"><b>' + esc(b.name || b.branchId) + '</b><span>' +
+          esc(brStatsText(b)) + '</span></span></div>').join('')
+      : '<div class="soon">' + esc(T('brOwnerEmpty')) + '</div>';
+    const sel = $('#brHeadBranch');
+    if (sel) sel.innerHTML = state.branches.map(x => '<option value="' + esc(x.branchId) + '">' + esc(x.name || x.branchId) + '</option>').join('');
+  }
+
+  async function brAddHead() {
+    const br = ($('#brHeadBranch') || {}).value || '';
+    const name = (($('#brHeadName') || {}).value || '').trim();
+    const code = (($('#brHeadCode') || {}).value || '').trim().toUpperCase().replace(/\s+/g, '');
+    if (!br) { toast(T('brOwnerNeedName'), true); return; }
+    if (!name) { toast(T('approveNameRequired'), true); return; }
+    if (!code) { toast(T('joinEmpRequired'), true); return; }
+    try {
+      await adminCall('/admin/members/precreate', { branchId: br, name: name, employeeCode: code, isHead: true });
+      toast(T('brHeadAdded'));
+      const n = $('#brHeadName'); if (n) n.value = '';
+      const c = $('#brHeadCode'); if (c) c.value = '';
+      await brLoadBranches();
+    } catch (e) { toast(adminErrMsg(e), true); }
+  }
+
+  async function brCreateBranch() {
+    const inp = $('#brNewName');
+    const name = ((inp && inp.value) || '').trim();
+    if (!name) { toast(T('brOwnerNeedName'), true); if (inp) inp.focus(); return; }
+    try {
+      await adminCall('/admin/branches', { name: name });
+      if (inp) inp.value = '';
+      toast(T('brOwnerCreated'));
+      await brLoadBranches();
+    } catch (e) { toast(adminErrMsg(e), true); }
+  }
+
+  function wireBrOwner() {
+    const go = $('#brNewGo');
+    if (go) go.addEventListener('click', brCreateBranch);
+    const hg = $('#brHeadGo');
+    if (hg) hg.addEventListener('click', brAddHead);
+    if ($('#brOwnerCard')) brLoadBranches();
+  }
+
   function membersListHtml() {
     const list = (state.admin.members || []).slice().sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
     const rows = list.length ? list.map(memberRowHtml).join('') : '<div class="soon">' + esc(T('membersEmpty')) + '</div>';
@@ -4522,6 +4608,7 @@
         '<div class="recentrow"><div><b>' + esc(d.name || d.code || '\u2014') + '</b><span>' + esc(d.savedBy || T('memberNoName')) + '</span></div>' +
         '<span class="rtime">' + esc(fmtDMY(d.createdAt).slice(0, 5)) + '</span></div>').join('') || '<div class="soon">' + esc(T('recentEmpty')) + '</div>') +
       '</div>' +
+      brOwnerCardHtml() +
       '<div class="adminrow"><button class="btn ghost jsShare" type="button"><svg width="16" height="16"><use href="#i-send"/></svg><span>' + esc(T('shareCode')) + '</span></button></div>' +
       '<div class="addmember"><input id="newMemberName" type="text" autocomplete="off" placeholder="' + esc(T('addMemberPh')) + '"><button class="btn ghost" id="btnAddMember" type="button"><span>' + esc(T('addMember')) + '</span></button></div>' +
       '<div class="admreqbox"><div class="admrow"><span class="admcount">' + esc(T('admRequests')) + ' \u00b7 ' + num((state.admin.requests || []).length) + '</span></div>' +
@@ -4635,7 +4722,7 @@
     return '<button class="admback" id="admBack" type="button">' + esc(T('admBack')) + '</button>' +
       '<div class="admlabel">' + esc(T('admName')) + '</div>' +
       '<input id="admNameIn" type="text" autocomplete="off" value="' + esc(m.owner || m.name || '') + '" placeholder="' + esc(T('memberNoName')) + '">' +
-      '<button class="setbtn" id="btnInvite" type="button"><span>' + esc(T('inviteLink')) + '</span></button>' +
+      (BRANCHES_ON ? '' : '<button class="setbtn" id="btnInvite" type="button"><span>' + esc(T('inviteLink')) + '</span></button>') +
       '<div class="admstat" id="invBox" hidden></div>' +
       '<div class="admlabel">' + esc(T('admBadge')) + '</div>' +
       '<div class="soon">' + esc(T('admBadgeHint')) + '</div>' +
@@ -4820,6 +4907,7 @@
   }
 
   function wireMembersList() {
+    try { wireBrOwner(); } catch (e) {}
     const tn = $('#btnTeamName');
     if (tn) tn.addEventListener('click', () => saveTeamName((($('#teamNameIn') || {}).value || '')));
     const relog = $('#admRelogin');
@@ -5588,12 +5676,15 @@
         ? '<div class="lockedname"><b>' + esc(myMember().name || cfg.name || '') + '</b><span>' + esc(T('nameLocked')) + '</span></div>'
         : '<input id="teamName" type="text" autocomplete="off" placeholder="' + esc(T('teamNamePh')) + '" value="' + esc(cfg.name) + '">') +
       '<button class="btn primary" id="btnSync" type="button"><span>' + esc(T('syncNow')) + '</span></button>' +
-      (linked ? '' : '<button class="btn ghost" id="btnJoinTeam" type="button"><svg width="16" height="16"><use href="#i-users"/></svg><span>' + esc(T('joinTeamBtn')) + '</span></button>') +
+      (linked ? '' : '<button class="btn primary" id="btnBrEnter" type="button"><svg width="16" height="16"><use href="#i-check"/></svg><span>' + esc(T('brEnterTitle')) + '</span></button>' +
+        (BRANCHES_ON ? '' : '<button class="btn ghost" id="btnJoinTeam" type="button"><svg width="16" height="16"><use href="#i-users"/></svg><span>' + esc(T('joinTeamBtn')) + '</span></button>')) +
       '<button class="btn ghost jsShare" id="btnShareCode" type="button"><svg width="16" height="16"><use href="#i-send"/></svg><span>' + esc(T('shareCode')) + '</span></button>' +
       '<button class="btn ghost" id="btnResync" type="button"><span>' + esc(T('resync')) + '</span></button>' +
       '<div class="syncstat" id="syncStat">' + esc(cfg.last ? T('syncLast', { t: cfg.last.slice(11, 16) }) : T('syncNever')) + '</div>' +
       '</div>' +
+      (!linked && joinState === 'pending' ? brPendingHtml() : '') +
       membersReadonlyHtml() +
+      brInviteCardHtml() +
       addMembersBlockHtml() +
       '</div>' +
       '</div>' + '</div>' + adminTabHtml;
@@ -5612,6 +5703,10 @@
     });
     const rs = $('#btnResync');
     if (rs) rs.addEventListener('click', () => fullResync(false));
+    const pc = $('#brPendingCancel');
+    if (pc) pc.addEventListener('click', () => { joinState = 'none'; setJoinPending(false); stopJoinPoll(); renderTeamScreen(); toast(T('brPendingCanceled')); });
+    const be = $('#btnBrEnter');
+    if (be) be.addEventListener('click', openBrEnter);
     const jb = $('#btnJoinTeam');
     if (jb) jb.addEventListener('click', async () => {
       const el = $('#teamCode');
@@ -5639,6 +5734,7 @@
       renderTeamScreen();
     }));
     wireAddMembersBlock();
+    try { wireBrInvite(); } catch (e) {}
     try { paintBell(); } catch (e) {}
     if (!canAdmin() && canAddMembers()) { loadRequests(); }
     if (canAdmin() && state.teamTab === 'admin') {
@@ -6474,8 +6570,10 @@
     if (!catalog) localStorage.removeItem('dl.catalogVer');
     state.devices = (await DB.all()).filter(d => !d.deleted);
     loadLearned();   /* تصحيحات البروفايل جاهزة قبل أول قراءة */
-    setTimeout(openInviteJoin, 1200);
-    setTimeout(() => { if (state.inviteToken) { const bx = $('#inviteJoin'); if (bx) bx.hidden = false; } }, 2600);
+    if (!BRANCHES_ON) {
+      setTimeout(openInviteJoin, 1200);
+      setTimeout(() => { if (state.inviteToken) { const bx = $('#inviteJoin'); if (bx) bx.hidden = false; } }, 2600);
+    }
     for (const d of state.devices) {
       if (!d.updatedAt) {
         d.updatedAt = Date.parse(d.createdAt) || Date.now();
@@ -6487,6 +6585,7 @@
     bindInputs();
     wire();
     wireNotifs();
+    wireBranchSheets();
     notifUnread().catch(() => {});
     notifPollStart();
     document.addEventListener('visibilitychange', () => { if (!document.hidden) notifUnread().catch(() => {}); });
@@ -6730,6 +6829,202 @@
     } catch (e) {}
   }
 
+
+
+  /* ---------------- الفروع (BRANCHES-DESIGN §3) ---------------- */
+  /* الفروع شغالة: مسار الدعوة القديم (دعوة لشخص + كود فريق) بيتقفل من الشاشات */
+  const BRANCHES_ON = true;
+  function brStat(sel, msg, bad) {
+    const el = $(sel);
+    if (!el) return;
+    el.hidden = !msg;
+    el.textContent = msg || '';
+    el.className = 'admstat' + (bad ? ' bad' : ' ok');
+  }
+  function brClose(id) {
+    const el = $(id);
+    if (el) el.hidden = true;
+    lockBody(false);
+  }
+  function brInviteToken() {
+    try {
+      const q = new URLSearchParams(location.search || '');
+      const t = (q.get('invite') || '').trim();
+      return /^[A-Za-z0-9._-]{6,200}$/.test(t) ? t : '';
+    } catch (e) { return ''; }
+  }
+  function brErrMsg(status, d) {
+    const code = (d && d.error) || '';
+    if (status === 401 || code === 'unknown_code') return T('brUnknownCode');
+    if (code === 'code_claimed') return T('brCodeClaimed');
+    if (code === 'branch_disabled') return T('brUnavailable');
+    if (status === 429 || code === 'too_many_attempts') return T('brTooMany');
+    if (code === 'bad_invite' || code === 'invite_revoked' || code === 'invite_expired') return T('brInviteBad');
+    if (code === 'employee_code_taken') return T('joinEmpTaken');
+    if (code === 'already_claimed') return T('brAlready');
+    return T('admErrGeneric');
+  }
+
+  async function brEnter() {
+    const inp = $('#brEnterCode');
+    const code = ((inp && inp.value) || '').trim().toUpperCase().replace(/\s+/g, '');
+    if (!code) { brStat('#brEnterStat', T('brCodeRequired'), true); if (inp) inp.focus(); return; }
+    brStat('#brEnterStat', T('admSaving'));
+    try {
+      const res = await fetch(SYNC_BASE + '/team/enter', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ employeeCode: code, deviceId: deviceId(), deviceToken: deviceToken(), deviceInfo: deviceInfo() })
+      });
+      let d = null;
+      try { d = await res.json(); } catch (e) {}
+      if (!res.ok) { brStat('#brEnterStat', brErrMsg(res.status, d), true); return; }
+      setMember({ memberId: d.memberId, name: d.name || '', role: d.role || '', permissions: d.permissions || null, at: Date.now() });
+      setJoinPending(false);
+      brClose('#branchEnter');
+      toast(T('brWelcome', { n: d.name || '' }));
+      renderTeamScreen();
+      syncNow(null, null, true);
+    } catch (e) {
+      brStat('#brEnterStat', T('admErrGeneric'), true);
+    }
+  }
+
+  async function brJoinSend() {
+    const tok = brInviteToken() || state.brToken || '';
+    const name = (($('#brJoinName') || {}).value || '').trim();
+    const code = (($('#brJoinCode') || {}).value || '').trim().toUpperCase().replace(/\s+/g, '');
+    if (!name) { brStat('#brJoinStat', T('approveNameRequired'), true); return; }
+    if (!tok) { brStat('#brJoinStat', T('brInviteBad'), true); return; }
+    brStat('#brJoinStat', T('admSaving'));
+    try {
+      const res = await fetch(SYNC_BASE + '/team/request', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ inviteToken: tok, name: name, employeeCode: code, deviceId: deviceId(), deviceToken: deviceToken(), deviceInfo: deviceInfo() })
+      });
+      let d = null;
+      try { d = await res.json(); } catch (e) {}
+      if (!res.ok) { brStat('#brJoinStat', brErrMsg(res.status, d), true); return; }
+      joinState = 'pending';
+      setJoinPending(true);
+      brClose('#branchJoin');
+      toast(T('brRequestSent'));
+      startJoinPoll();
+      renderTeamScreen();
+    } catch (e) {
+      brStat('#brJoinStat', T('admErrGeneric'), true);
+    }
+  }
+
+  async function brLoadInvite() {
+    try {
+      const res = await adminCall('/admin/branch/invite');
+      state.brInvite = (res && res.url) || '';
+    } catch (e) { state.brInvite = ''; }
+    const el = $('#brInviteUrl');
+    if (el) el.textContent = state.brInvite || T('brInviteNone');
+    return state.brInvite;
+  }
+
+  async function brRotateInvite() {
+    if (!window.confirm(T('brInviteRotateAsk'))) return;
+    try {
+      const res = await adminCall('/admin/branch/invite', {});
+      state.brInvite = (res && res.url) || '';
+      const el = $('#brInviteUrl');
+      if (el) el.textContent = state.brInvite || '';
+      toast(T('brInviteRotated'));
+    } catch (e) { toast(adminErrMsg(e), true); }
+  }
+
+  async function brRevokeInvite() {
+    if (!window.confirm(T('brInviteRevokeAsk'))) return;
+    try {
+      await adminCall('/admin/branch/invite/revoke', {});
+      state.brInvite = '';
+      const el = $('#brInviteUrl');
+      if (el) el.textContent = T('brInviteNone');
+      toast(T('brInviteRevoked'));
+    } catch (e) { toast(adminErrMsg(e), true); }
+  }
+
+  function brPendingHtml() {
+    return '<div class="waitbox" id="brPending"><span style="flex:0 0 auto;width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(255,196,0,.14);color:#FFD79A"><svg width="17" height="17"><use href="#i-users"/></svg></span>' +
+      '<div><div class="wt">' + esc(T('brPendingTitle')) + '</div><div class="ws">' + esc(T('brPendingNote')) + '</div></div></div>' +
+      '<button class="btn ghost" id="brPendingCancel" type="button"><span>' + esc(T('brPendingCancel')) + '</span></button>';
+  }
+
+  function brInviteCardHtml() {
+    if (!canAddMembers()) return '';
+    return '<div class="card" id="brInviteCard"><div class="card-title">' + esc(T('brInviteTitle')) + '</div>' +
+      '<div class="invlink" id="brInviteUrl">—</div>' +
+      '<div class="drow" style="margin-top:10px">' +
+      '<button class="btn ghost" id="brInvCopy" type="button" style="flex:1"><span>' + esc(T('copyCode')) + '</span></button>' +
+      '<button class="btn primary" id="brInvShare" type="button" style="flex:1.4"><svg width="16" height="16"><use href="#i-send"/></svg><span>' + esc(T('brInviteShare')) + '</span></button>' +
+      '</div>' +
+      '<div class="drow" style="margin-top:8px">' +
+      '<button class="btn ghost" id="brInvRotate" type="button" style="flex:1"><span>' + esc(T('brInviteRotate')) + '</span></button>' +
+      '<button class="btn ghost" id="brInvRevoke" type="button" style="flex:1;color:#FF8A8A"><span>' + esc(T('brInviteRevoke')) + '</span></button>' +
+      '</div></div>';
+  }
+
+  function wireBrInvite() {
+    const cp = $('#brInvCopy');
+    if (cp) cp.addEventListener('click', async () => {
+      if (!state.brInvite) return;
+      try { await navigator.clipboard.writeText(state.brInvite); toast(T('shareCopied')); } catch (e) { window.prompt(T('copyCode'), state.brInvite); }
+    });
+    const sh = $('#brInvShare');
+    if (sh) sh.addEventListener('click', async () => {
+      if (!state.brInvite) return;
+      if (navigator.share) { try { await navigator.share({ text: state.brInvite }); } catch (e) {} }
+      else { try { await navigator.clipboard.writeText(state.brInvite); toast(T('shareCopied')); } catch (e) {} }
+    });
+    const ro = $('#brInvRotate');
+    if (ro) ro.addEventListener('click', brRotateInvite);
+    const rv = $('#brInvRevoke');
+    if (rv) rv.addEventListener('click', brRevokeInvite);
+    if ($('#brInviteCard')) brLoadInvite();
+  }
+
+  function wireBranchSheets() {
+    const go = $('#brEnterGo');
+    if (go) go.addEventListener('click', brEnter);
+    const ec = $('#brEnterCode');
+    if (ec) ec.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); brEnter(); } });
+    const jg = $('#brJoinGo');
+    if (jg) jg.addEventListener('click', brJoinSend);
+    const tok = brInviteToken();
+    if (tok) {
+      state.brToken = tok;
+      const sheet = $('#branchJoin');
+      if (sheet) {
+        sheet.hidden = false;
+        lockBody(true);
+        ensureSheetClose();
+        const t = $('#brJoinTitle'); if (t) t.textContent = T('brJoinTitle');
+        const n = $('#brJoinNote'); if (n) n.textContent = T('brJoinNote');
+        const l1 = $('#brJoinNameLbl'); if (l1) l1.textContent = T('admName');
+        const l2 = $('#brJoinCodeLbl'); if (l2) l2.textContent = T('joinEmpShort');
+        const b = $('#brJoinGo span'); if (b) b.textContent = T('brJoinSend');
+      }
+    }
+  }
+
+  function openBrEnter() {
+    const sheet = $('#branchEnter');
+    if (!sheet) return;
+    sheet.hidden = false;
+    lockBody(true);
+    ensureSheetClose();
+    const t = $('#brEnterTitle'); if (t) t.textContent = T('brEnterTitle');
+    const n = $('#brEnterNote'); if (n) n.textContent = T('brEnterNote');
+    const l = $('#brEnterLbl'); if (l) l.textContent = T('joinEmpShort');
+    const b = $('#brEnterGo span'); if (b) b.textContent = T('brEnterGo');
+    const el = $('#brEnterCode');
+    if (el) { el.value = ''; setTimeout(() => { try { el.focus(); } catch (e) {} }, 200); }
+  }
 
   /* ---------------- التنبيهات + Web Push (عقد v6 §12) ---------------- */
   let notifTimer = 0, notifItems = [], notifUnreadN = 0, pushState = '';
