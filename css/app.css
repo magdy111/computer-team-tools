@@ -848,3 +848,6 @@ body.camfull-open{overflow:hidden}
 .tab{font-size:clamp(9.5px,1.3dvh,12px);padding:clamp(5px,.9dvh,10px) 4px clamp(4px,.8dvh,8px)}
 .tab svg{width:clamp(19px,2.6dvh,26px);height:clamp(19px,2.6dvh,26px);filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}
 .tab.active svg{filter:drop-shadow(0 0 8px rgba(61,220,132,.5)) drop-shadow(0 1px 0 rgba(0,0,0,.45))}
+
+.tab{position:relative}
+.tab .reqbadge{position:absolute;top:2px;inset-inline-end:calc(50% - 18px);min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:#F5C542;color:#101418;font-size:10px;font-weight:800;line-height:16px;text-align:center;font-style:normal}
