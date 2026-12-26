@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.53';
+  const APP_VERSION = 'v9.54';
 
   const state = {
     devices: [],
@@ -1171,6 +1171,7 @@
     if (state.tab !== name) haptic('nav');
     state.tab = name;
     $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    try { scheduleReqPoll(); } catch (e) {}
     $('#screen-scan').hidden = name !== 'scan';
     $('#screen-list').hidden = name !== 'list';
     $('#screen-send').hidden = name !== 'send';
@@ -4501,13 +4502,87 @@
     return bits.join(' · ') || r.deviceId || '';
   }
 
-  async function loadRequests() {
-    if (!canAdmin()) return;
+  /* قسم «الطلبات» جوه تبويب الفريق نفسه */
+  function teamReqHtml() {
+    const list = state.admin.requests || [];
+    const rows = list.length
+      ? list.map(r =>
+        '<div class="reqrow"><div><b>' + esc(r.requestedName || T('memberNoName')) + (isReinstall(r) ? ' <i class="reinst">' + esc(T('reinstallBadge')) + '</i>' : '') + '</b>' +
+        '<span>' + esc(deviceLabel(r)) + ' \u00b7 ' + esc(ago(r.createdAt)) + '</span></div>' +
+        '<div class="reqbtns"><button type="button" class="okbtn" data-approve="' + esc(r.requestId) + '">' + esc(T('approve')) + '</button>' +
+        '<button type="button" class="nobtn" data-reject="' + esc(r.requestId) + '">' + esc(T('reject')) + '</button></div></div>').join('')
+      : '<div class="soon">' + esc(T('noRequests')) + '</div>';
+    return '<div class="card admreqbox" id="teamReqBox"><div class="card-title">' + esc(T('admRequests')) + ' \u00b7 ' + num(list.length) + '</div>' + rows + '</div>';
+  }
+
+  function renderTeamRequests() {
+    const host = $('#teamScreenBody');
+    if (!host || !canAdmin()) return;
+    const old = $('#teamReqBox');
+    if (old) old.outerHTML = teamReqHtml();
+    else host.insertAdjacentHTML('beforeend', teamReqHtml());
+    const box = $('#teamReqBox');
+    if (!box) return;
+    box.querySelectorAll('[data-approve]').forEach(b => b.addEventListener('click', () => approveRequest(b.dataset.approve)));
+    box.querySelectorAll('[data-reject]').forEach(b => b.addEventListener('click', () => rejectRequest(b.dataset.reject)));
+  }
+
+  async function loadRequests(quiet) {
+    if (!canAdmin()) { updateReqBadge(0); return; }
     try {
       const data = await adminCall('/admin/requests');
       state.admin.requests = Array.isArray(data) ? data : (data.requests || []);
     } catch (e) { state.admin.requests = []; }
+    const n = (state.admin.requests || []).length;
+    updateReqBadge(n);
+    if (n && !quiet) notifyNewRequests(n);
     if (canAdmin() && !state.admin.approving && !state.admin.current) renderAdmin();
+    try { renderTeamRequests(); } catch (e) {}
+  }
+
+  /* شارة عدد الطلبات على تاب الفريق + شارة أيقونة التطبيق */
+  function updateReqBadge(n) {
+    const tab = document.querySelector('.tab[data-tab="team"]');
+    if (tab) {
+      let b = tab.querySelector('.reqbadge');
+      if (!n) { if (b) b.remove(); }
+      else {
+        if (!b) { b = document.createElement('i'); b.className = 'reqbadge'; tab.appendChild(b); }
+        b.textContent = n > 9 ? '9+' : String(n);
+      }
+    }
+    try { if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch (e) {}
+  }
+
+  /* إشعار نظام لما يوصل طلب جديد والتطبيق مفتوح */
+  let lastReqCount = 0, lastReqNotify = 0;
+  function notifyNewRequests(n) {
+    const first = lastReqCount === 0;
+    lastReqCount = n;
+    if (first) return;
+    if (n <= lastReqCount && n === lastReqCount) return;
+    if (Date.now() - lastReqNotify < 60000) return;
+    lastReqNotify = Date.now();
+    try {
+      if (window.Notification && Notification.permission === 'granted') {
+        const top = (state.admin.requests || [])[0] || {};
+        const nm = top.requestedName || '';
+        new Notification(T('reqNotifTitle'), { body: nm ? T('reqNotifBody', { n: n, name: nm }) : T('reqNotifBodyNoName', { n: n }), tag: 'dl-req' });
+      }
+    } catch (e) {}
+  }
+
+  function askNotifPerm() {
+    try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); } catch (e) {}
+  }
+
+  /* تحديث تلقائي: ٣٠ ثانية على شاشة الفريق، ٥ دقايق في أي مكان تاني */
+  let reqTimer = null;
+  function scheduleReqPoll() {
+    if (reqTimer) clearInterval(reqTimer);
+    if (!canAdmin()) return;
+    const onTeam = !$('#screen-team').hidden;
+    reqTimer = setInterval(() => { if (!document.hidden) loadRequests(true); }, onTeam ? 30000 : 300000);
   }
 
   function approveRequest(requestId) {
@@ -4912,7 +4987,7 @@
     state.admin.view = 'list';
     state.admin.current = null;
     renderAdmin();
-    if (canAdmin()) { loadMembers(true); loadRequests(); }
+    if (canAdmin()) { loadMembers(true); loadRequests(); askNotifPerm(); scheduleReqPoll(); renderTeamRequests(); }
   }
 
   async function autoResetLocal() {
@@ -5269,7 +5344,7 @@
       '<div id="adminBody"><div class="adm-loading">' + esc(T('admSaving')) + '</div><div class="admstat" id="admStat" hidden></div></div>';
     $('#admPageBack').addEventListener('click', openSettings);
     renderAdmin();
-    if (canAdmin()) { loadMembers(true); loadRequests(); }
+    if (canAdmin()) { loadMembers(true); loadRequests(); askNotifPerm(); scheduleReqPoll(); renderTeamRequests(); }
   }
 
   /* ---------------- wiring ---------------- */
