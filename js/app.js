@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.66';
+  const APP_VERSION = 'v9.67';
 
   const state = {
     devices: [],
@@ -4180,8 +4180,9 @@
   }
 
   const ADMIN_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode', 'viewTeam'];
+  const ADMIN_PERMS_OWNER = ADMIN_PERMS.concat(['admin']);   /* صلاحية «مدير» تظهر للمالك بس */
   state.admin = state.admin || { members: [], view: 'list', current: null };
-  const PERM_LABEL = { view: 'permView', edit: 'permEdit', export: 'permExport', addMembers: 'permAdd', changeCode: 'permCode', viewTeam: 'permTeam' };
+  const PERM_LABEL = { view: 'permView', edit: 'permEdit', export: 'permExport', addMembers: 'permAdd', changeCode: 'permCode', viewTeam: 'permTeam', admin: 'permAdmin' };
   const ROLE_LABELS = ['roleMember', 'roleLeader', 'roleAdmin'];
 
   function youInfo() {
@@ -4189,12 +4190,20 @@
   }
   function setYou(u) { try { localStorage.setItem('dl.you', JSON.stringify(u || null)); } catch (e) {} }
   function adminCode() { return localStorage.getItem('dl.adminCode') || ''; }
+  function amOwner() {
+    const m = myMember();
+    if (m && m.ownerMember) return true;
+    const y = youInfo();
+    return !!(y && y.ownerMember);
+  }
+  function permsList() { return amOwner() ? ADMIN_PERMS_OWNER : ADMIN_PERMS; }
+
   function canAdmin() {
     if (adminCode()) return true;
     const m = myMember();
-    if (m && m.permissions && m.permissions.addMembers) return true;
+    if (m && m.permissions && (m.permissions.addMembers || m.permissions.admin)) return true;
     const y = youInfo();
-    return !!(y && !y.disabled && y.permissions && y.permissions.addMembers);
+    return !!(y && !y.disabled && y.permissions && (y.permissions.addMembers || y.permissions.admin));
   }
 
   function canManage() {
@@ -4289,7 +4298,7 @@
     if (m.disabled) badges.push('<i class="moff">' + esc(T('admDisabled')) + '</i>');
     if (!m.deviceId) badges.push('<i class="mready">' + esc(T('admReady')) + '</i>');
     if (m.deviceId === me) badges.push('<i class="myou">' + esc(T('admYou')) + '</i>');
-    const permCount = ADMIN_PERMS.filter(k => m.permissions && m.permissions[k]).length;
+    const permCount = ADMIN_PERMS_OWNER.filter(k => m.permissions && m.permissions[k]).length;
     const initial = String(m.owner || m.name || '\u061f').trim().charAt(0);
     const state = m.disabled ? T('admDisabled') : (m.deviceId ? T('admStateLinked') : T('admReadyHint'));
     const metaBits = [
@@ -4358,7 +4367,7 @@
       '<div class="admlabel">' + esc(T('admRole')) + '</div>' +
       '<div class="rolechips">' + roleBtns + '</div>' +
       '<div class="admlabel">' + esc(T('admMembers')) + '</div>' +
-      '<div class="switches">' + ADMIN_PERMS.map(sw).join('') + '</div>' +
+      '<div class="switches">' + permsList().map(sw).join('') + '</div>' +
       (!isSelf && !(m.ownerMember && !adminCode()) && !isLastManager(m) && canAdmin()
         ? '<button class="btn ghost danger" id="admDeleteMember" type="button"><span>' + esc(T('admDelete')) + '</span></button>'
         : '') +
@@ -4770,7 +4779,7 @@
       '<div class="admlabel">' + esc(T('admRole')) + '</div>' +
       '<div class="rolechips">' + roles.map(r => '<button type="button" class="rolechip' + ((state.admin.approveRole || '') === r ? ' on' : '') + '" data-approverole="' + esc(r) + '">' + esc(r || T('admRoleNone')) + '</button>').join('') + '</div>' +
       '<div class="admlabel">' + esc(T('admMembers')) + '</div>' +
-      '<div class="switches">' + ADMIN_PERMS.map(sw).join('') + '</div>' +
+      '<div class="switches">' + permsList().map(sw).join('') + '</div>' +
       '<div class="admstat" id="admStat" hidden></div>' +
       '<button class="btn primary" id="approveConfirm" type="button"><span>' + esc(T('approveConfirm')) + '</span></button>';
   }
@@ -4823,7 +4832,7 @@
     }));
     $$('#adminBody input[data-approveperm]').forEach(inp => inp.addEventListener('change', () => {
       const next = {};
-      ADMIN_PERMS.forEach(k => { const el = document.querySelector('#adminBody input[data-approveperm="' + k + '"]'); next[k] = !!(el && el.checked); });
+      permsList().forEach(k => { const el = document.querySelector('#adminBody input[data-approveperm="' + k + '"]'); next[k] = !!(el && el.checked); });
       state.admin.approvePerms = next;
     }));
     const ok = $('#approveConfirm');
