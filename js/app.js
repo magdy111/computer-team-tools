@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.21';
+  const APP_VERSION = 'v9.22';
 
   const state = {
     devices: [],
@@ -441,6 +441,25 @@
       });
     }
     codeIndex = idx;
+  }
+
+  /* تصحيح كود الموديل: الـOCR بيخلط 9/S و0/O و1/I — بنجرّب البدائل ونقبل اللي الكتالوج يعرفه */
+  function repairCode(code) {
+    const c = String(code || '').toUpperCase().replace(/\s+/g, '');
+    if (!c) return '';
+    if (modelFromCode(c)) return c;
+    const base = c.replace(/\/.*$/, '');
+    if (modelFromCode(base)) return base;
+    const map = { S: ['9', '5'], O: ['0'], I: ['1'], B: ['8'], Z: ['2'], G: ['6'], Q: ['0'], T: ['7'], L: ['1'] };
+    for (let i = 0; i < c.length; i++) {
+      const opts = map[c[i]];
+      if (!opts) continue;
+      for (let k = 0; k < opts.length; k++) {
+        const v = c.slice(0, i) + opts[k] + c.slice(i + 1);
+        if (modelFromCode(v) || modelFromCode(v.replace(/\/.*$/, ''))) return v;
+      }
+    }
+    return c;
   }
 
   function modelFromCode(code) {
@@ -1317,7 +1336,12 @@
     $('#scanErr').hidden = true;
     renderFieldChips();
     renderSub();
-    if (done === 3 && !state.camCollapsed && !state.camAutoDone && !$('#camWrap').classList.contains('idle')) {
+    // الكاميرا بتقفل لما كل الحقول المهمة تتقرا، أو بعد شوية محاولات لو حقل عنيد (سيريال/لون)
+    const dd = state.draft;
+    const tries = liveOcrTries;
+    const core = (dd.code || dd.name) && dd.storage && dd.imei1 && dd.imei2;
+    const extra = (dd.serial || tries >= 9) && (dd.colour || tries >= 9);
+    if (core && extra && !state.camCollapsed && !state.camAutoDone && !$('#camWrap').classList.contains('idle')) {
       state.camAutoDone = true;
       closeCamScreen();
     }
@@ -2257,6 +2281,123 @@
   }
 
   /* ---------- كشف الملصق + جودة الصورة ---------- */
+  /* ---------- تحليل الصورة الثابتة ---------- */
+  function stillCanvas(still, maxW) {
+    const scale = Math.min(1, maxW / still.w);
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(still.w * scale));
+    c.height = Math.max(1, Math.round(still.h * scale));
+    const ctx = c.getContext('2d');
+    ctx.drawImage(still.src, 0, 0, still.w, still.h, 0, 0, c.width, c.height);
+    return c;
+  }
+
+  /* كشف الملصق جوه الصورة الثابتة (إحداثيات الصورة الكاملة) */
+  function labelBoxStill(still) {
+    const maxW = 320;
+    const scale = Math.min(1, maxW / still.w);
+    const w = Math.max(40, Math.round(still.w * scale));
+    const h = Math.max(40, Math.round(still.h * scale));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(still.src, 0, 0, still.w, still.h, 0, 0, w, h);
+    let img;
+    try { img = ctx.getImageData(0, 0, w, h); } catch (e) { return null; }
+    const d = img.data, gray = new Uint8Array(w * h);
+    for (let i = 0, k = 0; i < d.length; i += 4, k++) gray[k] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+    // cw/ch بإحداثيات الصورة الكاملة، وw/h بإحداثيات النسخة الصغيرة → detectLabel بيرجّع إحداثيات الصورة
+    const vis = { cx: 0, cy: 0, cw: still.w, ch: still.h, vw: still.w, vh: still.h };
+    const inv = new Uint8Array(gray.length);
+    for (let i = 0; i < gray.length; i++) inv[i] = 255 - gray[i];
+    const a = detectLabel({ gray: gray, w: w, h: h, vis: vis });
+    const b2 = detectLabel({ gray: inv, w: w, h: h, vis: vis });
+    // الملصق ممكن يبقى فاتح على خلفية غامقة أو العكس: نختار الصندوق الأنسب لشكل الملصق
+    const score = (r) => {
+      if (!r) return -1;
+      const asp = r.vw / Math.max(1, r.vh);
+      const frac = (r.vw * r.vh) / (still.w * still.h);
+      let sc = frac;
+      if (asp >= 1.2 && asp <= 6) sc += 0.35;
+      if (frac > 0.92) sc -= 0.5;
+      if (r.touch) sc -= 0.2;
+      return sc;
+    };
+    return score(a) >= score(b2) ? a : b2;
+  }
+
+  /* قص منطقة من الصورة الثابتة بتكبير عالي (من غير تكبير أعمى فوق ٣×) */
+  function stillZone(still, x0, y0, x1, y1, targetW) {
+    x0 = Math.max(0, Math.min(1, x0)); y0 = Math.max(0, Math.min(1, y0));
+    x1 = Math.max(0, Math.min(1, x1)); y1 = Math.max(0, Math.min(1, y1));
+    if (x1 <= x0 + 0.02 || y1 <= y0 + 0.02) return null;
+    const sx = Math.round(still.w * x0), sy = Math.round(still.h * y0);
+    const sw = Math.max(8, Math.round(still.w * (x1 - x0))), sh = Math.max(8, Math.round(still.h * (y1 - y0)));
+    const scale = Math.min(3, Math.max(1, (targetW || 2200) / sw));
+    const c = document.createElement('canvas');
+    c.width = Math.round(sw * scale);
+    c.height = Math.round(sh * scale);
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(still.src, sx, sy, sw, sh, 0, 0, c.width, c.height);
+    return c;
+  }
+
+  /* التحليل الكامل على الصورة الثابتة: قراءة عامة + مناطق الملصق */
+  async function analyzeStill(still) {
+    const out = { fields: {}, label: null, ms: 0 };
+    const t0 = Date.now();
+    const box = labelBoxStill(still);
+    out.label = box;
+    const rel = box ? { x0: box.vx / still.w, y0: box.vy / still.h, x1: (box.vx + box.vw) / still.w, y1: (box.vy + box.vh) / still.h } : { x0: 0.08, y0: 0.10, x1: 0.92, y1: 0.90 };
+    const spanX = rel.x1 - rel.x0, spanY = rel.y1 - rel.y0;
+    const zx = (a) => rel.x0 + spanX * a;
+    const zy = (b) => rel.y0 + spanY * b;
+    const merge = (f) => {
+      if (!f) return;
+      Object.keys(f).forEach((k) => {
+        if (k === 'imeiUnsure') { out.fields.imeiUnsure = f.imeiUnsure; return; }
+        if (k === 'labeled') { out.fields.labeled = out.fields.labeled || f.labeled; return; }
+        if (f[k] && !out.fields[k]) out.fields[k] = f[k];
+      });
+    };
+    out.zones = [];
+    const runZone = async (box) => {
+      const c = stillZone(still, box[0], box[1], box[2], box[3], box[4]);
+      if (!c || !c.width || !c.height) { if (window.__ocrDebug) out.zones.push({ box: box, skipped: true }); return; }
+      try {
+        const o = await window.OCR.recognize(c, null, { rotations: false, confirm: false });
+        if (window.__ocrDebug) out.zones.push({ box: box, size: c.width + 'x' + c.height, text: (o && o.text) || '', f: (o && o.fields) || null });
+        merge(o && o.fields);
+      } catch (e) {
+        if (window.__ocrDebug) out.zones.push({ box: box, err: String((e && e.message) || e) });
+      }
+    };
+    // ١) فوق شمال: Model / اللون / المساحة والرام
+    await runZone([zx(0), zy(0), zx(0.55), zy(0.42), 1800]);
+    // ٢) سطر IMEI 1 / IMEI 2 (أهم حقل) — المنطقة الضيقة اللي بتقرا الرقمين نظيفين
+    await runZone([zx(0.50), zy(0.42), zx(0.90), zy(0.54), 1600]);
+    // ٣) سطر السيريال
+    if (!out.fields.serial) await runZone([zx(0), zy(0.44), zx(0.32), zy(0.58), 1400]);
+    // ٤) لو لسه فيه IMEI ناقص: صفوف الباركود تحت
+    if (!out.fields.imei1 || !out.fields.imei2) await runZone([zx(0), zy(0.52), zx(1), zy(1), 2000]);
+    // ٥) لو لسه المساحة/الرام ناقصين: السطر التالت من فوق
+    if (!out.fields.storage || !out.fields.ram) await runZone([zx(0), zy(0.28), zx(0.55), zy(0.46), 1600]);
+    // ٥) قراءة عامة — بس لو مفيش أي حاجة اتقرأت
+    if (!out.fields.imei1 && !out.fields.model && !out.fields.serial) {
+      try {
+        const full = stillCanvas(still, 1600);
+        if (full.width) {
+          const o = await window.OCR.recognize(full, null, { rotations: false, confirm: false });
+          merge(o && o.fields);
+        }
+      } catch (e) {}
+    }
+    out.ms = Date.now() - t0;
+    return out;
+  }
+
   function liveVisible(cam) {
     const vw = cam.videoWidth || 0, vh = cam.videoHeight || 0;
     const z = Math.min(3, Math.max(1, camZoom));
@@ -2430,13 +2571,45 @@
         const f = (ocr && ocr.fields) || null;
         if (!f) continue;
         const canon = f.name ? canonicalName(f.name) : '';
-        const patch = { name: canon, storage: f.storage || '', ram: f.ram || '', colour: f.colour ? colourLabel(f.colour) : '', serial: f.serial || '', labeled: !!f.labeled };
-        if (patch.name || patch.storage || patch.colour) { applyOcrFields(patch, ocr.confidence, true); got = true; }
+        const patch = { name: canon, model: f.model || '', storage: f.storage || '', ram: f.ram || '', colour: f.colour ? colourLabel(f.colour) : '', serial: f.serial || '', labeled: !!f.labeled };
+        if (patch.name || patch.storage || patch.colour || patch.model) { applyOcrFields(patch, ocr.confidence, true); got = true; }
         // تصويت على أرقام الـIMEI: الرقم لازم يتقرأ في مسارين قبل ما يتسجل
         if (f.imei1) voteImei('imei1', f.imei1);
         if (f.imei2) voteImei('imei2', f.imei2);
         if (f.imei1 && f.imei2 && f.labeled) liveLabelPair = { imei1: f.imei1, imei2: f.imei2 };
         if (!liveOcrNeeded()) break;
+      }
+      // مناطق الملصق: اليسار فوق (Model / اللون / المساحة والرام) واليسار وسط (السيريال)
+      if (true) {
+        // لو مفيش مربع ملصق متعرف عليه، نستخدم وسط الكادر كتقدير
+        let zl = label;
+        if (!zl) {
+          const vv = liveVisible(cam);
+          if (vv.vw) zl = { vx: vv.cx + vv.cw * 0.10, vy: vv.cy + vv.ch * 0.15, vw: vv.cw * 0.80, vh: vv.ch * 0.70 };
+        }
+        label = zl;
+        const zones = [];
+        if (!state.draft.code || !state.draft.colour || !state.draft.name) {
+          zones.push([{ vx: label.vx, vy: label.vy, vw: label.vw * 0.52, vh: label.vh * 0.34 }, 2400, true]);
+        }
+        if (!state.draft.serial) {
+          zones.push([{ vx: label.vx, vy: label.vy + label.vh * 0.34, vw: label.vw * 0.40, vh: label.vh * 0.28 }, 2400, false]);
+        }
+        for (let zi = 0; zi < zones.length; zi++) {
+          const c5 = cropVideo(cam, zones[zi][0], zones[zi][1]);
+          if (!c5) continue;
+          const o5 = await window.OCR.recognize(c5, null, { rotations: false });
+          const f5 = (o5 && o5.fields) || null;
+          if (!f5) continue;
+          if (zones[zi][2]) {
+            applyOcrFields({
+              name: f5.name ? canonicalName(f5.name) : '', model: f5.model || '',
+              storage: f5.storage || '', ram: f5.ram || '', colour: f5.colour ? colourLabel(f5.colour) : ''
+            }, o5.confidence, true);
+          } else if (f5.serial) {
+            applyOcrFields({ serial: f5.serial }, o5.confidence, true);
+          }
+        }
       }
       // IMEI لسه ناقص؟ مسار زيادة على الجزء اللي فيه سطور الأرقام في الملصق
       const dNow = state.draft;
@@ -4688,25 +4861,64 @@
     $('#btnShot').addEventListener('click', async () => {
       haptic('shot');
       const el = $('#camState');
+      const shot = $('#btnShot');
       el.textContent = T('camReading');
       clearHint();
-      let codes = [];
+      if (shot) shot.disabled = true;
       try {
-        codes = await Scanner.decodeVideoFrame($('#cam'));
+        // ١) صورة ثابتة بأقصى دقة متاحة
+        const still = await Scanner.captureStill($('#cam'));
+        if (!still) { el.className = 'chip'; el.textContent = T('camNoCodeShort'); showHint(T('camNoCode')); return; }
+        // ٢) الباركودات من نفس الصورة
+        let codes = [];
+        try { codes = await Scanner.decodeSource(still.src, still.w, still.h); } catch (e) { codes = []; }
+        if (codes && codes.length) {
+          handleCodes(codes);
+          el.className = 'chip live';
+          el.textContent = T('codesFound', { n: codes.length });
+        }
+        // ٣) تحليل الصورة: مناطق الملصق + التكبير + OCR
+        const res = await analyzeStill(still);
+        const f = res.fields || {};
+        if (f.imeiUnsure) { state.unsure = state.unsure || {}; state.unsure.imei1 = !!f.imeiUnsure.imei1; state.unsure.imei2 = !!f.imeiUnsure.imei2; }
+        applyOcrFields({
+          name: f.name ? canonicalName(f.name) : '', model: f.model || '', storage: f.storage || '',
+          ram: f.ram || '', colour: f.colour ? colourLabel(f.colour) : '', serial: f.serial || '',
+          imei1: f.imei1 || '', imei2: f.imei2 || '', labeled: !!f.labeled
+        }, 90, true);
+        // السيريال فيه O أو I؟ الحرف ده ممكن يكون 0 أو 1 في الطباعة → «مش متأكد»
+        if (state.draft.serial && /[OI]/.test(String(state.draft.serial).toUpperCase())) {
+          state.unsure = state.unsure || {};
+          state.unsure.serial = true;
+        }
+        if (state.draft.code) {
+          const fixed = repairCode(state.draft.code);
+          if (fixed && fixed !== state.draft.code) setDraftField('code', fixed);
+          if (!state.draft.name) {
+            const nm = modelFromCode(state.draft.code);
+            if (nm) setDraftField('name', nm);
+            else updateSuggestion();
+          }
+        }
+        refreshFields();
+        renderCamChips();
+        const d2 = state.draft;
+        if (!d2.imei1 && !d2.name && !d2.serial) {
+          haptic('error');
+          el.className = 'chip';
+          el.textContent = T('camNoCodeShort');
+          showHint(T('camNoCode'));
+        } else if (!d2.imei1) {
+          showHint(T('hintNoRead'), 'warn');
+        }
+        state.lastShotMs = res.ms;
       } catch (err) {
-        const msg = String((err && err.message) || '');
         haptic('error');
-        if (msg.indexOf('zxing') >= 0 || msg.indexOf('wasm') >= 0) { el.textContent = T('camFailShort'); showHint(T('decoderFail')); return; }
-      }
-      if (codes && codes.length) {
-        handleCodes(codes);
-        el.className = 'chip live';
-        el.textContent = T('codesFound', { n: codes.length });
-        clearHint();
-      } else {
         el.className = 'chip';
-        el.textContent = T('camNoCodeShort');
-        showHint(T('camNoCode'));
+        el.textContent = T('camFailShort');
+        console.log('SHOTERR ' + ((err && err.message) || err) + ' @ ' + ((err && err.stack) || '').split('\n')[1]);
+      } finally {
+        if (shot) shot.disabled = false;
       }
     });
 
@@ -4963,5 +5175,5 @@
   document.addEventListener('DOMContentLoaded', () => setTimeout(ensureSheetCloseHook, 500));
   document.addEventListener('DOMContentLoaded', boot);
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
-  window.__app = { state, luhn, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { state, luhn, analyzeStill, labelBoxStill, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
