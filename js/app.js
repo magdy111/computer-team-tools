@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.02';
+  const APP_VERSION = 'v10.10';
 
   const state = {
     devices: [],
@@ -3601,6 +3601,15 @@
     return c.slice(0, Math.min(6, c.length - 4)) + '\u2022\u2022\u2022\u2022';
   }
 
+  /* v7: هوية الجهاز بتحل محل كود الفريق — توكن الجهاز + معرّفه */
+  function authHeaders(extra) {
+    const h = { 'x-device-id': deviceId() };
+    const t = deviceToken();
+    if (t) h['x-member-token'] = t;
+    if (extra) { for (const k in extra) h[k] = extra[k]; }
+    return h;
+  }
+
   function syncCfg() {
     return {
       code: (localStorage.getItem('dl.teamCode') || '').trim(),
@@ -3699,7 +3708,7 @@
   async function pullPage(code, st) {
     const base = SYNC_BASE + '/pull?deviceId=' + encodeURIComponent(deviceId()) + '&limit=' + SYNC_LIMIT;
     if (st.mode === 'cursor') {
-      const res = await fetch(base + '&cursor=' + encodeURIComponent(st.cursor || ''), { headers: { 'x-team-code': code } });
+      const res = await fetch(base + '&cursor=' + encodeURIComponent(st.cursor || ''), { headers: authHeaders() });
       if (res.status === 400) {
         const e = await res.json().catch(() => null);
         if (e && e.error === 'bad_cursor' && !st.cursorReset) {
@@ -3725,7 +3734,7 @@
       setPullCursor(st.cursor);
       return d;
     }
-    const res = await fetch(base + '&since=' + (Number(st.since) || 0), { headers: { 'x-team-code': code } });
+    const res = await fetch(base + '&since=' + (Number(st.since) || 0), { headers: authHeaders() });
     if (!res.ok) throw await httpErr(res);
     const d = await res.json();
     st.since = Number((d && (d.nextSince || d.since)) || st.since || 0) || 0;
@@ -3828,7 +3837,7 @@
       try {
         res = await fetch(SYNC_BASE + '/push', {
           method: 'POST',
-          headers: { 'x-team-code': code, 'content-type': 'application/json', 'content-encoding': 'gzip' },
+          headers: authHeaders({ 'content-type': 'application/json', 'content-encoding': 'gzip' }),
           body: packed
         });
       } catch (e) {
@@ -3839,7 +3848,7 @@
     if (!res || res.status === 400 || res.status === 415 || res.status === 501) {
       res = await fetch(SYNC_BASE + '/push', {
         method: 'POST',
-        headers: { 'x-team-code': code, 'content-type': 'application/json' },
+        headers: authHeaders({ 'content-type': 'application/json' }),
         body: payload
       });
     }
@@ -3933,14 +3942,14 @@
 
   async function teamStatus() {
     const cfg = syncCfg();
-    const res = await fetch(SYNC_BASE + '/team/status?deviceId=' + encodeURIComponent(cfg.deviceId), { headers: { 'x-team-code': cfg.code } });
+    const res = await fetch(SYNC_BASE + '/team/status?deviceId=' + encodeURIComponent(cfg.deviceId), { headers: authHeaders() });
     if (!res.ok) { const e = new Error(String(res.status)); e.status = res.status; throw e; }
     return res.json();
   }
 
   async function teamMembers() {
     const cfg = syncCfg();
-    const res = await fetch(SYNC_BASE + '/team/members', { headers: { 'x-team-code': cfg.code } });
+    const res = await fetch(SYNC_BASE + '/team/members', { headers: authHeaders() });
     if (!res.ok) { const e = new Error(String(res.status)); e.status = res.status; throw e; }
     const data = await res.json();
     return Array.isArray(data) ? data : (data.members || []);
@@ -3951,6 +3960,7 @@
   }
 
   async function openJoinSheet(force) {
+    if (BRANCHES_ON) return;          /* v7: الانضمام بلينك الفرع بس */
     if (myMember() && !force) return;
     if (!syncCfg().code) return;
     const sheet = $('#joinSheet');
@@ -4077,7 +4087,7 @@
     try {
       const res = await fetch(SYNC_BASE + '/team/request', {
         method: 'POST',
-        headers: { 'x-team-code': cfg.code, 'content-type': 'application/json' },
+        headers: authHeaders({ 'content-type': 'application/json' }),
         body: JSON.stringify({ teamCode: cfg.code, deviceId: cfg.deviceId, employeeCode: employeeCode, requestedName: name, deviceInfo: deviceInfo(), deviceToken: deviceToken() })
       });
       let data = null;
@@ -4128,7 +4138,7 @@
     try {
       const res = await fetch(SYNC_BASE + '/team/claim', {
         method: 'POST',
-        headers: { 'x-team-code': cfg.code, 'content-type': 'application/json' },
+        headers: authHeaders({ 'content-type': 'application/json' }),
         body: JSON.stringify({ memberId: memberId, deviceId: cfg.deviceId })
       });
       let data = null;
@@ -4162,7 +4172,8 @@
     const codeEl = $('#teamCode');
     const nameEl = $('#teamName');
     const code = ((codeEl && codeEl.value) || localStorage.getItem('dl.teamCode') || '').trim();
-    if (!code) {
+    const deviceOk = !!(myMember() || deviceToken() || adminCode());
+    if (!code && !deviceOk) {
       if (!silent) { toast(T('syncNeedCode'), true); if (codeEl) codeEl.focus(); }
       return;
     }
@@ -4171,7 +4182,7 @@
       const unsynced = (state.devices || []).filter(d => d.dirty).length;
       if (unsynced && !window.confirm(T('switchWarn', { n: num(unsynced) }))) return;
     }
-    await persistTeamCode(code);
+    if (code) await persistTeamCode(code);
     try { paintBell(); } catch (e) {}
     if (nameEl) {
       const nm = (nameEl.value || '').trim();
@@ -4302,7 +4313,7 @@
   }
 
   function autoSync() {
-    if (!localStorage.getItem('dl.teamCode')) return;
+    if (!localStorage.getItem('dl.teamCode') && !(myMember() || deviceToken())) return;
     if (!navigator.onLine || document.hidden) return;
     syncNow(null, null, true);
   }
@@ -4437,7 +4448,7 @@
     const headers = {};
     if (adminCode()) headers['x-admin-code'] = adminCode();
     if (localStorage.getItem('dl.deviceToken')) headers['x-member-token'] = deviceToken();
-    if (!adminCode()) { headers['x-team-code'] = cfg.code; headers['x-device-id'] = cfg.deviceId; }
+    headers['x-device-id'] = cfg.deviceId;
     if (body) headers['content-type'] = 'application/json';
     const res = await fetch(SYNC_BASE + path, {
       method: body ? 'POST' : 'GET',
@@ -5499,9 +5510,9 @@
 
   async function loadTeamName() {
     const cfg = syncCfg();
-    if (!cfg.code) return;
+    if (!cfg.code && !(myMember() || deviceToken())) return;
     try {
-      const res = await fetch(SYNC_BASE + '/team', { headers: { 'x-team-code': cfg.code } });
+      const res = await fetch(SYNC_BASE + '/team', { headers: authHeaders() });
       if (!res.ok) return;
       const d = await res.json();
       if (d && typeof d.name === 'string') applyTeamName(d.name);
@@ -5586,7 +5597,7 @@
   function teamMembersCache() { try { return JSON.parse(localStorage.getItem('dl.teamMembers') || '[]') || []; } catch (e) { return []; } }
   let teamMembersAt = 0;
   async function refreshTeamMembers(force) {
-    if (!syncCfg().code) return 0;
+    if (!syncCfg().code && !(myMember() || deviceToken())) return 0;
     if (!force && Date.now() - teamMembersAt < 20000) return teamMembersCache().length;
     try {
       const list = await teamMembers();
@@ -5668,19 +5679,12 @@
       '<div class="accbody" id="teamBody"' + (teamOpen ? '' : ' hidden') + '>' +
       '<div class="syncbox">' +
       syncNoteHtml() +
-      ((linked && syncStateGet() !== 'bad_code')
-        ? ''
-        : ((canAdmin() || !linked)
-          ? '<div class="codewrap"><input id="teamCode" type="text" autocomplete="off" spellcheck="false" dir="ltr" placeholder="' + esc(T('teamCodePh')) + '" value="' + esc(cfg.code) + '">' +
-            (canAdmin() ? '<button class="copycode" id="btnCopyCode" type="button">' + esc(T('copyCode')) + '</button>' : '') + '</div>'
-          : '<div class="codewrap masked"><b dir="ltr">' + esc(maskCode(cfg.code)) + '</b><span>' + esc(T('codeMaskedNote')) + '</span></div>')) +
       (myMember()
         ? '<div class="lockedname"><b>' + esc(myMember().name || cfg.name || '') + '</b><span>' + esc(T('nameLocked')) + '</span></div>'
         : '<input id="teamName" type="text" autocomplete="off" placeholder="' + esc(T('teamNamePh')) + '" value="' + esc(cfg.name) + '">') +
       '<button class="btn primary" id="btnSync" type="button"><span>' + esc(T('syncNow')) + '</span></button>' +
       (linked ? '' : '<button class="btn primary" id="btnBrEnter" type="button"><svg width="16" height="16"><use href="#i-check"/></svg><span>' + esc(T('brEnterTitle')) + '</span></button>' +
         (BRANCHES_ON ? '' : '<button class="btn ghost" id="btnJoinTeam" type="button"><svg width="16" height="16"><use href="#i-users"/></svg><span>' + esc(T('joinTeamBtn')) + '</span></button>')) +
-      '<button class="btn ghost jsShare" id="btnShareCode" type="button"><svg width="16" height="16"><use href="#i-send"/></svg><span>' + esc(T('shareCode')) + '</span></button>' +
       '<button class="btn ghost" id="btnResync" type="button"><span>' + esc(T('resync')) + '</span></button>' +
       '<div class="syncstat" id="syncStat">' + esc(cfg.last ? T('syncLast', { t: cfg.last.slice(11, 16) }) : T('syncNever')) + '</div>' +
       '</div>' +
@@ -6034,6 +6038,12 @@
   }
 
   function openCodeSheet() {
+    /* v7: مفيش شاشة كود فريق — الشيب بيودّي لتاب الفريق */
+    if (BRANCHES_ON) {
+      const t = Array.prototype.slice.call(document.querySelectorAll('.tab')).filter(function (b) { return b.dataset.tab === 'team'; })[0];
+      if (t) t.click();
+      return;
+    }
     const sheet = $('#codeSheet');
     if (!sheet) return;
     const inp = $('#codeSheetIn');
@@ -6699,7 +6709,7 @@
     try {
       const res = await fetch(SYNC_BASE + '/log', {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-team-code': team },
+        headers: authHeaders({ 'content-type': 'application/json' }),
         body: JSON.stringify(body)
       });
       if (res.ok) { say(T('errSent')); dlog('error_report_sent', { ok: 1 }); }
@@ -6787,7 +6797,7 @@
     try {
       const res = await fetch(SYNC_BASE + '/log', {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-team-code': team },
+        headers: authHeaders({ 'content-type': 'application/json' }),
         body: JSON.stringify(body)
       });
       if (res.ok) { o.sentAt = Date.now(); logWrite(o); dlog('report_sent', { ok: 1 }); }
@@ -7032,17 +7042,11 @@
   let notifTimer = 0, notifItems = [], notifUnreadN = 0, pushState = '';
 
   function notifHeaders(extra) {
-    /* مصادقة العضو: x-team-code + x-device-id، والتوكن كمان لو موجود (العقد §7.278) */
-    const cfg = syncCfg();
-    const h = Object.assign({}, extra || {});
-    if (cfg.code) h['x-team-code'] = cfg.code;
-    const t = deviceToken();
-    if (t) h['x-member-token'] = t;
-    h['x-device-id'] = cfg.deviceId;
-    return h;
+    /* v7 §1.1: هوية الجهاز بس */
+    return authHeaders(extra);
   }
 
-  function notifSupported() { return !!(syncCfg().code && (myMember() || localStorage.getItem('dl.deviceToken'))); }
+  function notifSupported() { return !!(myMember() || localStorage.getItem('dl.deviceToken')); }
 
   function paintBell() {
     const btn = $('#btnBell'), badge = $('#bellBadge');
