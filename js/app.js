@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.4';
+  const APP_VERSION = 'v9.5';
 
   const state = {
     devices: [],
@@ -154,7 +154,7 @@
     if (nsIn) nsIn.placeholder = T('searchBrandPh');
     $('#camIdleTxt').textContent = T('camIdle');
     $('#camHeadTxt').textContent = T('camHead');
-    $('#camToggle').textContent = state.camCollapsed ? T('camUnfold') : T('camFold');
+    $('#camToggle').textContent = T('camClose');
     const startSpan = $('#btnStart span');
     startSpan.textContent = Scanner.isActive() ? T('camStop') : T('camStart');
     $('#btnShot span').textContent = T('camShot');
@@ -689,6 +689,36 @@
     }).join('');
   }
 
+  /* شريط شاشة الكاميرا: إيه اللي اتقطع خلاص، وإيه اللي ناقص، وإيه المشكوك فيه */
+  function renderCamChips() {
+    const els = [$('#camChips'), $('#cropChips')].filter(Boolean);
+    if (!els.length) return;
+    const d = state.draft;
+    const tail = (v) => { const t = String(v || '').trim(); return t.length > 6 ? '…' + t.slice(-4) : t; };
+    const rows = [
+      { k: 'imei1', label: 'IMEI 1', val: tail(d.imei1) },
+      { k: 'imei2', label: 'IMEI 2', val: tail(d.imei2) },
+      { k: 'name', label: T('lName'), val: String(d.name || '').trim().slice(0, 16) },
+      { k: 'storage', label: T('lStorage'), val: d.storage },
+      { k: 'ram', label: T('lRam'), val: d.ram },
+      { k: 'colour', label: T('lColour'), val: d.colour },
+      { k: 'serial', label: T('lSerial'), val: tail(d.serial) },
+      { k: 'barcode', label: T('lBarcode'), val: tail(d.barcode) }
+    ].filter(r => !(r.k === 'ram' && isIphone()));
+    const conf = nameConfidence();
+    const html = rows.map(r => {
+      const val = r.val || '';
+      let cls = val ? 'ok' : 'empty';
+      const unsure = (state.unsure && state.unsure[r.k]) || (r.k === 'name' && conf.level === 'conflict');
+      if (val && unsure) cls = 'unsure';
+      if (val && (r.k === 'imei1' || r.k === 'imei2') && !luhn(d[r.k])) cls = 'unsure';
+      const mark = cls === 'ok' ? '<i class="mk">✓</i>' : (cls === 'unsure' ? '<i class="mk">!</i>' : '');
+      return '<span class="cc ' + cls + '">' + mark + '<span class="l">' + esc(r.label) + '</span>' +
+        (val ? '<span class="v">' + esc(val) + '</span>' : '') + '</span>';
+    }).join('');
+    els.forEach(el => { el.innerHTML = html; });
+  }
+
   function renderSizeChips() {
     const o = sizeOptions();
     const d = state.draft;
@@ -850,14 +880,22 @@
     holder.remove();
   }
 
+  /* الكاميرا بقت شاشة لوحدها: on = مقفولة (الرئيسية)، off = شاشة الكاميرا مفتوحة */
   function setCamCollapsed(on) {
-    const cam = $('#camWrap');
-    if (!cam) return;
     state.camCollapsed = !!on;
-    cam.classList.toggle('collapsed', !!on);
-    const tg = $('#camToggle');
-    if (tg) tg.textContent = on ? T('camUnfold') : T('camFold');
-    if (on) window.scrollTo({ top: 0, behavior: 'smooth' });
+    const sc = $('#camScreen');
+    if (sc) sc.hidden = !!on;
+    document.body.classList.toggle('camfull-open', !on && !!sc);
+  }
+
+  function openCamScreen() {
+    setCamCollapsed(false);
+    if (!Scanner.isActive()) { const b = $('#btnStart'); if (b) b.click(); }
+  }
+
+  function closeCamScreen() {
+    if (Scanner.isActive()) { const b = $('#btnStart'); if (b) b.click(); return; }
+    setCamCollapsed(true);
   }
 
   function refreshFields() {
@@ -871,6 +909,7 @@
     renderSizeChips();
     const nb = brandOfName(d.name);
     if (nb) state.brandSel = nb;
+    renderCamChips();
     if (!$('#nameSheet').hidden) renderNameSheet();
     Object.keys(FIELD_IDS).forEach(k => {
       const wrap = $(FIELD_IDS[k]).closest('.field');
@@ -905,7 +944,7 @@
     renderSub();
     if (done === 3 && !state.camCollapsed && !state.camAutoDone && !$('#camWrap').classList.contains('idle')) {
       state.camAutoDone = true;
-      setCamCollapsed(true);
+      closeCamScreen();
     }
   }
 
@@ -3840,7 +3879,9 @@
     $$('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
 
     $('#btnSettings').addEventListener('click', openSettings);
-    $('#camToggle').addEventListener('click', () => setCamCollapsed(!state.camCollapsed));
+    $('#camToggle').addEventListener('click', () => { if (state.camCollapsed) openCamScreen(); else closeCamScreen(); });
+    const openBtn = $('#btnOpenCam');
+    if (openBtn) openBtn.addEventListener('click', () => openCamScreen());
 
     $('#namePick').addEventListener('click', openNameSheet);
     $('#nsSearch').addEventListener('input', (e) => { nsQuery = e.target.value; renderNameSheet(); });
@@ -3892,6 +3933,7 @@
         $('#btnStart span').textContent = T('camStart');
         $('#btnShot').disabled = true;
         $('#btnTorch').hidden = true;
+        setCamCollapsed(true);
         return;
       }
       const ok = await Scanner.start($('#cam'), handleCode, (st) => {
@@ -3941,6 +3983,14 @@
     $('#fileIn').addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
+      openCrop(f);
+      e.target.value = '';
+    });
+    const fileInMain = $('#fileInMain');
+    if (fileInMain) fileInMain.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      haptic('tap');
       openCrop(f);
       e.target.value = '';
     });
@@ -4074,8 +4124,8 @@
     renderList();
     renderSend();
     setTab('scan');
-    /* الشاشة بتفتح والكاميرا ظاهرة في مكانها (متوقفة) — مش مطوية */
-    setCamCollapsed(false);
+    /* الشاشة الرئيسية من غير كاميرا — الكاميرا شاشة لوحدها */
+    setCamCollapsed(true);
     if (!Scanner.isActive()) {
       $('#camWrap').classList.add('idle');
       $('#camState').className = 'chip';
