@@ -1,1 +1,47 @@
-{"schema": "devicelog.tac.manifest.v1", "stages": [{"file": "apple.json", "models": 26, "tacs": 3979, "bytes": 44603, "gzip": 15240}, {"file": "samsung.json", "models": 67, "tacs": 7829, "bytes": 88498, "gzip": 29580}, {"file": "xiaomi.json", "models": 194, "tacs": 1815, "bytes": 25185, "gzip": 6909}, {"file": "transsion.json", "models": 626, "tacs": 3940, "bytes": 59157, "gzip": 18704}, {"file": "others.json", "models": 282, "tacs": 2797, "bytes": 38110, "gzip": 11412}, {"file": "samsung-2019-2020.json", "models": 38, "tacs": 2941, "bytes": 33692, "gzip": 9512}, {"file": "samsung-2017-2018.json", "models": 20, "tacs": 1148, "bytes": 13361, "gzip": 3191}, {"file": "samsung-legacy.json", "models": 29, "tacs": 1117, "bytes": 13316, "gzip": 3264}, {"file": "xiaomi-old.json", "models": 61, "tacs": 1459, "bytes": 17670, "gzip": 4884}, {"file": "oppo-old.json", "models": 9, "tacs": 182, "bytes": 2248, "gzip": 700}, {"file": "huawei-old.json", "models": 8, "tacs": 268, "bytes": 3208, "gzip": 1010}, {"file": "motorola-old.json", "models": 2, "tacs": 20, "bytes": 321, "gzip": 183}, {"file": "nokia-old.json", "models": 4, "tacs": 72, "bytes": 925, "gzip": 368}, {"file": "others-old.json", "models": 36, "tacs": 245, "bytes": 3677, "gzip": 1133}]}
+{
+ "schema": "devicelog.tac.manifest.v1",
+ "stages": [
+  {
+   "file": "apple.json",
+   "models": 26,
+   "tacs": 3979,
+   "bytes": 44603,
+   "gzip": 15240
+  },
+  {
+   "file": "samsung.json",
+   "models": 67,
+   "tacs": 7829,
+   "bytes": 88498,
+   "gzip": 29580
+  },
+  {
+   "file": "xiaomi.json",
+   "models": 194,
+   "tacs": 1815,
+   "bytes": 25185,
+   "gzip": 6909
+  },
+  {
+   "file": "transsion.json",
+   "models": 626,
+   "tacs": 3940,
+   "bytes": 59157,
+   "gzip": 18704
+  },
+  {
+   "file": "others.json",
+   "models": 282,
+   "tacs": 2797,
+   "bytes": 38110,
+   "gzip": 11412
+  },
+  {
+   "file": "era-2020-plus.json",
+   "models": 438,
+   "tacs": 4668,
+   "bytes": 63334,
+   "gzip": 18803
+  }
+ ]
+}
