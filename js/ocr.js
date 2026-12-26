@@ -100,8 +100,9 @@
     return best;
   }
 
-  function preprocess(canvas) {
-    const target = Math.min(2600, Math.max(1400, canvas.width * 2));
+  function preprocess(canvas, maxTarget) {
+    const cap = maxTarget || 2600;
+    const target = Math.min(cap, Math.max(1400, canvas.width * 2));
     const scale = Math.min(4, Math.max(1, target / canvas.width));
     const work = document.createElement('canvas');
     work.width = Math.round(canvas.width * scale);
@@ -499,7 +500,7 @@
   }
 
   async function recognize(canvas, onProgress, opts) {
-    const pre = preprocess(canvas);
+    const pre = preprocess(canvas, opts && opts.target);
     const w = await getWorker(onProgress);
     const first = await w.recognize(pre.canvas);
     let best = {
