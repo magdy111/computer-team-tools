@@ -622,3 +622,7 @@ html.sections-form .sectioncard .chips{padding:8px 0 4px}
 .mmeta{display:block;font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mdots{width:30px;height:30px;border-radius:9px;border:1px solid var(--line-2);background:rgba(255,255,255,.03);color:var(--text-2);font-size:16px;line-height:1;display:grid;place-items:center;flex:0 0 auto;padding:0;cursor:pointer}
 .mready{font-style:normal;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;color:#9FD4FF;background:rgba(90,170,255,.13);border:1px solid rgba(90,170,255,.32);white-space:nowrap;flex:0 0 auto}
+#mmActions{display:flex;flex-direction:column;gap:9px}
+#mmActions .btn{width:100%;flex:0 0 auto}
+#memberMenu .detail-card{padding-bottom:calc(20px + var(--safe-b));gap:14px}
+#mmTitle{white-space:normal;overflow-wrap:anywhere;line-height:1.45}
