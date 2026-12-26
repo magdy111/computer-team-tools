@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.91';
+  const APP_VERSION = 'v9.92';
 
   const state = {
     devices: [],
@@ -5334,6 +5334,7 @@
     });
     const dis = $('#admDisableSw');
     if (dis) dis.addEventListener('change', () => patchMember({ disabled: !!dis.checked }));
+    wireInviteButton();
   }
 
   async function rotateTeamCode() {
