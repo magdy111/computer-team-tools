@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.13';
+  const APP_VERSION = 'v10.14';
 
   const state = {
     devices: [],
@@ -4474,6 +4474,71 @@
     } catch (e) { adminStatus(adminErrMsg(e), true); }
   }
 
+  function genericListHtml(kind) {
+    const meta = {
+      errors: { t: 'admErrors', path: '/admin/error-reports', key: ['items', 'reports', 'errors', 'rows'] },
+      logs: { t: 'admLogs', path: '/admin/logs', key: ['items', 'logs', 'refusals', 'rows'] },
+      notifs: { t: 'admNotifs', path: '/admin/notifications', key: ['items', 'notifications', 'rows'] }
+    }[kind];
+    return '<button class="admback" id="glBack" type="button">' + esc(T('admBack')) + '</button>' +
+      '<div class="admlabel">' + esc(T(meta.t)) + '</div>' +
+      '<button class="btn ghost" id="glGo" type="button"><span>' + esc(T('admRefresh')) + '</span></button>' +
+      (kind === 'notifs' ? '<button class="btn ghost danger" id="glClear" type="button"><span>' + esc(T('admClear')) + '</span></button>' : '') +
+      '<div class="admstat" id="glStat" hidden></div>' +
+      '<div id="glList"><div class="soon">' + esc(T('admSaving')) + '</div></div>';
+  }
+
+  function genericRowHtml(r) {
+    if (r === null || typeof r !== 'object') return '<div class="brow"><span class="btxt"><b>' + esc(String(r).slice(0, 120)) + '</b></span></div>';
+    const pick = (k) => (r[k] === undefined || r[k] === null ? '' : String(r[k]));
+    const title = pick('name') || pick('message') || pick('msg') || pick('error') || pick('action') || pick('kind') || pick('title') || pick('deviceId') || pick('memberId') || '—';
+    const sub = [pick('branchName') || pick('branchId'), pick('memberName') || pick('savedBy') || pick('actorName'), pick('path') || pick('route'), pick('appVersion') || pick('version'), pick('status')]
+      .filter(Boolean).join(' · ');
+    const when = r.ts || r.at || r.createdAt || r.time || 0;
+    return '<div class="brow"><span class="btxt"><b>' + esc(title.slice(0, 80)) + '</b><span>' +
+      esc((when ? ago(when) + ' · ' : '') + sub) + '</span></span></div>';
+  }
+
+  async function loadGeneric(kind) {
+    const meta = {
+      errors: { path: '/admin/error-reports', key: ['items', 'reports', 'errors', 'rows'] },
+      logs: { path: '/admin/logs', key: ['items', 'logs', 'refusals', 'rows'] },
+      notifs: { path: '/admin/notifications', key: ['items', 'notifications', 'rows'] }
+    }[kind];
+    const st = $('#glStat'), box = $('#glList');
+    if (st) { st.hidden = false; st.className = 'admstat'; st.textContent = T('admSaving'); }
+    try {
+      const txt = await adminRaw(meta.path);
+      let d = null;
+      try { d = JSON.parse(txt); } catch (e) { d = null; }
+      let list = Array.isArray(d) ? d : [];
+      if (!Array.isArray(d) && d) { for (const k of meta.key) { if (Array.isArray(d[k])) { list = d[k]; break; } } }
+      const enabled = d && typeof d.enabled === 'boolean' ? d.enabled : null;
+      if (st) {
+        st.hidden = false; st.className = 'admstat';
+        st.textContent = (enabled === null ? '' : (enabled ? T('admNotifOn') : T('admNotifOff'))) + (list.length ? '' : (enabled === null ? T('admListEmpty') : ''));
+      }
+      if (box) box.innerHTML = list.length ? list.slice(0, 200).map(genericRowHtml).join('') : '<div class="soon">' + esc(T('admListEmpty')) + '</div>';
+    } catch (e) {
+      if (st) { st.hidden = false; st.className = 'admstat bad'; st.textContent = adminErrMsg(e); }
+      if (box) box.innerHTML = '';
+    }
+  }
+
+  function wireGeneric(kind) {
+    const bk = $('#glBack');
+    if (bk) bk.addEventListener('click', () => { state.admin.view = 'list'; renderAdmin(); });
+    const go = $('#glGo');
+    if (go) go.addEventListener('click', () => loadGeneric(kind));
+    const cl = $('#glClear');
+    if (cl) cl.addEventListener('click', async () => {
+      if (!window.confirm(T('admClearAsk'))) return;
+      try { await adminCall('/admin/notifications/clear', {}); toast(T('admCleared')); await loadGeneric(kind); }
+      catch (e) { toast(adminErrMsg(e), true); }
+    });
+    loadGeneric(kind);
+  }
+
   function reportsHtml() {
     const today = new Date();
     const iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
@@ -4752,6 +4817,9 @@
       '<button class="btn ghost" id="btnActivity" type="button"><span>' + esc(T('admActivity')) + '</span></button>' +
       (canExport() ? '<button class="btn ghost" id="btnAdmReports" type="button"><span>' + esc(T('admReports')) + '</span></button>' : '') +
       (canExport() ? '<button class="btn ghost" id="btnAdmExport" type="button"><span>' + esc(T('admExport')) + '</span></button>' : '') +
+      (isOwnerNow() ? '<button class="btn ghost" id="btnAdmErrors" type="button"><span>' + esc(T('admErrors')) + '</span></button>' : '') +
+      (isOwnerNow() ? '<button class="btn ghost" id="btnAdmLogs" type="button"><span>' + esc(T('admLogs')) + '</span></button>' : '') +
+      (isOwnerNow() ? '<button class="btn ghost" id="btnAdmNotifs" type="button"><span>' + esc(T('admNotifs')) + '</span></button>' : '') +
       '<button class="btn ghost" id="admRelogin" type="button"><span>' + esc(T('admRelogin')) + '</span></button>' +
       '<div class="admstat" id="admStat" hidden></div>' +
       '<div class="admcodebox" id="admCodeBox" hidden></div>';
@@ -4904,6 +4972,11 @@
     if (state.admin.view === 'reports') {
       box.innerHTML = reportsHtml();
       wireReports();
+      return;
+    }
+    if (state.admin.view === 'errors' || state.admin.view === 'logs' || state.admin.view === 'notifs') {
+      box.innerHTML = genericListHtml(state.admin.view);
+      wireGeneric(state.admin.view);
       return;
     }
     box.innerHTML = membersListHtml();
@@ -5103,6 +5176,9 @@
     if (btnRep) btnRep.addEventListener('click', () => { state.admin.view = 'reports'; renderAdmin(); });
     const btnExp = $('#btnAdmExport');
     if (btnExp) btnExp.addEventListener('click', serverExport);
+    const eB = $('#btnAdmErrors'); if (eB) eB.addEventListener('click', () => { state.admin.view = 'errors'; renderAdmin(); });
+    const lB = $('#btnAdmLogs'); if (lB) lB.addEventListener('click', () => { state.admin.view = 'logs'; renderAdmin(); });
+    const nB = $('#btnAdmNotifs'); if (nB) nB.addEventListener('click', () => { state.admin.view = 'notifs'; renderAdmin(); });
     $$('#adminBody [data-approve]').forEach(b => b.addEventListener('click', () => approveRequest(b.dataset.approve)));
     $$('#adminBody [data-reject]').forEach(b => b.addEventListener('click', () => rejectRequest(b.dataset.reject)));
     $$('#adminBody .mdots').forEach(b => b.addEventListener('click', (ev) => {
