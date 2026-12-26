@@ -1,11 +1,11 @@
 {
- "version": "1.5.8",
- "versionCode": 19,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.8.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.8.apk",
- "sha256": "feabac31c1809bdfe5a9cd2da313a5707a35ec9642abcaa6c2491333fb7cc756",
- "size": 17568716,
- "notes": "كل الشيتات اللي بتطلع من تحت بقى فيها زرار إغلاق (×) في العنوان: اختار الاسم السوقي، والإعدادات، وبروفايل العضو — مع بقاء السحب لتحت وزرار الرجوع. وكمان: الصورة المصغّرة بتتولد وقت الحفظ وبتظهر في كارت السجل، كاش في الرام لآخر 30 صورة (حد أقصى 19 ميجا)، فهرسة قاعدة البيانات على التاريخ والماركة، ودمج سجلات المزامنة في معاملة واحدة بدل سجل سجل.",
- "notes_en": "Every sheet that slides up now has a visible close (x) in its header: the market-name picker, the settings sheet and the member profile, with drag-down and the back key still working. Also: the 400px copy is written at save time and shown on the log card, a 30-photo in-memory cache (19 MB ceiling), database indices on date and brand, and the sync merge in one transaction instead of per record.",
+ "version": "1.5.9",
+ "versionCode": 20,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.9.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.9.apk",
+ "sha256": "243de704fcdbb91a41a4a8e870b4dbb0ef56b9d3b271960a566a43c584336a29",
+ "size": 17608571,
+ "notes": "محرك القراءة: تجهيز الملصق قبل القراءة (رمادي + تباين تلقائي + تصحيح ميل + تكبير ×2) وقراءة النسخة النظيفة والأصلية واختيار الأفضل، وتحقق IMEI قبل الحفظ (Luhn + ماركة الـTAC + خانات مشكوك فيها + تجاوز صريح)، وقراءة متوازية لكذا صورة من المعرض بترتيب محفوظ، والكتالوج بقى قاعدة SQLite جوه التطبيق، والمزامنة بقت بكورسور العقد الجديد مع رفع مضغوط gzip. وكمان زرار إغلاق (×) في عنوان كل شيت.",
+ "notes_en": "Reading engine: label pre-processing (grey, auto-contrast, deskew, 2x) with both the cleaned and the plain image read and the better one kept, IMEI validation before save (Luhn, TAC brand, doubtful digits, explicit override), parallel reading for several gallery photos in order, the catalog as a SQLite database inside the app, and sync on the new contract cursor with a gzipped push. Plus a visible close (x) on every sheet header.",
  "published": "2026-12-26"
 }
