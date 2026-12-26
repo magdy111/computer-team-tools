@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.27';
+  const APP_VERSION = 'v9.28';
 
   const state = {
     devices: [],
@@ -2634,6 +2634,17 @@
     el.textContent = text;
   }
 
+  /* حواف الكادر غامقة؟ يبقى الملصق مكمّل برّه الفريم */
+  function borderDark(g) {
+    if (!g || !g.gray || !g.w || !g.h) return false;
+    const { gray, w, h } = g;
+    const xs = [], ys = [];
+    for (let x = 0; x < w; x += 2) { xs.push(gray[x]); xs.push(gray[(h - 1) * w + x]); }
+    for (let y = 0; y < h; y += 2) { ys.push(gray[y * w]); ys.push(gray[y * w + (w - 1)]); }
+    const med = (a) => { a.sort((p, q) => p - q); return a[Math.floor(a.length / 2)] || 0; };
+    return (med(xs) + med(ys)) / 2 < 70;
+  }
+
   /* رسم مناطق القراءة على المعاينة: مستطيلات رفيعة + تعتيم برّه */
   function camBrandNow() {
     const d = state.draft;
@@ -2714,8 +2725,9 @@
     try {
       const g = grabGray(cam, 220);
       let label = g ? detectLabel(g) : null;
-      const cut = !!(g && label && label.touch);
-      if (label && label.touch) label = null;
+      // «مقطوع» = الملصق فعلاً كمل برّه الفريم (حواف الصورة غامقة)، مش مجرد إنه قريب من الحافة
+      const cut = !!(g && label && label.touch && borderDark(g));
+      if (label && cut) label = null;
       if (label) showLabelBox(label);
       else if ($('#camLabelBox')) $('#camLabelBox').hidden = true;
       drawZones(label);
@@ -5012,14 +5024,21 @@
           ram: f.ram || '', colour: f.colour ? colourLabel(f.colour) : '', serial: f.serial || '',
           imei1: f.imei1 || '', imei2: f.imei2 || '', labeled: !!f.labeled
         }, 90, true);
-        // IMEI: لو الـTAC مش موجود في الجدول → «مش متأكد» (الرقم بيتسجل بس مش مؤكد)
-        if (tacMap) {
-          ['imei1', 'imei2'].forEach((k) => {
-            const v = state.draft[k];
-            if (!v || !luhn(v)) return;
-            if (!tacModel(v)) { state.unsure = state.unsure || {}; state.unsure[k] = true; }
-          });
-        }
+        // مسارات التأكيد لكل IMEI: النص + TAC + الباركود + الكتالوج. مسارين متفقين = ✓
+        state.paths = state.paths || {};
+        ['imei1', 'imei2'].forEach((k) => {
+          const v = state.draft[k];
+          if (!v || !luhn(v)) return;
+          const paths = [];
+          if (f[k] === v) paths.push('text');
+          if (codes && codes.indexOf(v) >= 0) paths.push('barcode');
+          if (tacMap && tacModel(v)) paths.push('tac');
+          const modelName = state.draft.name || '';
+          if (tacMap && tacModel(v) && modelName && normName(tacModel(v)) === normName(modelName)) paths.push('model');
+          state.paths[k] = paths;
+          state.unsure = state.unsure || {};
+          state.unsure[k] = paths.length < 2;
+        });
         // السيريال: مطابقة مرتين في نفس الصورة = مؤكد. مرة واحدة بس ومعاه O/I = مش متأكد
         if (state.draft.serial) {
           const ser = String(state.draft.serial).toUpperCase().replace(/[^A-Z0-9]/g, '');
