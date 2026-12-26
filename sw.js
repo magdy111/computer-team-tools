@@ -1,5 +1,5 @@
 /* أوفلاين: تخزين التطبيق كامل على الجهاز بعد أول فتح */
-const CACHE = 'imei-log-v141';
+const CACHE = 'imei-log-v142';
 const ASSETS = [
   './',
   './index.html',
@@ -11,6 +11,24 @@ const ASSETS = [
   './fonts/roboto-mono-latin.woff2',
   './js/i18n.js',
   './js/brands.js',
+  './brands/index.json',
+  './brands/apple.json',
+  './brands/google.json',
+  './brands/honor.json',
+  './brands/huawei.json',
+  './brands/infinix.json',
+  './brands/itel.json',
+  './brands/lg.json',
+  './brands/motorola.json',
+  './brands/nokia.json',
+  './brands/oneplus.json',
+  './brands/oppo.json',
+  './brands/realme.json',
+  './brands/samsung.json',
+  './brands/sony.json',
+  './brands/tecno.json',
+  './brands/vivo.json',
+  './brands/xiaomi.json',
   './js/db.js',
   './js/xlsx.js',
   './js/scan.js',
