@@ -1,5 +1,5 @@
 /* أوفلاين: تخزين التطبيق كامل على الجهاز بعد أول فتح */
-const CACHE = 'imei-log-v137';
+const CACHE = 'imei-log-v138';
 const ASSETS = [
   './',
   './index.html',
@@ -10,6 +10,7 @@ const ASSETS = [
   './fonts/noto-sans-arabic-latin.woff2',
   './fonts/roboto-mono-latin.woff2',
   './js/i18n.js',
+  './js/brands.js',
   './js/db.js',
   './js/xlsx.js',
   './js/scan.js',
