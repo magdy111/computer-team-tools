@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.63';
+  const APP_VERSION = 'v9.64';
 
   const state = {
     devices: [],
@@ -4350,6 +4350,8 @@
     return '<button class="admback" id="admBack" type="button">' + esc(T('admBack')) + '</button>' +
       '<div class="admlabel">' + esc(T('admName')) + '</div>' +
       '<input id="admNameIn" type="text" autocomplete="off" value="' + esc(m.owner || m.name || '') + '" placeholder="' + esc(T('memberNoName')) + '">' +
+      '<button class="setbtn" id="btnInvite" type="button"><span>' + esc(T('inviteLink')) + '</span></button>' +
+      '<div class="admstat" id="invBox" hidden></div>' +
       '<div class="admlabel">' + esc(T('admBadge')) + '</div>' +
       '<div class="soon">' + esc(T('admBadgeHint')) + '</div>' +
       '<input id="admBadgeIn" type="text" autocomplete="off" maxlength="30" value="' + esc(m.badge || '') + '" placeholder="' + esc(T('admBadgePh')) + '">' +
@@ -4663,6 +4665,45 @@
 
   /* تحديث تلقائي: ٣٠ ثانية على شاشة الفريق، ٥ دقايق في أي مكان تاني */
   let reqTimer = null;
+  /* ===== دعوة برابط: /#/join?t=... ===== */
+  function inviteToken() {
+    const m = /#\/join\?t=([A-Za-z0-9._-]+)/.exec(location.hash || '');
+    return m ? m[1] : '';
+  }
+  function openInviteJoin() {
+    const tok = inviteToken();
+    if (!tok) return false;
+    const box = $('#inviteJoin');
+    if (!box) return false;
+    box.hidden = false;
+    const go = $('#invGo');
+    if (go) go.addEventListener('click', async () => {
+      const inp = $('#invEmp');
+      const code = ((inp && inp.value) || '').trim().toUpperCase();
+      const st = $('#invStat');
+      const say = (msg, bad) => { if (st) { st.hidden = false; st.textContent = msg; st.className = 'admstat' + (bad ? ' bad' : ''); } };
+      if (!/^[A-Z0-9_-]{2,20}$/.test(code)) { say(T('joinEmpBad'), true); return; }
+      say(T('joinSending'));
+      try {
+        const cfg = syncCfg();
+        const res = await fetch(SYNC_BASE + '/team/request', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ inviteToken: tok, teamCode: cfg.code || '', employeeCode: code, deviceId: cfg.deviceId, deviceInfo: deviceInfo(), deviceToken: deviceToken() })
+        });
+        let data = null; try { data = await res.json(); } catch (e) {}
+        if (res.ok) { say(T('inviteSent')); setJoinPending(true); return; }
+        const err = (data && data.error) || '';
+        if (err === 'invite_expired') say(T('inviteExpired'), true);
+        else if (err === 'invite_used') say(T('inviteUsed'), true);
+        else if (err === 'employee_code_mismatch') say(T('inviteCodeMismatch'), true);
+        else if (err === 'bad_employee_code') say(T('joinEmpBad'), true);
+        else say(T('syncFail') + ' (' + (err || res.status) + ')', true);
+      } catch (e) { say(T('syncFail'), true); }
+    });
+    return true;
+  }
+
   function scheduleReqPoll() {
     if (reqTimer) clearInterval(reqTimer);
     if (!canAdmin()) return;
@@ -4697,7 +4738,7 @@
       '<div class="admlabel">' + esc(T('approveProfile')) + '</div>' +
       '<input id="approveName" type="text" list="preNames" value="' + esc(req.requestedName || '') + '" placeholder="' + esc(T('approveName')) + '">' +
       '<input id="approveEmp" type="text" autocomplete="off" value="' + esc(req.employeeCode || '') + '" placeholder="' + esc(T('joinEmpPh')) + '">' +
-      '<input id="approveBadge" type="text" autocomplete="off" value="' + esc(req.badge || req.department || '') + '" placeholder="' + esc(T('approveDept')) + '">' +
+      '<input id="approveDept" type="text" autocomplete="off" value="' + esc(req.department || '') + '" placeholder="' + esc(T('approveDept')) + '">' +
       '<datalist id="preNames">' + free.map(n => '<option value="' + esc(n) + '"></option>').join('') + '</datalist>' +
       (isReinstall(req) ? '<div class="soon">' + esc(T('reinstallNote')) + (req.linkedTo ? ' (' + esc(String(req.linkedTo)) + ')' : '') + '</div>' : '') +
       '<div class="admlabel">' + esc(T('admRole')) + '</div>' +
@@ -4706,6 +4747,40 @@
       '<div class="switches">' + ADMIN_PERMS.map(sw).join('') + '</div>' +
       '<div class="admstat" id="admStat" hidden></div>' +
       '<button class="btn primary" id="approveConfirm" type="button"><span>' + esc(T('approveConfirm')) + '</span></button>';
+  }
+
+  function wireInviteButton() {
+    const btn = $('#btnInvite');
+    if (!btn) return;
+    btn.addEventListener('click', async () => {
+      const m = state.admin.current || {};
+      const box = $('#invBox');
+      const say = (msg, bad) => { if (box) { box.hidden = false; box.textContent = msg; box.className = 'admstat' + (bad ? ' bad' : ''); } };
+      say(T('admSaving'));
+      try {
+        const res = await adminCall('/admin/invites', { memberId: m.memberId });
+        const url = (res && (res.url || (res.invite && res.invite.url))) || '';
+        const tok = (res && (res.token || (res.invite && res.invite.token))) || '';
+        if (!url && !tok) { say(T('syncFail'), true); return; }
+        const full = url || (location.origin + location.pathname + '#/join?t=' + tok);
+        if (box) {
+          box.hidden = false;
+          box.className = 'admstat';
+          box.innerHTML = '<div class="invurl">' + esc(full) + '</div>' +
+            '<button class="setbtn" id="invCopy" type="button"><span>' + esc(T('inviteCopy')) + '</span></button> ' +
+            '<button class="setbtn" id="invRevoke" type="button"><span>' + esc(T('inviteRevoke')) + '</span></button>';
+          const c = $('#invCopy');
+          if (c) c.addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(full); say(T('inviteCopied')); } catch (e) { say(full); }
+          });
+          const rv = $('#invRevoke');
+          if (rv) rv.addEventListener('click', async () => {
+            try { await adminCall('/admin/invites/revoke', { token: tok, memberId: m.memberId }); say(T('inviteRevoked')); }
+            catch (e) { say(adminErrMsg(e), true); }
+          });
+        }
+      } catch (e) { say(adminErrMsg(e), true); }
+    });
   }
 
   function wireApproveProfile() {
@@ -4722,13 +4797,14 @@
     }));
     const ok = $('#approveConfirm');
     if (ok) ok.addEventListener('click', confirmApprove);
+    wireInviteButton();
   }
 
   async function confirmApprove() {
     const req = state.admin.approving || {};
     const name = (($('#approveName') || {}).value || '').trim();
     const employeeCode = (($('#approveEmp') || {}).value || '').trim().toUpperCase();
-    const badge = (($('#approveBadge') || {}).value || '').trim();
+    const department = (($('#approveDept') || {}).value || '').trim();
     if (!name) { adminStatus(T('approveNameRequired'), true); return; }
     if (!employeeCode) { adminStatus(T('joinEmpRequired'), true); return; }
     adminStatus(T('admSaving'));
@@ -4737,7 +4813,7 @@
         requestId: req.requestId,
         name: name,
         employeeCode: employeeCode,
-        badge: badge,
+        department: department,
         role: state.admin.approveRole || '',
         permissions: state.admin.approvePerms || { view: true, edit: true }
       });
@@ -5893,6 +5969,7 @@
     if (!catalog) localStorage.removeItem('dl.catalogVer');
     state.devices = (await DB.all()).filter(d => !d.deleted);
     loadLearned();   /* تصحيحات البروفايل جاهزة قبل أول قراءة */
+    setTimeout(openInviteJoin, 600);
     for (const d of state.devices) {
       if (!d.updatedAt) {
         d.updatedAt = Date.parse(d.createdAt) || Date.now();
