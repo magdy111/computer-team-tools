@@ -713,7 +713,10 @@ html.sections-form .sectioncard .chips{padding:8px 0 4px}
 .sheetx{flex:0 0 auto}
 
 /* ===== شاشة السكان: كلها في قد الشاشة بمقاسات نسبية ===== */
-:root{--topH:clamp(62px,9.9dvh,70px);--tabH:calc(clamp(56px,10dvh,74px) + var(--safe-b));--actH:clamp(52px,8.4dvh,68px)}
+/* --topH و --tabH بيتقاسوا بالكود من ارتفاع الهيدر والتاب بار الحقيقي (شامل الـ safe-area) */
+:root{--topH:clamp(62px,9.9dvh,70px);--tabH:calc(clamp(56px,10dvh,74px) + var(--safe-b));
+  --actBtn:clamp(44px,6.4dvh,58px);--actPadT:clamp(6px,1dvh,12px);--actGap:8px;
+  --actH:calc(var(--actBtn) + var(--actPadT) + var(--actGap) + 2px)}
 main:has(#screen-scan:not([hidden])){padding-bottom:0}
 #screen-scan:not([hidden]){
   position:relative;
@@ -721,7 +724,7 @@ main:has(#screen-scan:not([hidden])){padding-bottom:0}
   min-height:0;
   display:flex;flex-direction:column;
   gap:clamp(8px,1.5dvh,14px);
-  padding-bottom:calc(var(--actH) + clamp(6px,1dvh,12px));
+  padding-bottom:calc(var(--actH) + 4px);
   overflow:hidden;
 }
 .camhead{position:absolute;top:0;inset-inline:0;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:8px;
@@ -797,9 +800,10 @@ body.camfull-open{overflow:hidden}
 .scanform .card.fields{flex:0 0 auto}
 .scanform .fchips,.scanform .progress,.scanform .note,.scanform .err,.scanform .dup{flex:0 0 auto}
 .progress{flex:0 0 auto;gap:clamp(4px,.8dvh,9px);font-size:clamp(11px,1.45dvh,13.5px)}
-.actrow{position:absolute;inset-inline:0;bottom:0;padding:clamp(6px,1dvh,12px) 14px calc(clamp(6px,1dvh,12px) + 2px)}
-.actrow::before{height:50%;bottom:0;background:linear-gradient(to top,rgba(10,14,18,.85) 0%,rgba(10,14,18,.45) 55%,rgba(10,14,18,0) 100%)}
-.actrow .btn{height:clamp(44px,6.4dvh,58px);font-size:clamp(13px,1.6dvh,15px);border-radius:clamp(13px,1.7dvh,18px)}
+/* صف الأزرار: ملزوق في آخر الشاشة (فوق التابات بالظبط) وبينه وبين التابات مسافة جوه الصف */
+.actrow{position:absolute;inset-inline:0;bottom:0;padding:var(--actPadT) 14px calc(var(--actGap) + 2px)}
+.actrow::before{height:calc(100% + 12px);bottom:0;background:linear-gradient(to top,var(--bg) 0%,var(--bg) 58%,rgba(10,14,18,.55) 82%,rgba(10,14,18,0) 100%)}
+.actrow .btn{height:var(--actBtn);font-size:clamp(13px,1.6dvh,15px);border-radius:clamp(13px,1.7dvh,18px)}
 .actrow .btn.ghost{background:rgba(18,24,31,.95);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 22px -14px #000,inset 0 1px 0 rgba(255,255,255,.05)}
 .actrow .btn.primary{border:1px solid rgba(61,220,132,.42);box-shadow:0 14px 26px -16px rgba(61,220,132,.9),inset 0 1px 0 rgba(255,255,255,.35)}
 .actrow .btn.primary:disabled{opacity:1;background:rgba(22,29,36,.95);color:#9BAAB8;border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 22px -14px #000}
