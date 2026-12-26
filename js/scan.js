@@ -386,6 +386,31 @@
     return list.length ? list[0] : '';
   }
 
+  /* صورة ثابتة بأقصى دقة: takePhoto الأول (دقة السينسور)، وبعده grabFrame، وبعده إطار الفيديو */
+  async function captureStill(el) {
+    if (imageCapture && imageCapture.takePhoto) {
+      try {
+        const blob = await imageCapture.takePhoto();
+        const bmp = await createImageBitmap(blob);
+        if (bmp && bmp.width) return { src: bmp, w: bmp.width, h: bmp.height, kind: 'photo' };
+      } catch (e) { /* مش كل المتصفحات بتدعم takePhoto */ }
+    }
+    if (imageCapture && imageCapture.grabFrame) {
+      try {
+        const bmp = await imageCapture.grabFrame();
+        if (bmp && bmp.width) return { src: bmp, w: bmp.width, h: bmp.height, kind: 'frame' };
+      } catch (e) {}
+    }
+    const w = el && el.videoWidth, h = el && el.videoHeight;
+    if (!w || !h) return null;
+    return { src: el, w: w, h: h, kind: 'video' };
+  }
+
+  async function decodeSource(source, w, h, onProgress) {
+    if (!w || !h) return [];
+    return await decodeStillMulti(source, w, h, onProgress);
+  }
+
   function capture(el) {
     const w = el.videoWidth, h = el.videoHeight;
     if (!w || !h) return null;
@@ -433,6 +458,7 @@
 
   window.Scanner = {
     start, stop, decodeFile, decodeVideoFrame, decodeCanvas: readCanvas, decodeStill,
+    captureStill, decodeSource,
     loadZXing, loadWasm, toggleTorch, capture,
     isActive: () => active,
     torchAvailable: () => torchSupported,
