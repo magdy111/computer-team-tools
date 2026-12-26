@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.74';
+  const APP_VERSION = 'v9.75';
 
   const state = {
     devices: [],
@@ -3409,16 +3409,16 @@
       const data = await res.json();
       const remote = String(data && data.version || '');
       if (!remote || remote === APP_VERSION) { verChecked = false; return; }
-      /* فيه نسخة أحدث على السيرفر — نحدّث الـSW ونعمل reload مرة واحدة */
+      /* نسخة أحدث على السيرفر: نمسح كاش الـSW ونعيد التحميل بنسخة جديدة —
+         بيتخطى إن sw.js نفسه بيتكاش ١٠ دقايق على GitHub Pages */
+      if (verChecked) return;
+      verChecked = true;
+      const n = Number(sessionStorage.getItem('imei.reloads') || '0');
+      if (n >= 3) { try { showUpdateBar(true); } catch (e) {} return; }
+      sessionStorage.setItem('imei.reloads', String(n + 1));
       try { if (!swReg) swReg = await navigator.serviceWorker.getRegistration(); if (swReg) await swReg.update(); } catch (e) {}
-      if (!verChecked) {
-        verChecked = true;
-        const n = Number(sessionStorage.getItem('imei.reloads') || '0');
-        if (n < 3) { setTimeout(() => { try { tryApplyUpdate(false); } catch (e) {} }, 1200); }
-        else { try { showUpdateBar(true); } catch (e) {} }   /* فشل التحديث التلقائي → الشيب */
-        /* لو التحديث التلقائي فشل، الشيب بيظهر بعد ٨ ثواني */
-        setTimeout(() => { try { if (!reloading) { showUpdateBar(true); } } catch (e) {} }, 8000);
-      }
+      try { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); } catch (e) {}
+      setTimeout(() => { try { location.replace(location.pathname + '?u=' + Date.now()); } catch (e) { location.reload(); } }, 700);
     } catch (e) {}
   }
 
