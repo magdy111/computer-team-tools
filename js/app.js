@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.65';
+  const APP_VERSION = 'v9.66';
 
   const state = {
     devices: [],
@@ -4667,8 +4667,26 @@
   let reqTimer = null;
   /* ===== دعوة برابط: /#/join?t=... ===== */
   function inviteToken() {
-    const m = /#\/join\?t=([A-Za-z0-9._-]+)/.exec(location.hash || '');
-    return m ? m[1] : '';
+    let tok = '';
+    try {
+      const q = new URLSearchParams(location.search || '');
+      tok = (q.get('invite') || q.get('t') || '').trim();
+    } catch (e) {}
+    if (!tok) {
+      const m = /#\/join\?t=([A-Za-z0-9._-]+)/.exec(location.hash || '');
+      tok = m ? m[1] : '';
+    }
+    return /^[A-Za-z0-9._-]{6,200}$/.test(tok) ? tok : '';
+  }
+  /* ننضّف العنوان بعد قراءة التوكن — الريفريش مايعملش طلب تاني */
+  function cleanInviteUrl() {
+    try {
+      const url = new URL(location.href);
+      let changed = false;
+      if (url.searchParams.has('invite')) { url.searchParams.delete('invite'); changed = true; }
+      if (/^#\/join/.test(url.hash)) { url.hash = ''; changed = true; }
+      if (changed) history.replaceState(null, '', url.pathname + (url.search ? url.search : '') + url.hash);
+    } catch (e) {}
   }
   function openInviteJoin() {
     const tok = inviteToken();
@@ -4676,6 +4694,8 @@
     const box = $('#inviteJoin');
     if (!box) return false;
     box.hidden = false;
+    state.inviteToken = tok;
+    cleanInviteUrl();
     const go = $('#invGo');
     if (go) go.addEventListener('click', async () => {
       const inp = $('#invEmp');
@@ -4686,20 +4706,26 @@
       say(T('joinSending'));
       try {
         const cfg = syncCfg();
+        const ctrl = ('AbortController' in window) ? new AbortController() : null;
+        const tmo = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 15000) : null;
         const res = await fetch(SYNC_BASE + '/team/request', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
+          signal: ctrl ? ctrl.signal : undefined,
           body: JSON.stringify({ inviteToken: tok, teamCode: cfg.code || '', employeeCode: code, deviceId: cfg.deviceId, deviceInfo: deviceInfo(), deviceToken: deviceToken() })
         });
+        if (tmo) clearTimeout(tmo);
         let data = null; try { data = await res.json(); } catch (e) {}
         if (res.ok) { say(T('inviteSent')); setJoinPending(true); return; }
         const err = (data && data.error) || '';
         if (err === 'invite_expired') say(T('inviteExpired'), true);
         else if (err === 'invite_used') say(T('inviteUsed'), true);
+        else if (err === 'invite_revoked') say(T('inviteRevokedErr'), true);
+        else if (err === 'invite_invalid' || err === 'bad_invite') say(T('inviteInvalid'), true);
         else if (err === 'employee_code_mismatch') say(T('inviteCodeMismatch'), true);
         else if (err === 'bad_employee_code') say(T('joinEmpBad'), true);
         else say(T('syncFail') + ' (' + (err || res.status) + ')', true);
-      } catch (e) { say(T('syncFail'), true); }
+      } catch (e) { say(T('syncFail') + (e && e.name === 'AbortError' ? ' (انتهت المهلة)' : ''), true); }
     });
     return true;
   }
@@ -4761,6 +4787,7 @@
         const res = await adminCall('/admin/invites', { memberId: m.memberId });
         const url = (res && (res.url || (res.invite && res.invite.url))) || '';
         const tok = (res && (res.token || (res.invite && res.invite.token))) || '';
+        state.inviteId = (res && (res.inviteId || (res.invite && res.invite.inviteId))) || '';
         if (!url && !tok) { say(T('syncFail'), true); return; }
         const full = url || (location.origin + location.pathname + '#/join?t=' + tok);
         if (box) {
@@ -4775,7 +4802,11 @@
           });
           const rv = $('#invRevoke');
           if (rv) rv.addEventListener('click', async () => {
-            try { await adminCall('/admin/invites/revoke', { token: tok, memberId: m.memberId }); say(T('inviteRevoked')); }
+            try {
+              const body = state.inviteId ? { inviteId: state.inviteId } : { token: tok };
+              await adminCall('/admin/invites/revoke', body);
+              say(T('inviteRevoked'));
+            }
             catch (e) { say(adminErrMsg(e), true); }
           });
         }
@@ -5969,7 +6000,8 @@
     if (!catalog) localStorage.removeItem('dl.catalogVer');
     state.devices = (await DB.all()).filter(d => !d.deleted);
     loadLearned();   /* تصحيحات البروفايل جاهزة قبل أول قراءة */
-    setTimeout(openInviteJoin, 600);
+    setTimeout(openInviteJoin, 1200);
+    setTimeout(() => { if (state.inviteToken) { const bx = $('#inviteJoin'); if (bx) bx.hidden = false; } }, 2600);
     for (const d of state.devices) {
       if (!d.updatedAt) {
         d.updatedAt = Date.parse(d.createdAt) || Date.now();
