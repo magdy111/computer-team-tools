@@ -492,7 +492,7 @@
         const L = cleanLine(lines[i]).replace(/\s+/g, '');
         if (!L || L.length < 3 || L.length > 14) continue;
         if (/^(IMEI|SN|SERIAL|COLOR|COLOUR|RAM|ROM)/i.test(L)) continue;
-        if (/^[A-Z]{2,5}-?\d{2,5}(-\d{1,2})?$/.test(L) || /^\d{4,5}[A-Z]{2,8}\d{0,2}[A-Z]?$/.test(L) || /^(SM|RMX|CPH)[A-Z0-9\-\/]+$/.test(L)) {
+        if (/^[A-Z]{1,5}-?\d{1,5}[A-Z]?(-\d{1,2})?$/.test(L) || /^\d{4,5}[A-Z]{2,8}\d{0,2}[A-Z]{0,2}$/.test(L) || /^(SM|RMX|CPH)[A-Z0-9\-\/]+$/.test(L)) {
           out.model = L;
           break;
         }
@@ -503,7 +503,7 @@
       if (m2) out.model = m2[1].replace(/[^\w\-\/\.]/g, '');
     }
     if (!out.model) {
-      const codes = all.match(/\b(?:SM-[A-Z0-9]{3,}(?:\/[A-Z0-9]+)?|RMX\d{4,6}|CPH\d{4,5}|[A-Z0-9]{2,5}-[A-Z0-9]{2,5}(?:-\d{1,2})?|\d{4,5}[A-Z]{2,8}\d{0,2}[A-Z]?|[A-Z]{2,4}\d{3,5}[A-Z]?(?:\/[A-Z]{2,3})?|[A-Z]\d{4})\b/g);
+      const codes = all.match(/\b(?:SM-[A-Z0-9]{3,}(?:\/[A-Z0-9]+)?|RMX\d{4,6}|CPH\d{4,5}|[A-Z0-9]{2,5}-[A-Z0-9]{2,5}(?:-\d{1,2})?|\d{4,5}[A-Z]{2,8}\d{0,2}[A-Z]{0,2}|[A-Z]{1,4}\d{1,5}[A-Z]?(?:\/[A-Z]{2,3})?|[A-Z]\d{4})\b/g);
       if (codes && codes.length) out.model = codes.slice().sort((a, b) => b.length - a.length)[0];
     }
 
@@ -567,7 +567,7 @@
     if (out.name) {
       // كود الموديل ملزوق في آخر الاسم؟ شيله
       if (out.model) out.name = out.name.replace(new RegExp('\\s+' + out.model.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'i'), '').trim();
-      out.name = out.name.replace(/\b([A-Z])O(\d)\b/g, '$10$2').replace(/\b([A-Z])O(\d)(?=\b)/g, '$10$2');
+      out.name = out.name.replace(/\b([A-Z])O(\d)\b/g, '$10$2').replace(/\b([A-Z])O(\d)(?=\b)/g, '$10$2').replace(/(\d)O\b/g, '$10');
       for (let k = 0; k < COLOURS.length; k++) {
         out.name = out.name.replace(new RegExp('\\s+' + COLOURS[k][0] + '\\s*$', 'i'), ' ').trim();
       }
