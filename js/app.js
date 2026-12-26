@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v7.9';
+  const APP_VERSION = 'v8.0';
 
   const state = {
     devices: [],
@@ -2612,18 +2612,23 @@
     const badges = [];
     if (m.badge) badges.push('<i class="mbadge">' + esc(m.badge) + '</i>');
     if (m.role) badges.push('<i class="mrole">' + esc(m.role) + '</i>');
-    if (m.ownerMember) badges.push('<i class="mowner">' + esc(T('admOwnerTag')) + '</i>');
     if (m.disabled) badges.push('<i class="moff">' + esc(T('admDisabled')) + '</i>');
     if (m.deviceId === me) badges.push('<i class="myou">' + esc(T('admYou')) + '</i>');
+    if (m.ownerMember) badges.push('<i class="mowner">' + esc(T('admOwnerTag')) + '</i>');
+    if (!m.deviceId) badges.push('<i class="mready">' + esc(T('admReady')) + '</i>');
     const permCount = ADMIN_PERMS.filter(k => m.permissions && m.permissions[k]).length;
-    return '<button class="member" type="button" data-dev="' + esc(m.deviceId || '') + '" data-mid="' + esc(m.memberId || '') + '">' +
-      '<div class="mmain"><b>' + esc(m.owner || T('memberNoName')) + badges.join('') + '</b>' +
-      '<span>' + esc(T('memberSeen', { t: ago(m.lastSeen) })) + '</span></div>' +
-      '<div class="mright"><div class="cnt">' + num(m.records || 0) + ' ' + esc(T('admRecs')) + '</div>' +
-      '<span class="mperm">' + num(permCount) + '/5 ' + esc(T('admPermsShort')) + '</span></div>' +
-      ((m.ownerMember && !adminCode()) ? '' : '<span class="mdel" role="button" tabindex="0" data-del="' + esc(m.memberId || '') + '" data-delname="' + esc(m.owner || '') + '">' + esc(T('admDelete')) + '</span>') +
-      (m.claimed && m.deviceId ? '<span class="unclaim" role="button" tabindex="0">' + esc(T('unclaim')) + '</span>' : '<span class="free">' + esc(T('freeMember')) + '</span>') +
-      '</button>';
+    const initial = String(m.owner || m.name || '؟').trim().charAt(0);
+    const meta = [
+      m.deviceId ? T('memberSeen', { t: ago(m.lastSeen) }) : T('admReadyHint'),
+      num(m.records || 0) + ' ' + T('admRecs'),
+      num(permCount) + '/5'
+    ].join(' \u00b7 ');
+    return '<div class="mrow" role="button" tabindex="0" data-dev="' + esc(m.deviceId || '') + '" data-mid="' + esc(m.memberId || '') + '">' +
+      '<span class="mavatar">' + esc(initial) + '</span>' +
+      '<span class="mgrow"><span class="mflat"><b class="mname">' + esc(m.owner || m.name || T('memberNoName')) + '</b>' + badges.join('') + '</span>' +
+      '<span class="mmeta">' + esc(meta) + '</span></span>' +
+      '<button class="mdots" type="button" data-menu="' + esc(m.memberId || '') + '" aria-label="' + esc(T('admMenu')) + '">\u22ef</button>' +
+      '</div>';
   }
 
   function membersListHtml() {
@@ -2789,6 +2794,40 @@
     adminStatus(T('admDeleted'));
   }
 
+  function openMemberMenu(memberId) {
+    const m = (state.admin.members || []).find(x => x.memberId === memberId);
+    const sheet = $('#memberMenu');
+    if (!m || !sheet) return;
+    state.admin.menuId = memberId;
+    $('#mmTitle').textContent = m.owner || m.name || T('memberNoName');
+    const acts = [];
+    acts.push('<button class="btn ghost" id="mmOpen" type="button"><span>' + esc(T('admOpenProfile')) + '</span></button>');
+    if (m.claimed && m.deviceId && !(m.ownerMember && !adminCode())) acts.push('<button class="btn ghost" id="mmUnclaim" type="button"><span>' + esc(T('unclaim')) + '</span></button>');
+    if (!(m.ownerMember && !adminCode()) && m.deviceId !== deviceId()) acts.push('<button class="btn ghost danger" id="mmDelete" type="button"><span>' + esc(T('admDelete')) + '</span></button>');
+    $('#mmActions').innerHTML = acts.join('');
+    sheet.hidden = false;
+    lockBody(true);
+    $('#mmOpen').addEventListener('click', () => { closeMemberMenu(); openProfile(memberId); });
+    const un = $('#mmUnclaim');
+    if (un) un.addEventListener('click', () => { closeMemberMenu(); unclaimMember(m.memberId); });
+    const de = $('#mmDelete');
+    if (de) de.addEventListener('click', async () => { closeMemberMenu(); await deleteMember(m.memberId, m.owner || m.name || ''); if (!(state.admin.members || []).some(x => x.memberId === m.memberId)) { state.admin.view = 'list'; state.admin.current = null; renderAdmin(); } });
+  }
+
+  function closeMemberMenu() {
+    const sheet = $('#memberMenu');
+    if (sheet) sheet.hidden = true;
+    lockBody(false);
+  }
+
+  function openProfile(memberId) {
+    const m = (state.admin.members || []).find(x => x.memberId === memberId);
+    if (!m) return;
+    state.admin.current = m;
+    state.admin.view = 'member';
+    renderAdmin();
+  }
+
   function wireMembersList() {
     const tn = $('#btnTeamName');
     if (tn) tn.addEventListener('click', () => saveTeamName((($('#teamNameIn') || {}).value || '')));
@@ -2803,7 +2842,7 @@
       setTimeout(() => { const i = $('#admCodeIn'); if (i) i.focus(); }, 150);
     });
 
-    $$('#adminBody .member').forEach(row => {
+    $$('#adminBody .mrow').forEach(row => {
       row.addEventListener('click', () => {
         const mid = row.dataset.mid || '';
         const dev = row.dataset.dev || '';
@@ -2826,10 +2865,10 @@
     if (addBtn) addBtn.addEventListener('click', addMember);
     $$('#adminBody [data-approve]').forEach(b => b.addEventListener('click', () => approveRequest(b.dataset.approve)));
     $$('#adminBody [data-reject]').forEach(b => b.addEventListener('click', () => rejectRequest(b.dataset.reject)));
-    $$('#adminBody .member').forEach(row => {
-      const unb = row.querySelector('.unclaim');
-      if (unb) unb.addEventListener('click', (ev) => { ev.stopPropagation(); unclaimMember(row.dataset.dev); });
-    });
+    $$('#adminBody .mdots').forEach(b => b.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      openMemberMenu(b.dataset.menu);
+    }));
   }
 
   function isReinstall(r) {
