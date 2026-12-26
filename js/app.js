@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.29';
+  const APP_VERSION = 'v9.30';
 
   const state = {
     devices: [],
@@ -2408,16 +2408,140 @@
     ]
   };
 
+  /* كشف الملصق بعتبة محلية (adaptive): أفتح/أغمق منطقة كبيرة بنسبة أبعاد معقولة */
+  function detectLabelAdaptive(still) {
+    const maxW = 360;
+    const sc = Math.min(1, maxW / still.w);
+    const w = Math.max(40, Math.round(still.w * sc)), h = Math.max(40, Math.round(still.h * sc));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    try { ctx.drawImage(still.src, 0, 0, still.w, still.h, 0, 0, w, h); } catch (e) { return null; }
+    let img;
+    try { img = ctx.getImageData(0, 0, w, h); } catch (e) { return null; }
+    const d = img.data, gray = new Uint8Array(w * h);
+    for (let i = 0, k = 0; i < d.length; i += 4, k++) gray[k] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+    // عتبة محلية: متوسط النافذة 15×15
+    const R = 7, mask = new Uint8Array(w * h);
+    const mean = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        let sum = 0, n = 0;
+        for (let dy = -R; dy <= R; dy += 2) {
+          const yy = y + dy; if (yy < 0 || yy >= h) continue;
+          for (let dx = -R; dx <= R; dx += 2) {
+            const xx = x + dx; if (xx < 0 || xx >= w) continue;
+            sum += gray[yy * w + xx]; n++;
+          }
+        }
+        mean[y * w + x] = sum / Math.max(1, n);
+      }
+    }
+    for (let i = 0; i < gray.length; i++) mask[i] = gray[i] > mean[i] + 12 ? 1 : 0;
+    const seen = new Uint8Array(w * h), stack = new Int32Array(w * h);
+    let best = null, bestScore = 0;
+    for (let st = 0; st < mask.length; st++) {
+      if (!mask[st] || seen[st]) continue;
+      let sp = 0; stack[sp++] = st; seen[st] = 1;
+      let minX = w, maxX = 0, minY = h, maxY = 0, area = 0, sum = 0;
+      while (sp) {
+        const idx = stack[--sp], x = idx % w, y = (idx - x) / w;
+        area++; sum += gray[idx];
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+        if (x > 0 && mask[idx - 1] && !seen[idx - 1]) { seen[idx - 1] = 1; stack[sp++] = idx - 1; }
+        if (x < w - 1 && mask[idx + 1] && !seen[idx + 1]) { seen[idx + 1] = 1; stack[sp++] = idx + 1; }
+        if (y > 0 && mask[idx - w] && !seen[idx - w]) { seen[idx - w] = 1; stack[sp++] = idx - w; }
+        if (y < h - 1 && mask[idx + w] && !seen[idx + w]) { seen[idx + w] = 1; stack[sp++] = idx + w; }
+      }
+      const bw = maxX - minX + 1, bh = maxY - minY + 1;
+      const fill = area / (bw * bh);
+      if (fill < 0.5) continue;
+      const asp = bw / bh;
+      if (asp < 0.8 || asp > 7) continue;
+      const frac = (bw * bh) / (w * h);
+      if (frac < 0.12 || frac > 0.95) continue;
+      const score = frac * (asp > 1.2 && asp < 5 ? 1.25 : 1);
+      if (score > bestScore) { bestScore = score; best = { x: minX, y: minY, w: bw, h: bh, frac: frac }; }
+    }
+    if (!best) return null;
+    const k = 1 / sc;
+    return { vx: best.x * k, vy: best.y * k, vw: best.w * k, vh: best.h * k, frac: best.frac, adaptive: true };
+  }
+
+  /* كشف سطور النص جوه الملصق (projection أفقية) — كل سطر على حدة */
+  function labelRows(still, box) {
+    const maxW = 900;
+    const sw = box.vw, sh = box.vh;
+    const sc = Math.min(1, maxW / sw);
+    const w = Math.max(20, Math.round(sw * sc)), h = Math.max(20, Math.round(sh * sc));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    try { ctx.drawImage(still.src, box.vx, box.vy, sw, sh, 0, 0, w, h); } catch (e) { return []; }
+    let img;
+    try { img = ctx.getImageData(0, 0, w, h); } catch (e) { return []; }
+    const d = img.data, gray = new Uint8Array(w * h);
+    for (let i = 0, k = 0; i < d.length; i += 4, k++) gray[k] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+    // عتبة أوتسو
+    const hist = new Uint32Array(256);
+    for (let i = 0; i < gray.length; i++) hist[gray[i]]++;
+    let total = gray.length, sumAll = 0;
+    for (let v = 0; v < 256; v++) sumAll += v * hist[v];
+    let wB = 0, sumB = 0, bestVar = -1, T = 128;
+    for (let v = 0; v < 256; v++) {
+      wB += hist[v]; if (!wB) continue;
+      const wF = total - wB; if (!wF) break;
+      sumB += v * hist[v];
+      const mB = sumB / wB, mF = (sumAll - sumB) / wF;
+      const bt = wB * wF * (mB - mF) * (mB - mF);
+      if (bt > bestVar) { bestVar = bt; T = v; }
+    }
+    // الحروف غامقة على فاتح أو العكس: نشوف مين الأقل
+    const dark = new Uint8Array(w * h);
+    for (let i = 0; i < gray.length; i++) dark[i] = gray[i] < T ? 1 : 0;
+    const rowCount = new Int32Array(h);
+    for (let y = 0; y < h; y++) {
+      let n = 0;
+      for (let x = 0; x < w; x++) n += dark[y * w + x];
+      rowCount[y] = n;
+    }
+    const avgRow = rowCount.reduce((a, b) => a + b, 0) / h;
+    const thr = Math.max(2, avgRow * 0.35);
+    const rows = [];
+    let y0 = -1;
+    for (let y = 0; y < h; y++) {
+      const on = rowCount[y] > thr;
+      if (on && y0 < 0) y0 = y;
+      else if (!on && y0 >= 0) { if (y - y0 >= 3) rows.push([y0, y]); y0 = -1; }
+    }
+    if (y0 >= 0) rows.push([y0, h]);
+    // نرجّع الإحداثيات بإحداثيات الصورة، ونضم السطور القريبة
+    const out = [];
+    const k = sh / h;
+    for (let i = 0; i < rows.length; i++) {
+      const a = rows[i][0] * k, b2 = rows[i][1] * k;
+      const last = out[out.length - 1];
+      if (last && a - last.y1 < sh * 0.012) last.y1 = b2;
+      else out.push({ y0: a, y1: b2 });
+    }
+    return out.map((r) => ({ x0: box.vx, x1: box.vx + box.vw, y0: box.vy + r.y0, y1: box.vy + r.y1 }));
+  }
+
   /* التحليل الكامل على الصورة الثابتة: قراءة عامة + مناطق الملصق */
   async function analyzeStill(still) {
-    const out = { fields: {}, label: null, ms: 0 };
+    const out = { fields: {}, label: null, rows: [], ms: 0 };
     const t0 = Date.now();
-    const box = labelBoxStill(still);
+    // ١) كشف الملصق بعتبة محلية، وبعده الطريقة القديمة، وبعده مركز الفريم
+    let box = detectLabelAdaptive(still);
+    if (!box) box = labelBoxStill(still);
+    if (!box) box = { vx: still.w * 0.08, vy: still.h * 0.20, vw: still.w * 0.84, vh: still.h * 0.60, center: true };
     out.label = box;
-    const rel = box ? { x0: box.vx / still.w, y0: box.vy / still.h, x1: (box.vx + box.vw) / still.w, y1: (box.vy + box.vh) / still.h } : { x0: 0.08, y0: 0.10, x1: 0.92, y1: 0.90 };
-    const spanX = rel.x1 - rel.x0, spanY = rel.y1 - rel.y0;
-    const zx = (a) => rel.x0 + spanX * a;
-    const zy = (b) => rel.y0 + spanY * b;
+    // ٢) سطور النص جوه الملصق
+    let rows = labelRows(still, box);
+    if (!rows.length) rows = [{ x0: box.vx, x1: box.vx + box.vw, y0: box.vy, y1: box.vy + box.vh }];
+    const pick = rows.slice(0, 8);
+    out.rows = pick;
     out.serialVotes = {};
     const voteSerial = (v) => {
       const k = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -2432,57 +2556,45 @@
         if (f[k] && !out.fields[k]) out.fields[k] = f[k];
       });
     };
-    out.zones = [];
-    // بنسيب الـmain thread يتنفس بين كل منطقة عشان الشاشة متتلخبطش
     const breathe = () => new Promise((r) => setTimeout(r, 0));
-    const runZone = async (box) => {
+    // ٣) قراءة عمودين (يسار/يمين) جوه الملصق — أنسب من السطور لما فيه باركودات
+    const cols = [[0, 0, 0.55, 1], [0.5, 0, 1, 1]];
+    for (let ci = 0; ci < cols.length; ci++) {
       await breathe();
-      const c = stillZone(still, box[0], box[1], box[2], box[3], box[4]);
-      if (!c || !c.width || !c.height) { if (window.__ocrDebug) out.zones.push({ box: box, skipped: true }); return; }
+      const cc = cols[ci];
+      const cw = box.vw * (cc[2] - cc[0]), ch = box.vh * (cc[3] - cc[1]);
+      if (cw < 40 || ch < 20) continue;
+      const sc2 = Math.min(3, Math.max(1, Math.min(1600, Math.max(1300, cw * 2)) / cw));
+      const c2 = document.createElement('canvas');
+      c2.width = Math.round(cw * sc2); c2.height = Math.round(ch * sc2);
+      const cx2 = c2.getContext('2d');
+      cx2.imageSmoothingQuality = 'high';
+      try { cx2.drawImage(still.src, box.vx + cc[0] * box.vw, box.vy + cc[1] * box.vh, cw, ch, 0, 0, c2.width, c2.height); } catch (e) { continue; }
       try {
-        const o = await window.OCR.recognize(c, null, { rotations: false, confirm: false, target: Math.min(1800, Math.max(1200, c.width)) });
-        if (window.__ocrDebug) out.zones.push({ box: box, size: c.width + 'x' + c.height, text: (o && o.text) || '', f: (o && o.fields) || null });
+        const o = await window.OCR.recognize(c2, null, { rotations: false, confirm: false, target: Math.min(1600, Math.max(1300, c2.width)) });
         merge(o && o.fields);
-      } catch (e) {
-        if (window.__ocrDebug) out.zones.push({ box: box, err: String((e && e.message) || e) });
-      }
-    };
-    // ١) فوق شمال: الاسم / Model / اللون / المساحة والرام (وبيحدد ماركة الملصق)
-    await runZone([zx(0), zy(0), zx(0.58), zy(0.42), 1300]);
-    const brand = labelBrand(out.fields);
-    out.brand = brand;
-    const Z = LABEL_ZONES[brand] || LABEL_ZONES.generic;
-    for (let i = 0; i < Z.length; i++) {
-      const z = Z[i];
-      const missing = z.keys.some((k) => !out.fields[k]);
-      if (!missing) continue;
-      await runZone([zx(z.x0), zy(z.y0), zx(z.x1), zy(z.y1), z.tw]);
-    }
-    // السيريال: بنفحص شكله بدل قراءة تانية (أسرع) — لو مش مطابق لشكل الماركة يبقى «مش متأكد»
-    out.serialShapeOk = serialShapeOk(brand, out.fields.serial);
-    // لو قراءة السيريال التانية أقصر وهي بادئة للأولى → ناخد الأقصر (حروف زيادة في الآخر)
-    const serKeys = Object.keys(out.serialVotes);
-    if (out.fields.serial && serKeys.length > 1) {
-      const cur = String(out.fields.serial).toUpperCase().replace(/[^A-Z0-9\/]/g, '');
-      const shorter = serKeys.filter((k) => k.length < cur.length && cur.indexOf(k) === 0)
-        .sort((a, b) => a.length - b.length)[0];
-      if (shorter && shorter.length >= 8) {
-        out.fields.serial = out.fields.serial.slice(0, out.fields.serial.replace(/[^A-Za-z0-9\/]/g, '').indexOf(shorter) + shorter.length);
-        out.serialVotes[shorter] = (out.serialVotes[shorter] || 0) + 1;
-      }
-    }
-    // لو لسه المساحة/الرام ناقصين: السطر التاني من فوق
-    if (!out.fields.storage || !out.fields.ram) await runZone([zx(0), zy(0.18), zx(0.58), zy(0.46), 1300]);
-    // ٥) قراءة عامة — بس لو مفيش أي حاجة اتقرأت
-    if (!out.fields.imei1 && !out.fields.model && !out.fields.serial) {
-      try {
-        const full = stillCanvas(still, 1600);
-        if (full.width) {
-          const o = await window.OCR.recognize(full, null, { rotations: false, confirm: false });
-          merge(o && o.fields);
-        }
       } catch (e) {}
     }
+    // ٤) لو لسه فيه حقول أساسية ناقصة: نقرا السطور واحدة واحدة
+    const need = () => !out.fields.imei1 || !out.fields.imei2 || !out.fields.model || !out.fields.serial;
+    for (let i = 0; need() && i < pick.length; i++) {
+      await breathe();
+      const r = pick[i];
+      const w = r.x1 - r.x0, h = r.y1 - r.y0;
+      if (w < 24 || h < 6) continue;
+      const target = Math.min(1700, Math.max(900, w * 1.6));
+      const sc = Math.min(3, Math.max(1, target / w));
+      const c = document.createElement('canvas');
+      c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      try { ctx.drawImage(still.src, r.x0, r.y0, w, h, 0, 0, c.width, c.height); } catch (e) { continue; }
+      try {
+        const o = await window.OCR.recognize(c, null, { rotations: false, confirm: false, target: Math.min(1700, Math.max(1000, c.width)) });
+        merge(o && o.fields);
+      } catch (e) { /* سطر واحد فشل مش يوقف الباقي */ }
+    }
+    out.brand = labelBrand(out.fields);
     out.ms = Date.now() - t0;
     return out;
   }
@@ -5026,13 +5138,29 @@
           ram: f.ram || '', colour: f.colour ? colourLabel(f.colour) : '', serial: f.serial || '',
           imei1: f.imei1 || '', imei2: f.imei2 || '', labeled: !!f.labeled
         }, 90, true);
+        // الباركود أدق من النص: لو الباركود فيه رقم IMEI والنص قرا حاجة تانية، ناخد الباركود
+        if (codes && codes.length) {
+          const bcImeis = codes.map((c) => String(c || '').replace(/\D/g, '')).filter((v) => v.length === 15 && luhn(v));
+          if (bcImeis.length) {
+            ['imei1', 'imei2'].forEach((k) => {
+              const cur = state.draft[k];
+              if (cur && bcImeis.indexOf(cur) >= 0) return;
+              const alt = bcImeis.find((v) => v !== state.draft[k === 'imei1' ? 'imei2' : 'imei1']);
+              if (alt && (!cur || bcImeis.indexOf(cur) < 0)) {
+                setDraftField(k, alt);
+                state.barcodeImei = state.barcodeImei || {};
+                state.barcodeImei[k] = true;
+              }
+            });
+          }
+        }
         // مسارات التأكيد لكل IMEI: النص + TAC + الباركود + الكتالوج. مسارين متفقين = ✓
         state.paths = state.paths || {};
         ['imei1', 'imei2'].forEach((k) => {
           const v = state.draft[k];
           if (!v || !luhn(v)) return;
           const paths = [];
-          if (f[k] === v) paths.push('text');
+          if (f[k] === v && !(state.barcodeImei && state.barcodeImei[k])) paths.push('text');
           if (codes && codes.indexOf(v) >= 0) paths.push('barcode');
           if (tacMap && tacModel(v)) paths.push('tac');
           const modelName = state.draft.name || '';
