@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.34';
+  const APP_VERSION = 'v9.35';
 
   const state = {
     devices: [],
@@ -2835,51 +2835,7 @@
     return labelBrand({ name: d.name, model: d.code, line: '' });
   }
 
-  function drawZones(box, rowsIn) {
-    const cv = $('#camZones'), cam = $('#cam'), wrap = $('#camWrap');
-    if (!cv || !cam || !wrap) return;
-    if (state.showZones === false) { cv.classList.add('off'); return; }
-    cv.classList.remove('off');
-    const r = wrap.getBoundingClientRect();
-    if (!r.width || !r.height) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) {
-      cv.width = Math.round(r.width * dpr);
-      cv.height = Math.round(r.height * dpr);
-    }
-    const ctx = cv.getContext('2d');
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, r.width, r.height);
-    // مفيش ملصق؟ مفيش تظليل ولا مستطيلات وهمية
-    if (!box) return;
-    const v = liveVisible(cam);
-    if (!v.cw || !v.ch) return;
-    const toBox = (x, y, w, h) => ({
-      x: ((x - v.cx) / v.cw) * r.width, y: ((y - v.cy) / v.ch) * r.height,
-      w: (w / v.cw) * r.width, h: (h / v.ch) * r.height
-    });
-    // حدود الملصق
-    const lb = toBox(box.vx, box.vy, box.vw, box.vh);
-    // السطور: من الصورة الثابتة لو موجودة، وإلا من الفريم الحالي
-    let rows = rowsIn || [];
-    if (!rows.length) {
-      const g = grabGray(cam, 220);
-      rows = g ? grayRows(g, box) : [];
-    }
-    const rects = rows.map((q) => toBox(q.x, q.y, q.w, q.h)).filter((q) => q.w > 6 && q.h > 2);
-    ctx.save();
-    ctx.fillStyle = 'rgba(4,7,10,.42)';
-    ctx.beginPath();
-    ctx.rect(0, 0, r.width, r.height);
-    rects.forEach((q) => ctx.rect(q.x, q.y, q.w, q.h));
-    ctx.fill('evenodd');
-    ctx.restore();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = 'rgba(61,220,132,.95)';
-    rects.forEach((q) => ctx.strokeRect(q.x + 0.5, q.y + 0.5, q.w - 1, q.h - 1));
-    ctx.strokeStyle = 'rgba(61,220,132,.35)';
-    ctx.strokeRect(lb.x + 0.5, lb.y + 0.5, lb.w - 1, lb.h - 1);
-  }
+  function drawZones() { /* التظليل اتشال بقرار مجدي: الشاشة نضيفة */ }
 
   /* الحاوية تاخد نفس نسبة الفيديو بالظبط — مفيش حواف سوداء */
   function syncCamAspect() {
@@ -2921,7 +2877,6 @@
       if (label && cut) label = null;
       if (label) showLabelBox(label);
       else if ($('#camLabelBox')) $('#camLabelBox').hidden = true;
-      drawZones(label);
       let rows = (g && label) ? grayRows(g, label) : [];
       // الملصق المتعرف عليه مفيهوش سطور؟ يبقى الكشف غلط — نجرّب مركز الفريم
       if (g && rows.length < 2) {
@@ -5092,11 +5047,7 @@
 
     $('#btnSettings').addEventListener('click', openSettings);
     $('#camToggle').addEventListener('click', () => { if (state.camCollapsed) openCamScreen(); else closeCamScreen(); });
-    $('#btnZones').addEventListener('click', () => {
-      state.showZones = state.showZones === false;
-      $('#btnZones').classList.toggle('on', state.showZones !== false);
-      drawZones(null);
-    });
+
     const openBtn = $('#btnOpenCam');
     if (openBtn) openBtn.addEventListener('click', () => openCamScreen());
 
