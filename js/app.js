@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.30';
+  const APP_VERSION = 'v9.31';
 
   const state = {
     devices: [],
@@ -2759,13 +2759,70 @@
     return (med(xs) + med(ys)) / 2 < 70;
   }
 
-  /* رسم مناطق القراءة على المعاينة: مستطيلات رفيعة + تعتيم برّه */
+  /* نسبة البكسلات المحروقة جوه الملصق بس (مش الفريم كله) */
+  function labelGlare(g, box) {
+    if (!g || !box || !g.gray) return 0;
+    const kx = g.w / (g.vis.cw || 1), ky = g.h / (g.vis.ch || 1);
+    const x0 = Math.max(0, Math.round((box.vx - g.vis.cx) * kx)), x1 = Math.min(g.w, Math.round((box.vx + box.vw - g.vis.cx) * kx));
+    const y0 = Math.max(0, Math.round((box.vy - g.vis.cy) * ky)), y1 = Math.min(g.h, Math.round((box.vy + box.vh - g.vis.cy) * ky));
+    if (x1 - x0 < 4 || y1 - y0 < 4) return 0;
+    let hot = 0, n = 0, sum = 0;
+    for (let y = y0; y < y1; y += 2) {
+      for (let x = x0; x < x1; x += 2) {
+        const v = g.gray[y * g.w + x];
+        n++; sum += v;
+        if (v >= 252) hot++;
+      }
+    }
+    if (!n) return 0;
+    const mean = sum / n;
+    // انعكاس حقيقي = بكسلات محروقة كتير + الملصق نفسه فاتح جدًا (الباركود الأبيض مش انعكاس)
+    if (mean < 105) return 0;
+    return hot / n;
+  }
+
+  /* سطور النص من الصورة الرمادية جوه صندوق الملصق (projection) — للتظليل الحقيقي */
+  function grayRows(g, box) {
+    if (!g || !g.gray || !box) return [];
+    const kx = g.w / (g.vis.cw || 1), ky = g.h / (g.vis.ch || 1);
+    const x0 = Math.max(0, Math.round((box.vx - g.vis.cx) * kx));
+    const x1 = Math.min(g.w, Math.round((box.vx + box.vw - g.vis.cx) * kx));
+    const y0 = Math.max(0, Math.round((box.vy - g.vis.cy) * ky));
+    const y1 = Math.min(g.h, Math.round((box.vy + box.vh - g.vis.cy) * ky));
+    if (x1 - x0 < 20 || y1 - y0 < 12) return [];
+    const bw = x1 - x0, bh = y1 - y0;
+    const rows = [];
+    let start = -1, run = 0;
+    const counts = new Int32Array(bh);
+    for (let y = 0; y < bh; y++) {
+      let n = 0;
+      for (let x = 0; x < bw; x++) {
+        const v = g.gray[(y0 + y) * g.w + (x0 + x)];
+        if (v < 110) n++;
+      }
+      counts[y] = n;
+    }
+    const thr = Math.max(3, bw * 0.04);
+    for (let y = 0; y < bh; y++) {
+      const on = counts[y] > thr;
+      if (on && start < 0) { start = y; run = 0; }
+      else if (on) run = 0;
+      else if (start >= 0) { if (y - start >= 3) rows.push([start, y]); start = -1; }
+    }
+    if (start >= 0 && bh - start >= 3) rows.push([start, bh]);
+    return rows.map((r) => ({
+      x: (x0 / kx) + g.vis.cx, y: (y0 + r[0]) / ky + g.vis.cy,
+      w: bw / kx, h: (r[1] - r[0]) / ky
+    })).filter((r) => r.h >= 3 && r.w >= 20);
+  }
+
+  /* رسم مناطق القراءة على المعاينة: سطور النص المكتشفة فعلًا + تعتيم برّه */
   function camBrandNow() {
     const d = state.draft;
     return labelBrand({ name: d.name, model: d.code, line: '' });
   }
 
-  function drawZones(box) {
+  function drawZones(box, rowsIn) {
     const cv = $('#camZones'), cam = $('#cam'), wrap = $('#camWrap');
     if (!cv || !cam || !wrap) return;
     if (state.showZones === false) { cv.classList.add('off'); return; }
@@ -2780,30 +2837,35 @@
     const ctx = cv.getContext('2d');
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, r.width, r.height);
-    // الملصق داخل الصندوق (نسب)
+    // مفيش ملصق؟ مفيش تظليل ولا مستطيلات وهمية
+    if (!box) return;
     const v = liveVisible(cam);
-    let bx = 0.06, by = 0.16, bw = 0.88, bh = 0.68;
-    if (box && v.vw) {
-      bx = (box.vx - v.cx) / v.cw; by = (box.vy - v.cy) / v.ch;
-      bw = box.vw / v.cw; bh = box.vh / v.ch;
+    if (!v.cw || !v.ch) return;
+    const toBox = (x, y, w, h) => ({
+      x: ((x - v.cx) / v.cw) * r.width, y: ((y - v.cy) / v.ch) * r.height,
+      w: (w / v.cw) * r.width, h: (h / v.ch) * r.height
+    });
+    // حدود الملصق
+    const lb = toBox(box.vx, box.vy, box.vw, box.vh);
+    // السطور: من الصورة الثابتة لو موجودة، وإلا من الفريم الحالي
+    let rows = rowsIn || [];
+    if (!rows.length) {
+      const g = grabGray(cam, 220);
+      rows = g ? grayRows(g, box) : [];
     }
-    const Z = LABEL_ZONES[camBrandNow()] || LABEL_ZONES.generic;
-    const rects = Z.map((z) => ({
-      x: (bx + bw * z.x0) * r.width, y: (by + bh * z.y0) * r.height,
-      w: bw * (z.x1 - z.x0) * r.width, h: bh * (z.y1 - z.y0) * r.height
-    })).filter((q) => q.w > 4 && q.h > 3);
-    // تعتيم برّه المناطق
+    const rects = rows.map((q) => toBox(q.x, q.y, q.w, q.h)).filter((q) => q.w > 6 && q.h > 2);
     ctx.save();
-    ctx.fillStyle = 'rgba(4,7,10,.45)';
+    ctx.fillStyle = 'rgba(4,7,10,.42)';
     ctx.beginPath();
     ctx.rect(0, 0, r.width, r.height);
-    rects.forEach((q) => { ctx.rect(q.x, q.y, q.w, q.h); });
+    rects.forEach((q) => ctx.rect(q.x, q.y, q.w, q.h));
     ctx.fill('evenodd');
     ctx.restore();
-    // حدود المناطق
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = 'rgba(61,220,132,.95)';
-    rects.forEach((q) => { ctx.strokeRect(q.x + 0.5, q.y + 0.5, q.w - 1, q.h - 1); });
+    rects.forEach((q) => ctx.strokeRect(q.x + 0.5, q.y + 0.5, q.w - 1, q.h - 1));
+    ctx.strokeStyle = 'rgba(61,220,132,.35)';
+    ctx.strokeRect(lb.x + 0.5, lb.y + 0.5, lb.w - 1, lb.h - 1);
   }
 
   /* الحاوية تاخد نفس نسبة الفيديو بالظبط — مفيش حواف سوداء */
@@ -2847,7 +2909,7 @@
       drawZones(label);
       if (cut) liveHint(T('qCut'));
       else if (!label) liveHint(T('qNoLabel'));
-      else if (g && g.glare > 0.07) liveHint(T('qGlare'));
+      else if (g && labelGlare(g, label) > 0.30) liveHint(T('qGlare'));
       else if (g && g.mean < 62) liveHint(T('qDark'));
       else if (g && g.edge < 5.5) liveHint(T('qBlur'));
       else { liveHint(T('camHintLive'), true); }
