@@ -12933,7 +12933,24 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Gray",
+    "Green",
+    "Gold"
+   ],
+   "storages": [
+    "32GB",
+    "64GB"
+   ],
+   "rams": [
+    "2GB"
+   ],
+   "model_codes": [
+    "Z2466"
+   ],
+   "code": "Z2466",
+   "spec_source": "https://www.gsmarena.com/zte_blade_a35e-15111.php"
   },
   {
    "brand": "ZTE",
@@ -12948,7 +12965,23 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Black",
+    "Green",
+    "Silver"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "Z2472"
+   ],
+   "code": "Z2472",
+   "spec_source": "https://www.gsmarena.com/zte_blade_a36-13966.php"
   },
   {
    "brand": "ZTE",
@@ -12963,7 +12996,23 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Black",
+    "Yellow"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "Z2473"
+   ],
+   "code": "Z2473",
+   "spec_source": "https://www.gsmarena.com/zte_blade_a56-13948.php"
   },
   {
    "brand": "ZTE",
@@ -12978,7 +13027,24 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Stardust Black",
+    "Glacial Blue"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "Z2469N"
+   ],
+   "code": "Z2469N",
+   "spec_source": "https://www.gsmarena.com/zte_blade_a76_5g-13932.php"
   },
   {
    "brand": "ZTE",
@@ -12993,7 +13059,24 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Silver",
+    "Gold",
+    "Violet"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "Z2474"
+   ],
+   "code": "Z2474",
+   "spec_source": "https://www.gsmarena.com/zte_blade_a76-14290.php"
   },
   {
    "brand": "ZTE",
@@ -13010,7 +13093,26 @@
     "Max"
    ],
    "announced": "Feb 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Purple",
+    "Green",
+    "Pink"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "Z2467"
+   ],
+   "code": "Z2467",
+   "spec_source": "https://www.gsmarena.com/zte_blade_v70_max-13654.php"
   },
   {
    "brand": "ZTE",
@@ -13025,7 +13127,24 @@
    ],
    "variant_flags": [],
    "announced": "Nov 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Midnight Black",
+    "Pale Amber",
+    "Celadon Cyan",
+    "Peach Fuzz"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "Z2575"
+   ],
+   "code": "Z2575",
+   "spec_source": "https://www.gsmarena.com/zte_blade_v80_design-14291.php"
   },
   {
    "brand": "ZTE",
@@ -13042,7 +13161,26 @@
     "Max"
    ],
    "announced": "Jan 2026",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Stardust Purple",
+    "Stellar Silver",
+    "Aurellia Gold",
+    "Sky Cyan",
+    "Space Black"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "Z2577"
+   ],
+   "code": "Z2577",
+   "spec_source": "https://www.gsmarena.com/zte_blade_v80_max-14449.php"
   },
   {
    "brand": "ZTE",
@@ -13059,7 +13197,17 @@
     "Pro"
    ],
    "announced": "Nov 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "White"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/zte_blade_v80_pro-14305.php"
   },
   {
    "brand": "ZTE",
@@ -13074,7 +13222,21 @@
    ],
    "variant_flags": [],
    "announced": "Dec 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Black"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "A502ZT"
+   ],
+   "code": "A502ZT",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_fold_5g-14324.php"
   },
   {
    "brand": "ZTE",
@@ -13089,7 +13251,20 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Silver Gray",
+    "Ice Blue",
+    "Cosmic Orange"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "3GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/zte_nubia_a37e-15026.php"
   },
   {
    "brand": "ZTE",
@@ -13104,7 +13279,20 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Silver",
+    "Black",
+    "Orange"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/zte_nubia_a57-14910.php"
   },
   {
    "brand": "ZTE",
@@ -13119,7 +13307,17 @@
    ],
    "variant_flags": [],
    "announced": "Feb 2026",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Black"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/zte_nubia_a76-14906.php"
   },
   {
    "brand": "ZTE",
@@ -13134,7 +13332,19 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Obsidian Black",
+    "Glacier White",
+    "Twilight Purple"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "6GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/zte_nubia_a77_5g-14908.php"
   },
   {
    "brand": "ZTE",
@@ -13149,7 +13359,23 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Black",
+    "Blue",
+    "Gold"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "Z2582"
+   ],
+   "code": "Z2582",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_a77-14909.php"
   },
   {
    "brand": "ZTE",
@@ -13164,7 +13390,22 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Titanium Black",
+    "Titanium Desert"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "Z2468N"
+   ],
+   "code": "Z2468N",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_air_5g-14123.php"
   },
   {
    "brand": "ZTE",
@@ -13181,7 +13422,23 @@
     "Pro"
    ],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Aero White",
+    "Prime Black"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "Z2587N"
+   ],
+   "code": "Z2587N",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_air_pro_5g-14754.php"
   },
   {
    "brand": "ZTE",
@@ -13196,7 +13453,29 @@
    ],
    "variant_flags": [],
    "announced": "Jan 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Night Black",
+    "Lilac Purple",
+    "Blue",
+    "White"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "A404ZT",
+    "NX732J"
+   ],
+   "code": "A404ZT",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_flip2-13625.php"
   },
   {
    "brand": "ZTE",
@@ -13211,7 +13490,20 @@
    ],
    "variant_flags": [],
    "announced": "Dec 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Black",
+    "White"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/zte_nubia_flip3_5g-14325.php"
   },
   {
    "brand": "ZTE",
@@ -13226,7 +13518,23 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Aurora White",
+    "Cerulean Blue",
+    "Obsidian Black"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "Z2462N"
+   ],
+   "code": "Z2462N",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_focus_2-13709.php"
   },
   {
    "brand": "ZTE",
@@ -13243,7 +13551,22 @@
     "Ultra"
    ],
    "announced": "Mar 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Forest Green",
+    "Sunrise White"
+   ],
+   "storages": [
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "Z2463N"
+   ],
+   "code": "Z2463N",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_focus_2_ultra-13708.php"
   },
   {
    "brand": "ZTE",
@@ -13258,7 +13581,22 @@
    ],
    "variant_flags": [],
    "announced": "Jan 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Yellow/Blue/Red",
+    "White"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "Z2460"
+   ],
+   "code": "Z2460",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_music_2-13611.php"
   },
   {
    "brand": "ZTE",
@@ -13275,7 +13613,26 @@
     "Ultra"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Black",
+    "Blue",
+    "Silver",
+    "Pink"
+   ],
+   "storages": [
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "NX888J"
+   ],
+   "code": "NX888J",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_navix_ultra_5g-14946.php"
   },
   {
    "brand": "ZTE",
@@ -13292,7 +13649,23 @@
     "Neo"
    ],
    "announced": "Mar 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Shadow Black",
+    "Cyber Silver",
+    "Titanium Gold"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "Z2464N"
+   ],
+   "code": "Z2464N",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_neo_3-13711.php"
   },
   {
    "brand": "ZTE",
@@ -13309,7 +13682,23 @@
     "Neo"
    ],
    "announced": "Mar 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Electro Yellow",
+    "Interstellar Gray",
+    "White"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "Z2465N"
+   ],
+   "code": "Z2465N",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_neo_3_gt-13710.php"
   },
   {
    "brand": "ZTE",
@@ -13326,7 +13715,23 @@
     "Neo"
    ],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Black",
+    "White",
+    "Yellow"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "Z2571N"
+   ],
+   "code": "Z2571N",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_neo_5_5g-14595.php"
   },
   {
    "brand": "ZTE",
@@ -13343,7 +13748,25 @@
     "Neo"
    ],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Yellow",
+    "Gray",
+    "White"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "Z2570N"
+   ],
+   "code": "Z2570N",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_neo_5_gt_5g-14524.php"
   },
   {
    "brand": "ZTE",
@@ -13361,7 +13784,24 @@
     "Neo"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Shadow Black",
+    "Titanium Gold",
+    "Cyber Silver"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "Z2572N"
+   ],
+   "code": "Z2572N",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_neo_5_max_5g-14903.php"
   },
   {
    "brand": "ZTE",
@@ -13379,7 +13819,18 @@
     "Neo"
    ],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Gray"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/zte_nubia_neo_5_pro_5g-14594.php"
   },
   {
    "brand": "ZTE",
@@ -13394,7 +13845,25 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Black Twilight",
+    "White Hailstone",
+    "Orange Flare"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "NX779J"
+   ],
+   "code": "NX779J",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_redmagic_10_air_5g-13797.php"
   },
   {
    "brand": "ZTE",
@@ -13411,7 +13880,27 @@
     "Pro"
    ],
    "announced": "May 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Nightfall (Matt Black)",
+    "Moonlight (Silver Transparent)",
+    "Dusk (Black Transparent)"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB",
+    "24GB"
+   ],
+   "model_codes": [
+    "NX789J"
+   ],
+   "code": "NX789J",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_redmagic_10spro_5g-13906.php"
   },
   {
    "brand": "ZTE",
@@ -13426,7 +13915,26 @@
    ],
    "variant_flags": [],
    "announced": "May 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Dark Knight",
+    "White Knight",
+    "Transparent Silver Deuterium",
+    "Transparent Dark Knight"
+   ],
+   "storages": [
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "16GB",
+    "24GB"
+   ],
+   "model_codes": [
+    "NX789J"
+   ],
+   "code": "NX789J",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_redmagic_10spro+_5g-13905.php"
   },
   {
    "brand": "ZTE",
@@ -13441,7 +13949,24 @@
    ],
    "variant_flags": [],
    "announced": "Jan 2026",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Phantom (Transparent Black)",
+    "Prism (Transparent White)"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "NX799J"
+   ],
+   "code": "NX799J",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_redmagic_11_air_5g-14430.php"
   },
   {
    "brand": "ZTE",
@@ -13458,7 +13983,27 @@
     "Pro"
    ],
    "announced": "Nov 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Matte Black Cryo",
+    "Transparent Silver Subzero",
+    "Transparent Black Nightfreeze"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB",
+    "24GB"
+   ],
+   "model_codes": [
+    "NX809J"
+   ],
+   "code": "NX809J",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_redmagic_11_pro_5g_int-14277.php"
   },
   {
    "brand": "ZTE",
@@ -13475,7 +14020,27 @@
     "Pro"
    ],
    "announced": "Oct 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Black",
+    "Transparent Black",
+    "Transparent Silver"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB",
+    "24GB"
+   ],
+   "model_codes": [
+    "NX809J"
+   ],
+   "code": "NX809J",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_redmagic_11_pro+_5g-14238.php"
   },
   {
    "brand": "ZTE",
@@ -13492,7 +14057,24 @@
     "Pro"
    ],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Nightfreeze (Black Transparent)",
+    "Subzero (Silver Transparent)"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "NX809J"
+   ],
+   "code": "NX809J",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_redmagic_11s_pro_5g-14669.php"
   },
   {
    "brand": "ZTE",
@@ -13509,7 +14091,21 @@
     "Pro"
    ],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Transparent Black",
+    "Transparent Silver"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/zte_nubia_redmagic_11s_pro+_5g-14671.php"
   },
   {
    "brand": "ZTE",
@@ -13526,7 +14122,26 @@
     "Pro"
    ],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Nightfreeze (Transparent Black)",
+    "Subzero (Transparent Silver)",
+    "Skyfrost (Blue Transparent)"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "NX819J"
+   ],
+   "code": "NX819J",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_redmagic_12_pro_5g-15012.php"
   },
   {
    "brand": "ZTE",
@@ -13543,7 +14158,26 @@
     "Ultra"
    ],
    "announced": "Apr 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Antique Brown",
+    "Classic Black"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB",
+    "24GB"
+   ],
+   "model_codes": [
+    "NX737J"
+   ],
+   "code": "NX737J",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_z70s_ultra_5g-13819.php"
   },
   {
    "brand": "ZTE",
@@ -13560,7 +14194,27 @@
     "Ultra"
    ],
    "announced": "Oct 2025",
-   "source": "https://www.gsmarena.com/zte-phones-62.php"
+   "source": "https://www.gsmarena.com/zte-phones-62.php",
+   "colors": [
+    "Black",
+    "White",
+    "Starry Night Blue",
+    "Luo Tian Yi Red"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "NX741J"
+   ],
+   "code": "NX741J",
+   "spec_source": "https://www.gsmarena.com/zte_nubia_z80_ultra_5g-14247.php"
   },
   {
    "brand": "itel",
