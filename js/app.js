@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.23';
+  const APP_VERSION = 'v9.24';
 
   const state = {
     devices: [],
@@ -2344,6 +2344,52 @@
     return c;
   }
 
+  /* ماركة الملصق من الاسم/الكود اللي اتقرا (وبعدها TAC) */
+  function labelBrand(f) {
+    const t = ((f && (f.name + ' ' + f.model + ' ' + (f.line || ''))) || '').toUpperCase();
+    if (/IPHONE|APPLE|IPAD/.test(t)) return 'apple';
+    if (/\bSM-|SAMSUNG|GALAXY/.test(t)) return 'samsung';
+    if (/REDMI|XIAOMI|POCO|MI \d|\bM2\d{3}/.test(t)) return 'xiaomi';
+    if (/HONOR|HUAWEI|NOVA|MATE/.test(t)) return 'honor';
+    if (/INFINIX|TECNO|ITEL|SPARK|HOT \d|CAMON|POVA/.test(t)) return 'transsion';
+    if (/OPPO|VIVO|REALME|\bCPH\d|\bRMX\d|FIND X|RENO/.test(t)) return 'oppo';
+    return 'generic';
+  }
+
+  /* مناطق الملصق لكل ماركة (نسب من صندوق الملصق) */
+  const LABEL_ZONES = {
+    samsung: [
+      { keys: ['imei1', 'imei2'], x0: 0.50, y0: 0.42, x1: 0.90, y1: 0.54, tw: 1200 },
+      { keys: ['serial'], x0: 0, y0: 0.44, x1: 0.32, y1: 0.58, tw: 1100 },
+      { keys: ['imei1', 'imei2'], x0: 0, y0: 0.52, x1: 1, y1: 1, tw: 1600 }
+    ],
+    xiaomi: [
+      { keys: ['serial'], x0: 0.55, y0: 0.18, x1: 1, y1: 0.30, tw: 1300 },
+      { keys: ['imei1'], x0: 0.55, y0: 0.33, x1: 1, y1: 0.43, tw: 1300 },
+      { keys: ['imei2'], x0: 0.55, y0: 0.43, x1: 1, y1: 0.53, tw: 1300 }
+    ],
+    honor: [
+      { keys: ['serial'], x0: 0, y0: 0.35, x1: 0.6, y1: 0.55, tw: 1300 },
+      { keys: ['imei1', 'imei2'], x0: 0, y0: 0.40, x1: 1, y1: 0.65, tw: 1500 }
+    ],
+    transsion: [
+      { keys: ['imei1', 'imei2'], x0: 0, y0: 0.35, x1: 1, y1: 0.65, tw: 1500 },
+      { keys: ['serial'], x0: 0, y0: 0.30, x1: 0.6, y1: 0.55, tw: 1300 }
+    ],
+    oppo: [
+      { keys: ['imei1', 'imei2'], x0: 0, y0: 0.35, x1: 1, y1: 0.65, tw: 1500 },
+      { keys: ['serial'], x0: 0, y0: 0.30, x1: 0.6, y1: 0.55, tw: 1300 }
+    ],
+    apple: [
+      { keys: ['serial'], x0: 0.2, y0: 0.55, x1: 0.9, y1: 0.80, tw: 1500 },
+      { keys: ['imei1', 'imei2'], x0: 0, y0: 0.40, x1: 1, y1: 0.75, tw: 1600 }
+    ],
+    generic: [
+      { keys: ['imei1', 'imei2'], x0: 0, y0: 0.35, x1: 1, y1: 0.65, tw: 1500 },
+      { keys: ['serial'], x0: 0, y0: 0.30, x1: 0.6, y1: 0.55, tw: 1300 }
+    ]
+  };
+
   /* التحليل الكامل على الصورة الثابتة: قراءة عامة + مناطق الملصق */
   async function analyzeStill(still) {
     const out = { fields: {}, label: null, ms: 0 };
@@ -2354,8 +2400,14 @@
     const spanX = rel.x1 - rel.x0, spanY = rel.y1 - rel.y0;
     const zx = (a) => rel.x0 + spanX * a;
     const zy = (b) => rel.y0 + spanY * b;
+    out.serialVotes = {};
+    const voteSerial = (v) => {
+      const k = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (k.length >= 8) out.serialVotes[k] = (out.serialVotes[k] || 0) + 1;
+    };
     const merge = (f) => {
       if (!f) return;
+      if (f.serial) voteSerial(f.serial);
       Object.keys(f).forEach((k) => {
         if (k === 'imeiUnsure') { out.fields.imeiUnsure = f.imeiUnsure; return; }
         if (k === 'labeled') { out.fields.labeled = out.fields.labeled || f.labeled; return; }
@@ -2374,16 +2426,35 @@
         if (window.__ocrDebug) out.zones.push({ box: box, err: String((e && e.message) || e) });
       }
     };
-    // ١) فوق شمال: Model / اللون / المساحة والرام
-    await runZone([zx(0), zy(0), zx(0.55), zy(0.42), 1300]);
-    // ٢) سطر IMEI 1 / IMEI 2 (أهم حقل) — المنطقة الضيقة اللي بتقرا الرقمين نظيفين
-    await runZone([zx(0.50), zy(0.42), zx(0.90), zy(0.54), 1200]);
-    // ٣) سطر السيريال
-    if (!out.fields.serial) await runZone([zx(0), zy(0.44), zx(0.32), zy(0.58), 1100]);
-    // ٤) لو لسه فيه IMEI ناقص: صفوف الباركود تحت
-    if (!out.fields.imei1 || !out.fields.imei2) await runZone([zx(0), zy(0.52), zx(1), zy(1), 1600]);
-    // ٥) لو لسه المساحة/الرام ناقصين: السطر التالت من فوق
-    if (!out.fields.storage || !out.fields.ram) await runZone([zx(0), zy(0.28), zx(0.55), zy(0.46), 1300]);
+    // ١) فوق شمال: الاسم / Model / اللون / المساحة والرام (وبيحدد ماركة الملصق)
+    await runZone([zx(0), zy(0), zx(0.58), zy(0.42), 1300]);
+    const brand = labelBrand(out.fields);
+    out.brand = brand;
+    const Z = LABEL_ZONES[brand] || LABEL_ZONES.generic;
+    for (let i = 0; i < Z.length; i++) {
+      const z = Z[i];
+      const missing = z.keys.some((k) => !out.fields[k]);
+      if (!missing) continue;
+      await runZone([zx(z.x0), zy(z.y0), zx(z.x1), zy(z.y1), z.tw]);
+    }
+    // تأكيد السيريال: قراءة تانية بمقاس مختلف — مطابقة = مؤكد، اختلاف = «مش متأكد»
+    if (out.fields.serial) {
+      const sz = Z.filter((z) => z.keys.indexOf('serial') >= 0)[0];
+      if (sz) await runZone([zx(sz.x0), zy(sz.y0), zx(sz.x1), zy(sz.y1), sz.tw + 500]);
+    }
+    // لو قراءة السيريال التانية أقصر وهي بادئة للأولى → ناخد الأقصر (حروف زيادة في الآخر)
+    const serKeys = Object.keys(out.serialVotes);
+    if (out.fields.serial && serKeys.length > 1) {
+      const cur = String(out.fields.serial).toUpperCase().replace(/[^A-Z0-9\/]/g, '');
+      const shorter = serKeys.filter((k) => k.length < cur.length && cur.indexOf(k) === 0)
+        .sort((a, b) => a.length - b.length)[0];
+      if (shorter && shorter.length >= 8) {
+        out.fields.serial = out.fields.serial.slice(0, out.fields.serial.replace(/[^A-Za-z0-9\/]/g, '').indexOf(shorter) + shorter.length);
+        out.serialVotes[shorter] = (out.serialVotes[shorter] || 0) + 1;
+      }
+    }
+    // لو لسه المساحة/الرام ناقصين: السطر التاني من فوق
+    if (!out.fields.storage || !out.fields.ram) await runZone([zx(0), zy(0.18), zx(0.58), zy(0.46), 1300]);
     // ٥) قراءة عامة — بس لو مفيش أي حاجة اتقرأت
     if (!out.fields.imei1 && !out.fields.model && !out.fields.serial) {
       try {
@@ -4886,10 +4957,21 @@
           ram: f.ram || '', colour: f.colour ? colourLabel(f.colour) : '', serial: f.serial || '',
           imei1: f.imei1 || '', imei2: f.imei2 || '', labeled: !!f.labeled
         }, 90, true);
-        // السيريال فيه O أو I؟ الحرف ده ممكن يكون 0 أو 1 في الطباعة → «مش متأكد»
-        if (state.draft.serial && /[OI]/.test(String(state.draft.serial).toUpperCase())) {
+        // IMEI: لو الـTAC مش موجود في الجدول → «مش متأكد» (الرقم بيتسجل بس مش مؤكد)
+        if (tacMap) {
+          ['imei1', 'imei2'].forEach((k) => {
+            const v = state.draft[k];
+            if (!v || !luhn(v)) return;
+            if (!tacModel(v)) { state.unsure = state.unsure || {}; state.unsure[k] = true; }
+          });
+        }
+        // السيريال: مطابقة مرتين في نفس الصورة = مؤكد. مرة واحدة بس ومعاه O/I = مش متأكد
+        if (state.draft.serial) {
+          const ser = String(state.draft.serial).toUpperCase().replace(/[^A-Z0-9]/g, '');
+          const votes = (res.serialVotes && res.serialVotes[ser]) || 1;
+          const ambiguous = /[OI]/.test(ser);
           state.unsure = state.unsure || {};
-          state.unsure.serial = true;
+          state.unsure.serial = !(votes >= 2 || !ambiguous);
         }
         if (state.draft.code) {
           const fixed = repairCode(state.draft.code);
