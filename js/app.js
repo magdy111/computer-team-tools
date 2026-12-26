@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.93';
+  const APP_VERSION = 'v9.94';
 
   const state = {
     devices: [],
@@ -6722,11 +6722,12 @@
   let notifTimer = 0, notifItems = [], notifUnreadN = 0, pushState = '';
 
   function notifHeaders(extra) {
-    /* السيرفر اللايف بيرفض x-member-token على مسارات /notifications (CORS)،
-       فبنعتمد على x-team-code + x-device-id — وهو مسار مصادقة معتمد في العقد §7 */
+    /* مصادقة العضو: x-team-code + x-device-id، والتوكن كمان لو موجود (العقد §7.278) */
     const cfg = syncCfg();
     const h = Object.assign({}, extra || {});
     if (cfg.code) h['x-team-code'] = cfg.code;
+    const t = deviceToken();
+    if (t) h['x-member-token'] = t;
     h['x-device-id'] = cfg.deviceId;
     return h;
   }
