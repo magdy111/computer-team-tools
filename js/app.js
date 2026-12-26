@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.15';
+  const APP_VERSION = 'v10.16';
 
   const state = {
     devices: [],
@@ -4551,6 +4551,16 @@
   }
 
   function repRowHtml(r) {
+    if (r && (r.readOk !== undefined || r.shots !== undefined || r.saves !== undefined)) {
+      const when = r.updatedAt || r.ts || 0;
+      const bits = [
+        T('admRepLine', { s: num(r.shots || 0), a: num(r.readOk || 0), b: num(r.readPartial || 0), c: num(r.readFail || 0), d: num(r.saves || 0), m: num(Math.round(Number(r.avgMs) || 0)) }),
+        (r.branchName || r.branchId) ? esc(String(r.branchName || r.branchId)) : '',
+        r.platform ? esc(String(r.platform)) : ''
+      ].filter(Boolean);
+      return '<div class="brow"><span class="btxt"><b>' + esc(String(r.day || '—')) + ' · ' + esc(String(r.ver || '')) + '</b><span>' +
+        bits.join(' · ') + '</span></span><span class="rtime">' + esc(when ? ago(when) : '') + '</span></div>';
+    }
     const name = r.memberName || r.name || r.savedBy || r.owner || r.requestedName || T('memberNoName');
     const br = r.branchName || r.branch || r.branchId || '';
     const when = r.ts || r.at || r.createdAt || 0;
