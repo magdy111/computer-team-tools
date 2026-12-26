@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.57';
+  const APP_VERSION = 'v9.58';
 
   const state = {
     devices: [],
@@ -5654,6 +5654,7 @@
     });
     const btnCamFb = $('#btnCamFallback');
     if (btnCamFb) btnCamFb.addEventListener('click', () => { const i = $('#fileCam'); if (i) i.click(); });
+    try { if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) showCamFallback(); } catch (e) {}
     const fileInMain = $('#fileInMain');
     if (fileInMain) fileInMain.addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
