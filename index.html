@@ -76,6 +76,7 @@
       <div class="frame" aria-hidden="true"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i></div>
       <div class="scanline" id="scanline" aria-hidden="true"></div>
       <div class="cam-top"><span class="chip" id="camState">—</span></div>
+    <div class="camhint" id="camHint" hidden></div>
     </div>
 
     <div class="camctl">
@@ -87,7 +88,7 @@
       <label class="cambtn ghost pickbtn2" id="btnPick"><svg width="17" height="17"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileIn" accept="image/*" hidden></label>
     </div>
 
-    <div class="camhint" id="camHint" hidden></div>
+    <div class="scanform" id="scanForm">
     <pre class="camdebug" id="camDebug" hidden></pre>
 
     <div class="progress">
@@ -166,6 +167,8 @@
         <button type="button" id="dupSave">احفظ برضه</button>
       </div>
     </div>
+    </div><!-- /scanform -->
+
     <div class="actrow" id="reviewActions">
       <button class="btn primary" id="btnSave" type="button" disabled><svg width="20" height="20"><use href="#i-check"/></svg><span>حفظ</span></button>
       <button class="btn ghost" id="btnClear" type="button"><svg width="17" height="17"><use href="#i-x"/></svg><span>إلغاء</span></button>
