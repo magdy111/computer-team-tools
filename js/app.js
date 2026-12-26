@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.6';
+  const APP_VERSION = 'v9.7';
 
   const state = {
     devices: [],
@@ -231,7 +231,7 @@
 
   // مواصفات كل موديل: المساحات والرامات اللي نزلت فعلًا
   const SPECS = {
-    'iPhone 17 Pro Max': { storage: ['256', '512', '1024'], ram: [] },
+    'iPhone 17 Pro Max': { storage: ['256', '512', '1024', '2048'], ram: [] },
     'iPhone 17 Pro': { storage: ['256', '512', '1024'], ram: [] },
     'iPhone 17': { storage: ['256', '512'], ram: [] },
     'iPhone 17 Air': { storage: ['256', '512', '1024'], ram: [] },
@@ -343,8 +343,100 @@
     'CMF Phone 2': { storage: ['128', '256'], ram: ['8'] },
     'Lava Blaze 3': { storage: ['128'], ram: ['6'] },
     'Lava Yuva 4': { storage: ['64', '128'], ram: ['4'] },
-    'ZTE Blade A75': { storage: ['128', '256'], ram: ['4', '6'] }
+    'ZTE Blade A75': { storage: ['128', '256'], ram: ['4', '6'] },
+    /* موديلات 2026 اللي في الكاتالوج */
+    'iPhone 17e': { storage: ['256', '512'], ram: [] },
+    'iPhone Air': { storage: ['256', '512', '1024'], ram: [] },
+    'iPhone 18 Pro': { storage: ['256', '512', '1024', '2048'], ram: [] },
+    'iPhone 18 Pro Max': { storage: ['256', '512', '1024', '2048'], ram: [] },
+    'iPhone Duo': { storage: ['256', '512', '1024', '2048'], ram: [] },
+    'Galaxy S26 Ultra': { storage: ['256', '512', '1024'], ram: ['12', '16'] },
+    'Galaxy S26+': { storage: ['256', '512'], ram: ['12'] },
+    'Galaxy S26': { storage: ['256', '512'], ram: ['12'] },
+    'Galaxy S26 FE': { storage: ['128', '256', '512'], ram: ['8'] },
+    'Galaxy S25 Edge': { storage: ['256', '512'], ram: ['12'] },
+    'Galaxy S25 FE': { storage: ['128', '256', '512'], ram: ['8'] }
   };
+
+  /* ألوان كل موديل زي ما الشركة المصنّعة نزّلتها (مش قايمة عامة) */
+  const MODEL_COLOURS = {
+    'iPhone 18 Pro': ['أسود', 'فضي', 'جلاسيير', 'برجندي'],
+    'iPhone 18 Pro Max': ['أسود', 'فضي', 'جلاسيير', 'برجندي'],
+    'iPhone Duo': ['سماء ليل', 'أبيض نجمي'],
+    'iPhone 17 Pro Max': ['فضي', 'برتقالي كوني', 'أزرق غامق'],
+    'iPhone 17 Pro': ['فضي', 'برتقالي كوني', 'أزرق غامق'],
+    'iPhone 17': ['أسود', 'أبيض', 'أزرق ضبابي', 'سيج', 'لافندر'],
+    'iPhone 17 Air': ['أسود فضاء', 'أبيض سحابي', 'ذهبي فاتح', 'أزرق سماوي'],
+    'iPhone Air': ['أسود فضاء', 'أبيض سحابي', 'ذهبي فاتح', 'أزرق سماوي'],
+    'iPhone 17e': ['أسود', 'أبيض', 'وردي فاتح'],
+    'iPhone 16 Pro Max': ['تيتانيوم أسود', 'تيتانيوم أبيض', 'تيتانيوم طبيعي', 'تيتانيوم صحراوي'],
+    'iPhone 16 Pro': ['تيتانيوم أسود', 'تيتانيوم أبيض', 'تيتانيوم طبيعي', 'تيتانيوم صحراوي'],
+    'iPhone 16': ['أسود', 'أبيض', 'وردي', 'تركواز', 'أزرق أولترامارين'],
+    'iPhone 16e': ['أسود', 'أبيض'],
+    'iPhone 15 Pro Max': ['تيتانيوم أسود', 'تيتانيوم أبيض', 'تيتانيوم طبيعي', 'تيتانيوم أزرق'],
+    'iPhone 15': ['أسود', 'أزرق', 'أخضر', 'أصفر', 'وردي'],
+    'iPhone 14': ['ميدنايت', 'ستارلايت', 'أزرق', 'بنفسجي', 'أصفر', 'أحمر'],
+    'iPhone 13': ['ميدنايت', 'ستارلايت', 'أزرق', 'وردي', 'أخضر', 'أحمر'],
+    'iPhone 12': ['أسود', 'أبيض', 'أزرق', 'أخضر', 'أحمر'],
+    'iPhone 11': ['أسود', 'أبيض', 'أخضر', 'أصفر', 'بنفسجي', 'أحمر'],
+    'iPhone SE': ['ميدنايت', 'ستارلايت', 'أحمر'],
+    'iPad 11': ['أزرق', 'وردي', 'أصفر', 'فضي'],
+    'iPad Air': ['رمادي فضاء', 'أزرق', 'بنفسجي', 'ستارلايت'],
+    'Galaxy S26 Ultra': ['أسود', 'أبيض', 'فضي', 'أزرق سماوي', 'بنفسجي كوبالت'],
+    'Galaxy S26+': ['أسود', 'أبيض', 'فضي', 'أزرق سماوي', 'بنفسجي كوبالت'],
+    'Galaxy S26': ['أسود', 'أبيض', 'فضي', 'أزرق سماوي', 'بنفسجي كوبالت'],
+    'Galaxy S25 Ultra': ['تيتانيوم أزرق فضي', 'تيتانيوم أسود', 'تيتانيوم أبيض فضي', 'تيتانيوم رمادي', 'تيتانيوم أخضر', 'تيتانيوم ذهبي وردي'],
+    'Galaxy S25': ['كحلي', 'أزرق جليدي', 'أخضر نعناعي', 'فضي', 'أسود أزرق', 'مرجاني أحمر'],
+    'Galaxy S24': ['أسود أونيكس', 'رمادي رخامي', 'بنفسجي كوبالت', 'أصفر عنبري', 'أخضر'],
+    'Galaxy A57': ['أسود', 'أزرق', 'رمادي', 'بنفسجي'],
+    'Galaxy A37': ['أسود', 'أزرق', 'رمادي', 'أخضر'],
+    'Galaxy A27': ['أسود', 'أزرق', 'رمادي'],
+    'Galaxy A17': ['أسود', 'أزرق', 'رمادي'],
+    'Galaxy A16': ['أسود', 'أزرق', 'رمادي', 'أخضر'],
+    'Galaxy A07': ['أسود', 'أخضر', 'رمادي'],
+    'Galaxy A06': ['أسود', 'فضي', 'أزرق فاتح']
+  };
+
+  function coloursFor(name) {
+    const t = String(name || '').trim();
+    if (!t) return null;
+    if (MODEL_COLOURS[t]) return MODEL_COLOURS[t];
+    const low = t.toLowerCase();
+    const k = Object.keys(MODEL_COLOURS).find(x => x.toLowerCase() === low);
+    if (k) return MODEL_COLOURS[k];
+    const brand = brandOfName(t);
+    if (brand && low.indexOf(brand.toLowerCase()) === 0) {
+      const rest = t.slice(brand.length).trim();
+      const k2 = Object.keys(MODEL_COLOURS).find(x => x.toLowerCase() === rest.toLowerCase());
+      if (k2) return MODEL_COLOURS[k2];
+    }
+    return null;
+  }
+
+  function fmtSize(v) {
+    const s = String(v || '');
+    if (s === '1024') return '1TB';
+    if (s === '2048') return '2TB';
+    if (s === '4096') return '4TB';
+    return s;
+  }
+
+  /* اسم الموديل الرسمي من الكاتالوج (أطول تطابق) */
+  function canonicalName(raw) {
+    const n = normName(raw);
+    if (!n || n.length < 4) return '';
+    const all = [];
+    if (catalog) catalog.models.forEach(m => all.push(m.name));
+    ALL_NAMES.forEach(x => all.push(x.name));
+    let best = '';
+    for (let i = 0; i < all.length; i++) {
+      const cn = normName(all[i]);
+      if (!cn) continue;
+      if (n === cn) return all[i];
+      if (n.indexOf(cn) >= 0 && cn.length > best.length) best = all[i];
+    }
+    return best;
+  }
 
   function specFor(name) {
     const t = String(name || '').trim();
@@ -377,7 +469,7 @@
   }
 
   function sizeOptions() {
-    const spec = catalogSpec(state.draft.name) || specFor(state.draft.name);
+    const spec = specFor(state.draft.name) || catalogSpec(state.draft.name);
     let st = spec && spec.storage && spec.storage.length ? spec.storage.slice() : STORAGE_OPTS.slice();
     let rm = spec ? (spec.ram || []).slice() : RAM_OPTS.slice();
     if (state.draft.storage && st.indexOf(state.draft.storage) < 0) st.push(state.draft.storage);
@@ -714,7 +806,7 @@
       if (val && (r.k === 'imei1' || r.k === 'imei2') && !luhn(d[r.k])) cls = 'unsure';
       const mark = cls === 'ok' ? '<i class="mk">✓</i>' : (cls === 'unsure' ? '<i class="mk">!</i>' : '');
       return '<span class="cc ' + cls + '">' + mark + '<span class="l">' + esc(r.label) + '</span>' +
-        (val ? '<span class="v">' + esc(val) + '</span>' : '') + '</span>';
+        (val ? '<span class="v">' + esc(val) + '</span>' : '<span class="v na">' + esc(T('notCaught')) + '</span>') + '</span>';
     }).join('');
     els.forEach(el => { el.innerHTML = html; });
   }
@@ -723,7 +815,7 @@
     const o = sizeOptions();
     const d = state.draft;
     const stEl = $('#storageChips'), rmEl = $('#ramChips');
-    if (stEl) stEl.innerHTML = o.st.map(v => '<button type="button" dir="ltr" class="' + (v === d.storage ? 'on' : '') + '" data-st="' + esc(v) + '">' + esc(v) + '</button>').join('');
+    if (stEl) stEl.innerHTML = o.st.map(v => '<button type="button" dir="ltr" class="' + (v === d.storage ? 'on' : '') + '" data-st="' + esc(v) + '">' + esc(fmtSize(v)) + '</button>').join('');
     const noRam = isIphone() || (o.spec && (o.spec.ram || []).length === 0);
     if (rmEl) {
       rmEl.innerHTML = o.rm.map(v => '<button type="button" dir="ltr" class="' + (v === d.ram ? 'on' : '') + '" data-ram="' + esc(v) + '">' + esc(v) + '</button>').join('');
@@ -734,19 +826,35 @@
     if (noRam && d.ram) { d.ram = ''; const f = $('#fRam'); if (f) f.value = ''; }
   }
 
+  /* ألوان الموديل المختار بس؛ لو الموديل مش عندنا ألوانه، بنعرض قايمة عامة ومكتوب عليها */
+  function renderColourChips() {
+    const el = $('#colourChips');
+    if (!el) return;
+    const own = coloursFor(state.draft.name);
+    const exact = !!(own && own.length);
+    const list = exact ? own.slice() : COLOURS.map(c => (I18N.lang === 'en' ? c.en : c.ar));
+    const cur = String(state.draft.colour || '').trim();
+    if (cur && list.indexOf(cur) < 0) list.push(cur);
+    el.innerHTML = list.map(c => '<button type="button" class="' + (c === cur ? 'on' : '') + '" data-col="' + esc(c) + '">' + esc(c) + '</button>').join('');
+    const note = $('#colourNote');
+    if (note) { note.hidden = exact; note.textContent = T('coloursCommon'); }
+  }
+
   function renderChips() {
     renderSizeChips();
-    $('#colourChips').innerHTML = COLOURS.map(c =>
-      '<button type="button" data-col="' + (I18N.lang === 'en' ? c.en : c.ar) + '">' + (I18N.lang === 'en' ? c.en : c.ar) + '</button>'
-    ).join('');
-    $('#colourChips').querySelectorAll('button').forEach(b => {
-      b.addEventListener('click', () => {
+    renderColourChips();
+    const cc = $('#colourChips');
+    if (cc && !cc.dataset.wired) {
+      cc.dataset.wired = '1';
+      cc.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-col]');
+        if (!b) return;
         haptic('snap');
         $('#fColour').value = b.dataset.col;
         state.draft.colour = b.dataset.col;
         refreshFields();
       });
-    });
+    }
     $('#storageChips').addEventListener('click', (e) => {
       const b = e.target.closest('button[data-st]');
       if (!b) return;
@@ -774,7 +882,7 @@
     $('#screen-list').hidden = name !== 'list';
     $('#screen-send').hidden = name !== 'send';
     if ($('#screen-team')) $('#screen-team').hidden = name !== 'team';
-    if (name !== 'scan') { Scanner.stop(); stopWatchdogs(); setTimeout(maybeApplyPending, 300); }
+    if (name !== 'scan') { Scanner.stop(); stopWatchdogs(); stopLiveOcr(); setTimeout(maybeApplyPending, 300); }
     if (name === 'list') renderList();
     if (name === 'send') renderSend();
     if (name === 'team') renderTeamScreen();
@@ -907,6 +1015,7 @@
     if (ramF) ramF.hidden = isIphone();
     if (ramC) ramC.hidden = isIphone();
     renderSizeChips();
+    renderColourChips();
     const nb = brandOfName(d.name);
     if (nb) state.brandSel = nb;
     renderCamChips();
@@ -1740,7 +1849,7 @@
     return code.length >= 5 && digits >= 2 && /^[A-Z0-9][A-Z0-9\-\/\.]+$/.test(code);
   }
 
-  function applyOcrFields(f, conf) {
+  function applyOcrFields(f, conf, silent) {
     const filled = [];
     const d = state.draft;
     // IMEI 1 و2 من النص المطبوع: النص بيقول انهي واحد IMEI 1 وانهي واحد IMEI 2
@@ -1770,8 +1879,67 @@
     if (f.ram && !d.ram && !isIphone()) { setDraftField('ram', String(f.ram)); filled.push(T('lRam')); }
     if (f.colour && !d.colour) { setDraftField('colour', f.colour); filled.push(T('lColour')); }
     refreshFields();
-    if (filled.length) toast(T('ocrFound', { x: filled.join(' · ') }));
+    if (filled.length && !silent) toast(T('ocrFound', { x: filled.join(' · ') }));
     return filled.length;
+  }
+
+  /* قراءة الاسم السوقي/المساحة/اللون من فريم الكاميرا اللايف */
+  let liveOcrT = null, liveOcrBusy = false, liveOcrTries = 0;
+  function liveOcrNeeded() {
+    const d = state.draft;
+    return !(d.name && d.storage && d.colour);
+  }
+  function stopLiveOcr() {
+    if (liveOcrT) { clearInterval(liveOcrT); liveOcrT = null; }
+    liveOcrBusy = false;
+  }
+  function startLiveOcr() {
+    stopLiveOcr();
+    liveOcrTries = 0;
+    liveOcrT = setInterval(liveOcrTick, 1600);
+    setTimeout(liveOcrTick, 800);
+  }
+  /* بناخد شريحة أفقية من الفريم في كل دورة: النص بيكبر ×٣ فالقراءة تبقى أوضح */
+  let liveBand = 0;
+  function liveFrameCanvas(cam) {
+    const vw = cam.videoWidth || 0, vh = cam.videoHeight || 0;
+    if (!vw || !vh) return null;
+    const bands = 3;
+    const bh = vh / bands;
+    const sy = Math.min(vh - bh, Math.max(0, bh * (liveBand % bands)));
+    liveBand = (liveBand + 1) % bands;
+    const scale = Math.min(4, Math.max(1, 1500 / vw));
+    const c = document.createElement('canvas');
+    c.width = Math.round(vw * scale);
+    c.height = Math.round(bh * scale);
+    const ctx = c.getContext('2d');
+    if (!ctx) return null;
+    try { ctx.drawImage(cam, 0, sy, vw, bh, 0, 0, c.width, c.height); } catch (e) { return null; }
+    return c;
+  }
+  async function liveOcrTick() {
+    if (liveOcrBusy) return;
+    if (!window.OCR || !Scanner.isActive()) { stopLiveOcr(); return; }
+    if (!liveOcrNeeded()) { stopLiveOcr(); return; }
+    if (document.hidden) return;
+    const scr = $('#camScreen');
+    if (scr && scr.hidden) return;
+    const cam = $('#cam');
+    if (!cam) return;
+    if (++liveOcrTries > 90) { stopLiveOcr(); return; }
+    liveOcrBusy = true;
+    try {
+      const c = liveFrameCanvas(cam);
+      if (!c) { liveOcrBusy = false; return; }
+      const ocr = await window.OCR.recognize(c, null, { rotations: false });
+      const f = (ocr && ocr.fields) || null;
+      if (f) {
+        const canon = f.name ? canonicalName(f.name) : '';
+        const patch = { name: canon, storage: f.storage || '', colour: f.colour ? colourLabel(f.colour) : '' };
+        if (patch.name || patch.storage || patch.colour) applyOcrFields(patch, ocr.confidence, true);
+      }
+    } catch (e) { /* الكاميرا اللايف مش هتوقف لو القراءة فشلت */ }
+    liveOcrBusy = false;
   }
 
   function showAppliedChips() {
@@ -3967,6 +4135,7 @@
         $('#btnStart span').textContent = T('camStart');
         $('#btnShot').disabled = true;
         $('#btnTorch').hidden = true;
+        stopLiveOcr();
         setCamCollapsed(true);
         return;
       }
@@ -3986,6 +4155,7 @@
         $('#btnTorch').hidden = !Scanner.torchAvailable();
         startWatchdogs();
         Scanner.loadWasm().catch(() => showHint(T('decoderFail')));
+        startLiveOcr();
       }
     });
 
