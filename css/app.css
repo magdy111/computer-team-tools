@@ -724,22 +724,38 @@ main:has(#screen-scan:not([hidden])){padding-bottom:0}
   padding-bottom:calc(var(--actH) + clamp(6px,1dvh,12px));
   overflow:hidden;
 }
-.camhead{flex:0 0 auto;padding-bottom:clamp(3px,.7dvh,8px)}
+.camhead{position:absolute;top:0;inset-inline:0;z-index:6;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:clamp(6px,.9dvh,10px) clamp(8px,1.2dvh,12px);
+  background:linear-gradient(to bottom,rgba(6,9,12,.74) 0%,rgba(6,9,12,.34) 62%,rgba(6,9,12,0) 100%)}
+.camhead-t{display:none}
+#screen-scan:not([hidden]){gap:clamp(6px,1.1dvh,12px)}
+/* صفوف الفورم أقصر وحشو أقل */
+#screen-scan .card.fields{padding:2px 12px 6px}
+#screen-scan .field{padding:6px 0;gap:8px}
+#screen-scan .field input{min-height:22px;font-size:14px;padding:1px 0}
+#screen-scan .field input.mono{font-size:13px}
+#screen-scan .field label{font-size:12px}
+#screen-scan .field .ok{width:18px;height:18px}
+#screen-scan .field .ok svg{width:12px;height:12px}
+#screen-scan .progress{gap:5px}
 .camhead-t{font-size:clamp(11px,1.5dvh,13.5px)}
 .camhead-btn{font-size:clamp(10.5px,1.4dvh,13px);padding:clamp(4px,.8dvh,8px) clamp(9px,1.5dvh,13px)}
-.cam:not(.collapsed){height:40dvh;aspect-ratio:auto;flex:0 0 auto}
+.cam:not(.collapsed){height:auto;aspect-ratio:auto;flex:1 1 auto;min-height:clamp(96px,20dvh,200px)}
 .cam-top{top:calc(14% + clamp(8px,1.3dvh,14px));z-index:3}
 .chip{font-size:clamp(10.5px,1.45dvh,13px);padding:clamp(4px,.8dvh,7px) clamp(9px,1.4dvh,12px)}
 .camctl{flex:0 0 auto;gap:clamp(8px,1.2dvh,12px)}
-.camctl .btn{flex:1;height:clamp(44px,6.4dvh,58px);font-size:clamp(12.5px,1.6dvh,15px);border-radius:clamp(13px,1.7dvh,18px)}
+.camctl .btn{flex:1;height:clamp(40px,5.8dvh,52px);font-size:clamp(12.5px,1.6dvh,15px);border-radius:clamp(13px,1.7dvh,18px)}
 .camctl .btn.primary{flex:1}
-.camrow{flex:0 0 auto}
-.camrow .pickbtn2{flex:1;justify-content:center;height:clamp(40px,5.6dvh,52px);font-size:clamp(11.5px,1.45dvh,14px)}
+.camctl .pickbtn2{flex:0 0 auto;justify-content:center;gap:6px;padding:0 clamp(9px,1.5dvh,13px);
+  height:clamp(40px,5.8dvh,52px);border-radius:clamp(13px,1.7dvh,18px);font-size:clamp(11.5px,1.45dvh,13.5px)}
 .scanform{
-  flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
-  display:flex;flex-direction:column;gap:clamp(8px,1.4dvh,12px);
+  flex:0 0 auto;height:clamp(170px,32dvh,250px);
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
+  display:flex;flex-direction:column;gap:clamp(6px,1.1dvh,10px);
   padding-bottom:2px;
 }
+/* الكاميرا مطوية: تختفي وياخد الفورم المساحة (وضع المراجعة) */
+#screen-scan:has(.cam.collapsed) .scanform{height:auto;flex:1 1 auto}
 .scanform .card.fields{flex:0 0 auto}
 .progress{flex:0 0 auto;gap:clamp(4px,.8dvh,9px);font-size:clamp(11px,1.45dvh,13.5px)}
 .actrow{position:absolute;inset-inline:0;bottom:0;padding:clamp(6px,1dvh,12px) 14px calc(clamp(6px,1dvh,12px) + 2px)}
