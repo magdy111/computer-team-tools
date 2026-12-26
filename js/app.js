@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.51';
+  const APP_VERSION = 'v9.52';
 
   const state = {
     devices: [],
@@ -3188,6 +3188,11 @@
         toast(T('codesFound', { n: codes.length }));
       }
 
+      // صورة صغيرة جدًا؟ ننبّه المستخدم إن دقتها مش كافية
+      try {
+        const im0 = $('#cropImg');
+        if (im0 && im0.naturalWidth && im0.naturalWidth < 320) toast(T('cropTooSmall'), true);
+      } catch (e) {}
       // قراءة النص من نفس المنطقة
       let ocr = null;
       try {
