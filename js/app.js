@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.42';
+  const APP_VERSION = 'v9.43';
 
   const state = {
     devices: [],
@@ -2264,9 +2264,10 @@
   /* تكبير الكاميرا: زرار +/− و pinch. والـOCR بيقرا المنطقة المكبّرة زي ما هي على الشاشة */
   let camZoom = 1;
   function setCamZoom(z) {
-    camZoom = Math.min(3, Math.max(1, Math.round(z * 10) / 10));
+    // مفيش digital zoom على الستريم: الصورة تفضل بالدقة الأصلية
+    camZoom = 1;
     const v = $('#cam');
-    if (v) v.style.transform = camZoom > 1.001 ? 'scale(' + camZoom + ')' : '';
+    if (v) v.style.transform = '';
     const lbl = $('#zoomLbl');
     if (lbl) lbl.textContent = (camZoom % 1 === 0 ? camZoom : camZoom.toFixed(1)) + '×';
   }
@@ -2793,20 +2794,34 @@
   }
 
   let labelBoxT = 0;
+  /* تحويل مستطيل في فضاء الفيديو لفضاء العرض مع object-fit: cover */
+  function videoToPane(cam, rect) {
+    const pane = cam.getBoundingClientRect();
+    const vw = cam.videoWidth, vh = cam.videoHeight;
+    if (!pane.width || !pane.height || !vw || !vh) return null;
+    const s = Math.max(pane.width / vw, pane.height / vh);
+    const ox = (pane.width - vw * s) / 2, oy = (pane.height - vh * s) / 2;
+    return {
+      x: (ox + rect.vx * s) / pane.width * 100,
+      y: (oy + rect.vy * s) / pane.height * 100,
+      w: rect.vw * s / pane.width * 100,
+      h: rect.vh * s / pane.height * 100
+    };
+  }
+
   function showLabelBox(rect, ready, hold) {
     const el = $('#camLabelBox');
     if (!el) return;
     const cam = $('#cam');
     if (!cam || !rect) { el.hidden = true; return; }
-    const v = liveVisible(cam);
-    const pane = cam.getBoundingClientRect();
-    if (!pane.width || !pane.height) { el.hidden = true; return; }
-    const left = ((rect.vx - v.cx) / v.cw) * 100;
-    const top = ((rect.vy - v.cy) / v.ch) * 100;
-    el.style.insetInlineStart = Math.max(0, left) + '%';
-    el.style.top = Math.max(0, top) + '%';
-    el.style.width = Math.min(100, (rect.vw / v.cw) * 100) + '%';
-    el.style.height = Math.min(100, (rect.vh / v.ch) * 100) + '%';
+    const p = videoToPane(cam, rect);
+    if (!p) { el.hidden = true; return; }
+    const left = Math.max(0, Math.min(100, p.x));
+    const top = Math.max(0, Math.min(100, p.y));
+    el.style.insetInlineStart = left + '%';
+    el.style.top = top + '%';
+    el.style.width = Math.max(2, Math.min(100 - left, p.w)) + '%';
+    el.style.height = Math.max(2, Math.min(100 - top, p.h)) + '%';
     el.hidden = false;
     el.classList.toggle('ready', ready === true);
     el.classList.toggle('warn', ready === false);
@@ -2876,20 +2891,17 @@
     const bw = x1 - x0, bh = y1 - y0;
     const rows = [];
     let start = -1, run = 0;
-    // الملصق غامق (نص أبيض) ولا فاتح (نص غامق)؟ بنحسب النص حسب الاتجاه
-    let sumAll = 0, nAll = 0;
-    for (let y = 0; y < bh; y += 3) for (let x = 0; x < bw; x += 3) { sumAll += g.gray[(y0 + y) * g.w + (x0 + x)]; nAll++; }
-    const darkLabel = (sumAll / Math.max(1, nAll)) < 120;
+    // كشف السطور بالحواف (يشتغل مع النص الغامق على فاتح والعكس)
     const counts = new Int32Array(bh);
     for (let y = 0; y < bh; y++) {
       let n = 0;
-      for (let x = 0; x < bw; x++) {
-        const v = g.gray[(y0 + y) * g.w + (x0 + x)];
-        if (darkLabel ? v > 175 : v < 110) n++;
+      const row = (y0 + y) * g.w + x0;
+      for (let x = 1; x < bw; x++) {
+        if (Math.abs(g.gray[row + x] - g.gray[row + x - 1]) > 18) n++;
       }
       counts[y] = n;
     }
-    const thr = Math.max(3, bw * 0.04);
+    const thr = Math.max(3, bw * 0.06);
     for (let y = 0; y < bh; y++) {
       const on = counts[y] > thr;
       if (on && start < 0) { start = y; run = 0; }
@@ -2960,19 +2972,14 @@
         if (cr.length > rows.length) { rows = cr; label = centerBox; showLabelBox(null); }
       }
       // مربع واحد: أخضر «جاهز» لما الجودة تسمح، وأصفر بتلميح لما لأ
-      const glareV = (g && label) ? labelGlare(g, label) : 0;
-      const sharp = !!(g && g.edge >= 6.5);
-      const contrast = !!(g && g.mean >= 55 && g.mean <= 235);
-      const bigEnough = !!(label && label.frac >= 0.08);
-      const ready = !!(label && !cut && rows.length >= 2 && glareV < 0.05 && sharp && contrast && bigEnough);
+      // الجاهزية: ملصق جوه الإطار + سطور مقروءة + حدة معقولة. مفيش تحذير انعكاس كاذب
+      const sharp = !!(g && g.edge >= 4.5);
+      const ready = !!(label && !cut && rows.length >= 2 && sharp);
       if (label) showLabelBox(label, ready);
       if (ready) liveHint(T('camReady'), true);
       else if (cut) liveHint(T('qCut'));
       else if (!label) liveHint(T('qNoLabel'));
-      else if (rows.length < 2) liveHint(T('qCloser'));
-      else if (glareV >= 0.05) liveHint(T('qGlare'));
       else if (!sharp) liveHint(T('qBlur'));
-      else if (!contrast) liveHint(T('qDark'));
       else liveHint(T('qCloser'));
     } catch (e) { /* الإرشاد مش بيوقف الكاميرا */ }
     guideBusy = false;
@@ -2986,6 +2993,11 @@
   function startGuide() {
     stopGuide();
     guideTries = 0;
+    try {
+      const v = $('#cam');
+      if (v) { v.style.transform = ''; v.style.width = '100%'; v.style.height = '100%'; v.style.objectFit = 'cover'; }
+      showShotProgress(false);
+    } catch (e) {}
     guideT = setInterval(guideTick, 450);
     setTimeout(guideTick, 300);
   }
@@ -4998,7 +5010,8 @@
         '<input type="file" id="restoreIn" accept="application/json,.json" hidden>') +
       settingsGroup(T('setGroupDiag'),
         '<label class="setrow"><span>' + esc(T('autoReport')) + '</span><span class="sw' + (autoReportOn() ? ' on' : '') + '"><input type="checkbox" id="swAutoReport"' + (autoReportOn() ? ' checked' : '') + '><i></i></span></label>' +
-        setBtn(T('logDownload'), 'btnDlog')) +
+        setBtn(T('logDownload'), 'btnDlog') +
+        '<button class="setbtn" id="btnErrReport" type="button"><span>' + esc(T('errReport')) + '</span></button>') +
       settingsGroup(T('setGroupUpdates'),
         setBtn(T('checkUpdate'), 'btnCheck') +
         '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>') +
@@ -5017,6 +5030,8 @@
     $('#btnCloseSettings').addEventListener('click', closeSettings);
     const dlBtn = $('#btnDlog');
     if (dlBtn) dlBtn.addEventListener('click', dlogExport);
+    const erBtn = $('#btnErrReport');
+    if (erBtn) erBtn.addEventListener('click', sendErrorReport);
     const arSw = $('#swAutoReport');
     if (arSw) arSw.addEventListener('change', () => {
       localStorage.setItem('dl.autoReport', arSw.checked ? '1' : '0');
@@ -5643,6 +5658,44 @@
       try { localStorage.setItem(DLOG_KEY, JSON.stringify(dlogBuf)); } catch (e) {}
     } catch (e) {}
   }
+  /* إرسال تقرير بالأخطاء فورًا: اللوج الكامل + ملخص الأخطاء + النسخة + الجهاز */
+  async function sendErrorReport() {
+    const team = (localStorage.getItem('dl.teamCode') || '').trim();
+    const btn = $('#btnErrReport');
+    const say = (t, bad) => { if (btn) { btn.textContent = t; btn.classList.toggle('bad', !!bad); } };
+    if (!team) { say(T('errNoTeam'), true); return; }
+    say(T('errSending'));
+    const errs = {};
+    (dlogBuf || []).forEach((r) => {
+      if (!r || !r.ev) return;
+      if (r.ev.indexOf('error') >= 0 || r.ev.indexOf('fail') >= 0) {
+        const k = String((r.d && (r.d.msg || r.d.status)) || r.ev).slice(0, 40);
+        errs[k] = (errs[k] || 0) + 1;
+      }
+    });
+    const body = {
+      kind: 'error_report',
+      day: logToday(),
+      ver: APP_VERSION,
+      platform: (navigator.userAgent || '').indexOf('iPhone') >= 0 ? 'ios' : (/(Android)/.test(navigator.userAgent || '') ? 'android' : 'web'),
+      ua: navigator.userAgent,
+      errors: Object.keys(errs).sort((a, b) => errs[b] - errs[a]).slice(0, 10).map((k) => ({ k: k, n: errs[k] })),
+      events: (dlogBuf || []).slice(-300)
+    };
+    try {
+      const res = await fetch(SYNC_BASE + '/log', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-team-code': team },
+        body: JSON.stringify(body)
+      });
+      if (res.ok) { say(T('errSent')); dlog('error_report_sent', { ok: 1 }); }
+      else { say(T('errFailed'), true); dlog('error_report_fail', { status: res.status }); }
+    } catch (e) {
+      say(T('errFailed'), true);
+      dlog('error_report_fail', { msg: String((e && e.message) || e) });
+    }
+  }
+
   function dlogExport() {
     const head = {
       app: 'DeviceLog', version: APP_VERSION,
@@ -5697,6 +5750,7 @@
     logWrite(o);
   }
   async function sendDailyLog(force) {
+    dlog('report_try', { force: !!force, auto: autoReportOn(), hasTeam: !!(localStorage.getItem('dl.teamCode') || '').trim() });
     if (!autoReportOn() && !force) return;
     const team = (localStorage.getItem('dl.teamCode') || '').trim();
     if (!team) return;
