@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.32';
+  const APP_VERSION = 'v9.33';
 
   const state = {
     devices: [],
@@ -2916,8 +2916,10 @@
       if (label) showLabelBox(label);
       else if ($('#camLabelBox')) $('#camLabelBox').hidden = true;
       drawZones(label);
+      const rows = (g && label) ? grayRows(g, label) : [];
       if (cut) liveHint(T('qCut'));
       else if (!label) liveHint(T('qNoLabel'));
+      else if (rows.length >= 2) liveHint(T('camHintLive'), true); // فيه سطور مقروءة: مفيش شكوى انعكاس
       else if (g && labelGlare(g, label) > 0.05) liveHint(T('qGlare'));
       else if (g && g.mean < 62) liveHint(T('qDark'));
       else if (g && g.edge < 5.5) liveHint(T('qBlur'));
