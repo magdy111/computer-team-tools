@@ -270,10 +270,11 @@
       }
     }
 
-    const serialLine = /(?:\(\s*S\s*\)|S\s*\)|\(\s*5\s*\))?\s*(?:SERIAL|SERIA1|SER1AL|SER\s*NO|S\/N|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:.,\-–]?\s*([A-Z0-9][A-Z0-9\-]{7,19})/i;
+    const serialLine = /(?:\(\s*S\s*\)|S\s*\)|\(\s*5\s*\))?\s*(?:SERIAL|SERIA1|SER1AL|SER\s*NO|S\s*[\/1I|]\s*N|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:.,\-–]?\s*([A-Z0-9][A-Z0-9\-]{7,19})/i;
+    const serialWord = /serial|s\s*[\/1I|]\s*n\b|\bsn\b/i;
     for (let i = 0; i < lines.length; i++) {
       const L = lines[i];
-      if (!/serial|s\/n|\bsn\b/i.test(L)) continue;
+      if (!serialWord.test(L)) continue;
       const Ljoin = L.replace(/(\d)\s+(?=\d)/g, '$1');
       let sm = serialLine.exec(L) || serialLine.exec(Ljoin);
       let val = sm ? sm[1] : '';
@@ -385,6 +386,32 @@
       const key = COLOURS[i][0];
       const re2 = new RegExp('(^|[^a-z])' + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z])', 'i');
       if (re2.test(low)) { out.colour = COLOURS[i][1]; break; }
+    }
+    // لو مفيش مطابقة بالظبط: ندوّر على أقرب كلمة (حرف زيادة/ناقص أو i بدل l)
+    if (!out.colour) {
+      const tokens = low.split(/[^a-z\u0600-\u06ff]+/).filter(t => t.length >= 4);
+      const near = (a, b) => {
+        if (a === b) return true;
+        if (Math.abs(a.length - b.length) > 1) return false;
+        const norm = (x) => x.replace(/(.)\1+/g, '$1').replace(/i/g, 'l');
+        if (norm(a) === norm(b)) return true;
+        let i = 0, j = 0, diff = 0;
+        while (i < a.length && j < b.length) {
+          if (a[i] === b[j]) { i++; j++; continue; }
+          if (++diff > 1) return false;
+          if (a.length > b.length) i++;
+          else if (b.length > a.length) j++;
+          else { i++; j++; }
+        }
+        return diff + (a.length - i) + (b.length - j) <= 1;
+      };
+      for (let i = 0; i < COLOURS.length && !out.colour; i++) {
+        const key = COLOURS[i][0];
+        if (!/^[a-z ]+$/.test(key)) continue;
+        for (let t = 0; t < tokens.length; t++) {
+          if (near(tokens[t], key)) { out.colour = COLOURS[i][1]; break; }
+        }
+      }
     }
 
     const modelRe = /(?:MODEL|MODE1|M0DEL|الموديل)\s*[:：]?\s*([A-Z0-9][A-Z0-9\-\/\.]{2,24})/i;
@@ -499,7 +526,7 @@
       }
     }
     // قراءة تأكيد تانية بمقاس مختلف: رقم اتقرأ مرة واحدة بس يبقى «مش متأكد»
-    if (tryRot && (best.fields.imei1 || best.fields.imei2)) {
+    if (tryRot && !(opts && opts.confirm === false) && (best.fields.imei1 || best.fields.imei2)) {
       try {
         const up = document.createElement('canvas');
         up.width = Math.round(pre.canvas.width * 1.4);
