@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.1';
+  const APP_VERSION = 'v9.2';
 
   const state = {
     devices: [],
@@ -130,13 +130,12 @@
     if (searchIn) searchIn.placeholder = T('searchPh');
     const nsIn = $('#nsSearch');
     if (nsIn) nsIn.placeholder = T('searchBrandPh');
-    const camEx = $('#camExpand span');
-    if (camEx) camEx.textContent = T('camStart');
-
     $('#camIdleTxt').textContent = T('camIdle');
+    $('#camHeadTxt').textContent = T('camHead');
+    $('#camToggle').textContent = state.camCollapsed ? T('camUnfold') : T('camFold');
     const startSpan = $('#btnStart span');
     startSpan.textContent = Scanner.isActive() ? T('camStop') : T('camStart');
-    $('#btnShot').textContent = T('camShot');
+    $('#btnShot span').textContent = T('camShot');
     const tb = $('#btnTorch');
     if (tb) tb.querySelector('span').textContent = Scanner.isTorchOn() ? T('torchOn') : T('torch');
     $('#btnPick span').textContent = T('camPick');
@@ -151,9 +150,13 @@
     $('#lColour').textContent = T('lColour');
     $('#lBarcode').textContent = T('lBarcode');
 
-    $('#btnClear span').textContent = T('btnClear');
-    $('#btnSave span').textContent = T('btnSave');
+    $('#btnClear span').textContent = T('actCancel');
+    $('#btnSave span').textContent = T('actSave');
     $('#suggestUse').textContent = T('suggestUse');
+    $('#cropFailT').textContent = T('cropFailTitle');
+    $('#cropFailB').textContent = T('cropFailBody');
+    $('#cropFailWhole').textContent = T('cropFailWhole');
+    $('#cropFailManual').textContent = T('cropFailManual');
 
     $('#stTodayL').textContent = T('stToday');
     $('#stYestL').textContent = T('stYest');
@@ -367,6 +370,38 @@
   const CATALOG_VER_KEY = 'dl.catalogVer';
   let catalog = null;
 
+  const CATALOG_IDX_KEY = 'catalog:index';
+
+  function buildCatalogIndex(d, ver) {
+    const models = (d.models || []).map(m => ({ b: m.brand || '', n: m.name || '', c: m.code || '', s: m.storage || '', r: m.ram || '' }));
+    return { v: Number(ver && ver.version) || 0, built: Date.now(), models: models };
+  }
+
+  function expandCatalogIndex(idx) {
+    if (!idx || !Array.isArray(idx.models) || !idx.models.length) return null;
+    return { models: idx.models.map(m => ({ brand: m.b, name: m.n, code: m.c, storage: m.s, ram: m.r })) };
+  }
+
+  async function catalogIndexGet() {
+    try {
+      const rows = await DB.profiles();
+      const hit = (rows || []).find(r => r.key === CATALOG_IDX_KEY);
+      return hit && hit.value ? hit.value : null;
+    } catch (e) { return null; }
+  }
+
+  async function catalogIndexPut(idx) {
+    try { await DB.putProfile({ key: CATALOG_IDX_KEY, value: idx }); return true; } catch (e) { return false; }
+  }
+
+  async function loadCatalog() {
+    const idx = await catalogIndexGet();
+    const fromIdx = expandCatalogIndex(idx);
+    if (fromIdx) { catalog = fromIdx; return; }
+    const ls = catalogFromStorage();
+    if (ls) { catalog = ls; }
+  }
+
   function catalogFromStorage() {
     try {
       const raw = localStorage.getItem(CATALOG_KEY);
@@ -381,20 +416,30 @@
     try { return JSON.parse(localStorage.getItem(CATALOG_VER_KEY) || '{}') || {}; } catch (e) { return {}; }
   }
 
+  async function catalogHaveVersion() {
+    const v = catalogVersion();
+    if (Number(v.version || 0)) return v;
+    const idx = await catalogIndexGet();
+    return idx && Number(idx.v) ? { version: Number(idx.v) } : v;
+  }
+
   async function syncCatalog() {
     try {
       const vr = await fetch(CATALOG_VER_URL + '?t=' + Date.now(), { cache: 'no-store' });
       if (!vr.ok) return;
       const v = await vr.json();
-      const have = catalogVersion();
+      const have = await catalogHaveVersion();
       if (Number(v.version || 0) <= Number(have.version || 0)) return;
       const cr = await fetch(CATALOG_URL + '?t=' + Date.now(), { cache: 'no-store' });
       if (!cr.ok) return;
       const d = await cr.json();
       if (!d || !Array.isArray(d.models) || !d.models.length) return;
-      localStorage.setItem(CATALOG_KEY, JSON.stringify(d));
+      const idx = buildCatalogIndex(d, v);
+      const stored = await catalogIndexPut(idx);
+      if (!stored) localStorage.setItem(CATALOG_KEY, JSON.stringify(d));
+      else localStorage.removeItem(CATALOG_KEY);
       localStorage.setItem(CATALOG_VER_KEY, JSON.stringify(v));
-      catalog = d;
+      catalog = expandCatalogIndex(idx) || d;
       if (state.tab === 'team') renderTeamScreen();
       renderFieldChips();
     } catch (e) { /* offline or bad file: keep the stored copy */ }
@@ -683,9 +728,10 @@
   /* ---------------- scan / draft ---------------- */
   let hintTimer = 0, darkTimer = 0, chipTaps = 0, chipTapTimer = 0, debugOpen = false;
 
-  function showHint(text) {
+  function showHint(text, kind) {
     const el = $('#camHint');
     el.textContent = text;
+    el.className = 'camhint' + (kind === 'info' ? ' info' : '');
     el.hidden = false;
   }
   function clearHint() {
@@ -783,10 +829,8 @@
     if (!cam) return;
     state.camCollapsed = !!on;
     cam.classList.toggle('collapsed', !!on);
-    const mini = $('#camMini');
-    if (mini) mini.hidden = !on;
-    const mt = $('#camMiniTxt');
-    if (mt) mt.textContent = T('camFolded');
+    const tg = $('#camToggle');
+    if (tg) tg.textContent = on ? T('camUnfold') : T('camFold');
     if (on) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -829,7 +873,7 @@
       if (showNote) note.textContent = T('imei2Missing');
     }
     const saveLabel = $('#btnSave span');
-    if (saveLabel) saveLabel.textContent = (hasImei || !serialOnly) ? T('btnSave') : T('btnSaveNoImei');
+    if (saveLabel) saveLabel.textContent = (hasImei || !serialOnly) ? T('actSave') : T('actSaveNoImei');
     $('#scanErr').hidden = true;
     renderFieldChips();
     renderSub();
@@ -1155,7 +1199,7 @@
     clearDraft();
     if (repeatOn()) applyLastChoices();
     state.camAutoDone = false;
-    setCamCollapsed(true);
+    setCamCollapsed(!repeatOn());
     toast(T('btnSaved'));
     renderList();
     renderSend();
@@ -1550,8 +1594,31 @@
     const stage = $('#cropStage');
     const img = $('#cropImg');
     if (!img.naturalWidth) return;
-    cropState.base = Math.min((stage.clientWidth - 20) / img.naturalWidth, (stage.clientHeight - 20) / img.naturalHeight);
+    const sw = Math.max(60, stage.clientWidth - 16);
+    const sh = Math.max(60, stage.clientHeight - 16);
+    cropState.base = Math.max(sw / img.naturalWidth, sh / img.naturalHeight);
     setZoom(1);
+    requestAnimationFrame(() => {
+      const dx = (stage.scrollWidth - stage.clientWidth) / 2;
+      const dy = (stage.scrollHeight - stage.clientHeight) / 2;
+      const rtl = (document.documentElement.dir || 'rtl') === 'rtl';
+      stage.scrollLeft = rtl ? -dx : dx;
+      stage.scrollTop = dy;
+    });
+  }
+
+  function setCropBusy(on) {
+    const btn = $('#cropScan');
+    if (!btn) return;
+    btn.disabled = !!on;
+    btn.classList.toggle('busy', !!on);
+    $$('#cropZoom button').forEach(b => { b.disabled = !!on; });
+  }
+
+  function showCropFail(on) {
+    const el = $('#cropFail');
+    if (!el) return;
+    el.hidden = !on;
   }
 
   function pointerToNatural(e) {
@@ -1585,6 +1652,7 @@
     img.onload = () => { fitCrop(); };
     img.src = url;
     $('#crop').hidden = false;
+    showCropFail(false);
     $('#cropHint').textContent = T('cropHint');
     $('#cropCancel').textContent = T('cropCancel');
     $('#cropScan').textContent = T('cropScan');
@@ -1658,8 +1726,10 @@
     if (!sel || sel.w < 10 || sel.h < 10) { toast(T('cropPick'), true); return; }
     const img = $('#cropImg');
     const btn = $('#cropScan');
-    btn.disabled = true;
-    btn.textContent = T('camReading');
+    const before = JSON.stringify(state.draft);
+    showCropFail(false);
+    setCropBusy(true);
+    btn.textContent = T('cropBusy');
     try {
       let codes = [];
       for (const f of [3, 5, 7]) {
@@ -1682,10 +1752,10 @@
 
       let ocr = null;
       try {
-        btn.textContent = window.OCR && window.OCR.isLoaded() ? T('ocrReading') : T('ocrLoading');
+        btn.textContent = T('cropBusy');
         const ocrCanvas = cropCanvas(img, sel.x, sel.y, sel.w, sel.h, 2.2);
         ocr = await window.OCR.recognize(ocrCanvas, (m) => {
-          if (m.status === 'recognizing text') btn.textContent = T('ocrReading');
+          if (m.status === 'recognizing text') btn.textContent = T('cropBusy');
         });
       } catch (e) { ocr = null; }
       if (ocr && ocr.fields) applyOcrFields(ocr.fields, ocr.confidence);
@@ -1699,7 +1769,7 @@
 
       const d = state.draft;
       if (!d.name || !d.code) {
-        btn.textContent = T('ocrReading');
+        btn.textContent = T('cropBusy');
         try {
           const nw = img.naturalWidth || 1;
           const scale = Math.min(1, 1600 / nw);
@@ -1711,23 +1781,25 @@
 
       try { await applyKnowledge(); } catch (e) {}
       showAppliedChips();
-      const filledAny = !!(codes && codes.length) || !!(ocr && ocr.fields && (ocr.fields.name || ocr.fields.model || ocr.fields.storage || ocr.fields.colour));
-      if (!filledAny) toast(T('cropNone'), true);
+      const filledAny = JSON.stringify(state.draft) !== before;
+      showCropFail(!filledAny);
     } catch (e) {
-      toast(T('cropNone'), true);
+      showCropFail(true);
     }
-    btn.disabled = false;
+    setCropBusy(false);
     btn.textContent = T('cropScan');
   }
 
   async function scanWholePhoto() {
     const btn = $('#cropScan');
-    btn.disabled = true;
-    btn.textContent = T('camReading');
+    const before = JSON.stringify(state.draft);
+    showCropFail(false);
+    setCropBusy(true);
+    btn.textContent = T('cropBusy');
     try {
       const r = await fetch(cropState.url);
       const blob = await r.blob();
-      const codes = await Scanner.decodeFile(blob, (i, n) => { btn.textContent = T('camReading') + ' ' + i + '/' + n; });
+      const codes = await Scanner.decodeFile(blob, (i, n) => { btn.textContent = T('cropBusy') + ' ' + i + '/' + n; });
       if (codes && codes.length) {
         handleCodes(codes);
         toast(T('codesFound', { n: codes.length }));
@@ -1736,28 +1808,25 @@
       // قراءة النص من نفس المنطقة
       let ocr = null;
       try {
-        btn.textContent = window.OCR && window.OCR.isLoaded() ? T('ocrReading') : T('ocrLoading');
+        btn.textContent = T('cropBusy');
         const im = $('#cropImg');
         const nw = im.naturalWidth || 1, nh = im.naturalHeight || 1;
         const sc = Math.min(1, 1600 / nw);
         ocr = await window.OCR.recognize(cropCanvas(im, 0, 0, nw, nh, sc), (m) => {
-          if (m.status === 'recognizing text') btn.textContent = T('ocrReading');
+          if (m.status === 'recognizing text') btn.textContent = T('cropBusy');
         });
       } catch (e) {
         ocr = null;
       }
       try { await applyKnowledge(); } catch (e) {}
-      if (ocr && ocr.fields) {
-        const n = applyOcrFields(ocr.fields, ocr.confidence);
-        if (!n && !(codes && codes.length)) toast(T('ocrNothing'), true);
-      } else if (!(codes && codes.length)) {
-        toast(T('cropNone'), true);
-      }
+      if (ocr && ocr.fields) applyOcrFields(ocr.fields, ocr.confidence);
+      const got = JSON.stringify(state.draft) !== before;
+      if (!got && !(codes && codes.length)) showCropFail(true);
       showAppliedChips();
     } catch (e) {
-      toast(T('cropNone'), true);
+      showCropFail(true);
     }
-    btn.disabled = false;
+    setCropBusy(false);
     btn.textContent = T('cropScan');
   }
 
@@ -1798,6 +1867,8 @@
     wrap.addEventListener('pointercancel', end);
 
     $$('#cropZoom button').forEach(b => b.addEventListener('click', () => setZoom(Number(b.dataset.z))));
+    $('#cropFailWhole').addEventListener('click', () => { showCropFail(false); scanWholePhoto(); });
+    $('#cropFailManual').addEventListener('click', () => { showCropFail(false); closeCrop(); setTimeout(() => $('#fCode').focus(), 120); });
     $('#cropCancel').addEventListener('click', closeCrop);
     $('#cropScan').addEventListener('click', scanCrop);
     $('#cropWhole').addEventListener('click', scanWholePhoto);
@@ -1874,6 +1945,7 @@
   const SYNC_BASE = 'https://devicelog-team.magdy-matbouly.workers.dev';
   const SYNC_LIMIT = 500;
   const PUSH_MAX = 100;
+  const PUSH_MAX_BYTES = 460 * 1024;   // 512 KB limit applies to the decompressed body
 
   function deviceToken() {
     let t = localStorage.getItem('dl.deviceToken');
@@ -2013,20 +2085,66 @@
     return 'fail';
   }
 
-  async function pullAll(code, since) {
-    let cursor = Number(since) || 0, guard = 0, recs = [], devices = [], youOut = null;
-    for (;;) {
-      const res = await fetch(SYNC_BASE + '/pull?since=' + cursor + '&limit=' + SYNC_LIMIT + '&deviceId=' + encodeURIComponent(deviceId()), { headers: { 'x-team-code': code } });
+  let deltaOk = true;
+
+  let pullMode = 'cursor';   // 'cursor' | 'since' (older worker)
+
+  function pullCursor() { try { return localStorage.getItem('dl.pullCursor') || ''; } catch (e) { return ''; } }
+  function setPullCursor(v) { try { if (v) localStorage.setItem('dl.pullCursor', String(v)); else localStorage.removeItem('dl.pullCursor'); } catch (e) {} }
+  function pullSince() { try { return Number(localStorage.getItem('dl.since') || 0) || 0; } catch (e) { return 0; } }
+
+  async function pullPage(code, st) {
+    const base = SYNC_BASE + '/pull?deviceId=' + encodeURIComponent(deviceId()) + '&limit=' + SYNC_LIMIT;
+    if (st.mode === 'cursor') {
+      const res = await fetch(base + '&cursor=' + encodeURIComponent(st.cursor || ''), { headers: { 'x-team-code': code } });
+      if (res.status === 400) {
+        const e = await res.json().catch(() => null);
+        if (e && e.error === 'bad_cursor' && !st.cursorReset) {
+          st.cursorReset = true;
+          st.cursor = '';
+          setPullCursor('');
+          return pullPage(code, st);
+        }
+        throw await httpErr(res);
+      }
+      if (res.status === 404 || res.status === 405 || res.status === 501) {
+        st.mode = 'since';
+        return pullPage(code, st);
+      }
       if (!res.ok) throw await httpErr(res);
-      const data = await res.json();
-      recs = recs.concat(data.records || []);
-      if (data.devices && data.devices.length) devices = data.devices;
-      if ('you' in data) { setYou(data.you); youOut = data.you; }
-      const next = Number(data.nextSince || cursor) || cursor;
-      if (!data.more || next <= cursor || ++guard > 40) { cursor = Math.max(next, cursor); break; }
-      cursor = next;
+      const d = await res.json();
+      if (!d || !('cursor' in d)) {          // older worker answered in timestamp mode
+        st.mode = 'since';
+        st.since = Number((d && (d.nextSince || d.since)) || 0) || 0;
+        return d;
+      }
+      st.cursor = String(d.cursor || '');
+      setPullCursor(st.cursor);
+      return d;
     }
-    return { records: recs, since: cursor, devices: devices, you: youOut };
+    const res = await fetch(base + '&since=' + (Number(st.since) || 0), { headers: { 'x-team-code': code } });
+    if (!res.ok) throw await httpErr(res);
+    const d = await res.json();
+    st.since = Number((d && (d.nextSince || d.since)) || st.since || 0) || 0;
+    try { localStorage.setItem('dl.since', String(st.since)); } catch (e) {}
+    return d;
+  }
+
+  async function pullAll(code, opts) {
+    const full = !!(opts && opts.full);
+    if (full) { setPullCursor(''); try { localStorage.setItem('dl.since', '0'); } catch (e) {} }
+    const st = { mode: pullMode, cursor: full ? '' : pullCursor(), since: full ? 0 : pullSince(), cursorReset: false };
+    let recs = [], devices = [], youOut = null, guard = 0;
+    for (;;) {
+      const d = await pullPage(code, st);
+      recs = recs.concat((d && d.records) || []);
+      if (d && Array.isArray(d.devices) && d.devices.length) devices = d.devices;
+      if (d && 'you' in d) { setYou(d.you); youOut = d.you; }
+      if (!d || !d.more || ++guard > 60) break;
+      if (st.mode === 'since' && !Number(d.nextSince || 0)) break;
+    }
+    pullMode = st.mode;
+    return { records: recs, devices: devices, you: youOut, mode: st.mode, cursor: st.cursor, since: st.since };
   }
 
   function trashPut(rec) {
@@ -2088,21 +2206,68 @@
     return changed;
   }
 
+  let gzipOk = true;
+
+  async function gzipBody(text) {
+    if (!gzipOk) return null;
+    if (typeof CompressionStream !== 'function') { gzipOk = false; return null; }
+    try {
+      const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'));
+      return await new Response(stream).arrayBuffer();
+    } catch (e) { gzipOk = false; return null; }
+  }
+
+  async function postPush(code, cfg, batch) {
+    const payload = JSON.stringify({ deviceId: cfg.deviceId, owner: cfg.name || '', records: batch });
+    const packed = await gzipBody(payload);
+    let res = null;
+    if (packed) {
+      try {
+        res = await fetch(SYNC_BASE + '/push', {
+          method: 'POST',
+          headers: { 'x-team-code': code, 'content-type': 'application/json', 'content-encoding': 'gzip' },
+          body: packed
+        });
+      } catch (e) {
+        gzipOk = false;          // CORS or a proxy refused it: stop trying gzip this session
+        res = null;
+      }
+    }
+    if (!res || res.status === 400 || res.status === 415 || res.status === 501) {
+      res = await fetch(SYNC_BASE + '/push', {
+        method: 'POST',
+        headers: { 'x-team-code': code, 'content-type': 'application/json' },
+        body: payload
+      });
+    }
+    if (res.status === 413 && batch.length > 1) {           // too large / too many: split and retry
+      const half = Math.ceil(batch.length / 2);
+      const a = await postPush(code, cfg, batch.slice(0, half));
+      const b = await postPush(code, cfg, batch.slice(half));
+      return { accepted: a.accepted + b.accepted, ids: a.ids.concat(b.ids) };
+    }
+    if (!res.ok) throw await httpErr(res);
+    const out = await res.json();
+    return { accepted: Number(out.accepted) || 0, ids: batch.map(r => r.id) };
+  }
+
   async function pushDirty(code, cfg) {
     const recs = state.devices.filter(d => d.dirty).map(toPushRec)
       .concat(tombs().filter(t => t.dirty).map(t => ({ id: t.id, updatedAt: Number(t.updatedAt) || Date.now(), deleted: true })));
-    let accepted = 0;
-    for (let i = 0; i < recs.length; i += PUSH_MAX) {
-      const batch = recs.slice(i, i + PUSH_MAX);
-      const res = await fetch(SYNC_BASE + '/push', {
-        method: 'POST',
-        headers: { 'x-team-code': code, 'content-type': 'application/json' },
-        body: JSON.stringify({ deviceId: cfg.deviceId, owner: cfg.name || '', records: batch })
-      });
-      if (!res.ok) throw await httpErr(res);
-      const out = await res.json();
-      accepted += Number(out.accepted) || 0;
-      const ids = new Set(batch.map(b => b.id));
+    let accepted = 0, i = 0;
+    while (i < recs.length) {
+      const batch = [];
+      let bytes = 0;
+      while (i < recs.length && batch.length < PUSH_MAX) {
+        const size = JSON.stringify(recs[i]).length + 1;
+        if (batch.length && bytes + size > PUSH_MAX_BYTES) break;
+        batch.push(recs[i]);
+        bytes += size;
+        i++;
+      }
+      const out = await postPush(code, cfg, batch);
+      accepted += out.accepted;
+      const ids = new Set(out.ids);
       for (const d of state.devices) {
         if (ids.has(d.id) && d.dirty) { d.dirty = false; await DB.update(d); }
       }
@@ -2435,11 +2600,12 @@
     if (btn) btn.disabled = true;
     if (statusEl) statusEl.textContent = T('syncWorking');
     try {
+      const hadState = !!pullCursor() || Number(cfg.since) > 0;
       const pushed = await pushDirty(code, cfg);
-      const out = await pullAll(code, cfg.since);
-      const pulled = await applyPulled(out.records, Number(cfg.since) > 0);
+      const out = await pullAll(code);
+      const pulled = await applyPulled(out.records, hadState);
       if (Array.isArray(out.devices)) setMembersCache(out.devices);
-      localStorage.setItem('dl.since', String(out.since || cfg.since));
+      if (out.mode === 'since') localStorage.setItem('dl.since', String(out.since || cfg.since || 0));
       if (out.you && out.you.memberId) {
         const me = myMember();
         if (me && out.you.permissions) setMember(Object.assign({}, me, { permissions: out.you.permissions }));
@@ -2489,9 +2655,9 @@
     const cfg = syncCfg();
     if (!cfg.code) return 0;
     try {
-      const out = await pullAll(cfg.code, 0);
+      const out = await pullAll(cfg.code, { full: true });
       const got = await applyPulled(out.records, false);
-      localStorage.setItem('dl.since', String(out.since || cfg.since));
+      if (out.mode === 'since') localStorage.setItem('dl.since', String(out.since || 0));
       if (got) { renderList(); renderSend(); renderFieldChips(); }
       if (!silent) toast(got ? T('resyncDone', { n: num(got) }) : T('resyncNone'));
       return got;
@@ -3574,11 +3740,7 @@
     $$('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
 
     $('#btnSettings').addEventListener('click', openSettings);
-    $('#camCollapse').addEventListener('click', () => setCamCollapsed(true));
-    $('#camExpand').addEventListener('click', () => {
-      setCamCollapsed(false);
-      if ($('#camWrap').classList.contains('idle')) { const st = $('#btnStart'); if (st) st.click(); }
-    });
+    $('#camToggle').addEventListener('click', () => setCamCollapsed(!state.camCollapsed));
 
     $('#namePick').addEventListener('click', openNameSheet);
     $('#nsSearch').addEventListener('input', (e) => { nsQuery = e.target.value; renderNameSheet(); });
@@ -3628,22 +3790,23 @@
         $('#camState').className = 'chip';
         $('#camState').textContent = T('camIdle');
         $('#btnStart span').textContent = T('camStart');
-        $('#btnShot').hidden = true;
+        $('#btnShot').disabled = true;
         $('#btnTorch').hidden = true;
         return;
       }
       const ok = await Scanner.start($('#cam'), handleCode, (st) => {
         const el = $('#camState');
-        if (st === 'live') { el.className = 'chip live'; el.textContent = T('camLive'); }
+        if (st === 'live') { el.className = 'chip live'; el.textContent = T('camLive'); showHint(T('camHintLive'), 'info'); }
         else if (st === 'starting') { el.className = 'chip'; el.textContent = T('camStarting'); }
-        else if (st === 'denied') { el.className = 'chip'; el.textContent = T('camDenied'); }
-        else if (st === 'unsupported') { el.className = 'chip'; el.textContent = T('camUnsupported'); }
+        else if (st === 'denied') { el.className = 'chip'; el.textContent = T('camDeniedShort'); showHint(T('camDenied')); }
+        else if (st === 'unsupported') { el.className = 'chip'; el.textContent = T('camUnsupportedShort'); showHint(T('camUnsupported')); }
         else { el.className = 'chip'; el.textContent = T('camIdle'); }
       });
       if (ok) {
+        setCamCollapsed(false);
         $('#camWrap').classList.remove('idle');
         $('#btnStart span').textContent = T('camStop');
-        $('#btnShot').hidden = false;
+        $('#btnShot').disabled = false;
         $('#btnTorch').hidden = !Scanner.torchAvailable();
         startWatchdogs();
         Scanner.loadWasm().catch(() => showHint(T('decoderFail')));
@@ -3653,20 +3816,22 @@
     $('#btnShot').addEventListener('click', async () => {
       const el = $('#camState');
       el.textContent = T('camReading');
+      clearHint();
       let codes = [];
       try {
         codes = await Scanner.decodeVideoFrame($('#cam'));
       } catch (err) {
         const msg = String((err && err.message) || '');
-        if (msg.indexOf('zxing') >= 0 || msg.indexOf('wasm') >= 0) { el.textContent = T('decoderFail'); showHint(T('decoderFail')); return; }
+        if (msg.indexOf('zxing') >= 0 || msg.indexOf('wasm') >= 0) { el.textContent = T('camFailShort'); showHint(T('decoderFail')); return; }
       }
       if (codes && codes.length) {
         handleCodes(codes);
         el.className = 'chip live';
         el.textContent = T('codesFound', { n: codes.length });
+        clearHint();
       } else {
         el.className = 'chip';
-        el.textContent = T('camNoCode');
+        el.textContent = T('camNoCodeShort');
         showHint(T('camNoCode'));
       }
     });
@@ -3790,7 +3955,7 @@
     document.documentElement.classList.add('sections-form');
     buildSectionCards();
     await restoreTeamCode();
-    catalog = catalogFromStorage();
+    await loadCatalog();
     if (!catalog) localStorage.removeItem('dl.catalogVer');
     state.devices = (await DB.all()).filter(d => !d.deleted);
     for (const d of state.devices) {
@@ -3808,6 +3973,11 @@
     renderSend();
     setTab('scan');
     setCamCollapsed(true);
+    if (!Scanner.isActive()) {
+      $('#camWrap').classList.add('idle');
+      $('#camState').className = 'chip';
+      $('#camState').textContent = T('camIdle');
+    }
     if (repeatOn()) applyLastChoices();
 
     $('#btnLang').addEventListener('click', () => {
