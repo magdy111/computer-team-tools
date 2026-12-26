@@ -1,0 +1,36 @@
+{
+ "id": "motorola",
+ "name": {
+  "ar": "موتورولا",
+  "en": "Motorola"
+ },
+ "aliases": [
+  "motorola",
+  "moto"
+ ],
+ "codePatterns": [
+  "^XT\\d{4}-\\d{1,2}$"
+ ],
+ "nameLine": "^(motorola|moto)\\b",
+ "memory": {
+  "sep": [
+   "|",
+   "+"
+  ],
+  "order": "ram_storage"
+ },
+ "colour": {
+  "extra": [
+   "midnight blue",
+   "marshmallow blue"
+  ]
+ },
+ "label": {
+  "aspect": [
+   1.4,
+   1.9
+  ],
+  "mm": null,
+  "note": "مقاس الملصق بالمليمتر غير متوفر — بنستخدم نسبة أبعاد تقريبية"
+ }
+}
