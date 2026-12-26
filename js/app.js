@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v6.9';
+  const APP_VERSION = 'v7.0';
 
   const state = {
     devices: [],
@@ -2598,7 +2598,9 @@
 
   function memberEditorHtml(m) {
     const perms = m.permissions || {};
-    const sw = (key) => '<label class="sw"><input type="checkbox" data-perm="' + key + '"' + (perms[key] ? ' checked' : '') + '>' +
+    const isSelf = !!(m.deviceId && m.deviceId === deviceId());
+    const sw = (key) => '<label class="sw' + (isSelf ? ' locked' : '') + '"><input type="checkbox" data-perm="' + key + '"' +
+      (isSelf || perms[key] ? ' checked' : '') + (isSelf ? ' disabled' : '') + '>' +
       '<i></i><span>' + esc(T(PERM_LABEL[key])) + '</span></label>';
     const roleBtns = ['<button type="button" class="rolechip' + (!m.role ? ' on' : '') + '" data-role="">' + esc(T('admRoleNone')) + '</button>']
       .concat(ROLE_LABELS.map(k => {
@@ -2612,7 +2614,9 @@
       '<div class="rolechips">' + roleBtns + '</div>' +
       '<div class="admlabel">' + esc(T('admMembers')) + '</div>' +
       '<div class="switches">' + ADMIN_PERMS.map(sw).join('') + '</div>' +
-      '<label class="sw danger"><input type="checkbox" id="admDisableSw"' + (m.disabled ? ' checked' : '') + '><i></i><span>' + esc(T('admDisable')) + '</span></label>' +
+      (isSelf
+        ? '<div class="soon">' + esc(T('selfPermsLocked')) + '</div>'
+        : '<label class="sw danger"><input type="checkbox" id="admDisableSw"' + (m.disabled ? ' checked' : '') + '><i></i><span>' + esc(T('admDisable')) + '</span></label>') +
       '<div class="admstat" id="admStat" hidden></div>';
   }
 
@@ -2876,6 +2880,12 @@
       state.admin.current = m;
       const i = (state.admin.members || []).findIndex(x => x.deviceId === m.deviceId);
       if (i >= 0) state.admin.members[i] = m; else state.admin.members.push(m);
+      const me = myMember();
+      if (me && cur.deviceId === deviceId()) {
+        setMember({ memberId: m.memberId || me.memberId, name: m.name || m.owner || me.name, role: m.role || '', permissions: me.permissions, at: Date.now() });
+        localStorage.setItem('dl.savedBy', m.name || m.owner || me.name || '');
+        paintConnChip();
+      }
       const box = $('#adminBody');
       if (box && state.admin.view === 'member') { box.innerHTML = memberEditorHtml(m); wireMemberEditor(); }
       adminStatus(T('admSaved'));
