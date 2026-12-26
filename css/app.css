@@ -157,10 +157,12 @@ main{padding:0 var(--pad) calc(96px + var(--safe-b));max-width:560px;margin:0 au
 
 /* ---------- scan hints ---------- */
 .camhint{
-  font-size:12px;font-weight:600;line-height:1.55;color:#FFD79A;
-  background:rgba(255,196,107,.10);border:1px solid rgba(255,196,107,.30);
-  border-radius:12px;padding:9px 11px;
+  font-size:clamp(10.5px,1.4dvh,12.5px);font-weight:600;line-height:1.45;color:#FFD79A;
+  background:rgba(20,14,4,.62);border:1px solid rgba(255,196,107,.30);
+  border-radius:12px;padding:clamp(5px,.8dvh,9px) clamp(8px,1.2dvh,11px);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
 }
+.cam .camhint{position:absolute;inset-inline:clamp(10px,2.6vw,16px);bottom:clamp(8px,1.4dvh,14px);z-index:4;text-align:center}
 .camhint.info{color:var(--text-2);background:var(--surface);border-color:var(--line)}
 .camdebug{
   margin:0;font-family:var(--mono);font-size:10px;line-height:1.5;color:#9FB3C4;
@@ -709,3 +711,42 @@ html.sections-form .sectioncard .chips{padding:8px 0 4px}
 .sheethead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
 .sheethead h3{margin:0}
 .sheetx{flex:0 0 auto}
+
+/* ===== شاشة السكان: كلها في قد الشاشة بمقاسات نسبية ===== */
+:root{--topH:clamp(62px,9.9dvh,70px);--tabH:clamp(56px,10dvh,74px);--actH:clamp(52px,8.4dvh,68px)}
+main:has(#screen-scan:not([hidden])){padding-bottom:0}
+#screen-scan:not([hidden]){
+  position:relative;
+  height:calc(100dvh - var(--topH) - var(--tabH));
+  min-height:0;
+  display:flex;flex-direction:column;
+  gap:clamp(8px,1.5dvh,14px);
+  padding-bottom:calc(var(--actH) + clamp(6px,1dvh,12px));
+  overflow:hidden;
+}
+.camhead{flex:0 0 auto;padding-bottom:clamp(3px,.7dvh,8px)}
+.camhead-t{font-size:clamp(11px,1.5dvh,13.5px)}
+.camhead-btn{font-size:clamp(10.5px,1.4dvh,13px);padding:clamp(4px,.8dvh,8px) clamp(9px,1.5dvh,13px)}
+.cam:not(.collapsed){height:40dvh;aspect-ratio:auto;flex:0 0 auto}
+.cam-top{top:calc(14% + clamp(8px,1.3dvh,14px));z-index:3}
+.chip{font-size:clamp(10.5px,1.45dvh,13px);padding:clamp(4px,.8dvh,7px) clamp(9px,1.4dvh,12px)}
+.camctl{flex:0 0 auto;gap:clamp(8px,1.2dvh,12px)}
+.camctl .btn{flex:1;height:clamp(44px,6.4dvh,58px);font-size:clamp(12.5px,1.6dvh,15px);border-radius:clamp(13px,1.7dvh,18px)}
+.camctl .btn.primary{flex:1}
+.camrow{flex:0 0 auto}
+.camrow .pickbtn2{flex:1;justify-content:center;height:clamp(40px,5.6dvh,52px);font-size:clamp(11.5px,1.45dvh,14px)}
+.scanform{
+  flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  display:flex;flex-direction:column;gap:clamp(8px,1.4dvh,12px);
+  padding-bottom:2px;
+}
+.scanform .card.fields{flex:0 0 auto}
+.progress{flex:0 0 auto;gap:clamp(4px,.8dvh,9px);font-size:clamp(11px,1.45dvh,13.5px)}
+.actrow{position:absolute;inset-inline:0;bottom:0;padding:clamp(6px,1dvh,12px) 14px calc(clamp(6px,1dvh,12px) + 2px)}
+.actrow::before{height:calc(100% + 20px);bottom:-20px;background:linear-gradient(to top,var(--bg) 0%,var(--bg) 74%,rgba(10,14,18,.72) 88%,rgba(10,14,18,0) 100%)}
+.actrow .btn{height:clamp(44px,6.4dvh,58px);font-size:clamp(13px,1.6dvh,15px);border-radius:clamp(13px,1.7dvh,18px)}
+.actrow .btn.primary:disabled{opacity:1;background:rgba(255,255,255,.07);color:#9BAAB8;border:1px solid rgba(255,255,255,.16);box-shadow:none}
+.actrow .btn.primary:disabled svg{color:#9BAAB8}
+.tabbar{height:var(--tabH);box-sizing:border-box;align-items:center;padding:clamp(6px,1dvh,10px) var(--pad) calc(clamp(6px,1dvh,10px) + var(--safe-b))}
+.tab{font-size:clamp(9.5px,1.3dvh,12px);padding:clamp(5px,.9dvh,10px) 4px clamp(4px,.8dvh,8px)}
+.tab svg{width:clamp(19px,2.6dvh,26px);height:clamp(19px,2.6dvh,26px)}
