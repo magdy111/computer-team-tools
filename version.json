@@ -1,11 +1,11 @@
 {
- "version": "1.5.4",
- "versionCode": 15,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.4.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.4.apk",
- "sha256": "c8e2fab18ef7c7c7b1c34f515d399529c22a16dcee2d7badf2e46173515524b3",
- "size": 17522708,
- "notes": "إدارة الفريق جوه التطبيق: قايمة طلبات الانضمام مع موافقة/رفض، قسم الإدارة بقى بيتكلم مع السيرفر (أعضاء + سويتشات الصلاحيات الخمسة + إيقاف + حذف العضو بتأكيد)، اسم التيم بيتعرض وبيتغيّر، ودخول الأعضاء المدراء بقى بـx-member-token + x-device-id من غير كود إدارة. وبعد الاعتماد خانة كود الفريق وكود الإدارة بتختفي من الشاشة. رسايل عربي واضحة لـcannot_modify_owner وlast_admin وmissing_permission وnot_approved.",
- "notes_en": "Team management inside the app: the join-request queue with approve/reject, an admin section that now talks to the server (members, the five permission switches, disable, delete with confirmation), the team name shown and editable, and member admins authenticated with x-member-token + x-device-id instead of the admin code. Once approved, the team-code and admin-code fields disappear from the screen. Clear Arabic messages for cannot_modify_owner, last_admin, missing_permission and not_approved.",
+ "version": "1.5.5",
+ "versionCode": 16,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.5.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.5.apk",
+ "sha256": "3af32bdc9080b1b42436f06b3b37299769c73935fb0e85d98366f2baafd85169",
+ "size": 17537612,
+ "notes": "قسم الإدارة بقى بيختفي خالص لأي عضو مش مدير: بيظهر بس للأدمن أو مين عنده addMembers/changeCode زي الويب، والتطبيق بيسأل السيرفر عن صلاحياته أول ما يفتح. قايمة الأعضاء بقت سطر لكل عضو (الاسم + الشارة + الدور + مربوط بجهاز/متجهز + عدد السجلات)، وبالضغط على أي عضو بتفتح صفحة بروفايل فيها الاسم والشارة والدور والصلاحيات الخمسة والإيقاف وزر حفظ واحد. زرار «فك الربط» بقى جوه البروفايل وبيظهر للمربوطين بس، والمتجهز بيشوف «حذف العضو» بدله.",
+ "notes_en": "The admin section now disappears completely for any member who is not an admin: it shows only for the owner or a member with addMembers/changeCode, as on the web, and the app asks the server for its permissions on every start. The member list is one line per member (name, badge, role, linked or prepared, record count); tapping a member opens a profile page with the name, badge, role, the five permissions, the blocked switch and one save button. Unlink now lives inside the profile and shows only for a member with a phone on it; a prepared member gets Delete instead.",
  "published": "2026-12-26"
 }
