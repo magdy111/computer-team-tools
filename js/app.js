@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.11';
+  const APP_VERSION = 'v9.12';
 
   const state = {
     devices: [],
@@ -448,6 +448,10 @@
     tacMap = out;
   }
 
+  function tacCanon(m) {
+    return canonicalName(m) || m;
+  }
+
   function tacFromStorage() {
     try {
       const raw = localStorage.getItem(TAC_KEY);
@@ -477,6 +481,53 @@
     return tacPromise;
   }
 
+  const TAC_STAGE_KEY = 'dl.tac.stage.';
+
+  function mergeTac(d) {
+    const models = (d && d.models) || {};
+    if (!tacMap) tacMap = {};
+    Object.keys(models).forEach((k) => {
+      const bar = k.indexOf('|');
+      const brand = bar >= 0 ? k.slice(0, bar) : '';
+      let name = bar >= 0 ? k.slice(bar + 1) : k;
+      if (brand && name.toUpperCase().indexOf(brand.toUpperCase()) === 0) name = name.slice(brand.length).trim();
+      const canon = canonicalName(name) || name;
+      const list = models[k] || [];
+      for (let i = 0; i < list.length; i++) if (!tacMap[String(list[i])]) tacMap[String(list[i])] = canon;
+    });
+  }
+
+  /* مراحل إضافية بتتحمل في الخلفية مرة واحدة، وبتتخزن على الجهاز */
+  async function loadTacStages() {
+    try {
+      const r = await fetchT('tac/index.json', {}, 4000);
+      if (!r.ok) return;
+      const man = await r.json();
+      const list = (man && man.stages) || [];
+      for (let i = 0; i < list.length; i++) {
+        const f = list[i].file;
+        if (!f) continue;
+        const g = String(f).replace(/\.json$/, '');
+        let d = null;
+        try {
+          const raw = localStorage.getItem(TAC_STAGE_KEY + g);
+          if (raw) d = JSON.parse(raw);
+        } catch (e) { d = null; }
+        if (!d) {
+          try {
+            const rr = await fetchT('tac/' + f, { cache: 'force-cache' }, 5000);
+            if (!rr.ok) continue;
+            d = await rr.json();
+            try { localStorage.setItem(TAC_STAGE_KEY + g, JSON.stringify(d)); } catch (e) {}
+          } catch (e) { continue; }
+        }
+        mergeTac(d);
+        await new Promise((res) => setTimeout(res, 300));
+      }
+      maybeTacFill();
+    } catch (e) { /* المراحل الإضافية اختيارية */ }
+  }
+
   function tacModel(imei) {
     const d = String(imei || '').replace(/\D/g, '');
     if (!tacMap || d.length < 8) return '';
@@ -487,8 +538,9 @@
     if (tacBusy || !tacMap) return;
     const d = state.draft;
     if (d.name) return;
-    const m = tacModel(d.imei1) || tacModel(d.imei2);
-    if (!m) return;
+    const raw = tacModel(d.imei1) || tacModel(d.imei2);
+    if (!raw) return;
+    const m = tacCanon(raw);
     tacBusy = true;
     setDraftField('name', m);
     tacBusy = false;
@@ -4584,7 +4636,7 @@
     buildSectionCards();
     await restoreTeamCode();
     await loadCatalog();
-    loadTac();
+    loadTac().then(() => { setTimeout(loadTacStages, 1200); });
     if (!catalog) localStorage.removeItem('dl.catalogVer');
     state.devices = (await DB.all()).filter(d => !d.deleted);
     for (const d of state.devices) {
