@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.77';
+  const APP_VERSION = 'v9.78';
 
   const state = {
     devices: [],
@@ -4219,7 +4219,16 @@
   const ADMIN_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode', 'viewTeam'];
   const ADMIN_PERMS_OWNER = ADMIN_PERMS.concat(['admin']);   /* صلاحية «مدير» تظهر للمالك بس */
   state.admin = state.admin || { members: [], view: 'list', current: null };
-  const PERM_LABEL = { view: 'permView', edit: 'permEdit', export: 'permExport', addMembers: 'permAdd', changeCode: 'permCode', viewTeam: 'permTeam', admin: 'permAdmin' };
+  const PERM_LABEL = {
+    view: 'permView', edit: 'permEdit', export: 'permExport', addMembers: 'permAdd', changeCode: 'permCode',
+    viewTeam: 'permTeam', admin: 'permAdmin',
+    viewTeamRecords: 'permTeam', viewAllRecords: 'permView', viewLogs: 'permTeam', manageMembers: 'permAdd'
+  };
+  function permLabel(k) {
+    const key = PERM_LABEL[k];
+    const txt = key ? T(key) : '';
+    return (txt && txt !== key) ? txt : String(k);
+  }
   const ROLE_LABELS = ['roleMember', 'roleLeader', 'roleAdmin'];
 
   function youInfo() {
@@ -4390,7 +4399,7 @@
     const iAmOwner = amOwner();
     const sw = (key) => '<label class="sw' + (isSelf ? ' locked' : '') + '"><input type="checkbox" data-perm="' + key + '"' +
       (isSelf || perms[key] ? ' checked' : '') + (isSelf ? ' disabled' : '') + '>' +
-      '<i></i><span>' + esc(T(PERM_LABEL[key])) + '</span></label>';
+      '<i></i><span>' + esc(permLabel(key)) + '</span></label>';
     const roleBtns = ['<button type="button" class="rolechip' + (!m.role ? ' on' : '') + '" data-role="">' + esc(T('admRoleNone')) + '</button>']
       .concat(ROLE_LABELS.map(k => {
         const label = T(k);
@@ -4409,13 +4418,13 @@
       '<div class="admlabel">' + esc(T('admMembers')) + '</div>' +
       (!iAmOwner && (m.ownerMember || (m.permissions && m.permissions.admin))
         ? '<div class="soon">' + esc(T('admOwnerOnlyNote')) + '</div>'
-        : '<div class="switches">' + permsList().map(sw).join('') + '</div>') +
-      (!isSelf && !(m.ownerMember && !iAmOwner) && !isLastManager(m) && canAdmin()
-        ? '<button class="btn ghost danger" id="admDeleteMember" type="button"><span>' + esc(T('admDelete')) + '</span></button>'
-        : '') +
+        : '<div class="switches">' + permsList().concat(Object.keys(perms).filter(k => permsList().indexOf(k) < 0)).map(sw).join('') + '</div>') +
       (isSelf
         ? '<div class="soon">' + esc(T('selfPermsLocked')) + '</div>'
         : '<label class="sw danger"><input type="checkbox" id="admDisableSw"' + (m.disabled ? ' checked' : '') + '><i></i><span>' + esc(T('admDisable')) + '</span></label>') +
+      (!isSelf && !(m.ownerMember && !iAmOwner) && !isLastManager(m) && canAdmin()
+        ? '<div class="admdivider"></div><div class="admdel"><button class="btn ghost danger" id="admDeleteMember" type="button"><span>' + esc(T('admDeleteMember')) + '</span></button></div>'
+        : '') +
       '<div class="admstat" id="admStat" hidden></div>';
   }
 
