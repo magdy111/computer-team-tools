@@ -101,8 +101,8 @@
   }
 
   function preprocess(canvas) {
-    const target = Math.min(1800, Math.max(900, canvas.width * 2));
-    const scale = Math.min(3, Math.max(1, target / canvas.width));
+    const target = Math.min(2600, Math.max(1400, canvas.width * 2));
+    const scale = Math.min(4, Math.max(1, target / canvas.width));
     const work = document.createElement('canvas');
     work.width = Math.round(canvas.width * scale);
     work.height = Math.round(canvas.height * scale);
@@ -154,7 +154,7 @@
   function cleanName(n) {
     let t = String(n || '');
     t = t.replace(/\b(?:mobile|phone|cellphone)\b.*$/i, ' ');
-    const words = t.split(/\s+/).filter(Boolean).filter(w => !CODE_TOKEN.test(w) && !/^\d{3,}$/.test(w));
+    const words = t.split(/\s+/).filter(Boolean).filter(w => !CODE_TOKEN.test(w) && !/^\d{5,}$/.test(w));
     const brand = words.length ? words[0] : '';
     const rest = words.slice(1).filter(w => {
       if (/^[A-Z]{3,}$/.test(w)) return STRICT_BRAND.test(w);
@@ -186,6 +186,32 @@
       sum += v;
     }
     return sum % 10 === 0;
+  }
+
+  /* إصلاح أرقام الـOCR: حروف اتقرأت مكان أرقام + مسافات جوه الرقم */
+  const DIGIT_FIX = { O: '0', o: '0', Q: '0', D: '0', I: '1', l: '1', i: '1', '|': '1', '!': '1', S: '5', s: '5', B: '8', Z: '2', z: '2', G: '6', b: '6', T: '7', A: '4', E: '3', g: '9', q: '9' };
+  function repairDigits(txt) {
+    const src = String(txt || '');
+    const out = [];
+    const lines = src.split(/\n/);
+    for (let li = 0; li < lines.length; li++) {
+      let L = lines[li];
+      L = L.replace(/(\d[\dOoIlSsBbZzGqQAEDT|! ]{6,}\d)/g, (run) => {
+        const compact = run.replace(/\s+/g, '');
+        if (!/^[\dOoIlSsBbZzGqQAEDT|!]+$/.test(compact)) return run;
+        const fixed = compact.replace(/[OoQDIl i|!SsBbZzGbTqA E]/g, (ch) => DIGIT_FIX[ch] !== undefined ? DIGIT_FIX[ch] : ch);
+        const digits = fixed.replace(/\D/g, '');
+        if (digits.length >= 15) return fixed;
+        return run;
+      });
+      L = L.replace(/[\w|!]{8,}/g, (w) => {
+        const digits = (w.match(/\d/g) || []).length;
+        if (digits < 5 || digits / w.length < 0.6) return w;
+        return w.replace(/[OoQDIl i|!SsBbZzGbTqA E]/g, (ch) => DIGIT_FIX[ch] !== undefined ? DIGIT_FIX[ch] : ch);
+      });
+      out.push(L);
+    }
+    return out.join('\n');
   }
 
   /* أرقام الـIMEI والسيريال من نص الملصق: بنعتمد على الكلمة اللي قبل الرقم (IMEI / IMEI2 / Serial) */
@@ -246,7 +272,15 @@
     const lines = raw.split(/\n+/).map(cleanLine).filter(Boolean);
     const all = lines.join(' | ');
     const out = { name: '', model: '', storage: '', ram: '', colour: '', line: '', imei1: '', imei2: '', serial: '', labeled: false };
-    const ids = extractIds(lines);
+    let ids = extractIds(lines);
+    if (!ids.imei1 || !ids.imei2 || !ids.serial) {
+      const fixedLines = repairDigits(raw).split(/\n+/).map(cleanLine).filter(Boolean);
+      const ids2 = extractIds(fixedLines);
+      if (!ids.imei1 && ids2.imei1) ids.imei1 = ids2.imei1;
+      if (!ids.imei2 && ids2.imei2) ids.imei2 = ids2.imei2;
+      if (!ids.serial && ids2.serial) ids.serial = ids2.serial;
+      if (ids2.labeled && ids.imei1 && ids.imei2) ids.labeled = true;
+    }
     out.imei1 = ids.imei1; out.imei2 = ids.imei2; out.serial = ids.serial; out.labeled = !!ids.labeled;
 
     const spaced = lines.join('  ');
