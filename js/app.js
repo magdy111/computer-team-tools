@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.90';
+  const APP_VERSION = 'v9.91';
 
   const state = {
     devices: [],
@@ -4408,9 +4408,15 @@
       bad_admin_code: 'admBadCode', bad_team_code: 'syncBadCode', device_blocked: 'admBlocked',
       last_admin: 'admLastAdmin', unknown_device: 'admUnknown', nothing_to_change: 'admNothing',
       bad_code_format: 'admBadFormat', bad_permission: 'admBadPerm', rate_limited: 'syncBusy',
-      cannot_modify_owner: 'admOwnerLocked'
+      cannot_modify_owner: 'admOwnerLocked',
+      claimed: 'admClaimed', already_claimed: 'admClaimed', device_claimed: 'admClaimed',
+      duplicate_name: 'admDupName', employee_code_taken: 'joinEmpTaken',
+      invite_used: 'admInvUsed', invite_revoked: 'admInvRevoked', invite_expired: 'admInvExpired',
+      invite_invalid: 'admInvInvalid', employee_code_mismatch: 'admEmpMismatch',
+      unknown_member: 'admUnknownMember', unknown_request: 'admUnknown', unknown_invite: 'admUnknownInvite',
+      not_approved: 'syncNotApproved', already_approved: 'admAlreadyApproved'
     };
-    return map[code] ? T(map[code]) : (T('syncFail') + ' (' + code + ')');
+    return map[code] ? T(map[code]) : T('admErrGeneric');
   }
 
   async function adminCall(path, body) {
@@ -4533,6 +4539,9 @@
     owner_modify_denied: 'admActOwnerDenied'
   };
   function actLabel(k) { const key = ACTIVITY_LABELS[k]; return key ? T(key) : String(k || ''); }
+  /* فلتر «أضاف عضوًا» بيجمع الإضافة المباشرة والموافقة على طلب انضمام */
+  const ACTIVITY_FILTERS = { member_add: ['member_add', 'request_approve'] };
+  const ACTIVITY_CHIPS = Object.keys(ACTIVITY_LABELS).filter(k => k !== 'request_approve');
   function actChanges(c) {
     if (!c) return '';
     const parts = [];
@@ -4571,7 +4580,8 @@
       const out = await adminCall('/admin/activity?limit=100');
       activityCache = (out && out.events) || [];
     } catch (e) { activityCache = []; adminStatus(adminErrMsg(e), true); }
-    const list = filter ? activityCache.filter(ev => ev.action === filter) : activityCache;
+    const want = filter ? (ACTIVITY_FILTERS[filter] || [filter]) : null;
+    const list = want ? activityCache.filter(ev => want.indexOf(ev.action) >= 0) : activityCache;
     const box = $('#activityList');
     if (!box) return;
     box.innerHTML = list.length
@@ -4581,7 +4591,7 @@
       : '<div class="soon">' + esc(T('admActEmpty')) + '</div>';
   }
   function activityHtml() {
-    const actions = Object.keys(ACTIVITY_LABELS);
+    const actions = ACTIVITY_CHIPS;
     return '<button class="admback" id="admBack" type="button">' + esc(T('admBack')) + '</button>' +
       '<div class="admlabel">' + esc(T('admActivity')) + '</div>' +
       '<div class="actfil"><button type="button" class="rolechip on" data-act="">' + esc(T('admActAll')) + '</button>' +
@@ -4630,7 +4640,12 @@
         ? '<div class="soon">' + esc(T('selfPermsLocked')) + '</div>'
         : '<label class="sw danger"><input type="checkbox" id="admDisableSw"' + (m.disabled ? ' checked' : '') + '><i></i><span>' + esc(T('admDisable')) + '</span></label>') +
       (!isSelf && !(m.ownerMember && !iAmOwner) && !isLastManager(m) && canAdmin()
-        ? '<div class="admdivider"></div><div class="admdel"><button class="btn ghost danger" id="admDeleteMember" type="button"><span>' + esc(T('admDeleteMember')) + '</span></button></div>'
+        ? '<div class="admdivider"></div><div class="admdel">' +
+          (m.deviceId
+            ? '<button class="btn ghost" id="admUnclaim" type="button"><span>' + esc(T('admUnlinkDevice')) + '</span></button>' +
+              '<div class="soon">' + esc(T('admDeleteUnlinkFirst')) + '</div>'
+            : '<button class="btn ghost danger" id="admDeleteMember" type="button"><span>' + esc(T('admDeleteMember')) + '</span></button>') +
+          '</div>'
         : '') +
       '<div class="admstat" id="admStat" hidden></div>';
   }
@@ -4740,9 +4755,14 @@
     if (m.deviceId && m.deviceId === deviceId()) { adminStatus(T('admDeleteSelf'), true); return; }
     if (isLastManager(m)) { adminStatus(T('admLastAdmin'), true); return; }
     const recs = Number(m.records || 0);
-    if (!window.confirm(recs ? T('admDeleteAskN', { n: name || T('memberNoName'), r: num(recs) }) : T('admDeleteAsk', { n: name || T('memberNoName') }))) return;
+    const ask = recs ? T('admDeleteAskN', { n: name || T('memberNoName'), r: num(recs) }) : T('admDeleteAsk', { n: name || T('memberNoName') });
+    if (!window.confirm(m.deviceId ? (ask + '\n' + T('admDeleteUnlinkFirst')) : ask)) return;
     adminStatus(T('admSaving'));
     try {
+      if (m.deviceId) {
+        try { await adminCall('/admin/member/unclaim', { memberId: memberId }); }
+        catch (e2) { if (!/unknown_member|404/.test((e2 && e2.message) || '')) throw e2; }
+      }
       await adminCall('/admin/members/delete', { memberId: memberId });
     } catch (e) {
       const c = (e && (e.message || '')) || '';
@@ -5047,11 +5067,13 @@
     const free = (state.admin.members || []).filter(m => !m.claimed).map(m => m.name).filter(Boolean);
     const sw = (k) => '<label class="sw"><input type="checkbox" data-approveperm="' + k + '"' + (perms[k] ? ' checked' : '') + '><i></i><span>' + esc(T(PERM_LABEL[k])) + '</span></label>';
     const roles = ['', T('roleMember'), T('roleLeader'), T('roleAdmin')];
+    const dr = state.admin.approveDraft || {};
+    const val = (k, fallback) => (dr[k] !== undefined ? dr[k] : fallback);
     return '<button class="admback" id="approveBack" type="button">' + esc(T('admBack')) + '</button>' +
       '<div class="admlabel">' + esc(T('approveProfile')) + '</div>' +
-      '<input id="approveName" type="text" list="preNames" value="' + esc(req.requestedName || '') + '" placeholder="' + esc(T('approveName')) + '">' +
-      '<input id="approveEmp" type="text" autocomplete="off" value="' + esc(req.employeeCode || '') + '" placeholder="' + esc(T('joinEmpPh')) + '">' +
-      '<input id="approveDept" type="text" autocomplete="off" value="' + esc(req.department || '') + '" placeholder="' + esc(T('approveDept')) + '">' +
+      '<input id="approveName" type="text" list="preNames" value="' + esc(val('name', req.requestedName || '')) + '" placeholder="' + esc(T('approveName')) + '">' +
+      '<input id="approveEmp" type="text" autocomplete="off" value="' + esc(val('employeeCode', req.employeeCode || '')) + '" placeholder="' + esc(T('joinEmpPh')) + '">' +
+      '<input id="approveDept" type="text" autocomplete="off" value="' + esc(val('department', req.department || '')) + '" placeholder="' + esc(T('approveDept')) + '">' +
       '<datalist id="preNames">' + free.map(n => '<option value="' + esc(n) + '"></option>').join('') + '</datalist>' +
       (isReinstall(req) ? '<div class="soon">' + esc(T('reinstallNote')) + (req.linkedTo ? ' (' + esc(String(req.linkedTo)) + ')' : '') + '</div>' : '') +
       '<div class="admlabel">' + esc(T('admRole')) + '</div>' +
@@ -5105,8 +5127,14 @@
 
   function wireApproveProfile() {
     const back = $('#approveBack');
-    if (back) back.addEventListener('click', () => { state.admin.approving = null; renderAdmin(); });
+    if (back) back.addEventListener('click', () => { state.admin.approving = null; state.admin.approveDraft = null; renderAdmin(); });
     $$('#adminBody [data-approverole]').forEach(b => b.addEventListener('click', () => {
+      const nm = $('#approveName'), em = $('#approveEmp'), dp = $('#approveDept');
+      state.admin.approveDraft = {
+        name: nm ? nm.value : undefined,
+        employeeCode: em ? em.value : undefined,
+        department: dp ? dp.value : undefined
+      };
       state.admin.approveRole = b.dataset.approverole || '';
       renderAdmin();
     }));
@@ -5127,6 +5155,7 @@
     const department = (($('#approveDept') || {}).value || '').trim();
     if (!name) { adminStatus(T('approveNameRequired'), true); return; }
     if (!employeeCode) { adminStatus(T('joinEmpRequired'), true); return; }
+    state.admin.approveDraft = { name: name, employeeCode: employeeCode, department: department };
     adminStatus(T('admSaving'));
     try {
       const res = await adminCall('/admin/request/approve', {
@@ -5233,6 +5262,24 @@
   }
 
   function wireMemberEditor() {
+    const unc = $('#admUnclaim');
+    if (unc) unc.addEventListener('click', async () => {
+      const cur = state.admin.current;
+      if (!cur) return;
+      if (!window.confirm(T('admUnlinkAsk', { n: cur.owner || cur.name || T('memberNoName') }))) return;
+      adminStatus(T('admSaving'));
+      try {
+        await adminCall('/admin/member/unclaim', { memberId: cur.memberId });
+      } catch (e) {
+        const c = (e && (e.message || '')) || '';
+        if (!/unknown_member|404/.test(c)) { adminStatus(adminErrMsg(e), true); return; }
+      }
+      await loadMembers(true);
+      state.admin.view = 'list';
+      state.admin.current = null;
+      renderAdmin();
+      adminStatus(T('admUnlinked'));
+    });
     const del = $('#admDeleteMember');
     if (del) del.addEventListener('click', async () => {
       const cur = state.admin.current;
