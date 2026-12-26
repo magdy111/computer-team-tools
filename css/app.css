@@ -805,7 +805,7 @@ main:has(#screen-scan:not([hidden])){padding-bottom:0}
   padding:calc(var(--safe-t) + clamp(6px,1.1dvh,12px)) clamp(10px,2.6vw,16px) calc(var(--safe-b) + clamp(8px,1.2dvh,14px))}
 .camfull[hidden]{display:none}
 .camfull .cam{flex:1 1 auto;min-height:120px;height:auto;aspect-ratio:auto;max-height:none;width:100%;margin:0;border-radius:clamp(14px,2.2dvh,22px)}
-.camfull .camchips{flex:0 0 auto;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.camfull .camchips{flex:0 0 auto;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-inline:2px;scroll-padding-inline-start:10px}
 .camfull .camchips::-webkit-scrollbar{display:none}
 .camfull .camctl{flex:0 0 auto;position:relative;z-index:5;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 2px)}
 /* شريط الحقول المقطوعة جوه شاشة الكاميرا */
