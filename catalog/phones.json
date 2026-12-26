@@ -53,6 +53,7 @@
     "A3408",
     "iPhone17,5"
    ],
+   "code": "A3212",
    "spec_source": "https://www.gsmarena.com/apple_iphone_16e-13395.php"
   },
   {
@@ -90,6 +91,7 @@
     "A3519",
     "A3521"
    ],
+   "code": "iPhone18,3",
    "spec_source": "https://www.gsmarena.com/apple_iphone_17-14050.php"
   },
   {
@@ -128,6 +130,7 @@
     "A3522",
     "A3524"
    ],
+   "code": "iPhone18,1",
    "spec_source": "https://www.gsmarena.com/apple_iphone_17_pro-14049.php"
   },
   {
@@ -169,6 +172,7 @@
     "A3527",
     "A3525"
    ],
+   "code": "iPhone18,2",
    "spec_source": "https://www.gsmarena.com/apple_iphone_17_pro_max-13964.php"
   },
   {
@@ -203,6 +207,7 @@
     "A3635",
     "iPhone18,5"
    ],
+   "code": "A3634",
    "spec_source": "https://www.gsmarena.com/apple_iphone_17e-14487.php"
   },
   {
@@ -243,6 +248,7 @@
     "A3715",
     "iPhone19,2"
    ],
+   "code": "A3714",
    "spec_source": "https://www.gsmarena.com/apple_iphone_18_pro-14934.php"
   },
   {
@@ -285,6 +291,7 @@
     "A3718",
     "iPhone19,3"
    ],
+   "code": "A3717",
    "spec_source": "https://www.gsmarena.com/apple_iphone_18_pro_max-14716.php"
   },
   {
@@ -322,6 +329,7 @@
     "A3518",
     "A3516"
    ],
+   "code": "iPhone18,4",
    "spec_source": "https://www.gsmarena.com/apple_iphone_17_air-13502.php"
   },
   {
@@ -358,6 +366,7 @@
     "A3719",
     "iPhone19,4"
    ],
+   "code": "A3720",
    "spec_source": "https://www.gsmarena.com/apple_iphone_duo_fold-13804.php"
   },
   {
@@ -373,7 +382,27 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2025",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Indigo",
+    "Frost",
+    "Lemongrass",
+    "Obsidian"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "GK2MP",
+    "GLBW0",
+    "GL066"
+   ],
+   "code": "GK2MP",
+   "spec_source": "https://www.gsmarena.com/google_pixel_10_5g-13979.php"
   },
   {
    "brand": "Google",
@@ -390,7 +419,29 @@
     "Pro"
    ],
    "announced": "Aug 2025",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Moonstone",
+    "Jade",
+    "Porcelain",
+    "Obsidian"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "16GB"
+   ],
+   "model_codes": [
+    "GEHN3",
+    "G4QUR",
+    "GN4F5"
+   ],
+   "code": "GEHN3",
+   "spec_source": "https://www.gsmarena.com/google_pixel_10_pro_5g-13987.php"
   },
   {
    "brand": "Google",
@@ -407,7 +458,25 @@
     "Pro"
    ],
    "announced": "Aug 2025",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Moonstone",
+    "Jade"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "16GB"
+   ],
+   "model_codes": [
+    "GU0NP",
+    "GM66V"
+   ],
+   "code": "GU0NP",
+   "spec_source": "https://www.gsmarena.com/google_pixel_10_pro_fold-14014.php"
   },
   {
    "brand": "Google",
@@ -424,7 +493,28 @@
     "Pro"
    ],
    "announced": "Aug 2025",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Moonstone",
+    "Jade",
+    "Porcelain",
+    "Obsidian"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "16GB"
+   ],
+   "model_codes": [
+    "G45RY",
+    "GUL82",
+    "GYPW4"
+   ],
+   "code": "G45RY",
+   "spec_source": "https://www.gsmarena.com/google_pixel_10_pro_xl_5g-13988.php"
   },
   {
    "brand": "Google",
@@ -439,7 +529,27 @@
    ],
    "variant_flags": [],
    "announced": "Feb 2026",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Obsidian",
+    "Fog",
+    "Berry",
+    "Lavender"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "GE1GQ",
+    "GV0BP",
+    "G4H7L"
+   ],
+   "code": "GE1GQ",
+   "spec_source": "https://www.gsmarena.com/google_pixel_10a_5g-14474.php"
   },
   {
    "brand": "Google",
@@ -454,7 +564,26 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Frost",
+    "Pistachio",
+    "Hibiscus",
+    "Obsidian"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "GUJ0N",
+    "GPQQ7"
+   ],
+   "code": "GUJ0N",
+   "spec_source": "https://www.gsmarena.com/google_pixel_11_5g-14799.php"
   },
   {
    "brand": "Google",
@@ -471,7 +600,28 @@
     "Pro"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Canyon",
+    "Olive",
+    "Fog",
+    "Obsidian"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "GM45K",
+    "G7SWN"
+   ],
+   "code": "GM45K",
+   "spec_source": "https://www.gsmarena.com/google_pixel_11_pro_5g-14801.php"
   },
   {
    "brand": "Google",
@@ -488,7 +638,24 @@
     "Pro"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Obsidian",
+    "Olive"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "16GB"
+   ],
+   "model_codes": [
+    "GZDQ6"
+   ],
+   "code": "GZDQ6",
+   "spec_source": "https://www.gsmarena.com/google_pixel_11_pro_fold-14874.php"
   },
   {
    "brand": "Google",
@@ -505,7 +672,28 @@
     "Pro"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Canyon",
+    "Olive",
+    "Fog",
+    "Obsidian"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "G4HCD",
+    "GBC0H"
+   ],
+   "code": "G4HCD",
+   "spec_source": "https://www.gsmarena.com/google_pixel_11_pro_xl_5g-14800.php"
   },
   {
    "brand": "Google",
@@ -520,7 +708,27 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2025",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Obsidian",
+    "Porcelain",
+    "Iris",
+    "Peony"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "GXQ96",
+    "GTF7P",
+    "G3Y12"
+   ],
+   "code": "GXQ96",
+   "spec_source": "https://www.gsmarena.com/google_pixel_9a-13478.php"
   },
   {
    "brand": "Google",
@@ -535,7 +743,20 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2025",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Matte Black",
+    "Polished Silver",
+    "Champagne Gold",
+    "Satin Moonstone"
+   ],
+   "storages": [
+    "32GB"
+   ],
+   "rams": [
+    "2GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/google_pixel_watch_4-14088.php"
   },
   {
    "brand": "Google",
@@ -550,7 +771,27 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/google-phones-107.php"
+   "source": "https://www.gsmarena.com/google-phones-107.php",
+   "colors": [
+    "Matte Black",
+    "Polished Silver",
+    "Champagne Gold",
+    "Satin Pyrite"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "3GB"
+   ],
+   "model_codes": [
+    "G0F3Y",
+    "G1XJ6",
+    "G25QD",
+    "GFW3R"
+   ],
+   "code": "G0F3Y",
+   "spec_source": "https://www.gsmarena.com/google_pixel_watch_5-14860.php"
   },
   {
    "brand": "Honor",
@@ -565,7 +806,22 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "Midnight Black",
+    "Ocean Cyan"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "LNA-NX1"
+   ],
+   "code": "LNA-NX1",
+   "spec_source": "https://www.gsmarena.com/honor_500_smart_5g-14689.php"
   },
   {
    "brand": "Honor",
@@ -580,7 +836,26 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "Golden White",
+    "Black",
+    "Orange"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "VKJ-NX9"
+   ],
+   "code": "VKJ-NX9",
+   "spec_source": "https://www.gsmarena.com/honor_600_5g-14605.php"
   },
   {
    "brand": "Honor",
@@ -597,7 +872,26 @@
     "Pro"
    ],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "Golden White",
+    "Black",
+    "Orange"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "VKP-NX9"
+   ],
+   "code": "VKP-NX9",
+   "spec_source": "https://www.gsmarena.com/honor_600_pro_5g-14604.php"
   },
   {
    "brand": "Honor",
@@ -612,7 +906,26 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "Meteor Silver",
+    "Velvet Black",
+    "Misty Purple"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "MRK-NX1",
+    "MRK-NX3"
+   ],
+   "code": "MRK-NX1",
+   "spec_source": "https://www.gsmarena.com/honor_600_smart_5g-14738.php"
   },
   {
    "brand": "Honor",
@@ -627,7 +940,24 @@
    ],
    "variant_flags": [],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "Velvet Gray",
+    "Desert Gold",
+    "Vital Green"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "LNA-NX3"
+   ],
+   "code": "LNA-NX3",
+   "spec_source": "https://www.gsmarena.com/honor_600e_5g-14688.php"
   },
   {
    "brand": "Honor",
@@ -642,7 +972,25 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "Misty Purple",
+    "Desert Gold",
+    "Velvet Black"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "MRK-NX1"
+   ],
+   "code": "MRK-NX1",
+   "spec_source": "https://www.gsmarena.com/honor_600s_5g-15047.php"
   },
   {
    "brand": "Honor",
@@ -657,7 +1005,26 @@
    ],
    "variant_flags": [],
    "announced": "Nov 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "White",
+    "Dark blue",
+    "Blue",
+    "Pink"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "FAA-AN00"
+   ],
+   "code": "FAA-AN00",
+   "spec_source": "https://www.gsmarena.com/honor_700_5g-15086.php"
   },
   {
    "brand": "Honor",
@@ -674,7 +1041,26 @@
     "Pro"
    ],
    "announced": "Nov 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "White",
+    "Dark blue",
+    "Blue",
+    "Pink"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "FAP-AN00"
+   ],
+   "code": "FAP-AN00",
+   "spec_source": "https://www.gsmarena.com/honor_700_pro_5g-15069.php"
   },
   {
    "brand": "Honor",
@@ -689,7 +1075,25 @@
    ],
    "variant_flags": [],
    "announced": "Nov 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "White",
+    "Dark blue",
+    "Blue",
+    "Pink"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "FAS-AN00"
+   ],
+   "code": "FAS-AN00",
+   "spec_source": "https://www.gsmarena.com/honor_700s_5g-15085.php"
   },
   {
    "brand": "Honor",
@@ -704,7 +1108,26 @@
    ],
    "variant_flags": [],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "Black",
+    "Silver"
+   ],
+   "storages": [
+    "32GB",
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "3GB",
+    "4GB"
+   ],
+   "model_codes": [
+    "BLK-L03",
+    "BLK-L09"
+   ],
+   "code": "BLK-L03",
+   "spec_source": "https://www.gsmarena.com/honor_choice_t10-15080.php"
   },
   {
    "brand": "Honor",
@@ -719,7 +1142,24 @@
    ],
    "variant_flags": [],
    "announced": "Nov 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "Black",
+    "Silver",
+    "Orange"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "GAS-L09",
+    "GAS-L19"
+   ],
+   "code": "GAS-L09",
+   "spec_source": "https://www.gsmarena.com/honor_choice_t20-15105.php"
   },
   {
    "brand": "Honor",
@@ -734,7 +1174,27 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "Black",
+    "White",
+    "Green",
+    "Yellow"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "MLY-AN00"
+   ],
+   "code": "MLY-AN00",
+   "spec_source": "https://www.gsmarena.com/honor_magic9_5g-14970.php"
   },
   {
    "brand": "Honor",
@@ -753,7 +1213,28 @@
     "Max"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "Shadow Black",
+    "Glacier Silver",
+    "Moss Green",
+    "Red"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "WKL-N59",
+    "WKL-AN20"
+   ],
+   "code": "WKL-N59",
+   "spec_source": "https://www.gsmarena.com/honor_magic9_pro_max_5g-14940.php"
   },
   {
    "brand": "Honor",
@@ -768,7 +1249,26 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "Black",
+    "White",
+    "Green",
+    "Yellow"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "MLM-AN00"
+   ],
+   "code": "MLM-AN00",
+   "spec_source": "https://www.gsmarena.com/honor_magic9_super_5g-14969.php"
   },
   {
    "brand": "Honor",
@@ -783,7 +1283,24 @@
    ],
    "variant_flags": [],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "Black",
+    "Gold"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "LOG-AN10"
+   ],
+   "code": "LOG-AN10",
+   "spec_source": "https://www.gsmarena.com/honor_play10_5g-14713.php"
   },
   {
    "brand": "Honor",
@@ -798,7 +1315,26 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "Black",
+    "Silver",
+    "Gold",
+    "Purple"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "MRK-AN00"
+   ],
+   "code": "MRK-AN00",
+   "spec_source": "https://www.gsmarena.com/honor_play11_5g-14944.php"
   },
   {
    "brand": "Honor",
@@ -815,7 +1351,22 @@
     "Plus"
    ],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "Silver",
+    "Gold"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "LNA-AN00"
+   ],
+   "code": "LNA-AN00",
+   "spec_source": "https://www.gsmarena.com/honor_play11_plus_5g-14662.php"
   },
   {
    "brand": "Honor",
@@ -830,7 +1381,23 @@
    ],
    "variant_flags": [],
    "announced": "Dec 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "Black",
+    "Blue",
+    "Gold"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "6GB"
+   ],
+   "model_codes": [
+    "LAB-AN00"
+   ],
+   "code": "LAB-AN00",
+   "spec_source": "https://www.gsmarena.com/honor_play11m_5g-15154.php"
   },
   {
    "brand": "Honor",
@@ -845,7 +1412,26 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "colors": [
+    "Midnight Black",
+    "Light Blue",
+    "Starry Purple"
+   ],
+   "storages": [
+    "32GB",
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "3GB",
+    "4GB"
+   ],
+   "model_codes": [
+    "MLD-LX2"
+   ],
+   "code": "MLD-LX2",
+   "spec_source": "https://www.gsmarena.com/honor_play20a-14897.php"
   },
   {
    "brand": "Honor",
@@ -860,7 +1446,8 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_play20c-14994.php"
   },
   {
    "brand": "Honor",
@@ -875,7 +1462,8 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_robot_phone_5g-14827.php"
   },
   {
    "brand": "Honor",
@@ -890,7 +1478,8 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_turbo_5g-14881.php"
   },
   {
    "brand": "Honor",
@@ -905,7 +1494,8 @@
    ],
    "variant_flags": [],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_win_turbo_5g-14684.php"
   },
   {
    "brand": "Honor",
@@ -920,7 +1510,8 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_win_turbo2_5g-15019.php"
   },
   {
    "brand": "Honor",
@@ -935,7 +1526,8 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_win2_5g-15020.php"
   },
   {
    "brand": "Honor",
@@ -950,7 +1542,8 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_win2_rt_5g-15021.php"
   },
   {
    "brand": "Honor",
@@ -967,7 +1560,8 @@
     "Plus"
    ],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_x5d_plus-14584.php"
   },
   {
    "brand": "Honor",
@@ -982,7 +1576,8 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_x5d_s-14993.php"
   },
   {
    "brand": "Honor",
@@ -997,7 +1592,8 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_x6e-14843.php"
   },
   {
    "brand": "Honor",
@@ -1016,7 +1612,8 @@
     "Max"
    ],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_x70_pro_max_5g-14729.php"
   },
   {
    "brand": "Honor",
@@ -1031,7 +1628,8 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_x70_refresh_edition_5g-14589.php"
   },
   {
    "brand": "Honor",
@@ -1046,7 +1644,8 @@
    ],
    "variant_flags": [],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_x7e-14677.php"
   },
   {
    "brand": "Honor",
@@ -1063,7 +1662,8 @@
     "Plus"
    ],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_x7e_plus_5g-14834.php"
   },
   {
    "brand": "Honor",
@@ -1080,7 +1680,8 @@
     "Plus"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_x7e_plus-14896.php"
   },
   {
    "brand": "Honor",
@@ -1099,7 +1700,8 @@
     "Max"
    ],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_x80_pro_max_5g-14718.php"
   },
   {
    "brand": "Honor",
@@ -1114,7 +1716,8 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_x8e-15044.php"
   },
   {
    "brand": "Honor",
@@ -1131,7 +1734,8 @@
     "Pro"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_x9e_pro_5g-14949.php"
   },
   {
    "brand": "Honor",
@@ -1146,7 +1750,8 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/honor-phones-121.php"
+   "source": "https://www.gsmarena.com/honor-phones-121.php",
+   "spec_source": "https://www.gsmarena.com/honor_x9e_s_5g-15046.php"
   },
   {
    "brand": "Huawei",
