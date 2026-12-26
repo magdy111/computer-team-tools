@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.3';
+  const APP_VERSION = 'v9.4';
 
   const state = {
     devices: [],
@@ -62,8 +62,30 @@
     return (bytes / 1024 / 1024).toFixed(1) + ' MB';
   }
 
+  /* ---------------- haptics ---------------- */
+  // Web Vibration API. Works on Android (Chrome / WebView).
+  // iOS Safari has no navigator.vibrate, so there it silently does nothing.
+  function haptic(kind) {
+    try {
+      if (!('vibrate' in navigator) || typeof navigator.vibrate !== 'function') return false;
+      const map = {
+        tap: 8,
+        shot: 12,
+        save: [14, 40, 22],
+        export: [10, 30, 10],
+        nav: 6,
+        snap: 5,
+        error: [28, 50, 28]
+      };
+      const p = map[kind];
+      if (!p) return false;
+      return navigator.vibrate(p);
+    } catch (e) { return false; }
+  }
+
   let toastTimer = 0;
   function toast(msg, bad) {
+    if (bad) haptic('error');
     const el = $('#toast');
     el.textContent = msg;
     el.className = 'toast' + (bad ? ' bad' : '');
@@ -689,6 +711,7 @@
     ).join('');
     $('#colourChips').querySelectorAll('button').forEach(b => {
       b.addEventListener('click', () => {
+        haptic('snap');
         $('#fColour').value = b.dataset.col;
         state.draft.colour = b.dataset.col;
         refreshFields();
@@ -697,12 +720,14 @@
     $('#storageChips').addEventListener('click', (e) => {
       const b = e.target.closest('button[data-st]');
       if (!b) return;
+      haptic('snap');
       setDraftField('storage', state.draft.storage === b.dataset.st ? '' : b.dataset.st);
       refreshFields();
     });
     $('#ramChips').addEventListener('click', (e) => {
       const b = e.target.closest('button[data-ram]');
       if (!b) return;
+      haptic('snap');
       setDraftField('ram', state.draft.ram === b.dataset.ram ? '' : b.dataset.ram);
       refreshFields();
     });
@@ -712,6 +737,7 @@
 
   /* ---------------- tabs ---------------- */
   function setTab(name) {
+    if (state.tab !== name) haptic('nav');
     state.tab = name;
     $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     $('#screen-scan').hidden = name !== 'scan';
@@ -1200,6 +1226,7 @@
     if (repeatOn()) applyLastChoices();
     state.camAutoDone = false;
     setCamCollapsed(!repeatOn());
+    haptic('save');
     toast(T('btnSaved'));
     renderList();
     renderSend();
@@ -1496,6 +1523,7 @@
   async function doExport() {
     const rows = rangeRows();
     if (!rows.length) { toast(T('emptyRange'), true); return; }
+    haptic('export');
     const blob = buildBlob(rows);
     const name = fileName();
     const file = new File([blob], name, { type: blob.type });
@@ -3565,6 +3593,83 @@
     return btn;
   }
 
+  function closeSheetByDrag(modal) {
+    if (!modal) return;
+    haptic('snap');
+    if (modal.id === 'settings') { closeSettings(); return; }
+    const b = modal.querySelector('[data-sheet-close]');
+    if (b) { b.click(); return; }
+    modal.hidden = true;
+    lockBody(false);
+  }
+
+  /* سحب واحد لكل الشيتات: ينزل الشيت من أي مكان فيه، ويقفل بس لو السحب
+     عدّى ٢٥% من ارتفاع الشيت أو كان سريع. السلايدرز والجدول الأفقي مستثنيين. */
+  function wireSheetDrag(modal) {
+    if (!modal || modal.dataset.dragWired === '1') return;
+    const card = modal.querySelector('.detail-card, .sheet-card');
+    if (!card) return;
+    modal.dataset.dragWired = '1';
+    const scroller = card.querySelector('.sheet-scroll') || card;
+    const scrollable = (el) => {
+      if (!el || el === card || el === document.body || !el.getBoundingClientRect) return false;
+      const cs = getComputedStyle(el);
+      const y = /(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 2;
+      const x = /(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 2;
+      return y || x;
+    };
+    const blocked = (el) => {
+      if (!el || !el.closest) return false;
+      if (el.closest('input[type=range], .setseg, [data-nodrag]')) return true;
+      for (let n = el; n && n !== card; n = n.parentElement) if (scrollable(n)) return true;
+      return false;
+    };
+    let y0 = null, x0 = 0, dy = 0, dir = '', active = false, lastY = 0, lastT = 0, vel = 0;
+    card.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1 || blocked(e.target)) { y0 = null; return; }
+      const t = e.touches[0];
+      y0 = t.clientY; x0 = t.clientX; dy = 0; dir = ''; active = false;
+      lastY = t.clientY; lastT = Date.now(); vel = 0;
+    }, { passive: true });
+    card.addEventListener('touchmove', (e) => {
+      if (y0 === null) return;
+      const t = e.touches[0];
+      const dyy = t.clientY - y0, dxx = t.clientX - x0;
+      if (!dir) {
+        if (Math.abs(dxx) > 6 && Math.abs(dxx) > Math.abs(dyy)) { dir = 'h'; y0 = null; return; }
+        if (Math.abs(dyy) > 6) dir = 'v'; else return;
+      }
+      if (dir !== 'v') return;
+      if (dyy < 0) { y0 = null; return; }
+      if ((scroller.scrollTop || 0) > 0) { y0 = null; return; }
+      const now = Date.now();
+      vel = (t.clientY - lastY) / Math.max(1, now - lastT);
+      lastY = t.clientY; lastT = now;
+      dy = dyy; active = true;
+      if (e.cancelable) e.preventDefault();
+      card.style.transition = 'none';
+      card.style.transform = 'translateY(' + Math.min(dy, card.offsetHeight) + 'px)';
+    }, { passive: false });
+    const finish = () => {
+      if (y0 === null && !active) return;
+      const h = card.offsetHeight || 1;
+      const far = dy >= h * 0.25;
+      const fast = vel > 0.55 && dy > 24;
+      y0 = null; dir = ''; active = false;
+      card.style.transition = 'transform .2s cubic-bezier(.22,.61,.36,1)';
+      if (far || fast) {
+        card.style.transform = 'translateY(' + (h + 60) + 'px)';
+        setTimeout(() => { closeSheetByDrag(modal); card.style.transition = ''; card.style.transform = ''; }, 130);
+      } else {
+        card.style.transform = '';
+        setTimeout(() => { card.style.transition = ''; }, 220);
+      }
+      dy = 0; vel = 0;
+    };
+    card.addEventListener('touchend', finish);
+    card.addEventListener('touchcancel', finish);
+  }
+
   function ensureSheetClose() {
     $$('.detail-modal, .sheet-modal').forEach(modal => {
       if (!modal || modal.id === 'settings') return;
@@ -3644,11 +3749,6 @@
     const ap = $('#btnAdminPage');
     if (ap) ap.addEventListener('click', openAdminPage);
 
-    const card = $('#settingsCard');
-    let y0 = null, dy = 0;
-    card.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
-    card.addEventListener('touchmove', (e) => { if (y0 === null) return; dy = e.touches[0].clientY - y0; if (dy > 0 && card.scrollTop <= 0) card.style.transform = 'translateY(' + Math.min(dy, 160) + 'px)'; }, { passive: true });
-    card.addEventListener('touchend', () => { if (y0 === null) return; card.style.transform = ''; if (dy > 110) closeSettings(); y0 = null; dy = 0; });
   }
 
   function openCodeSheet() {
@@ -3814,6 +3914,7 @@
     });
 
     $('#btnShot').addEventListener('click', async () => {
+      haptic('shot');
       const el = $('#camState');
       el.textContent = T('camReading');
       clearHint();
@@ -3822,6 +3923,7 @@
         codes = await Scanner.decodeVideoFrame($('#cam'));
       } catch (err) {
         const msg = String((err && err.message) || '');
+        haptic('error');
         if (msg.indexOf('zxing') >= 0 || msg.indexOf('wasm') >= 0) { el.textContent = T('camFailShort'); showHint(T('decoderFail')); return; }
       }
       if (codes && codes.length) {
@@ -3972,7 +4074,8 @@
     renderList();
     renderSend();
     setTab('scan');
-    setCamCollapsed(true);
+    /* الشاشة بتفتح والكاميرا ظاهرة في مكانها (متوقفة) — مش مطوية */
+    setCamCollapsed(false);
     if (!Scanner.isActive()) {
       $('#camWrap').classList.add('idle');
       $('#camState').className = 'chip';
@@ -4054,7 +4157,8 @@
 
   function ensureSheetCloseHook() {
     ensureSheetClose();
-    const obs = new MutationObserver(() => ensureSheetClose());
+    $$('.detail-modal, .sheet-modal').forEach(wireSheetDrag);
+    const obs = new MutationObserver(() => { ensureSheetClose(); $$('.detail-modal, .sheet-modal').forEach(wireSheetDrag); });
     $$('.detail-modal, .sheet-modal').forEach(m => obs.observe(m, { attributes: true, attributeFilter: ['hidden'], childList: false }));
   }
 
