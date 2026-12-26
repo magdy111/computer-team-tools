@@ -1,11 +1,11 @@
 {
- "version": "1.5.9",
- "versionCode": 20,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.9.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.9.apk",
- "sha256": "243de704fcdbb91a41a4a8e870b4dbb0ef56b9d3b271960a566a43c584336a29",
- "size": 17608571,
- "notes": "محرك القراءة: تجهيز الملصق قبل القراءة (رمادي + تباين تلقائي + تصحيح ميل + تكبير ×2) وقراءة النسخة النظيفة والأصلية واختيار الأفضل، وتحقق IMEI قبل الحفظ (Luhn + ماركة الـTAC + خانات مشكوك فيها + تجاوز صريح)، وقراءة متوازية لكذا صورة من المعرض بترتيب محفوظ، والكتالوج بقى قاعدة SQLite جوه التطبيق، والمزامنة بقت بكورسور العقد الجديد مع رفع مضغوط gzip. وكمان زرار إغلاق (×) في عنوان كل شيت.",
- "notes_en": "Reading engine: label pre-processing (grey, auto-contrast, deskew, 2x) with both the cleaned and the plain image read and the better one kept, IMEI validation before save (Luhn, TAC brand, doubtful digits, explicit override), parallel reading for several gallery photos in order, the catalog as a SQLite database inside the app, and sync on the new contract cursor with a gzipped push. Plus a visible close (x) on every sheet header.",
+ "version": "1.6.0",
+ "versionCode": 21,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.0.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.0.apk",
+ "sha256": "8da6f5df4dc3a9fb134495d1dddf004cf69b92cf529117b7838ff359a1667757",
+ "size": 18077466,
+ "notes": "تصميم الكاميرا الجديد: قراءة من صورة ثابتة فقط، واللايف إرشاد يكشف الملصق ويرسم مربعًا واحدًا حوله أخضر عند الجاهزية، والمعاينة تملأ الشاشة، والقراءة داخل الإطار فقط، وتتوقف المعاينة بعد اللقطة. جدول TAC محلي داخل التطبيق (٣٠٦١٥ كودًا) ومنطق المسارات المتعددة (TAC + القارئ + كود الموديل + الباركود) بعلامة ✓ أو «مش متأكد». اهتزاز في اللمس والحفظ والتصدير والأخطاء. سجل عمليات يومي (٧ أيام، رفع تقرير واحد يوميًا، دون أرقام IMEI أو سيريال أو أسماء) مع زرار اللوج وزرار إرسال تقرير بالأخطاء في الإعدادات. قراءة سطر الذاكرة (12GB | 256GB) للرام والمساحة. كل النصوص فصحى.",
+ "notes_en": "New camera design: reading from the still photo only, a live guide that finds the label and draws one box around it (green when ready), an edge-to-edge preview, reading inside the frame only, and the preview freezing after the shot. Local TAC table (30,615 codes) and multi-path matching (TAC + OCR + model code + barcode) with a tick or «not sure». Haptics on touch, save, export and errors. A daily operations log (7 days, one report a day, no IMEIs, serials or names) with a log button and an error-report button in the settings. The memory line (12GB | 256GB) now fills RAM and storage. All texts in Modern Standard Arabic.",
  "published": "2026-12-26"
 }
