@@ -351,6 +351,11 @@
             <button class="camhead-btn" id="camToggle" type="button">إغلاق</button>
           </div>
         </div>
+        <img class="shotpreview" id="shotPreview" alt="" hidden>
+        <div class="shotprog" id="shotProg" hidden>
+          <div class="shotprog-l" id="shotProgL">جارٍ قراءة الصورة…</div>
+          <div class="shotprog-b"><i id="shotProgBar"></i></div>
+        </div>
         <div class="cam-idle" id="camIdle">
           <svg width="34" height="34"><use href="#i-cam"/></svg>
           <span id="camIdleTxt">الكاميرا متوقفة</span>
@@ -363,10 +368,16 @@
       </div>
 
       <div class="camchips" id="camChips" aria-live="polite"></div>
+      <div class="jobcard" id="jobCard" hidden>
+        <div class="jobcard-t" id="jobTxt">جارٍ المعالجة…</div>
+        <div class="jobcard-b"><i id="jobBar"></i></div>
+        <button class="jobcard-btn" id="jobBtn" type="button" hidden>افتح النتيجة</button>
+      </div>
 
       <div class="camctl">
         <button class="btn primary" id="btnShot" type="button" disabled><svg width="18" height="18"><use href="#i-cam"/></svg><span>التقاط صورة</span></button>
         <button class="btn ghost" id="btnStart" type="button"><span>تشغيل الكاميرا</span></button>
+        <button class="btn ghost" id="btnRetake" type="button" hidden><span>إعادة التصوير</span></button>
         <label class="cambtn ghost pickbtn2" id="btnPick"><svg width="17" height="17"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileIn" accept="image/*" hidden></label>
       </div>
 </div>
