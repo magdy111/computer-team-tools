@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.83';
+  const APP_VERSION = 'v9.84';
 
   const state = {
     devices: [],
@@ -4671,7 +4671,7 @@
   }
 
   async function loadRequests(quiet) {
-    if (!canAdmin()) { updateReqBadge(0); return; }
+    if (!canAdmin() && !canAddMembers()) { updateReqBadge(0); return; }
     try {
       const data = await adminCall('/admin/requests');
       state.admin.requests = Array.isArray(data) ? data : (data.requests || []);
@@ -4680,6 +4680,19 @@
     updateReqBadge(n);
     if (n && !quiet) notifyNewRequests(n);
     if (canAdmin() && !state.admin.approving && !state.admin.current) renderAdmin();
+    else if (!canAdmin() && canAddMembers()) {
+      const box = $('#amReqList');
+      if (box) {
+        const rows = (state.admin.requests || []).length
+          ? state.admin.requests.map(r => '<div class="reqrow"><div><b>' + esc(r.requestedName || r.employeeCode || T('memberNoName')) + '</b><span>' +
+              (r.employeeCode ? esc(T('joinEmpShort')) + ': ' + esc(r.employeeCode) + ' \u00b7 ' : '') + esc(ago(r.createdAt)) + '</span></div>' +
+              '<div class="reqbtns"><button type="button" class="okbtn" data-amapprove="' + esc(r.requestId) + '">' + esc(T('approve')) + '</button>' +
+              '<button type="button" class="nobtn" data-amreject="' + esc(r.requestId) + '">' + esc(T('reject')) + '</button></div></div>').join('')
+          : '<div class="soon">' + esc(T('noRequests')) + '</div>';
+        box.innerHTML = rows;
+        wireAddMembersBlock();
+      }
+    }
   }
 
   /* شارة عدد الطلبات على تاب الفريق + شارة أيقونة التطبيق */
