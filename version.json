@@ -1,11 +1,11 @@
 {
- "version": "1.5.5",
- "versionCode": 16,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.5.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.5.apk",
- "sha256": "3af32bdc9080b1b42436f06b3b37299769c73935fb0e85d98366f2baafd85169",
- "size": 17537612,
- "notes": "قسم الإدارة بقى بيختفي خالص لأي عضو مش مدير: بيظهر بس للأدمن أو مين عنده addMembers/changeCode زي الويب، والتطبيق بيسأل السيرفر عن صلاحياته أول ما يفتح. قايمة الأعضاء بقت سطر لكل عضو (الاسم + الشارة + الدور + مربوط بجهاز/متجهز + عدد السجلات)، وبالضغط على أي عضو بتفتح صفحة بروفايل فيها الاسم والشارة والدور والصلاحيات الخمسة والإيقاف وزر حفظ واحد. زرار «فك الربط» بقى جوه البروفايل وبيظهر للمربوطين بس، والمتجهز بيشوف «حذف العضو» بدله.",
- "notes_en": "The admin section now disappears completely for any member who is not an admin: it shows only for the owner or a member with addMembers/changeCode, as on the web, and the app asks the server for its permissions on every start. The member list is one line per member (name, badge, role, linked or prepared, record count); tapping a member opens a profile page with the name, badge, role, the five permissions, the blocked switch and one save button. Unlink now lives inside the profile and shows only for a member with a phone on it; a prepared member gets Delete instead.",
+ "version": "1.5.6",
+ "versionCode": 17,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.6.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.6.apk",
+ "sha256": "1ae3bd1645586a79caf5acd1d32a397ac73c60843c8a80e60733a7bb808af8f8",
+ "size": 17555384,
+ "notes": "إصلاح 26 بند من لفّة الباجز. الأهم: زر التحديث في شاشة الفريق مبقاش يمسح كود الفريق، وتعديل سجل قديم مبقاش يعمل نسخة مكررة على السيرفر، والمزامنة مابقتش تمسح صور السجلات، وزرار الرجوع ولفّ الشاشة مابقوش يضيّعوا الفورم، وأي عضو يقدر يغيّر كود الفريق مع سؤال «تنقل سجلاتك القديمة للفريق الجديد؟». ورسايل السيرفر بقت واضحة (موقوف/مش معتمد/كود غلط)، وشريط أحمر للجهاز الموقوف، وكود الإدارة مبقاش بيتخزن على الجهاز، وكل نص في الواجهة بيتبع اللغة، واسم ملف التصدير DeviceLog-IMEI-DATE.xlsx في الوضعين.",
+ "notes_en": "All 26 items from the bug pass. The important ones: the refresh button in the team sheet no longer wipes the team code, editing an existing record no longer creates a duplicate on the server, a sync no longer deletes a record's photos, the back button and screen rotation no longer throw the form away, and any member can change the team code with a 'move your old records to the new team?' question. Server errors are now named (blocked, not approved, wrong code), a blocked phone gets a red strip, the admin code is no longer stored on the device, every UI string follows the language, and the export file is DeviceLog-IMEI-DATE.xlsx in both languages.",
  "published": "2026-12-26"
 }
