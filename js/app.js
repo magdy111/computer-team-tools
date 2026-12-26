@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.13';
+  const APP_VERSION = 'v9.14';
 
   const state = {
     devices: [],
@@ -491,7 +491,12 @@
       const brand = bar >= 0 ? k.slice(0, bar) : '';
       let name = bar >= 0 ? k.slice(bar + 1) : k;
       if (brand && name.toUpperCase().indexOf(brand.toUpperCase()) === 0) name = name.slice(brand.length).trim();
-      const canon = canonicalName(name) || name;
+      let canon = canonicalName(name);
+      if (!canon) {
+        const hasBrand = brand && name.toUpperCase().indexOf(brand.toUpperCase()) >= 0;
+        const niceBrand = brand ? brand.charAt(0) + brand.slice(1).toLowerCase() : '';
+        canon = (brand && !hasBrand) ? (niceBrand + ' ' + name) : name;
+      }
       const list = models[k] || [];
       for (let i = 0; i < list.length; i++) if (!tacMap[String(list[i])]) tacMap[String(list[i])] = canon;
     });
