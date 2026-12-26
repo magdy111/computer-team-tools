@@ -1,11 +1,11 @@
 {
- "version": "1.6.1",
- "versionCode": 22,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.1.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.1.apk",
- "sha256": "af7b9d4b316ce4d7c3f43cbba1fba64cb4049bdd78c068f0a65850749fac8c8b",
- "size": 18152570,
- "notes": "شاشة الفريق بقت شاشة كاملة مكان الشيت، كل الأزرار بمقاس الويب (ارتفاع ٥٠، نصف قطر ١٦، ١٤.٥ عريض)، الـchips بألوان الويب (surface-2 والمفعّل accent-dim بنص accent)، شريط التابات بألوان الويب، وحركة انتقال بين التابات (تلاشي ١٨٠مث + انزلاق خفيف). الأيقونة وشاشة البدء زي اللايف بالظبط — مفيش تغيير.",
- "notes_en": "Team tab is a full screen instead of a bottom sheet, every button uses the web size (50 high, radius 16, 14.5 bold), chips use the web colours (surface-2, active accent-dim with accent text), the tab bar uses the web colours, and tabs cross-fade and slide. Icon and splash are unchanged from the live build.",
+ "version": "1.6.2",
+ "versionCode": 23,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.2.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.2.apk",
+ "sha256": "b295b6e909df311c7887669cda815ea80258eee20ea10ac7f3b58f02bd47989a",
+ "size": 18170226,
+ "notes": "ميزات الفريق انتقلت من الويب: تابين في شاشة الفريق (الفريق / المديرين) — تاب المديرين بيتكوّن للمدير بس، ٧ صلاحيات (view, edit, export, addMembers, changeCode, viewTeam, admin) بأسماء عربية في الموافقة وفورم العضو، قايمة الفريق بالاسم وكود الموظف والحالة، سجل نشاط المديرين بالعربي مع فلتر بالنوع، بادج المزامنة بقى يقول سبب الرفض الحقيقي مع «إعادة المحاولة» و«امسح العضوية»، ومفيش «تم الحفظ» كاذب: رد السيرفر بيتقارن باللي اتبعت. وكود الإدارة مش إجباري — التوكن العضوي هو الاعتماد.",
+ "notes_en": "Web team features on Android: two tabs (team / managers, the managers tab only exists for an admin), seven permissions with Arabic labels in the approve and member forms, the team list with employee code and state, the managers' activity log in Arabic with an action filter, the sync badge now showing the server's real reason with retry and clear-membership, and no false saved message: the server's answer is compared with what was sent. The admin code is no longer required; the member token is the credential.",
  "published": "2026-12-26"
 }
