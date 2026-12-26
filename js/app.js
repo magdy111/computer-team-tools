@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.18';
+  const APP_VERSION = 'v9.19';
 
   const state = {
     devices: [],
@@ -124,6 +124,33 @@
     { ar: 'بنفسجي', en: 'Purple', dot: '#9B6BE8' },
     { ar: 'أحمر', en: 'Red', dot: '#E45757' }
   ];
+  const COLOUR_AR = [
+    ['natural titanium', 'تيتانيوم طبيعي'], ['desert titanium', 'تيتانيوم صحراوي'],
+    ['black titanium', 'تيتانيوم أسود'], ['white titanium', 'تيتانيوم أبيض'],
+    ['blue titanium', 'تيتانيوم أزرق'], ['silver shadow', 'فضي'],
+    ['pink gold', 'ذهبي وردي'], ['cobalt violet', 'بنفسجي كوبالت'],
+    ['sky blue', 'أزرق سماوي'], ['deep blue', 'أزرق غامق'], ['light gold', 'ذهبي فاتح'],
+    ['space black', 'أسود فضاء'], ['cloud white', 'أبيض سحابي'], ['star white', 'أبيض نجمي'],
+    ['night sky', 'سماء ليل'], ['burgundy', 'برجندي'], ['glacier', 'جلاسيير'],
+    ['midnight', 'ميدنايت'], ['starlight', 'ستارلايت'], ['ultramarine', 'أزرق أولترامارين'],
+    ['teal', 'تركواز'], ['yellow', 'أصفر'], ['pink', 'وردي'], ['gray', 'رمادي'], ['grey', 'رمادي'],
+    ['black', 'أسود'], ['white', 'أبيض'], ['blue', 'أزرق'], ['green', 'أخضر'], ['red', 'أحمر'],
+    ['purple', 'بنفسجي'], ['orange', 'برتقالي'], ['gold', 'ذهبي'], ['silver', 'فضي'],
+    ['graphite', 'رمادي'], ['titanium', 'تيتانيوم'], ['navy', 'كحلي'], ['mint', 'أخضر نعناعي'],
+    ['lavender', 'لافندر'], ['sage', 'سيج'], ['brown', 'بني'], ['beige', 'بيج'], ['cream', 'كريمي']
+  ];
+
+  function colourAr(name) {
+    const t = String(name || '').trim();
+    if (!t) return '';
+    if (/[\u0600-\u06FF]/.test(t)) return t;
+    const low = t.toLowerCase();
+    for (let i = 0; i < COLOUR_AR.length; i++) {
+      if (low.indexOf(COLOUR_AR[i][0]) >= 0) return COLOUR_AR[i][1];
+    }
+    return t;
+  }
+
   function colourLabel(name) {
     if (!name) return '';
     const n = String(name).trim().toLowerCase();
@@ -427,7 +454,7 @@
     if (!t) return null;
     const cat = catalogSpec(t);
     if (cat && cat.colours && cat.colours.length) {
-      return cat.colours.map(c => colourLabel(c) || c);
+      return cat.colours.map(c => colourAr(c) || c);
     }
     if (MODEL_COLOURS[t]) return MODEL_COLOURS[t];
     const low = t.toLowerCase();
