@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.60';
+  const APP_VERSION = 'v9.61';
 
   const state = {
     devices: [],
@@ -1583,6 +1583,47 @@
 
   function codeKey(v) { return String(v || '').replace(/\s/g, '').toUpperCase(); }
 
+  /* تصحيحات البروفايل: كل تصحيح المستخدم بيتحفظ كمثال للماركة (br:<brand>:<field>:<raw>) */
+  function corrKey(brand, field, raw) { return 'br:' + brand + ':' + field + ':' + codeKey(raw); }
+  function brandOfOcr(f) {
+    try {
+      const BP = window.BRAND_PROFILES;
+      if (!BP) return '';
+      if (f && f.brandProfile) return f.brandProfile;
+      const p = BP.byText(((f && f.name) || '') + ' ' + ((f && f.model) || ''));
+      return p ? p.id : '';
+    } catch (e) { return ''; }
+  }
+  function applyBrandFixes(f) {
+    if (learnedCache == null) { loadLearned(); return f; }
+    const list = learnedCache || [];
+    if (!f || !list.length) return f;
+    const b = brandOfOcr(f);
+    if (!b) return f;
+    const get = (field, raw) => {
+      if (!raw) return '';
+      const hit = list.find(x => x.key === corrKey(b, field, raw));
+      return hit && hit.value ? hit.value : '';
+    };
+    const out = Object.assign({}, f);
+    const n2 = get('name', f.name); if (n2) out.name = n2;
+    const c2 = get('code', f.model); if (c2) out.model = c2;
+    const k2 = get('colour', f.colour); if (k2) out.colour = k2;
+    out.correctedBy = b;
+    return out;
+  }
+  function corrCount() {
+    return (learnedCache || []).filter(x => String(x.key || '').indexOf('br:') === 0).length;
+  }
+  async function clearBrandFixes() {
+    await loadLearned();
+    const keys = (learnedCache || []).filter(x => String(x.key || '').indexOf('br:') === 0).map(x => x.key);
+    for (const k of keys) { try { await DB.delProfile(k); } catch (e) {} }
+    learnedCache = null;
+    await loadLearned();
+    return keys.length;
+  }
+
   async function loadLearned() {
     if (learnedCache) return learnedCache;
     try { learnedCache = await DB.profiles(); } catch (e) { learnedCache = []; }
@@ -1625,6 +1666,21 @@
 
   async function learnFromRecord(rec) {
     const entries = [];
+    /* تصحيح المستخدم للاسم/الكود/اللون = مثال للماركة */
+    try {
+      const raw = state.ocrRaw || {};
+      const brand = raw.brand || brandOfOcr({ name: rec.name, model: rec.code });
+      if (brand) {
+        const now = new Date().toISOString();
+        const pairs = [['name', raw.name, rec.name], ['code', raw.code, rec.code], ['colour', raw.colour, rec.colour]];
+        for (const pr of pairs) {
+          const fld = pr[0], r = pr[1], v = pr[2];
+          if (!r || !v) continue;
+          if (codeKey(r) === codeKey(v)) continue;
+          entries.push({ key: corrKey(brand, fld, r), brand: brand, field: fld, raw: r, value: v, updatedAt: now });
+        }
+      }
+    } catch (e) {}
     const payload = {
       name: rec.name || '', brand: brandOfName(rec.name) || '',
       storage: rec.sr && rec.sr.indexOf('|') >= 0 ? [rec.sr.split('|')[0]] : (rec.sr ? [rec.sr] : []),
@@ -2209,6 +2265,16 @@
   function applyOcrFields(f, conf, silent) {
     const filled = [];
     const d = state.draft;
+    try {
+      const raw = state.ocrRaw || (state.ocrRaw = {});
+      if (f && (f.name || f.model || f.colour)) {
+        raw.brand = brandOfOcr(f) || raw.brand || '';
+        if (f.name) raw.name = f.name;
+        if (f.model) raw.code = f.model;
+        if (f.colour) raw.colour = f.colour;
+      }
+      f = applyBrandFixes(f);
+    } catch (e) {}
     // IMEI 1 و2 من النص المطبوع: النص بيقول انهي واحد IMEI 1 وانهي واحد IMEI 2
     if (f.imei1 && f.imei2 && f.labeled) {
       const set = [f.imei1, f.imei2];
@@ -5213,7 +5279,9 @@
         '<div class="setrow"><span>' + esc(T('language')) + '</span><span class="setseg"><button type="button" class="' + (lang === 'ar' ? 'on' : '') + '" data-lang="ar">AR</button><button type="button" class="' + (lang === 'en' ? 'on' : '') + '" data-lang="en">EN</button></span></div>' +
         setRow(T('version'), APP_VERSION) +
         setRow(T('devicesSaved'), num(n)) +
-        setRow(T('learned'), num((learnedCache || []).length))) +
+        setRow(T('learned'), num((learnedCache || []).length)) +
+        setRow(T('corrLearned'), num(corrCount())) +
+        setBtn(T('corrClear'), 'btnClearCorr')) +
       settingsGroup(T('setGroupData'),
         setBtn(T('backup'), 'btnBackup') +
         setBtn(T('restore'), 'btnRestore') +
@@ -5237,6 +5305,12 @@
     try { history.pushState({ dlSettings: 1 }, ''); } catch (e) {}
 
     $$('#settingsCard [data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+    const bcc = $('#btnClearCorr');
+    if (bcc) bcc.addEventListener('click', async () => {
+      const n = await clearBrandFixes();
+      showHint(T('corrCleared', { n: n }), 'info');
+      openSettings();
+    });
     $('#btnCloseSettings').addEventListener('click', closeSettings);
     const dlBtn = $('#btnDlog');
     if (dlBtn) dlBtn.addEventListener('click', dlogExport);
@@ -5795,6 +5869,7 @@
     loadTac().then(() => { setTimeout(loadTacStages, 1200); });
     if (!catalog) localStorage.removeItem('dl.catalogVer');
     state.devices = (await DB.all()).filter(d => !d.deleted);
+    loadLearned();   /* تصحيحات البروفايل جاهزة قبل أول قراءة */
     for (const d of state.devices) {
       if (!d.updatedAt) {
         d.updatedAt = Date.parse(d.createdAt) || Date.now();
