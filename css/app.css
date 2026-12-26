@@ -109,7 +109,7 @@ main{padding:0 var(--pad) calc(96px + var(--safe-b));max-width:560px;margin:0 au
   position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
   color:#5E7183;font-size:13px;font-weight:600;
 }
-.cam.idle .frame,.cam.idle .scanline{display:none}
+.cam.idle .frame,.cam.idle .scanline,.cam.idle .cam-top{display:none}
 .cam:not(.idle) .cam-idle{display:none}
 .frame{position:absolute;inset:14% 10%;border-radius:18px;box-shadow:0 0 0 999px rgba(4,7,10,.42)}
 .frame .c{position:absolute;width:26px;height:26px;border:3px solid var(--accent);border-radius:6px;opacity:.95}
@@ -123,12 +123,25 @@ main{padding:0 var(--pad) calc(96px + var(--safe-b));max-width:560px;margin:0 au
   box-shadow:0 0 10px 1px rgba(61,220,132,.30);
   opacity:.45;
 }
-.cam-top{position:absolute;top:10px;inset-inline:10px;display:flex;justify-content:center}
+.cam-top{position:absolute;top:10px;inset-inline:10px;display:flex;justify-content:center;pointer-events:none}
 .chip{
   font-size:11.5px;font-weight:700;padding:6px 11px;border-radius:999px;
   background:rgba(6,10,14,.72);border:1px solid rgba(255,255,255,.12);
   color:var(--text-2);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
 }
+.cam-top .chip{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.camhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px 7px}
+.camhead-t{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.2px}
+.camhead-b{display:flex;align-items:center;gap:6px}
+.camhead-btn{
+  font-size:11.5px;font-weight:700;padding:6px 11px;border-radius:9px;
+  background:var(--surface);border:1px solid var(--line);color:var(--text-2);
+}
+.camhead-btn.on{background:rgba(61,220,132,.92);border-color:transparent;color:#062B16}
+.camctl{display:flex;align-items:center;gap:10px}
+.camctl .btn{height:47px;font-size:13.5px}
+.camctl .btn.primary{flex:1.4}
+.camctl .btn.ghost{flex:1}
 .chip.live{color:var(--accent);border-color:rgba(61,220,132,.45);background:rgba(6,26,16,.75)}
 .cam-tools{
   position:absolute;bottom:10px;inset-inline:10px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
@@ -148,6 +161,7 @@ main{padding:0 var(--pad) calc(96px + var(--safe-b));max-width:560px;margin:0 au
   background:rgba(255,196,107,.10);border:1px solid rgba(255,196,107,.30);
   border-radius:12px;padding:9px 11px;
 }
+.camhint.info{color:var(--text-2);background:var(--surface);border-color:var(--line)}
 .camdebug{
   margin:0;font-family:var(--mono);font-size:10px;line-height:1.5;color:#9FB3C4;
   background:#0B1117;border:1px solid var(--line);border-radius:12px;padding:9px 11px;
@@ -205,6 +219,22 @@ main{padding:0 var(--pad) calc(96px + var(--safe-b));max-width:560px;margin:0 au
 /* ---------- شريط الحفظ الثابت (شاشة المراجعة) ---------- */
 #screen-scan{padding-bottom:calc(164px + var(--safe-b))}
 /* أزرار عايمة (FAB) للحفظ والمسح */
+.actrow{
+  position:fixed;inset-inline:0;bottom:calc(78px + var(--safe-b));z-index:35;
+  display:flex;align-items:center;gap:10px;padding:9px 14px;
+  background:none;border:0;box-shadow:none;border-radius:0;
+}
+.actrow::before{
+  content:'';position:absolute;inset-inline:0;bottom:-8px;height:calc(100% + 100px);
+  background:linear-gradient(to top,var(--bg) 0%,var(--bg) 60%,rgba(10,14,18,.86) 74%,rgba(10,14,18,.42) 88%,rgba(10,14,18,0) 100%);
+  pointer-events:none;z-index:-1;
+}
+.actrow .btn{height:46px;font-size:14px;border-radius:18px}
+.actrow .btn.ghost{flex:1;background:var(--surface);border:1px solid var(--line);color:var(--text)}
+.actrow .btn.primary{flex:1.7;background:linear-gradient(160deg,#3DDC84,#27B96C);color:#fff;box-shadow:0 12px 24px -14px rgba(61,220,132,.85),inset 0 1px 0 rgba(255,255,255,.35)}
+.actrow .btn.primary svg{color:#fff}
+.actrow .btn.primary:disabled{background:rgba(255,255,255,.08);color:var(--muted);border:1px solid rgba(255,255,255,.10);box-shadow:none}
+.actrow .btn.primary:disabled svg{color:var(--muted)}
 .fabbar{
   position:fixed;inset-inline-end:16px;bottom:calc(86px + var(--safe-b));z-index:40;
   display:flex;align-items:center;gap:12px;width:auto;max-width:none;margin:0;padding:0;
@@ -365,8 +395,8 @@ table.sheet tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
 .crop-zoom{display:flex;gap:4px}
 .crop-zoom button{padding:7px 9px;font-size:11.5px}
 .crop-zoom button.on{background:var(--accent-dim);border-color:rgba(61,220,132,.5);color:var(--accent)}
-.crop-stage{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:flex-start;justify-content:center;padding:10px}
-.crop-imgwrap{position:relative;line-height:0;touch-action:none}
+.crop-stage{position:relative;flex:1;overflow:auto;-webkit-overflow-scrolling:touch;display:flex;align-items:center;justify-content:center;padding:8px;background:#05080B}
+.crop-imgwrap{position:relative;line-height:0;touch-action:none;margin:auto;flex:none}
 .crop-imgwrap img{display:block;max-width:none;user-select:none;-webkit-user-drag:none}
 .crop-imgwrap .sel{position:absolute;border:2px solid var(--accent);background:rgba(61,220,132,.14);box-shadow:0 0 0 9999px rgba(0,0,0,.45)}
 .crop-imgwrap .sel .h{position:absolute;width:18px;height:18px;border-radius:50%;background:var(--accent);border:2px solid #052A15}
@@ -375,8 +405,28 @@ table.sheet tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
 .crop-imgwrap .sel .bl{bottom:-9px;left:-9px}
 .crop-imgwrap .sel .br{bottom:-9px;right:-9px}
 .crop-foot{padding:10px 12px calc(10px + var(--safe-b));border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
-.crop-whole{align-self:flex-start;font-size:12px;font-weight:700;color:var(--accent);background:none;border:0;padding:2px 0;text-decoration:underline}
-.crop-hint{font-size:11.5px;line-height:1.6;color:var(--muted);font-weight:600}
+.crop-foot-r{display:flex;align-items:flex-end;gap:10px}
+.crop-whole{flex:none;white-space:nowrap;font-size:12px;font-weight:700;color:var(--accent);background:none;border:0;padding:2px 0;text-decoration:underline}
+.crop-hint{flex:1;font-size:11.5px;line-height:1.6;color:var(--muted);font-weight:600}
+#cropScan{position:relative}
+#cropScan.busy{padding-inline-start:30px;opacity:1;color:#052A15}
+#cropScan.busy::before{
+  content:'';position:absolute;inset-inline-start:11px;top:50%;width:13px;height:13px;margin-top:-6.5px;
+  border-radius:50%;border:2px solid rgba(5,42,21,.30);border-top-color:#052A15;animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.crop-zoom button:disabled{opacity:.35}
+.crop-fail{
+  position:fixed;inset-inline:12px;bottom:calc(112px + var(--safe-b));z-index:95;
+  background:#1B1114;border:1px solid rgba(255,110,110,.45);border-radius:14px;
+  padding:12px 13px;display:flex;flex-direction:column;gap:6px;
+  box-shadow:0 18px 40px -18px #000;
+}
+.crop-fail b{font-size:13px;color:#FFD9D9}
+.crop-fail span{font-size:11.5px;line-height:1.6;color:#E8BCBC;font-weight:600}
+.crop-fail-b{display:flex;gap:8px;margin-top:5px}
+.crop-fail-b button{flex:1;height:41px;border-radius:11px;font-size:12.5px;font-weight:700;background:var(--surface);border:1px solid var(--line);color:var(--text)}
+.crop-fail-b #cropFailWhole{background:linear-gradient(160deg,#5BE89B,#31CE78);color:#062B16;border:0}
 #cropResults button{font-size:11.5px;font-family:var(--mono);direction:ltr}
 
 /* ---------- toast ---------- */
@@ -513,8 +563,7 @@ html[dir="rtl"] .sw input:checked + i::after{transform:translateX(-17px)}
 
 /* ---------- الكاميرا المطوية ---------- */
 .cam{transition:height .17s cubic-bezier(.22,.61,.36,1),aspect-ratio .17s cubic-bezier(.22,.61,.36,1)}
-.cam.collapsed{aspect-ratio:auto;height:56px;background:var(--surface);border-color:var(--line)}
-.cam.collapsed video,.cam.collapsed .frame,.cam.collapsed .scanline,.cam.collapsed .cam-tools,.cam.collapsed .cam-top,.cam.collapsed .cam-idle{display:none}
+.cam.collapsed{display:none}
 .cam-mini{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px 0 14px}
 .cam-mini-txt{font-size:12px;font-weight:600;color:var(--muted)}
 .cam:not(.collapsed) .cam-mini{display:none}
