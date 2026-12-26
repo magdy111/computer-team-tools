@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.68';
+  const APP_VERSION = 'v9.70';
 
   const state = {
     devices: [],
@@ -3534,15 +3534,16 @@
     };
   }
 
-  async function httpErr(res) {
+  async function httpErr(res, where) {
     let code = '';
     try { const d = await res.json(); code = (d && (d.error || d.code)) || ''; } catch (e) {}
     const err = new Error(String(res.status) + (code ? ':' + code : ''));
-    err.status = res.status; err.code = code;
+    err.status = res.status; err.code = code; err.where = where || 'http';
     return err;
   }
 
   function syncStateGet() { return localStorage.getItem('dl.lastSyncState') || ''; }
+  function syncErrNote(v) { try { if (v == null) return localStorage.getItem('dl.lastSyncErr') || ''; if (v) localStorage.setItem('dl.lastSyncErr', String(v)); else localStorage.removeItem('dl.lastSyncErr'); } catch (e) {} return ''; }
   function syncStateSet(v) { localStorage.setItem('dl.lastSyncState', v || ''); }
 
   function syncErr(e) {
@@ -3730,7 +3731,7 @@
       const b = await postPush(code, cfg, batch.slice(half));
       return { accepted: a.accepted + b.accepted, ids: a.ids.concat(b.ids) };
     }
-    if (!res.ok) throw await httpErr(res);
+    if (!res.ok) throw await httpErr(res, 'push');
     const out = await res.json();
     return { accepted: Number(out.accepted) || 0, ids: batch.map(r => r.id) };
   }
@@ -4037,7 +4038,8 @@
     }
   }
 
-  async function syncNow(btn, statusEl, silent) {
+  async function syncNow(btn, statusEl, silent, attempt) {
+    attempt = attempt || 0;
     const codeEl = $('#teamCode');
     const nameEl = $('#teamName');
     const code = ((codeEl && codeEl.value) || localStorage.getItem('dl.teamCode') || '').trim();
@@ -4121,12 +4123,23 @@
         return;
       }
       const st = syncErrState(e);
+      if (st === 'not_approved' && myMember()) {
+        setMember(null); setJoinPending(false);
+        try { syncErrNote('not_approved (membership stale)'); } catch (er) {}
+        if (!silent) toast(T('syncNotApproved'), true);
+      }
       if (st === 'bad_code') {
         localStorage.removeItem('dl.teamCode');
         try { await DB.putProfile({ key: 'cfg:teamCode', value: '' }); } catch (err) {}
         toast(T('codeChangedTeam'), true);
       }
+      if (st === 'fail' && attempt < 1) {
+        try { syncErrNote(((e && e.message) || 'error') + ' @ ' + ((e && e.where) || 'sync') + ' (retry)'); } catch (er) {}
+        setTimeout(() => { try { syncNow(btn, statusEl, true, attempt + 1); } catch (er) {} }, 1500);
+        return;
+      }
       syncStateSet(st);
+      try { syncErrNote(((e && e.message) || 'error') + ' @ ' + ((e && e.where) || 'sync')); } catch (er) {}
       paintConnChip();
       const msg = syncErr(e);
       if (statusEl) statusEl.textContent = msg;
@@ -5083,7 +5096,7 @@
     if (st === 'not_approved') return '<i class="conn warn">' + esc(T('connNotApproved')) + '</i>';
     if (st === 'blocked') return '<i class="conn bad">' + esc(T('connBlocked')) + '</i>';
     if (st === 'bad_code') return '<i class="conn bad">' + esc(T('connBadCode')) + '</i>';
-    if (st === 'fail') return '<i class="conn bad">' + esc(T('connFail')) + '</i>';
+    if (st === 'fail') { const why = syncErrNote(); return '<i class="conn bad">' + esc(why ? T('connFailWhy', { w: why }) : T('connFail')) + '</i>'; }
     if (st === 'ok') return '<i class="conn on">' + esc(t ? T('syncLastShort', { t: t }) : T('teamOnline')) + '</i>';
     return '<i class="conn off">' + esc(t ? T('syncLastShort', { t: t }) : T('teamOnline')) + '</i>';
   }
@@ -5139,12 +5152,44 @@
     }
   }
 
+  function teamMembersCache() { try { return JSON.parse(localStorage.getItem('dl.teamMembers') || '[]') || []; } catch (e) { return []; } }
+  let teamMembersAt = 0;
+  async function refreshTeamMembers(force) {
+    if (!syncCfg().code) return 0;
+    if (!force && Date.now() - teamMembersAt < 20000) return teamMembersCache().length;
+    try {
+      const list = await teamMembers();
+      teamMembersAt = Date.now();
+      if (Array.isArray(list) && list.length) {
+        try { localStorage.setItem('dl.teamMembers', JSON.stringify(list.slice(0, 60))); } catch (e) {}
+        return list.length;
+      }
+    } catch (e) {}
+    return teamMembersCache().length;
+  }
+
+  function memberStateText(m) {
+    if (m && (m.disabled || m.status === 'suspended')) return T('teamMemberDisabled');
+    if (m && (m.claimed || m.deviceId)) return T('teamMemberLinked');
+    return T('teamMemberNotJoined');
+  }
+
   function membersReadonlyHtml() {
-    const list = membersCache();
+    const srv = teamMembersCache();
+    const list = srv.length ? srv : membersCache();
     if (!list.length) return '';
+    const rows = list.map(m => {
+      const nm = m.owner || m.name || T('memberNoName');
+      const emp = m.employeeCode || '';
+      const st = memberStateText(m);
+      return '<div class="member ro"><div class="mmain"><b>' + esc(nm) + '</b>' +
+        (emp ? ' <i class="mbadge">' + esc(emp) + '</i>' : '') +
+        ' <i class="mrole">' + esc(st) + '</i>' +
+        (m.department ? '<div class="msub">' + esc(m.department) + '</div>' : '') +
+        '</div></div>';
+    }).join('');
     return '<div class="admrow"><span class="admcount">' + esc(T('admMembers')) + ' \u00b7 ' + num(list.length) + '</span></div>' +
-      '<div class="memlist">' + list.map(m =>
-        '<div class="member ro"><div class="mmain"><b>' + esc(m.owner || m.name || T('memberNoName')) + '</b></div></div>').join('') + '</div>';
+      '<div class="memlist">' + rows + '</div>';
   }
 
   function teamSectionHtml() {
@@ -5211,6 +5256,11 @@
     state.admin.current = null;
     renderAdmin();
     if (canAdmin()) { loadMembers(true); loadRequests(); askNotifPerm(); scheduleReqPoll(); }
+    refreshTeamMembers().then(n => {
+      const box = document.querySelector('.memlist');
+      const shown = box ? box.querySelectorAll('.member').length : 0;
+      if (n && n !== shown) renderTeamScreen();
+    }).catch(() => {});
   }
 
   async function autoResetLocal() {
