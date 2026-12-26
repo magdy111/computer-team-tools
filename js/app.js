@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.97';
+  const APP_VERSION = 'v9.98';
 
   const state = {
     devices: [],
@@ -4322,7 +4322,7 @@
 
   const ADMIN_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode', 'viewTeam'];
   const SERVER_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode', 'viewTeam'];
-  const ADMIN_PERMS_OWNER = SERVER_PERMS.concat(['admin']);   /* صلاحية «مدير» تظهر للمالك بس */
+  const ADMIN_PERMS_OWNER = SERVER_PERMS.concat(['admin']);   /* صلاحية «رئيس قسم» تظهر للمالك بس */
   state.admin = state.admin || { members: [], view: 'list', current: null };
   const PERM_LABEL = {
     view: 'permView', edit: 'permEdit', export: 'permExport', addMembers: 'permAdd', changeCode: 'permCode',
@@ -4335,6 +4335,12 @@
     return (txt && txt !== key) ? txt : String(k);
   }
   const ROLE_LABELS = ['roleMember', 'roleLeader', 'roleAdmin'];
+  /* الأدوار القديمة اللي اتسجلت على السيرفر باسم «مدير» بتتعرض «رئيس قسم» */
+  function roleLabel(v) {
+    const s = String(v || '');
+    if (s === 'مدير' || s === 'المدير') return T('roleAdmin');
+    return s;
+  }
 
   function youInfo() {
     try { return JSON.parse(localStorage.getItem('dl.you') || 'null'); } catch (e) { return null; }
@@ -4482,7 +4488,7 @@
     const me = deviceId();
     const badges = [];
     if (m.badge) badges.push('<i class="mbadge">' + esc(m.badge) + '</i>');
-    if (m.role) badges.push('<i class="mrole">' + esc(m.role) + '</i>');
+    if (m.role) badges.push('<i class="mrole">' + esc(roleLabel(m.role)) + '</i>');
     if (m.disabled) badges.push('<i class="moff">' + esc(T('admDisabled')) + '</i>');
     if (!m.deviceId) badges.push('<i class="mready">' + esc(T('admReady')) + '</i>');
     if (m.deviceId === me) badges.push('<i class="myou">' + esc(T('admYou')) + '</i>');
@@ -4624,7 +4630,7 @@
     const roleBtns = ['<button type="button" class="rolechip' + (!m.role ? ' on' : '') + '" data-role="">' + esc(T('admRoleNone')) + '</button>']
       .concat(ROLE_LABELS.map(k => {
         const label = T(k);
-        return '<button type="button" class="rolechip' + (m.role === label ? ' on' : '') + '" data-role="' + esc(label) + '">' + esc(label) + '</button>';
+        return '<button type="button" class="rolechip' + (roleLabel(m.role) === label ? ' on' : '') + '" data-role="' + esc(label) + '">' + esc(label) + '</button>';
       })).join('');
     return '<button class="admback" id="admBack" type="button">' + esc(T('admBack')) + '</button>' +
       '<div class="admlabel">' + esc(T('admName')) + '</div>' +
@@ -5322,7 +5328,7 @@
     $$('#adminBody .rolechip').forEach(b => {
       b.addEventListener('click', () => {
         const v = b.dataset.role || '';
-        if (v === (state.admin.current.role || '')) return;
+        if (v === roleLabel(state.admin.current.role || '')) return;
         patchMember({ role: v });
       });
     });
@@ -5925,7 +5931,7 @@
     const cc = $('#btnChangeCode');
     if (cc) cc.addEventListener('click', openCodeSheet);
     const ap = $('#btnAdminPage');
-    /* مدخل صفحة المديرين اتشال — كل حاجة بقت في تاب «المديرين» جوه صفحة الفريق */
+    /* مدخل صفحة رؤساء الأقسام اتشال — كل حاجة بقت في تاب «رؤساء الأقسام» جوه صفحة الفريق */
 
   }
 
