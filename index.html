@@ -80,7 +80,7 @@
     <div class="card fields">
       <div class="field" data-f="code">
         <label for="fCode" id="lCode">كود الموديل</label>
-        <input id="fCode" dir="ltr" inputmode="text" autocomplete="off" spellcheck="false" placeholder="مش لاقط">
+        <input id="fCode" dir="ltr" inputmode="text" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف">
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
       </div>
       <div class="suggest" id="suggestBox" hidden>
@@ -89,47 +89,47 @@
       </div>
       <div class="field pick" data-f="name">
         <label for="fName" id="lName">الاسم السوقي</label>
-        <input id="fName" autocomplete="off" placeholder="مش لاقط">
-        <button type="button" class="pickbtn" id="namePick" aria-label="اختر من القايمة"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+        <input id="fName" autocomplete="off" placeholder="لم يتم التعرف">
+        <button type="button" class="pickbtn" id="namePick" aria-label="اختر من القائمة"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
       </div>
       <div class="field" data-f="imei1">
         <label for="fImei1" id="lImei1">IMEI 1</label>
-        <input id="fImei1" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="مش لاقط">
+        <input id="fImei1" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف">
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
       </div>
       <div class="field" data-f="imei2">
         <label for="fImei2" id="lImei2">IMEI 2 <small>(اختياري)</small></label>
-        <input id="fImei2" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="مش لاقط">
+        <input id="fImei2" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف">
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
       </div>
       <div class="field" data-f="serial">
         <label for="fSerial" id="lSerial">السيريال</label>
-        <input id="fSerial" class="mono" dir="ltr" autocomplete="off" spellcheck="false" placeholder="مش لاقط">
+        <input id="fSerial" class="mono" dir="ltr" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف">
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
       </div>
       <div class="field" data-f="storage">
         <label for="fStorage" id="lStorage">المساحة</label>
-        <input id="fStorage" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="مش لاقط">
+        <input id="fStorage" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="لم يتم التعرف">
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
       </div>
       <div class="chips tight" id="storageChips"></div>
       <div class="field" data-f="ram" id="ramField">
         <label for="fRam" id="lRam">الرام</label>
-        <input id="fRam" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="مش لاقط">
+        <input id="fRam" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="لم يتم التعرف">
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
       </div>
       <div class="chips tight" id="ramChips"></div>
       <div class="field" data-f="colour">
         <label for="fColour" id="lColour">اللون</label>
-        <input id="fColour" autocomplete="off" placeholder="مش لاقط">
+        <input id="fColour" autocomplete="off" placeholder="لم يتم التعرف">
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
       </div>
       <div class="chips tight" id="colourChips"></div>
       <div class="chipsnote" id="colourNote" hidden></div>
       <div class="field" data-f="barcode">
         <label for="fBarcode" id="lBarcode">الباركود</label>
-        <input id="fBarcode" class="mono" dir="ltr" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="مش لاقط">
+        <input id="fBarcode" class="mono" dir="ltr" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف">
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
       </div>
     </div>
@@ -141,7 +141,7 @@
       <div class="dup-t" id="dupTxt"></div>
       <div class="dup-b">
         <button type="button" id="dupOpen">افتح السجل القديم</button>
-        <button type="button" id="dupSave">احفظ برضه</button>
+        <button type="button" id="dupSave">حفظ على أي حال</button>
       </div>
     </div>
     </div><!-- /scanform -->
@@ -217,7 +217,7 @@
 
 <nav class="tabbar">
   <button type="button" class="tab active" data-tab="scan"><svg width="23" height="23"><use href="#i-scan"/></svg><span id="tabScan">سكان</span></button>
-  <button type="button" class="tab" data-tab="list"><svg width="23" height="23"><use href="#i-list"/></svg><span id="tabList">القايمة</span></button>
+  <button type="button" class="tab" data-tab="list"><svg width="23" height="23"><use href="#i-list"/></svg><span id="tabList">القائمة</span></button>
   <button type="button" class="tab" data-tab="team"><svg width="23" height="23"><use href="#i-users"/></svg><span id="tabTeam">الفريق</span></button>
   <button type="button" class="tab" data-tab="send"><svg width="23" height="23"><use href="#i-send"/></svg><span id="tabSend">إرسال</span></button>
 </nav>
@@ -265,8 +265,8 @@
     <div class="chips" id="cropResults"></div>
   </div>
     <div class="crop-fail" id="cropFail" hidden>
-      <b id="cropFailT">مفيش قراءة في المنطقة دي</b>
-      <span id="cropFailB">مفيش باركود ولا نص واضح في المنطقة المحددة. اقرأ الصورة كاملة، أو أدخل البيانات بإيدك.</span>
+      <b id="cropFailT">لا توجد قراءة في هذه المنطقة</b>
+      <span id="cropFailB">لا يوجد باركود أو نص واضح في المنطقة المحددة. اقرأ الصورة كاملة، أو أدخل البيانات يدويًا.</span>
       <div class="crop-fail-b">
         <button type="button" id="cropFailWhole">اقرأ الصورة كاملة</button>
         <button type="button" id="cropFailManual">أدخل البيانات بإيدك</button>
@@ -295,11 +295,11 @@
   <div class="sheet-backdrop" data-close></div>
   <div class="detail-card namesheet">
     <div class="nsgrip" aria-hidden="true"></div>
-    <h3 id="joinTitle">اختار اسمك</h3>
+    <h3 id="joinTitle">اختر اسمك</h3>
     <div class="soon" id="joinNote"></div>
     <div class="nslist" id="joinList"></div>
     <div class="admstat" id="joinStat" hidden></div>
-    <button class="btn ghost" id="joinRefresh" type="button"><span>تحديث القايمة</span></button>
+    <button class="btn ghost" id="joinRefresh" type="button"><span>تحديث القائمة</span></button>
   </div>
 </div>
 
