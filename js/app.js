@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.15';
+  const APP_VERSION = 'v9.16';
 
   const state = {
     devices: [],
@@ -687,13 +687,21 @@
   const CATALOG_IDX_KEY = 'catalog:index';
 
   function buildCatalogIndex(d, ver) {
-    const models = (d.models || []).map(m => ({ b: m.brand || '', n: m.name || '', c: m.code || '', s: m.storage || '', r: m.ram || '' }));
+    const models = (d.models || []).map((m) => ({
+      b: m.brand || '', n: m.name || '', c: m.code || '', s: m.storage || '', r: m.ram || '',
+      col: m.colors || m.colours || [], sts: m.storages || [], rms: m.rams || [], mc: m.model_codes || []
+    }));
     return { v: Number(ver && ver.version) || 0, built: Date.now(), models: models };
   }
 
   function expandCatalogIndex(idx) {
     if (!idx || !Array.isArray(idx.models) || !idx.models.length) return null;
-    return { models: idx.models.map(m => ({ brand: m.b, name: m.n, code: m.c, storage: m.s, ram: m.r })) };
+    return {
+      models: idx.models.map((m) => ({
+        brand: m.b, name: m.n, code: m.c, storage: m.s, ram: m.r,
+        colors: m.col || [], storages: m.sts || [], rams: m.rms || [], model_codes: m.mc || []
+      }))
+    };
   }
 
   async function catalogIndexGet() {
