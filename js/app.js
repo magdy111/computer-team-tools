@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.82';
+  const APP_VERSION = 'v9.83';
 
   const state = {
     devices: [],
@@ -5238,6 +5238,27 @@
     return T('teamMemberNotJoined');
   }
 
+  function addMembersBlockHtml() {
+    if (canAdmin() || !canAddMembers()) return '';
+    const reqs = state.admin.requests || [];
+    const rows = reqs.length
+      ? reqs.map(r => '<div class="reqrow"><div><b>' + esc(r.requestedName || r.employeeCode || T('memberNoName')) + '</b><span>' +
+          (r.employeeCode ? esc(T('joinEmpShort')) + ': ' + esc(r.employeeCode) + ' \u00b7 ' : '') + esc(ago(r.createdAt)) + '</span></div>' +
+          '<div class="reqbtns"><button type="button" class="okbtn" data-amapprove="' + esc(r.requestId) + '">' + esc(T('approve')) + '</button>' +
+          '<button type="button" class="nobtn" data-amreject="' + esc(r.requestId) + '">' + esc(T('reject')) + '</button></div></div>').join('')
+      : '<div class="soon">' + esc(T('noRequests')) + '</div>';
+    return '<div class="admrow"><span class="admcount">' + esc(T('joinRequests')) + ' \u00b7 ' + num(reqs.length) + '</span></div>' +
+      '<div class="reqlist" id="amReqList">' + rows + '</div>' +
+      '<button class="btn ghost" id="btnAmInvite" type="button"><span>' + esc(T('inviteLink')) + '</span></button>';
+  }
+
+  function wireAddMembersBlock() {
+    const box = $('#amReqList');
+    if (!box) return;
+    $$('#amReqList [data-amapprove]').forEach(b => b.addEventListener('click', () => approveRequest(b.dataset.amapprove)));
+    $$('#amReqList [data-amreject]').forEach(b => b.addEventListener('click', () => rejectRequest(b.dataset.amreject)));
+  }
+
   function membersReadonlyHtml() {
     const srv = teamMembersCache();
     const list = srv.length ? srv : membersCache();
@@ -5293,6 +5314,7 @@
       '<div class="syncstat" id="syncStat">' + esc(cfg.last ? T('syncLast', { t: cfg.last.slice(11, 16) }) : T('syncNever')) + '</div>' +
       '</div>' +
       membersReadonlyHtml() +
+      addMembersBlockHtml() +
       '</div>' +
       '</div>' + '</div>' + adminTabHtml;
   }
@@ -5327,6 +5349,8 @@
       state.teamTab = b.dataset.ttab === 'admin' ? 'admin' : 'team';
       renderTeamScreen();
     }));
+    wireAddMembersBlock();
+    if (!canAdmin() && canAddMembers()) { loadRequests(); }
     if (canAdmin() && state.teamTab === 'admin') {
       state.admin.view = 'list';
       state.admin.current = null;
