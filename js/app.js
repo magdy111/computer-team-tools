@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.67';
+  const APP_VERSION = 'v9.68';
 
   const state = {
     devices: [],
@@ -4226,6 +4226,8 @@
     const code = (e && e.message) || '';
     const data = (e && e.data) || {};
     if (code === 'missing_permission') return T('admNoPerm', { p: data.permission || '' });
+    if (code === 'admin_permission_owner_only') return T('admAdminOwnerOnly');
+    if (code === 'cannot_modify_owner') return T('admCantModifyOwner');
     const map = {
       bad_admin_code: 'admBadCode', bad_team_code: 'syncBadCode', device_blocked: 'admBlocked',
       last_admin: 'admLastAdmin', unknown_device: 'admUnknown', nothing_to_change: 'admNothing',
@@ -4348,6 +4350,7 @@
   function memberEditorHtml(m) {
     const perms = m.permissions || {};
     const isSelf = !!(m.deviceId && m.deviceId === deviceId());
+    const iAmOwner = amOwner();
     const sw = (key) => '<label class="sw' + (isSelf ? ' locked' : '') + '"><input type="checkbox" data-perm="' + key + '"' +
       (isSelf || perms[key] ? ' checked' : '') + (isSelf ? ' disabled' : '') + '>' +
       '<i></i><span>' + esc(T(PERM_LABEL[key])) + '</span></label>';
@@ -4367,8 +4370,10 @@
       '<div class="admlabel">' + esc(T('admRole')) + '</div>' +
       '<div class="rolechips">' + roleBtns + '</div>' +
       '<div class="admlabel">' + esc(T('admMembers')) + '</div>' +
-      '<div class="switches">' + permsList().map(sw).join('') + '</div>' +
-      (!isSelf && !(m.ownerMember && !adminCode()) && !isLastManager(m) && canAdmin()
+      (!iAmOwner && (m.ownerMember || (m.permissions && m.permissions.admin))
+        ? '<div class="soon">' + esc(T('admOwnerOnlyNote')) + '</div>'
+        : '<div class="switches">' + permsList().map(sw).join('') + '</div>') +
+      (!isSelf && !(m.ownerMember && !iAmOwner) && !isLastManager(m) && canAdmin()
         ? '<button class="btn ghost danger" id="admDeleteMember" type="button"><span>' + esc(T('admDelete')) + '</span></button>'
         : '') +
       (isSelf
