@@ -1,0 +1,35 @@
+{
+ "id": "honor",
+ "name": {
+  "ar": "هونر",
+  "en": "Honor"
+ },
+ "aliases": [
+  "honor",
+  "magic"
+ ],
+ "codePatterns": [
+  "^[A-Z]{3}-[A-Z]{2}\\d$"
+ ],
+ "nameLine": "^(honor|magic)\\b",
+ "memory": {
+  "sep": [
+   "|",
+   "+"
+  ],
+  "order": "ram_storage"
+ },
+ "colour": {
+  "extra": [
+   "titanium silver"
+  ]
+ },
+ "label": {
+  "aspect": [
+   1.4,
+   1.9
+  ],
+  "mm": null,
+  "note": "مقاس الملصق بالمليمتر غير متوفر — بنستخدم نسبة أبعاد تقريبية"
+ }
+}
