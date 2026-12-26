@@ -610,3 +610,5 @@ html.sections-form .sectioncard .chips{padding:8px 0 4px}
 .sw.locked{opacity:.75}
 .sw.locked input{cursor:not-allowed}
 .btn.danger{color:#FF8A8A;border-color:rgba(255,90,90,.35)}
+.mbadge{font-style:normal;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(61,220,132,.14);color:var(--accent);border:1px solid rgba(61,220,132,.3);margin-inline-start:5px}
+.mowner{font-style:normal;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;background:rgba(255,196,0,.14);color:#FFD86B;border:1px solid rgba(255,196,0,.35);margin-inline-start:5px}
