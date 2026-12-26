@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.17';
+  const APP_VERSION = 'v10.18';
 
   const state = {
     devices: [],
@@ -4580,6 +4580,9 @@
     const st = $('#repStat'), box = $('#repList');
     if (st) { st.hidden = false; st.className = 'admstat'; st.textContent = T('admSaving'); }
     try {
+      if (!(state.branches || []).length) {
+        try { const bs = await adminCall('/admin/branches'); state.branches = (bs && bs.branches) || []; } catch (e) {}
+      }
       const txt = await adminRaw('/reports?day=' + encodeURIComponent(day));
       let d = null;
       try { d = JSON.parse(txt); } catch (e) { d = null; }
