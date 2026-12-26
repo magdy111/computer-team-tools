@@ -38,10 +38,10 @@
   },
   {
    "file": "era-2020-plus.json",
-   "models": 438,
-   "tacs": 4668,
-   "bytes": 63334,
-   "gzip": 18803
+   "models": 444,
+   "tacs": 5357,
+   "bytes": 71110,
+   "gzip": 21533
   }
  ]
 }
