@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v8.8';
+  const APP_VERSION = 'v8.9';
 
   const state = {
     devices: [],
@@ -1382,7 +1382,7 @@
   function fileName() {
     const to = state.range.to || todayKey();
     const [y, m, d] = to.split('-');
-    return 'سجل-الايمي-' + y + '-' + m + '-' + d + '.xlsx';
+    return 'DeviceLog-IMEI-' + y + '-' + m + '-' + d + '.xlsx';
   }
 
   function modelCell(d) {
