@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.38';
+  const APP_VERSION = 'v9.39';
 
   const state = {
     devices: [],
@@ -2440,6 +2440,7 @@
     for (let i = 0; i < gray.length; i++) mask[i] = gray[i] > mean[i] + 12 ? 1 : 0;
     const seen = new Uint8Array(w * h), stack = new Int32Array(w * h);
     let best = null, bestScore = 0;
+    const cands = [];
     for (let st = 0; st < mask.length; st++) {
       if (!mask[st] || seen[st]) continue;
       let sp = 0; stack[sp++] = st; seen[st] = 1;
@@ -2463,8 +2464,10 @@
       if (frac < 0.12 || frac > 0.95) continue;
       const score = frac * (asp > 1.2 && asp < 5 ? 1.25 : 1);
       if (score > bestScore) { bestScore = score; best = { x: minX, y: minY, w: bw, h: bh, frac: frac }; }
+      cands.push({ x: minX, y: minY, w: bw, h: bh, frac: frac, score: score });
     }
     if (!best) return null;
+    best.count = cands.filter((c) => c.score > bestScore * 0.35).length;
     const k = 1 / sc;
     return { vx: best.x * k, vy: best.y * k, vw: best.w * k, vh: best.h * k, frac: best.frac, adaptive: true };
   }
@@ -2598,6 +2601,7 @@
       box = { vx: fr.vx, vy: fr.vy, vw: fr.vw, vh: fr.vh, center: true };
     }
     out.label = box;
+    out.altCount = box && box.count ? box.count : 1;
     step('label', 30);
     // ٢) سطور النص جوه الملصق
     let rows = labelRows(still, box);
@@ -5222,6 +5226,8 @@
       // الحالة تظهر فورًا قبل أي شغل
       showShotProgress(true, 6, T('stepCapture'));
       jobSet('running', 6, T('stepCapture'));
+      showLabelBox(null);
+      clearHint();
       const setStep = (k) => { try { el.textContent = T(k); } catch (e) {} };
       try {
         // ١) صورة ثابتة بأقصى دقة متاحة
@@ -5342,6 +5348,22 @@
         } else if (!d2.imei1) {
           showHint(T('hintNoRead'), 'warn');
         }
+        // الصورة المعروضة = قصاصة الملصق نفسه (مش الفريم كله)
+        try {
+          const img = $('#shotPreview');
+          const lb = res.label;
+          if (img && lb && lb.vw > 20 && lb.vh > 20) {
+            const m = 0.04;
+            const sx = Math.max(0, lb.vx - lb.vw * m), sy = Math.max(0, lb.vy - lb.vh * m);
+            const sw = Math.min(still.w - sx, lb.vw * (1 + 2 * m)), sh = Math.min(still.h - sy, lb.vh * (1 + 2 * m));
+            const c2 = document.createElement('canvas');
+            c2.width = Math.round(sw); c2.height = Math.round(sh);
+            c2.getContext('2d').drawImage(still.src, sx, sy, sw, sh, 0, 0, c2.width, c2.height);
+            img.src = c2.toDataURL('image/jpeg', 0.9);
+          }
+          showLabelBox(null);
+        } catch (e) {}
+        if (res.altCount > 1) showHint(T('multiLabel'), 'warn');
         state.lastShotMs = res.ms;
         logBump('shots');
         const readState = (state.draft.imei1 && state.draft.imei2 && state.draft.name) ? 'readOk'
