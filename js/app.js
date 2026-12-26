@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.70';
+  const APP_VERSION = 'v9.71';
 
   const state = {
     devices: [],
@@ -5197,7 +5197,16 @@
     const teamOpen = localStorage.getItem('dl.teamOpen') === '1';
     const adminOpen = localStorage.getItem('dl.adminOpen') === '1';
     const chip = teamChipHtml(cfg);
-    return '<div class="acc">' +
+    const tab = state.teamTab === 'admin' ? 'admin' : 'team';
+    const isAdm = canAdmin();
+    const tabsHtml = '<div class="teamtabs">' +
+      '<button type="button" data-ttab="team" class="' + (tab === 'team' ? 'on' : '') + '">' + esc(T('tabTeam')) + '</button>' +
+      (isAdm ? '<button type="button" data-ttab="admin" class="' + (tab === 'admin' ? 'on' : '') + '">' + esc(T('tabAdmins')) + '</button>' : '') +
+      '</div>';
+    const adminTabHtml = isAdm
+      ? '<div class="ttab-body"' + (tab === 'admin' ? '' : ' hidden') + '><div id="adminBody"><div class="adm-loading">' + esc(T('admSaving')) + '</div><div class="admstat" id="admStat" hidden></div></div></div>'
+      : '';
+    return tabsHtml + '<div class="ttab-body"' + (tab === 'team' ? '' : ' hidden') + '>' + '<div class="acc">' +
       '<button class="acchead" id="teamHead" type="button" aria-expanded="' + (teamOpen ? 'true' : 'false') + '">' +
       '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' +
       '<span class="teamname">' + esc(teamName()) + '</span>' + chip +
@@ -5221,7 +5230,7 @@
       '</div>' +
       membersReadonlyHtml() +
       '</div>' +
-      '</div>';
+      '</div>' + '</div>' + adminTabHtml;
   }
 
   function renderTeamScreen() {
@@ -5250,12 +5259,16 @@
     };
     wireSyncNote();
     accToggle('#teamHead', '#teamBody', 'dl.teamOpen');
-    if (canManage()) renderAdmin();
-
-    state.admin.view = 'list';
-    state.admin.current = null;
-    renderAdmin();
-    if (canAdmin()) { loadMembers(true); loadRequests(); askNotifPerm(); scheduleReqPoll(); }
+    $$('#teamScreenBody [data-ttab]').forEach(b => b.addEventListener('click', () => {
+      state.teamTab = b.dataset.ttab === 'admin' ? 'admin' : 'team';
+      renderTeamScreen();
+    }));
+    if (canAdmin() && state.teamTab === 'admin') {
+      state.admin.view = 'list';
+      state.admin.current = null;
+      renderAdmin();
+      loadMembers(true); loadRequests(); askNotifPerm(); scheduleReqPoll();
+    }
     refreshTeamMembers().then(n => {
       const box = document.querySelector('.memlist');
       const shown = box ? box.querySelectorAll('.member').length : 0;
@@ -5491,7 +5504,7 @@
         '<button class="setbtn teamrow" id="btnOpenTeam" type="button"><span class="setteam"><span class="teamname">' + esc(teamName()) + '</span></span>' + teamChipHtml(cfg) +
         '<svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>' +
         (myMember() ? setBtn(T('changeCode'), 'btnChangeCode') : '')) +
-      (canManage() ? settingsGroup(T('admin'), setBtn(T('admOpenPage'), 'btnAdminPage')) : '');
+      '';
 
     const el = $('#settings');
     el.hidden = false;
@@ -5540,7 +5553,7 @@
     const cc = $('#btnChangeCode');
     if (cc) cc.addEventListener('click', openCodeSheet);
     const ap = $('#btnAdminPage');
-    if (ap) ap.addEventListener('click', openAdminPage);
+    /* مدخل صفحة المديرين اتشال — كل حاجة بقت في تاب «المديرين» جوه صفحة الفريق */
 
   }
 
