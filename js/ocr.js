@@ -173,7 +173,8 @@
     const rest = words.slice(1).filter(w => {
       if (/^[A-Z]{3,}$/.test(w)) return STRICT_BRAND.test(w);
       if (/^[A-Za-z]{2}$/.test(w)) return true;
-      if (/^[A-Za-z]{1,3}\d{1,3}[A-Za-z]?$/.test(w)) return true;
+      if (/^[A-Za-z]{1,3}\d{1,3}[A-Za-z]?\+?$/.test(w)) return true;
+      if (/^\d{1,3}\+$/.test(w)) return true;
       if (/^[A-Z]$/.test(w) && /^\d/.test(words[words.indexOf(w) - 1] || '')) return true;
       return (w.length > 2 && /[A-Za-z]/.test(w)) || /^\d{1,4}$/.test(w) || /^\d{1,2}[A-Za-z]$/.test(w);
     });
@@ -571,6 +572,21 @@
         break;
       }
     }
+    /* بروفايل الماركة من النص: لو فيه كود مطابق لنمط الماركة، هو الكود وخلاص
+       (يمنع إن اسم زي «Y17s» يتحوّل لكود والاسم يضيع) */
+    let lockedModel = '';
+    try {
+      const BP0 = window.BRAND_PROFILES;
+      if (BP0) {
+        const own = out.model ? BP0.byCode(out.model) : null;
+        if (own && BP0.isCode(own, out.model)) {
+          lockedModel = out.model;           /* كود سليم بالفعل — متغيّروش */
+        } else {
+          const pr0 = BP0.byText(all);
+          if (pr0) { const a0 = BP0.best(all, pr0); if (a0) { lockedModel = a0; out.model = a0; } }
+        }
+      }
+    } catch (e) {}
     // كود ملزوق في سطر الاسم: أي توكن شكله كود (حروف+أرقام) ونستخرجه ونشيله
     if (out.name && out.line) {
       const toksAll = cleanLine(out.line).split(/\s+/).filter(Boolean);
@@ -580,9 +596,13 @@
         if (up.length < 4 || up.length > 12) continue;
         if (!/[A-Z]/.test(up) || !/\d/.test(up)) continue;
         if (/^(GB|TB|RAM|ROM|IMEI|SN|MODEL|COLOR|COLOUR|5G|4G)$/.test(up)) continue;
-        if (!out.model || up.length > out.model.length) out.model = up;
-        out.name = out.name.replace(new RegExp('\\s+' + raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'i'), '').trim();
-        break;
+        if (lockedModel && up !== lockedModel) continue;
+        const took = (!out.model || up.length > out.model.length);
+        if (took) out.model = up;
+        if (took) {
+          out.name = out.name.replace(new RegExp('\\s+' + raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'i'), '').trim();
+          break;
+        }
       }
     }
     // كود ملزوق في سطر الاسم (Itel P40 P662L) — نستخرجه ونشيله من الاسم
@@ -591,9 +611,13 @@
       for (let i = 0; i < toks.length; i++) {
         const up = toks[i].toUpperCase();
         if (/^[A-Z]{1,5}-?\d{2,5}[A-Z]{0,2}(-\d{1,2})?$/.test(up) && up.length >= 4) {
-          if (!out.model || up.length > out.model.length) out.model = up;
-          out.name = out.name.replace(new RegExp('\\s+' + toks[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'i'), '').trim();
-          break;
+          if (lockedModel && up !== lockedModel) continue;
+          if (!out.model || up.length > out.model.length) {
+            out.model = up;
+            out.name = out.name.replace(new RegExp('\\s+' + toks[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'i'), '').trim();
+            break;
+          }
+          continue;
         }
       }
     }
@@ -623,6 +647,35 @@
         if (out.name === before) break;
       }
     }
+    /* بروفايل الماركة: الكود لازم يطابق نمط الماركة، والكود المتولّد من الاسم نفسه مرفوض */
+    try {
+      const BP = window.BRAND_PROFILES;
+      if (BP) {
+        const prof = BP.byCode(out.model) || BP.byText(all) || (out.name ? BP.byText(out.name) : null);
+        /* كود ناقص بادئة حرفية موجودة في النص (ES54 → XQ-ES54) */
+        if (out.model && /^[A-Z]{2}\d{2,4}[A-Z]?$/i.test(out.model)) {
+          const mp = new RegExp('\\b([A-Z]{1,4}-)' + out.model + '\\b', 'i').exec(all);
+          if (mp) out.model = (mp[1] + out.model).toUpperCase();
+        }
+        if (prof) {
+          out.brandProfile = prof.id;
+          const alt = BP.best(all, prof);
+          if (out.model && BP.fromName(out.model, out.name)) out.model = alt || '';
+          else if (out.model && !BP.isCode(prof, out.model) && alt) out.model = alt;
+          else if (!out.model && alt) out.model = alt;
+          /* إصلاح O/0 في أكواد شاومي (23127PNOCG → 23127PN0CG) */
+          if (prof.id === 'xiaomi' && out.model) {
+            const mx = /^(\d{4,5}[A-Z]{2,3})O([A-Z]{2,4})$/.exec(out.model.toUpperCase());
+            if (mx) out.model = mx[1] + '0' + mx[2];
+          }
+          /* كود سوني ناقص البادئة: ES54 → XQ-ES54 */
+          if (prof.id === 'sony' && out.model && /^[A-Z]{2}\d{2}$/.test(out.model)) {
+            const full = new RegExp('XQ-' + out.model + '\\b', 'i').exec(all);
+            if (full) out.model = full[0].toUpperCase();
+          }
+        }
+      }
+    } catch (e) {}
     return out;
   }
 
