@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.84';
+  const APP_VERSION = 'v9.85';
 
   const state = {
     devices: [],
@@ -4277,10 +4277,23 @@
     return !!(y && !y.disabled && y.permissions && y.permissions.changeCode);
   }
 
+  /* أسماء الصلاحيات الداخلية عند السيرفر → عربي مفهوم */
+  const SERVER_PERM_NAMES = {
+    admin: 'permAdmin', manage_members: 'permAdd', rotate_code: 'permCode',
+    view_team: 'permTeam', view: 'permView', edit: 'permEdit', export: 'permExport',
+    change_code: 'permCode', add_members: 'permAdd'
+  };
+  function permNameAr(p) {
+    const k = String(p || '');
+    const key = SERVER_PERM_NAMES[k];
+    if (key) return T(key);
+    return permLabel(k);
+  }
   function adminErrMsg(e) {
     const code = (e && e.message) || '';
     const data = (e && e.data) || {};
-    if (code === 'missing_permission') return T('admNoPerm', { p: data.permission || '' });
+    if (code === 'missing_permission') return T('admNoPerm', { p: permNameAr(data.permission) });
+    if (code === 'rate_limited') return T('admBusyRetry', { s: (data && data.retryAfter) || 5 });
     if (code === 'admin_permission_owner_only') return T('admAdminOwnerOnly');
     if (code === 'cannot_modify_owner') return T('admCantModifyOwner');
     const map = {
@@ -4397,9 +4410,79 @@
       '</div>' +
       (canRotate() ? '<div class="admnamebox"><input id="teamNameIn" type="text" autocomplete="off" maxlength="60" value="' + esc(teamName()) + '" placeholder="' + esc(T('teamNamePh')) + '"><button class="btn ghost" id="btnTeamName" type="button"><span>' + esc(T('teamNameSave')) + '</span></button></div>' : '') +
       (canRotate() ? '<button class="btn ghost" id="admRotate" type="button"><span>' + esc(T('admRotate')) + '</span></button>' : '') +
+      '<button class="btn ghost" id="btnActivity" type="button"><span>' + esc(T('admActivity')) + '</span></button>' +
       '<button class="btn ghost" id="admRelogin" type="button"><span>' + esc(T('admRelogin')) + '</span></button>' +
       '<div class="admstat" id="admStat" hidden></div>' +
       '<div class="admcodebox" id="admCodeBox" hidden></div>';
+  }
+
+  const ACTIVITY_LABELS = {
+    member_add: 'admActAdd', member_update: 'admActUpdate', member_delete: 'admActDelete',
+    member_unclaim: 'admActUnclaim', device_delete: 'admActDeviceDelete',
+    request_approve: 'admActApprove', request_reject: 'admActReject',
+    invite_create: 'admActInviteCreate', invite_revoke: 'admActInviteRevoke',
+    team_code_change: 'admActCode', team_name_change: 'admActName',
+    owner_modify_denied: 'admActOwnerDenied'
+  };
+  function actLabel(k) { const key = ACTIVITY_LABELS[k]; return key ? T(key) : String(k || ''); }
+  function actChanges(c) {
+    if (!c) return '';
+    const parts = [];
+    const nameOf = (k) => {
+      if (k === 'permissions.admin') return permLabel('admin');
+      if (k.indexOf('permissions.') === 0) return permLabel(k.slice(12));
+      if (k === 'role') return T('admRole');
+      if (k === 'department') return T('approveDept');
+      if (k === 'employeeCode') return T('joinEmpShort');
+      if (k === 'badge') return T('admBadge');
+      if (k === 'name') return T('admName');
+      if (k === 'disabled') return T('admDisable');
+      return k;
+    };
+    Object.keys(c).forEach((k) => {
+      const ch = c[k] || {};
+      let from = ch.from;
+      let to = ch.to;
+      if (typeof from === 'boolean' || typeof to === 'boolean') { from = from ? '✓' : '✗'; to = to ? '✓' : '✗'; }
+      if (from === '' || from === null || from === undefined) from = '—';
+      if (to === '' || to === null || to === undefined) to = '—';
+      parts.push(nameOf(k) + ': ' + from + ' ← ' + to);
+    });
+    return parts.join(' · ');
+  }
+  let activityCache = [];
+  async function loadActivity(filter) {
+    try {
+      const out = await adminCall('/admin/activity?limit=100');
+      activityCache = (out && out.events) || [];
+    } catch (e) { activityCache = []; adminStatus(adminErrMsg(e), true); }
+    const list = filter ? activityCache.filter(ev => ev.action === filter) : activityCache;
+    const box = $('#activityList');
+    if (!box) return;
+    box.innerHTML = list.length
+      ? list.map(ev => '<div class="actrow"><div class="actmain"><b>' + esc(ev.actorName || ev.actorMemberId || '—') + '</b> ' + esc(actLabel(ev.action)) +
+          (ev.targetName || ev.targetMemberId ? ' · ' + esc(ev.targetName || ev.targetMemberId) : '') +
+          '<span class="actmeta">' + esc(ago(ev.ts)) + (ev.changes ? ' — ' + esc(actChanges(ev.changes)) : '') + '</span></div></div>').join('')
+      : '<div class="soon">' + esc(T('admActEmpty')) + '</div>';
+  }
+  function activityHtml() {
+    const actions = Object.keys(ACTIVITY_LABELS);
+    return '<button class="admback" id="admBack" type="button">' + esc(T('admBack')) + '</button>' +
+      '<div class="admlabel">' + esc(T('admActivity')) + '</div>' +
+      '<div class="actfilters"><button type="button" class="rolechip on" data-act="">' + esc(T('admActAll')) + '</button>' +
+      actions.map(k => '<button type="button" class="rolechip" data-act="' + k + '">' + esc(actLabel(k)) + '</button>').join('') + '</div>' +
+      '<div id="activityList"><div class="adm-loading">' + esc(T('admSaving')) + '</div></div>' +
+      '<div class="admstat" id="admStat" hidden></div>';
+  }
+  function wireActivity() {
+    const back = $('#admBack');
+    if (back) back.addEventListener('click', () => { state.admin.view = 'list'; renderAdmin(); });
+    $$('.actfilters [data-act]').forEach(b => b.addEventListener('click', () => {
+      $$('.actfilters [data-act]').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      loadActivity(b.dataset.act || '');
+    }));
+    loadActivity('');
   }
 
   function memberEditorHtml(m) {
@@ -4454,6 +4537,11 @@
     if (state.admin.view === 'member' && state.admin.current) {
       box.innerHTML = memberEditorHtml(state.admin.current);
       wireMemberEditor();
+      return;
+    }
+    if (state.admin.view === 'activity') {
+      box.innerHTML = activityHtml();
+      wireActivity();
       return;
     }
     box.innerHTML = membersListHtml();
@@ -4621,6 +4709,8 @@
     if (rot) rot.addEventListener('click', rotateTeamCode);
     const addBtn = $('#btnAddMember');
     if (addBtn) addBtn.addEventListener('click', addMember);
+    const btnAct = $('#btnActivity');
+    if (btnAct) btnAct.addEventListener('click', () => { state.admin.view = 'activity'; renderAdmin(); });
     $$('#adminBody [data-approve]').forEach(b => b.addEventListener('click', () => approveRequest(b.dataset.approve)));
     $$('#adminBody [data-reject]').forEach(b => b.addEventListener('click', () => rejectRequest(b.dataset.reject)));
     $$('#adminBody .mdots').forEach(b => b.addEventListener('click', (ev) => {
