@@ -59,6 +59,14 @@
 
   <!-- ===== SCAN ===== -->
   <section class="screen" id="screen-scan">
+    <div class="camhead">
+      <span class="camhead-t" id="camHeadTxt">الكاميرا</span>
+      <div class="camhead-b">
+        <button class="camhead-btn" id="btnTorch" type="button" hidden><span>فلاش</span></button>
+        <button class="camhead-btn" id="camToggle" type="button">طوي</button>
+      </div>
+    </div>
+
     <div class="cam" id="camWrap">
       <video id="cam" playsinline muted autoplay></video>
       <div class="cam-idle" id="camIdle">
@@ -68,16 +76,11 @@
       <div class="frame" aria-hidden="true"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i></div>
       <div class="scanline" id="scanline" aria-hidden="true"></div>
       <div class="cam-top"><span class="chip" id="camState">—</span></div>
-      <div class="cam-mini" id="camMini" hidden>
-        <span class="cam-mini-txt" id="camMiniTxt">الكاميرا مطوية</span>
-        <button class="cambtn" id="camExpand" type="button"><svg width="15" height="15"><use href="#i-cam"/></svg><span>تشغيل الكاميرا</span></button>
-      </div>
-      <div class="cam-tools">
-        <button class="cambtn" id="btnStart" type="button"><svg width="17" height="17"><use href="#i-cam"/></svg><span>تشغيل الكاميرا</span></button>
-        <button class="cambtn ghost" id="btnShot" type="button" hidden>التقاط صورة</button>
-        <button class="cambtn ghost" id="btnTorch" type="button" hidden><span>فلاش</span></button>
-        <button class="cambtn ghost" id="camCollapse" type="button" aria-label="طوي الكاميرا"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>
-      </div>
+    </div>
+
+    <div class="camctl">
+      <button class="btn primary" id="btnShot" type="button" disabled><svg width="18" height="18"><use href="#i-cam"/></svg><span>التقاط صورة</span></button>
+      <button class="btn ghost" id="btnStart" type="button"><span>تشغيل الكاميرا</span></button>
     </div>
 
     <div class="camrow">
@@ -163,9 +166,9 @@
         <button type="button" id="dupSave">احفظ برضه</button>
       </div>
     </div>
-    <div class="actions fabbar" id="reviewActions">
-      <button class="btn ghost fab" id="btnClear" type="button" aria-label="مسح"><svg width="20" height="20"><use href="#i-x"/></svg><span class="sr">مسح</span></button>
-      <button class="btn primary fab main" id="btnSave" type="button" disabled aria-label="حفظ"><svg width="26" height="26"><use href="#i-check"/></svg><span class="sr">حفظ الجهاز</span></button>
+    <div class="actrow" id="reviewActions">
+      <button class="btn primary" id="btnSave" type="button" disabled><svg width="20" height="20"><use href="#i-check"/></svg><span>حفظ</span></button>
+      <button class="btn ghost" id="btnClear" type="button"><svg width="17" height="17"><use href="#i-x"/></svg><span>إلغاء</span></button>
     </div>
   </section>
 
@@ -274,10 +277,20 @@
     </div>
   </div>
   <div class="crop-foot">
-    <div class="crop-hint" id="cropHint">زوّم لو الباركود صغير، اسحب بإصبعك حوالين الباركود، وبعدين «قراءة المنطقة». تقدر تحدد أكتر من منطقة.</div>
-    <button type="button" class="crop-whole" id="cropWhole">قراءة الصورة كاملة</button>
+    <div class="crop-foot-r">
+      <div class="crop-hint" id="cropHint">زوّم لو الباركود صغير، اسحب بإصبعك حوالين الباركود، وبعدين «قراءة المنطقة». تقدر تحدد أكتر من منطقة.</div>
+      <button type="button" class="crop-whole" id="cropWhole">قراءة الصورة كاملة</button>
+    </div>
     <div class="chips" id="cropResults"></div>
   </div>
+    <div class="crop-fail" id="cropFail" hidden>
+      <b id="cropFailT">مفيش قراءة في المنطقة دي</b>
+      <span id="cropFailB">مفيش باركود ولا نص واضح في المنطقة المحددة. اقرأ الصورة كاملة، أو أدخل البيانات بإيدك.</span>
+      <div class="crop-fail-b">
+        <button type="button" id="cropFailWhole">اقرأ الصورة كاملة</button>
+        <button type="button" id="cropFailManual">أدخل البيانات بإيدك</button>
+      </div>
+    </div>
 </div>
 
 <div class="detail-modal" id="nameSheet" hidden>
