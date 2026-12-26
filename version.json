@@ -3,9 +3,9 @@
  "versionCode": 21,
  "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.0.apk",
  "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.0.apk",
- "sha256": "91043c9b550f5b511277386e37f5d1aec35b591a037ff06780ea3a6188a2b7e2",
- "size": 18109790,
- "notes": "إصلاح عاجل للانضمام: زرار «اطلب الانضمام» بقى بيبعت الطلب فعلاً (كان بيرجع بسكوت لو الجهاز لسه من غير اسم)، وبيستخدم كود الفريق المكتوب في الخانة، وبيحفظه، وبيبدأ يسأل /team/status، وكل خطأ بيظهر للمستخدم (كود غلط / لا يوجد اتصال / تعذّر الإرسال). وكمان: زرار «التحقق من التحديثات» في الإعدادات مع فحص تلقائي مرة يوميًا وشريط صغير عند وجود تحديث، وطلبات الانضمام بشارة على تاب الفريق وتحديث كل ٣٠ ثانية وإشعار نظام.",
- "notes_en": "Urgent join fix: the join button now actually posts the request (it used to return silently while the phone had no name yet), uses the team code typed in the field, saves it, starts polling /team/status, and shows every error (wrong code / no connection / send failed). Also: a manual Check-for-updates button with a once-a-day automatic check and a small bar when an update exists, and join requests with a badge on the team tab, a 30-second refresh and a system notification.",
+ "sha256": "59608f4c92977868539a35448c823f78e780c131240e44c5dfe6777e1e9d79f9",
+ "size": 18120486,
+ "notes": "تحديث ذاتي: التطبيق ينزّل الـAPK جوّه نفسه بنسبة تنزيل، ويتحقق من SHA-256 مقابل version.json (لو مش مطابق يمسح الملف ويقول «الملف تالف»)، وبعدها يفتح شاشة تثبيت أندرويد عبر FileProvider، مع شاشة شرح لإذن «تثبيت من مصدر غير معروف» وزرار يفتح الإعدادات. التنزيل مابيبدأش غير بضغطة. وكمان: قسم طلبات الانضمام في تاب الفريق (اسم + جهاز + وقت، موافقة/رفض، «لا توجد طلبات جديدة»)، شارة عدد على التاب، تحديث كل ٣٠ ثانية، إشعار نظام، وكود الإدارة بقى محفوظ بعد إعادة التشغيل.",
+ "notes_en": "Self-update: the app downloads the APK itself with a progress figure, checks SHA-256 against version.json (a mismatch deletes the file and says it is damaged), then opens Android's installer through FileProvider, with a one-time explanation screen for the unknown-sources permission and a button to open the setting. Nothing downloads without a tap. Also: the join queue in the team tab (name, device, time, approve/reject, empty state), a count badge on the tab, a 30-second refresh, a system notification, and the admin code now survives a restart.",
  "published": "2026-12-26"
 }
