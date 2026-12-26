@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.45';
+  const APP_VERSION = 'v9.46';
 
   const state = {
     devices: [],
@@ -5256,6 +5256,7 @@
         else if (st === 'starting') { el.className = 'chip'; el.textContent = T('camStarting'); }
         else if (st === 'denied') { el.className = 'chip'; el.textContent = T('camDeniedShort'); showHint(T('camDenied')); }
         else if (st === 'unsupported') { el.className = 'chip'; el.textContent = T('camUnsupportedShort'); showHint(T('camUnsupported')); }
+        else if (st === 'error') { el.className = 'chip'; el.textContent = T('camErrorShort'); showHint(T('camError')); }
         else { el.className = 'chip'; el.textContent = T('camIdle'); }
       });
       dlog('cam_start', ok ? 'ok' : 'fail');
@@ -5726,8 +5727,8 @@
       if (res.ok) { say(T('errSent')); dlog('error_report_sent', { ok: 1 }); }
       else { say(T('errFailed'), true); dlog('error_report_fail', { status: res.status }); }
     } catch (e) {
-      say(T('errFailed'), true);
-      dlog('error_report_fail', { msg: String((e && e.message) || e) });
+      say(navigator.onLine === false ? T('errOffline') : T('errFailed'), true);
+      dlog('error_report_fail', { msg: String((e && e.message) || e), offline: navigator.onLine === false });
     }
   }
 
