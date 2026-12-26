@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.28';
+  const APP_VERSION = 'v9.29';
 
   const state = {
     devices: [],
@@ -1674,6 +1674,8 @@
       return;
     }
     hideDupWarn();
+    logBump('saves');
+    sendDailyLog();
 
     const cfgSave = syncCfg();
     const rec = {
@@ -5073,6 +5075,11 @@
           showHint(T('hintNoRead'), 'warn');
         }
         state.lastShotMs = res.ms;
+        logBump('shots');
+        const readState = (state.draft.imei1 && state.draft.imei2 && state.draft.name) ? 'readOk'
+          : ((state.draft.imei1 || state.draft.serial || state.draft.name) ? 'readPartial' : 'readFail');
+        logBump(readState);
+        sendDailyLog();
         el.className = 'chip live';
         el.textContent = T('stepDone');
       } catch (err) {
@@ -5278,6 +5285,43 @@
       const el = $('#settings');
       if (el && !el.hidden) { el.hidden = true; lockBody(false); }
     });
+  }
+
+  /* ---------- السجل اليومي: عدّادات بس، من غير أي IMEI أو سيريال أو أسماء ---------- */
+  const LOG_KEY = 'dl.dailyLog';
+  function logToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function logRead() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LOG_KEY) || 'null');
+      if (raw && raw.day === logToday()) return raw;
+    } catch (e) {}
+    return { day: logToday(), shots: 0, readOk: 0, readPartial: 0, readFail: 0, saves: 0, sentAt: 0 };
+  }
+  function logWrite(o) { try { localStorage.setItem(LOG_KEY, JSON.stringify(o)); } catch (e) {} }
+  function logBump(k) {
+    const o = logRead();
+    if (typeof o[k] === 'number') o[k]++;
+    logWrite(o);
+  }
+  async function sendDailyLog() {
+    const team = (localStorage.getItem('dl.teamCode') || '').trim();
+    if (!team) return;
+    const o = logRead();
+    if (!o.shots && !o.saves) return;
+    if (o.sentAt && Date.now() - o.sentAt < 3600000) return; // مرة كل ساعة على الأكثر
+    const body = {
+      day: o.day, shots: o.shots, readOk: o.readOk, readPartial: o.readPartial,
+      readFail: o.readFail, saves: o.saves, ver: APP_VERSION,
+      platform: (navigator.userAgent || '').indexOf('iPhone') >= 0 ? 'ios' : (/(Android)/.test(navigator.userAgent || '') ? 'android' : 'web')
+    };
+    try {
+      const res = await fetch(SYNC_BASE + '/log', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-team-code': team },
+        body: JSON.stringify(body)
+      });
+      if (res.ok) { o.sentAt = Date.now(); logWrite(o); }
+    } catch (e) { /* فشل صامت: السجل مش بيوقف الشغل */ }
   }
 
   async function checkStaleCodes() {
