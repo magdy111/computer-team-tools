@@ -1,11 +1,11 @@
 {
- "version": "1.5.3",
- "versionCode": 14,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.3.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.3.apk",
- "sha256": "4a4ec723f331ab826985b23613e75b34b32a0ce4f99f63470bccd8809d862270",
- "size": 17506160,
- "notes": "الانضمام للفريق بقى طلب بموافقة: تكتب اسمك، الجهاز يبعت الطلب، وشاشة انتظار بتسأل السيرفر كل ١٥ ثانية. التطبيق بيفضل يسجل ويحفظ محليًا عادي، والمزامنة بس معلّقة لحد الموافقة وبعدها بترفع كل السجلات. وفيه «دخول كمدير» بكود الإدارة لوحده: بيجيب كود الفريق ويعتمد الجهاز كمدير بكامل الصلاحيات ويبدأ المزامنة.",
- "notes_en": "Joining the team is now a request with approval: type your name, the phone asks, and a waiting screen checks the server every 15 seconds. The app keeps recording and saving locally; only sync waits for approval, then uploads everything. There is also Sign in as admin with the admin code alone: it returns the team code, approves this phone as a full admin, and starts syncing.",
+ "version": "1.5.4",
+ "versionCode": 15,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.4.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.4.apk",
+ "sha256": "c8e2fab18ef7c7c7b1c34f515d399529c22a16dcee2d7badf2e46173515524b3",
+ "size": 17522708,
+ "notes": "إدارة الفريق جوه التطبيق: قايمة طلبات الانضمام مع موافقة/رفض، قسم الإدارة بقى بيتكلم مع السيرفر (أعضاء + سويتشات الصلاحيات الخمسة + إيقاف + حذف العضو بتأكيد)، اسم التيم بيتعرض وبيتغيّر، ودخول الأعضاء المدراء بقى بـx-member-token + x-device-id من غير كود إدارة. وبعد الاعتماد خانة كود الفريق وكود الإدارة بتختفي من الشاشة. رسايل عربي واضحة لـcannot_modify_owner وlast_admin وmissing_permission وnot_approved.",
+ "notes_en": "Team management inside the app: the join-request queue with approve/reject, an admin section that now talks to the server (members, the five permission switches, disable, delete with confirmation), the team name shown and editable, and member admins authenticated with x-member-token + x-device-id instead of the admin code. Once approved, the team-code and admin-code fields disappear from the screen. Clear Arabic messages for cannot_modify_owner, last_admin, missing_permission and not_approved.",
  "published": "2026-12-26"
 }
