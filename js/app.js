@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.44';
+  const APP_VERSION = 'v9.45';
 
   const state = {
     devices: [],
@@ -137,7 +137,13 @@
     ['black', 'أسود'], ['white', 'أبيض'], ['blue', 'أزرق'], ['green', 'أخضر'], ['red', 'أحمر'],
     ['purple', 'بنفسجي'], ['orange', 'برتقالي'], ['gold', 'ذهبي'], ['silver', 'فضي'],
     ['graphite', 'رمادي'], ['titanium', 'تيتانيوم'], ['navy', 'كحلي'], ['mint', 'أخضر نعناعي'],
-    ['lavender', 'لافندر'], ['sage', 'سيج'], ['brown', 'بني'], ['beige', 'بيج'], ['cream', 'كريمي']
+    ['lavender', 'لافندر'], ['sage', 'سيج'], ['brown', 'بني'], ['beige', 'بيج'], ['cream', 'كريمي'],
+    ['graygreen', 'رمادي'], ['greygreen', 'رمادي'], ['greenish', 'أخضر'], ['lilac', 'بنفسجي'],
+    ['violet', 'بنفسجي'], ['indigo', 'كحلي'], ['coral', 'مرجاني'], ['peach', 'خوخي'],
+    ['bronze', 'برونزي'], ['copper', 'نحاسي'], ['platinum', 'بلاتيني'], ['marble', 'رخامي'],
+    ['onyx', 'أسود'], ['obsidian', 'أسود'], ['sierra', 'أزرق'], ['sky', 'أزرق فاتح'],
+    ['turquoise', 'تركواز'], ['aqua', 'تركواز'], ['olive', 'زيتي'], ['rose', 'وردي'],
+    ['champagne', 'شمبانيا'], ['starry', 'ستارلايت'], ['blueblack', 'أسود'], ['deepsea', 'أزرق']
   ];
 
   function colourAr(name) {
@@ -2215,6 +2221,15 @@
     if (f.storage && !d.storage) { setDraftField('storage', String(f.storage)); filled.push(T('lStorage')); }
     if (f.ram && !d.ram && !isIphone()) { setDraftField('ram', String(f.ram)); filled.push(T('lRam')); }
     if (f.colour && !d.colour) { setDraftField('colour', f.colour); filled.push(T('lColour')); }
+    // الرام/اللون مش مطبوعين على الملصق؟ ناخدهم من الكاتالوج لما تكون القيمة واحدة بس
+    if (!d.ram && !isIphone() && d.name) {
+      const cs = catalogSpec(d.name);
+      if (cs && cs.ram && cs.ram.length === 1) { setDraftField('ram', String(cs.ram[0])); filled.push(T('lRam')); }
+    }
+    if (!d.colour && d.name) {
+      const cs2 = catalogSpec(d.name);
+      if (cs2 && cs2.colours && cs2.colours.length === 1) { setDraftField('colour', colourAr(cs2.colours[0]) || cs2.colours[0]); filled.push(T('lColour')); }
+    }
     refreshFields();
     if (filled.length && !silent) toast(T('ocrFound', { x: filled.join(' · ') }));
     return filled.length;
@@ -2598,8 +2613,9 @@
       if (b2 && insideFrame(b2, fr) && b2.frac < 0.95) box = b2;
     }
     if (!box || !insideFrame(box, fr)) {
-      // مفيش ملصق جوه الإطار: نقرا الإطار نفسه
+      // مفيش ملصق جوه الإطار: نقرا الإطار نفسه ونسجّل إن السبب هو الملصق بره الإطار
       box = { vx: fr.vx, vy: fr.vy, vw: fr.vw, vh: fr.vh, center: true };
+      out.noLabelInside = true;
     }
     out.label = box;
     out.altCount = box && box.count ? box.count : 1;
@@ -5395,8 +5411,9 @@
         if (!d2.imei1 && !d2.name && !d2.serial) {
           haptic('error');
           el.className = 'chip';
-          el.textContent = T('camNoCodeShort');
-          showHint(T('camNoCode'));
+          const noIn = !!(res && res.noLabelInside);
+          el.textContent = noIn ? T('camNoInsideShort') : T('camNoCodeShort');
+          showHint(noIn ? T('camNoInside') : T('camNoCode'));
         } else if (!d2.imei1) {
           showHint(T('hintNoRead'), 'warn');
         }
