@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.86';
+  const APP_VERSION = 'v9.87';
 
   const state = {
     devices: [],
@@ -4253,6 +4253,14 @@
     return !!(y && !y.disabled && (y.ownerMember || (y.permissions && y.permissions.admin)));
   }
   /* «يضيف أعضاء» = إضافة عضو + دعوات + الموافقة على الطلبات، من غير أي تحكم في عضو موجود */
+  function canExport() {
+    if (canAdmin()) return true;
+    const m = myMember();
+    if (m && m.permissions && m.permissions.export) return true;
+    const y = youInfo();
+    return !!(y && !y.disabled && y.permissions && y.permissions.export);
+  }
+
   function canAddMembers() {
     if (canAdmin()) return true;
     const m = myMember();
@@ -6209,7 +6217,10 @@
     });
 
     wireCrop();
-    $('#btnExport').addEventListener('click', doExport);
+    $('#btnExport').addEventListener('click', () => {
+      if (myMember() && !canExport()) { toast(T('noExportPerm'), true); return; }
+      doExport();
+    });
     $('#btnPreview').addEventListener('click', openPreview);
 
     document.addEventListener('click', (e) => {
