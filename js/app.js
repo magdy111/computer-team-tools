@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.49';
+  const APP_VERSION = 'v9.50';
 
   const state = {
     devices: [],
@@ -1346,9 +1346,11 @@
       let filled = !!d[k];
       if (k === 'imei1' && d[k] && !luhn(d[k])) filled = false;
       if (k === 'imei2' && d[k] && !luhn(d[k])) filled = false;
+      const serialUnsure = k === 'serial' && !!d[k] && serialAmbiguous(d[k]);
       wrap.classList.toggle('filled', !!d[k]);
       wrap.classList.toggle('bad', k.indexOf('imei') === 0 && !!d[k] && !luhn(d[k]));
-      if (ok) ok.hidden = !filled;
+      wrap.classList.toggle('unsure', serialUnsure);
+      if (ok) ok.hidden = !filled || serialUnsure;
     });
     const done = [d.code || d.name, d.imei1 && luhn(d.imei1) ? d.imei1 : '', d.imei2 && luhn(d.imei2) ? d.imei2 : ''].filter(Boolean).length;
     $('#progTxt').textContent = T('progress', { n: done });
