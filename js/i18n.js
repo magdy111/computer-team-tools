@@ -173,6 +173,7 @@
     connFailWhy: 'فشلت المزامنة ({w})',
     tabTeam: 'الفريق',
     tabAdmins: 'المديرين',
+    joinRequests: 'طلبات الانضمام',
     teamMembersServer: 'أعضاء الفريق',
     teamMemberNotJoined: 'لسه ما دخلش',
     teamMemberLinked: 'مربوط بجهاز',
