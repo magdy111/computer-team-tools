@@ -1,0 +1,35 @@
+{
+ "id": "infinix",
+ "name": {
+  "ar": "إنفينكس",
+  "en": "Infinix"
+ },
+ "aliases": [
+  "infinix"
+ ],
+ "codePatterns": [
+  "^X\\d{4}[A-Z]?$"
+ ],
+ "nameLine": "^(infinix|hot|smart|note|zero|gt)\\b",
+ "memory": {
+  "sep": [
+   "+",
+   "|"
+  ],
+  "order": "ram_storage"
+ },
+ "colour": {
+  "extra": [
+   "sandy gold",
+   "titan gold"
+  ]
+ },
+ "label": {
+  "aspect": [
+   1.4,
+   1.9
+  ],
+  "mm": null,
+  "note": "مقاس الملصق بالمليمتر غير متوفر — بنستخدم نسبة أبعاد تقريبية"
+ }
+}
