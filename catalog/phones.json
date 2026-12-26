@@ -33,7 +33,27 @@
    ],
    "variant_flags": [],
    "announced": "Feb 2025",
-   "source": "https://www.gsmarena.com/apple-phones-48.php"
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black",
+    "White"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "A3212",
+    "A3409",
+    "A3410",
+    "A3408",
+    "iPhone17,5"
+   ],
+   "spec_source": "https://www.gsmarena.com/apple_iphone_16e-13395.php"
   },
   {
    "brand": "Apple",
@@ -48,7 +68,29 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2025",
-   "source": "https://www.gsmarena.com/apple-phones-48.php"
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black",
+    "White",
+    "Mist Blue",
+    "Sage",
+    "Lavender"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "iPhone18,3",
+    "A3520",
+    "A3258",
+    "A3519",
+    "A3521"
+   ],
+   "spec_source": "https://www.gsmarena.com/apple_iphone_17-14050.php"
   },
   {
    "brand": "Apple",
@@ -65,7 +107,28 @@
     "Pro"
    ],
    "announced": "Sep 2025",
-   "source": "https://www.gsmarena.com/apple-phones-48.php"
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Silver",
+    "Cosmic Orange",
+    "Deep Blue"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "iPhone18,1",
+    "A3256",
+    "A3523",
+    "A3522",
+    "A3524"
+   ],
+   "spec_source": "https://www.gsmarena.com/apple_iphone_17_pro-14049.php"
   },
   {
    "brand": "Apple",
@@ -84,7 +147,29 @@
     "Max"
    ],
    "announced": "Sep 2025",
-   "source": "https://www.gsmarena.com/apple-phones-48.php"
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Silver",
+    "Cosmic Orange",
+    "Deep Blue"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB",
+    "2TB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "iPhone18,2",
+    "A3526",
+    "A3257",
+    "A3527",
+    "A3525"
+   ],
+   "spec_source": "https://www.gsmarena.com/apple_iphone_17_pro_max-13964.php"
   },
   {
    "brand": "Apple",
@@ -99,7 +184,26 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/apple-phones-48.php"
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black",
+    "White",
+    "Soft Pink"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "A3634",
+    "A3575",
+    "A3635",
+    "iPhone18,5"
+   ],
+   "spec_source": "https://www.gsmarena.com/apple_iphone_17e-14487.php"
   },
   {
    "brand": "Apple",
@@ -116,7 +220,30 @@
     "Pro"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/apple-phones-48.php"
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black",
+    "Silver",
+    "Glacier",
+    "Burgundy"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB",
+    "2TB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "A3714",
+    "A3472",
+    "A3713",
+    "A3715",
+    "iPhone19,2"
+   ],
+   "spec_source": "https://www.gsmarena.com/apple_iphone_18_pro-14934.php"
   },
   {
    "brand": "Apple",
@@ -135,7 +262,30 @@
     "Max"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/apple-phones-48.php"
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black",
+    "Silver",
+    "Glacier",
+    "Burgundy"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB",
+    "2TB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "A3717",
+    "A3473",
+    "A3716",
+    "A3718",
+    "iPhone19,3"
+   ],
+   "spec_source": "https://www.gsmarena.com/apple_iphone_18_pro_max-14716.php"
   },
   {
    "brand": "Apple",
@@ -150,7 +300,29 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2025",
-   "source": "https://www.gsmarena.com/apple-phones-48.php"
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Space Black",
+    "Cloud White",
+    "Light Gold",
+    "Sky Blue"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "iPhone18,4",
+    "A3517",
+    "A3260",
+    "A3518",
+    "A3516"
+   ],
+   "spec_source": "https://www.gsmarena.com/apple_iphone_17_air-13502.php"
   },
   {
    "brand": "Apple",
@@ -165,7 +337,28 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/apple-phones-48.php"
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Night Sky",
+    "Star White"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB",
+    "2TB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "A3720",
+    "A3721",
+    "A3447",
+    "A3719",
+    "iPhone19,4"
+   ],
+   "spec_source": "https://www.gsmarena.com/apple_iphone_duo_fold-13804.php"
   },
   {
    "brand": "Google",
