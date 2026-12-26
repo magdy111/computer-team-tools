@@ -10529,7 +10529,26 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Emerald Lake Green",
+    "Galaxy Black",
+    "Glacier White",
+    "Emerald Glow Green"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "CM5"
+   ],
+   "code": "CM5",
+   "spec_source": "https://www.gsmarena.com/tecno_camon_40-13697.php"
   },
   {
    "brand": "Tecno",
@@ -10544,7 +10563,22 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Emerald Lake Green",
+    "Galaxy Black"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "CM8"
+   ],
+   "code": "CM8",
+   "spec_source": "https://www.gsmarena.com/tecno_camon_40_premier-13694.php"
   },
   {
    "brand": "Tecno",
@@ -10561,7 +10595,24 @@
     "Pro"
    ],
    "announced": "Mar 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Emerald Lake Green",
+    "Galaxy Black",
+    "Glacier White"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "CM7"
+   ],
+   "code": "CM7",
+   "spec_source": "https://www.gsmarena.com/tecno_camon_40_pro_5g-13695.php"
   },
   {
    "brand": "Tecno",
@@ -10578,7 +10629,23 @@
     "Pro"
    ],
    "announced": "Mar 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Emerald Lake Green",
+    "Galaxy Black",
+    "Glacier White"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "CM6"
+   ],
+   "code": "CM6",
+   "spec_source": "https://www.gsmarena.com/tecno_camon_40_pro-13696.php"
   },
   {
    "brand": "Tecno",
@@ -10593,7 +10660,28 @@
    ],
    "variant_flags": [],
    "announced": "Feb 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Moonlight black",
+    "Malachite green",
+    "Nebula titanium",
+    "Fir green",
+    "Lavender mist",
+    "Mint cream"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "CN5"
+   ],
+   "code": "CN5",
+   "spec_source": "https://www.gsmarena.com/tecno_camon_50-14501.php"
   },
   {
    "brand": "Tecno",
@@ -10610,7 +10698,26 @@
     "Pro"
    ],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Moonshadow Black",
+    "Cypress Green",
+    "Nebula Titanium",
+    "Misty Purple"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "CN7c"
+   ],
+   "code": "CN7c",
+   "spec_source": "https://www.gsmarena.com/tecno_camon_50_pro_5g-14538.php"
   },
   {
    "brand": "Tecno",
@@ -10627,7 +10734,27 @@
     "Pro"
    ],
    "announced": "Feb 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Moonlight black",
+    "Malachite green",
+    "Nebula titanium",
+    "Fir green",
+    "Lavender mist",
+    "Ethereal blue"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "CN5c"
+   ],
+   "code": "CN5c",
+   "spec_source": "https://www.gsmarena.com/tecno_camon_50_pro-14500.php"
   },
   {
    "brand": "Tecno",
@@ -10644,7 +10771,27 @@
     "Ultra"
    ],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Moonshadow Black",
+    "Cypress Green",
+    "Nebula Titanium",
+    "Luminous Orange",
+    "Misty Purple"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "CN7c"
+   ],
+   "code": "CN7c",
+   "spec_source": "https://www.gsmarena.com/tecno_camon_50_ultra_5g-14519.php"
   },
   {
    "brand": "Tecno",
@@ -10659,7 +10806,26 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "New Mondrian",
+    "Prism Black",
+    "Jungle Green",
+    "Van Gogh Blue",
+    "Burgundy Red"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "CN6c"
+   ],
+   "code": "CN6c",
+   "spec_source": "https://www.gsmarena.com/tecno_camon_air-14919.php"
   },
   {
    "brand": "Tecno",
@@ -10674,7 +10840,24 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Matisse Black",
+    "Van Gogh Blue",
+    "Burgundy Red"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "CN6"
+   ],
+   "code": "CN6",
+   "spec_source": "https://www.gsmarena.com/tecno_camon_slim_5g-14918.php"
   },
   {
    "brand": "Tecno",
@@ -10689,7 +10872,26 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "New Mondrian",
+    "Prism Black",
+    "Jungle Green",
+    "Van Gogh Blue",
+    "Burgundy Red"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "CN6c"
+   ],
+   "code": "CN6c",
+   "spec_source": "https://www.gsmarena.com/tecno_camon_slim-14745.php"
   },
   {
    "brand": "Tecno",
@@ -10704,7 +10906,19 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Midnight Blue",
+    "Ripple Green"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/tecno_pop_x_5g-14608.php"
   },
   {
    "brand": "Tecno",
@@ -10719,7 +10933,18 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Flare White",
+    "Chilly Green"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/tecno_pop_x-14665.php"
   },
   {
    "brand": "Tecno",
@@ -10734,7 +10959,24 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Geek Black",
+    "Magic Silver",
+    "Oasis Green"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "LJ7"
+   ],
+   "code": "LJ7",
+   "spec_source": "https://www.gsmarena.com/tecno_pova_7_5g-13991.php"
   },
   {
    "brand": "Tecno",
@@ -10749,7 +10991,24 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Hyper Titanium",
+    "Magic Silver",
+    "Geek Black"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "LJ6"
+   ],
+   "code": "LJ6",
+   "spec_source": "https://www.gsmarena.com/tecno_pova_7-13974.php"
   },
   {
    "brand": "Tecno",
@@ -10766,7 +11025,25 @@
     "Pro"
    ],
    "announced": "Jul 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Geek Black",
+    "Dynamic Grey",
+    "Neon Cyan"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "LJ8"
+   ],
+   "code": "LJ8",
+   "spec_source": "https://www.gsmarena.com/tecno_pova_7_pro_5g-13990.php"
   },
   {
    "brand": "Tecno",
@@ -10783,7 +11060,23 @@
     "Ultra"
    ],
    "announced": "Jun 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Geek White",
+    "Geek Black"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "LJ9"
+   ],
+   "code": "LJ9",
+   "spec_source": "https://www.gsmarena.com/tecno_pova_7_ultra_5g-13976.php"
   },
   {
    "brand": "Tecno",
@@ -10798,7 +11091,28 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Arc White",
+    "Graphite Black",
+    "Helios Orange",
+    "Echo Green",
+    "Bit White (India)",
+    "Terminal Green (India)"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "LK6"
+   ],
+   "code": "LK6",
+   "spec_source": "https://www.gsmarena.com/tecno_pova_8_5g-14714.php"
   },
   {
    "brand": "Tecno",
@@ -10815,7 +11129,26 @@
     "Pro"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Arc White",
+    "Graphite Black",
+    "Tundra Green",
+    "Tonino Lamborghini Black"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "LK7"
+   ],
+   "code": "LK7",
+   "spec_source": "https://www.gsmarena.com/tecno_pova_8_pro_5g-14875.php"
   },
   {
    "brand": "Tecno",
@@ -10830,7 +11163,25 @@
    ],
    "variant_flags": [],
    "announced": "May 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Neon Cyan",
+    "Magic Silver",
+    "Geek Black"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "LJ8k"
+   ],
+   "code": "LJ8k",
+   "spec_source": "https://www.gsmarena.com/tecno_pova_curve_5g-13915.php"
   },
   {
    "brand": "Tecno",
@@ -10845,7 +11196,25 @@
    ],
    "variant_flags": [],
    "announced": "Feb 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Mystic Purple",
+    "Melting Silver",
+    "Storm Titanium"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "LK7K"
+   ],
+   "code": "LK7K",
+   "spec_source": "https://www.gsmarena.com/tecno_pova_curve_2_5g-14384.php"
   },
   {
    "brand": "Tecno",
@@ -10860,7 +11229,24 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Sky Blue",
+    "Slim White",
+    "Cool Black"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "KM9"
+   ],
+   "code": "KM9",
+   "spec_source": "https://www.gsmarena.com/tecno_pova_slim_5g-14111.php"
   },
   {
    "brand": "Tecno",
@@ -10875,7 +11261,22 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Sky Blue",
+    "Ink Black",
+    "Turquoise Green",
+    "Bikaner Red"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "8GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/tecno_spark_40_5g-14568.php"
   },
   {
    "brand": "Tecno",
@@ -10890,7 +11291,28 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Ink Black",
+    "Titanium Grey",
+    "Veil White",
+    "Mirage Blue",
+    "Sun Orange"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "KM5"
+   ],
+   "code": "KM5",
+   "spec_source": "https://www.gsmarena.com/tecno_spark_40_4g-13984.php"
   },
   {
    "brand": "Tecno",
@@ -10907,7 +11329,25 @@
     "Pro"
    ],
    "announced": "Jul 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Ink Black",
+    "Moon Titanium",
+    "Lake Blue",
+    "Bamboo Green"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "KM6"
+   ],
+   "code": "KM6",
+   "spec_source": "https://www.gsmarena.com/tecno_spark_40_pro-13985.php"
   },
   {
    "brand": "Tecno",
@@ -10924,7 +11364,25 @@
     "Pro"
    ],
    "announced": "Jul 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Nebula Black",
+    "Aurora White",
+    "Moon Titanium",
+    "Tundra Green"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "KM7"
+   ],
+   "code": "KM7",
+   "spec_source": "https://www.gsmarena.com/tecno_spark_40_pro+-13986.php"
   },
   {
    "brand": "Tecno",
@@ -10939,7 +11397,26 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Veil White",
+    "Ripple Blue",
+    "Titanium Grey",
+    "Ink Black"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "KM4k"
+   ],
+   "code": "KM4k",
+   "spec_source": "https://www.gsmarena.com/tecno_spark_40c-14052.php"
   },
   {
    "brand": "Tecno",
@@ -10954,7 +11431,27 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Fantasy Purple",
+    "Mint Green",
+    "Ink Black",
+    "Champagne Gold"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "KN8"
+   ],
+   "code": "KN8",
+   "spec_source": "https://www.gsmarena.com/tecno_spark_50_5g-14566.php"
   },
   {
    "brand": "Tecno",
@@ -10969,7 +11466,28 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Halo Blue",
+    "Titanium Grey",
+    "Ink Black",
+    "Aurora Purple",
+    "Bloom Pink"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "KN4"
+   ],
+   "code": "KN4",
+   "spec_source": "https://www.gsmarena.com/tecno_spark_50_4g-14596.php"
   },
   {
    "brand": "Tecno",
@@ -10986,7 +11504,28 @@
     "Pro"
    ],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Ink Black",
+    "Titanium Grey",
+    "Midnight Blue",
+    "Dynamic Orange",
+    "Cloud White"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "KO5"
+   ],
+   "code": "KO5",
+   "spec_source": "https://www.gsmarena.com/tecno_spark_50_pro-14728.php"
   },
   {
    "brand": "Tecno",
@@ -11001,7 +11540,26 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Burgundy Red",
+    "Forge Orange",
+    "Basalt Titanium",
+    "Eclipse Black"
+   ],
+   "storages": [
+    "64GB",
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "KN3"
+   ],
+   "code": "KN3",
+   "spec_source": "https://www.gsmarena.com/tecno_spark_50c-15016.php"
   },
   {
    "brand": "Tecno",
@@ -11016,7 +11574,23 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Burgundy Red",
+    "Breeze Blue"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "KN8s"
+   ],
+   "code": "KN8s",
+   "spec_source": "https://www.gsmarena.com/tecno_spark_50s_5g-15015.php"
   },
   {
    "brand": "Tecno",
@@ -11031,7 +11605,25 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Sky Blue",
+    "Ink Black",
+    "Turquoise Green"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "KM8"
+   ],
+   "code": "KM8",
+   "spec_source": "https://www.gsmarena.com/tecno_spark_go_5g-14074.php"
   },
   {
    "brand": "Tecno",
@@ -11046,7 +11638,22 @@
    ],
    "variant_flags": [],
    "announced": "Jan 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Startrail Black",
+    "Glittery White"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "3GB"
+   ],
+   "model_codes": [
+    "KL4h"
+   ],
+   "code": "KL4h",
+   "spec_source": "https://www.gsmarena.com/tecno_spark_go_1s-13648.php"
   },
   {
    "brand": "Tecno",
@@ -11061,7 +11668,27 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Ink Black",
+    "Titanium Grey",
+    "Veil White",
+    "Turquoise Green"
+   ],
+   "storages": [
+    "64GB",
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "3GB",
+    "4GB"
+   ],
+   "model_codes": [
+    "KM4"
+   ],
+   "code": "KM4",
+   "spec_source": "https://www.gsmarena.com/tecno_spark_go_2-13975.php"
   },
   {
    "brand": "Tecno",
@@ -11076,7 +11703,25 @@
    ],
    "variant_flags": [],
    "announced": "Jan 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Titanium Grey",
+    "Ink Black",
+    "Galaxy Blue",
+    "Aurora Purple"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "KN3"
+   ],
+   "code": "KN3",
+   "spec_source": "https://www.gsmarena.com/tecno_spark_go_3-14420.php"
   },
   {
    "brand": "Tecno",
@@ -11093,7 +11738,21 @@
     "Pro"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Black",
+    "Gray",
+    "Orange",
+    "Burgundy Red"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/tecno_spark_go_3_pro-14905.php"
   },
   {
    "brand": "Tecno",
@@ -11108,7 +11767,22 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2025",
-   "source": "https://www.gsmarena.com/tecno-phones-120.php"
+   "source": "https://www.gsmarena.com/tecno-phones-120.php",
+   "colors": [
+    "Slim White",
+    "Cool Black"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "KM7k"
+   ],
+   "code": "KM7k",
+   "spec_source": "https://www.gsmarena.com/tecno_spark_slim-14112.php"
   },
   {
    "brand": "Xiaomi",
