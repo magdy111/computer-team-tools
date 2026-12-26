@@ -1,104 +1,70 @@
-/* بروفايلات الماركات — لكل ماركة أنماط كود الموديل وسطر الاسم وشكل الملصق.
-   الأنماط مأخوذة من أكواد ملصقات حقيقية اتقرت في اختبارات الملصقات،
-   ومقاس الملصق بالمليمتر يتسجّل لما تتوفر صورة حقيقية بمقاس معروف. */
+/* بروفايلات الماركات — كل ماركة ملف بيانات في brands/<brand>.json
+   إضافة ماركة جديدة = ملف جديد + سطر في brands/index.json، من غير تعديل الكود.
+   الأنماط دي احتياطي بس لو الملفات مش متاحة (أول فتح من غير نت). */
 (function () {
-  const P = [
-    { id: 'samsung', ar: 'سامسونج', en: 'Samsung',
-      detect: /\b(samsung|galaxy)\b/i,
-      code: [/^SM-[A-Z]\d{3}[A-Z0-9]?(?:\/[A-Z]{1,3})?$/i, /^SM-[A-Z0-9]{4,}(?:\/[A-Z0-9]+)?$/i],
-      name: /^galaxy\b/i,
-      label: { aspect: [1.4, 1.9], mm: null, fields: ['name', 'code', 'imei1', 'imei2', 'serial', 'memory', 'colour'] } },
-    { id: 'apple', ar: 'آبل', en: 'Apple',
-      detect: /\b(iphone|ipad|apple)\b/i,
-      code: [/^A\d{4}$/],
-      name: /^iphone\b/i,
-      label: { aspect: [1.3, 1.9], mm: null, fields: ['name', 'code', 'serial', 'imei1', 'imei2', 'memory', 'colour'] } },
-    { id: 'xiaomi', ar: 'شاومي', en: 'Xiaomi',
-      detect: /\b(xiaomi|redmi|poco)\b/i,
-      code: [/^\d{4}[A-Z]{2,6}\d{0,2}[A-Z]{0,3}$/i, /^M\d{4}[A-Z0-9]{2,6}$/i, /^2\d{4}[A-Z0-9]{4,8}$/i],
-      name: /^(xiaomi|redmi|poco)\b/i,
-      label: { aspect: [1.4, 1.9], mm: null, fields: ['name', 'code', 'imei1', 'imei2', 'serial', 'memory', 'colour'] } },
-    { id: 'infinix', ar: 'إنفينكس', en: 'Infinix',
-      detect: /\binfinix\b/i,
-      code: [/^X\d{4}[A-Z]?$/i],
-      name: /^(infinix|hot|smart|note|zero|gt)\b/i,
-      label: { aspect: [1.4, 1.9], mm: null, fields: ['name', 'code', 'imei1', 'imei2', 'serial', 'memory', 'colour'] } },
-    { id: 'tecno', ar: 'تكنو', en: 'Tecno',
-      detect: /\b(tecno|spark|camon|pova|phantom)\b/i,
-      code: [/^[A-Z]{2}\d{1,2}[A-Za-z]?$/i, /^[A-Z]{2}\d{4}[A-Z]?$/i],
-      name: /^(tecno|spark|camon|pova|phantom|pop)\b/i,
-      label: { aspect: [1.4, 1.9], mm: null, fields: ['name', 'code', 'imei1', 'imei2', 'serial', 'memory', 'colour'] } },
-    { id: 'itel', ar: 'إيتل', en: 'Itel',
-      detect: /\bitel\b/i,
-      code: [/^[APS]\d{3}[A-Z]{0,3}$/i, /^L\d{4}[A-Z]?$/i, /^[A-Z]{2}\d{4}[A-Z]?$/i],
-      name: /^(itel|smart|vision|power|s|a|p)\b/i,
-      label: { aspect: [1.4, 1.9], mm: null, fields: ['name', 'code', 'imei1', 'imei2', 'serial', 'memory', 'colour'] } },
-    { id: 'oppo', ar: 'أوبو', en: 'OPPO',
-      detect: /\b(oppo|reno|find|a\d{1,2})\b/i,
-      code: [/^CPH\d{4,5}$/i, /^P[A-Z]{2}\d{2}$/i],
-      name: /^(oppo|reno|find|a)\b/i,
-      label: { aspect: [1.4, 1.9], mm: null, fields: ['name', 'code', 'imei1', 'imei2', 'serial', 'memory', 'colour'] } },
-    { id: 'realme', ar: 'ريلمي', en: 'realme',
-      detect: /\brealme\b/i,
-      code: [/^RMX\d{4,5}$/i],
-      name: /^(realme|narzo|c)\b/i,
-      label: { aspect: [1.4, 1.9], mm: null, fields: ['name', 'code', 'imei1', 'imei2', 'serial', 'memory', 'colour'] } },
-    { id: 'vivo', ar: 'فيفو', en: 'vivo',
-      detect: /\b(vivo|iqoo)\b/i,
-      code: [/^V\d{4}[A-Z]?$/i, /^I\d{4}$/i],
-      name: /^(vivo|iqoo|y|v|x|t|s)\b/i,
-      label: { aspect: [1.4, 1.9], mm: null, fields: ['name', 'code', 'imei1', 'imei2', 'serial', 'memory', 'colour'] } },
-    { id: 'honor', ar: 'هونر', en: 'Honor',
-      detect: /\bhonor\b/i,
-      code: [/^[A-Z]{3}-[A-Z]{2}\d$/i],
-      name: /^(honor|magic|pad)\b/i,
-      label: { aspect: [1.4, 1.9], mm: null, fields: ['name', 'code', 'imei1', 'imei2', 'serial', 'memory', 'colour'] } },
-    { id: 'huawei', ar: 'هواوي', en: 'Huawei',
-      detect: /\b(huawei|nova|mate)\b/i,
-      code: [/^[A-Z]{3}-[A-Z]{1,2}\d{1,2}$/i],
-      name: /^(huawei|nova|mate|p\d{2}|y\d{1,2})\b/i,
-      label: { aspect: [1.4, 1.9], mm: null, fields: ['name', 'code', 'imei1', 'imei2', 'serial', 'memory', 'colour'] } },
-    { id: 'motorola', ar: 'موتورولا', en: 'Motorola',
-      detect: /\b(motorola|moto)\b/i,
-      code: [/^XT\d{4}-\d{1,2}$/i],
-      name: /^(motorola|moto)\b/i,
-      label: { aspect: [1.4, 1.9], mm: null, fields: ['name', 'code', 'imei1', 'imei2', 'serial', 'memory', 'colour'] } },
-    { id: 'nokia', ar: 'نوكيا', en: 'Nokia',
-      detect: /\bnokia\b/i,
-      code: [/^TA-\d{4}$/i],
-      name: /^nokia\b/i,
-      label: { aspect: [1.4, 1.9], mm: null, fields: ['name', 'code', 'imei1', 'imei2', 'serial', 'memory', 'colour'] } },
-    { id: 'oneplus', ar: 'ون بلس', en: 'OnePlus',
-      detect: /\b(oneplus|nord)\b/i,
-      code: [/^CPH\d{4}$/i, /^[A-Z]{2,4}\d{4}$/i],
-      name: /^(oneplus|nord)\b/i,
-      label: { aspect: [1.4, 1.9], mm: null, fields: ['name', 'code', 'imei1', 'imei2', 'serial', 'memory', 'colour'] } },
-    { id: 'sony', ar: 'سوني', en: 'Sony',
-      detect: /\b(sony|xperia)\b/i,
-      code: [/^XQ-[A-Z]{2}\d{2}$/i],
-      name: /^(sony|xperia)\b/i,
-      label: { aspect: [1.4, 1.9], mm: null, fields: ['name', 'code', 'imei1', 'imei2', 'serial', 'memory', 'colour'] } },
-    { id: 'lg', ar: 'إل جي', en: 'LG',
-      detect: /\b(lg|velvet)\b/i,
-      code: [/^LM-[A-Z]\d{3}$/i],
-      name: /^(lg|velvet)\b/i,
-      label: { aspect: [1.4, 1.9], mm: null, fields: ['name', 'code', 'imei1', 'imei2', 'serial', 'memory', 'colour'] } },
-    { id: 'google', ar: 'جوجل', en: 'Google',
-      detect: /\b(google|pixel)\b/i,
-      code: [/^G[A-Z0-9]{3,6}$/i, /^G\d[A-Z]{3}$/i],
-      name: /^pixel\b/i,
-      label: { aspect: [1.4, 1.9], mm: null, fields: ['name', 'code', 'imei1', 'imei2', 'serial', 'memory', 'colour'] } }
+  const FALLBACK = [
+    ['samsung', ['samsung', 'galaxy'], ['^SM-[A-Z]\\d{3}[A-Z0-9]?(?:\\/[A-Z]{1,3})?$', '^SM-[A-Z0-9]{4,}(?:\\/[A-Z0-9]+)?$'], '^galaxy\\b'],
+    ['apple', ['iphone', 'ipad', 'apple'], ['^A\\d{4}$'], '^iphone\\b'],
+    ['xiaomi', ['xiaomi', 'redmi', 'poco'], ['^\\d{4}[A-Z]{2,6}\\d{0,2}[A-Z]{0,3}$', '^M\\d{4}[A-Z0-9]{2,6}$', '^2\\d{4}[A-Z0-9]{4,8}$'], '^(xiaomi|redmi|poco)\\b'],
+    ['infinix', ['infinix'], ['^X\\d{4}[A-Z]?$'], '^(infinix|hot|smart|note|zero|gt)\\b'],
+    ['tecno', ['tecno', 'spark', 'camon', 'pova', 'phantom'], ['^[A-Z]{2}\\d{1,2}[A-Za-z]?$', '^[A-Z]{2}\\d{4}[A-Z]?$'], '^(tecno|spark|camon|pova|phantom|pop)\\b'],
+    ['itel', ['itel'], ['^[APS]\\d{3}[A-Z]{0,3}$', '^L\\d{4}[A-Z]?$', '^[A-Z]{2}\\d{4}[A-Z]?$'], '^(itel|smart|vision|power)\\b'],
+    ['oppo', ['oppo', 'reno', 'find'], ['^CPH\\d{4,5}$', '^P[A-Z]{2}\\d{2}$'], '^(oppo|reno|find|a)\\b'],
+    ['realme', ['realme', 'narzo'], ['^RMX\\d{4,5}$'], '^(realme|narzo)\\b'],
+    ['vivo', ['vivo', 'iqoo'], ['^V\\d{4}[A-Z]?$', '^I\\d{4}$'], '^(vivo|iqoo)\\b'],
+    ['honor', ['honor', 'magic'], ['^[A-Z]{3}-[A-Z]{2}\\d$'], '^(honor|magic)\\b'],
+    ['huawei', ['huawei', 'nova', 'mate'], ['^[A-Z]{3}-[A-Z]{1,2}\\d{1,2}$'], '^(huawei|nova|mate|p\\d{2}|y\\d{1,2})\\b'],
+    ['motorola', ['motorola', 'moto'], ['^XT\\d{4}-\\d{1,2}$'], '^(motorola|moto)\\b'],
+    ['nokia', ['nokia'], ['^TA-\\d{4}$'], '^nokia\\b'],
+    ['oneplus', ['oneplus', 'nord'], ['^CPH\\d{4}$', '^[A-Z]{2,4}\\d{4}$'], '^(oneplus|nord)\\b'],
+    ['sony', ['sony', 'xperia'], ['^XQ-[A-Z]{2}\\d{2}$'], '^(sony|xperia)\\b'],
+    ['lg', ['lg', 'velvet'], ['^LM-[A-Z]\\d{3}$'], '^(lg|velvet)\\b'],
+    ['google', ['google', 'pixel'], ['^G[A-Z0-9]{2,4}\\d[A-Z0-9]{0,2}$', '^G\\d[A-Z]{3}$'], '^pixel\\b']
   ];
+  function mk(id, ar, en, aliases, codes, nameLine, extra) {
+    return {
+      id: id, ar: ar || id, en: en || id,
+      aliases: aliases || [id],
+      code: (codes || []).map(s => new RegExp(s, 'i')),
+      name: nameLine ? new RegExp(nameLine, 'i') : null,
+      memory: (extra && extra.memory) || null,
+      colour: (extra && extra.colour) || null,
+      label: (extra && extra.label) || { aspect: [1.4, 1.9], mm: null },
+      detect: new RegExp('\\b(' + (aliases || [id]).join('|') + ')\\b', 'i')
+    };
+  }
+  const P = FALLBACK.map(r => mk(r[0], '', '', r[1], r[2], r[3]));
+  let loaded = false;
+
+  function applyDoc(d) {
+    if (!d || !d.id) return;
+    const p = mk(d.id, d.name && d.name.ar, d.name && d.name.en, d.aliases, d.codePatterns, d.nameLine, d);
+    const i = P.findIndex(x => x.id === p.id);
+    if (i >= 0) P[i] = p; else P.push(p);
+  }
+  const ready = (async () => {
+    try {
+      const r = await fetch('brands/index.json', { cache: 'no-cache' });
+      if (!r.ok) return;
+      const idx = await r.json();
+      const files = (idx && idx.brands) || [];
+      const docs = await Promise.all(files.map(f => fetch('brands/' + f, { cache: 'no-cache' }).then(x => x.ok ? x.json() : null).catch(() => null)));
+      let n = 0;
+      docs.forEach(d => { if (d) { applyDoc(d); n++; } });
+      loaded = n > 0;
+    } catch (e) {}
+  })();
+
   const flat = t => String(t || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
   function byText(txt) {
     const t = String(txt || '');
-    let best = null, bestN = 0;
+    let bestP = null, bestN = 0;
     for (let i = 0; i < P.length; i++) {
       const m = t.match(new RegExp(P[i].detect.source, 'gi'));
       const n = m ? m.length : 0;
-      if (n > bestN) { bestN = n; best = P[i]; }
+      if (n > bestN) { bestN = n; bestP = P[i]; }
     }
-    return best;
+    return bestP;
   }
   function byCode(code) {
     const c = String(code || '').trim();
@@ -111,7 +77,6 @@
     for (let k = 0; k < prof.code.length; k++) if (prof.code[k].test(String(code).trim())) return true;
     return false;
   }
-  /* كود متولّد من الاسم (ITELS24 من «Itel S24») — مرفوض */
   function fromName(code, name) {
     if (!code || !name) return false;
     const c = flat(code), n = flat(name);
@@ -130,5 +95,8 @@
     }
     return out;
   }
-  window.BRAND_PROFILES = { list: P, byText: byText, byCode: byCode, isCode: isCode, fromName: fromName, best: best };
+  window.BRAND_PROFILES = {
+    list: P, byText: byText, byCode: byCode, isCode: isCode, fromName: fromName, best: best,
+    ready: ready, loaded: () => loaded, count: () => P.length, reload: () => ready
+  };
 })();
