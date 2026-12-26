@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v8.2';
+  const APP_VERSION = 'v8.3';
 
   const state = {
     devices: [],
@@ -2611,22 +2611,22 @@
     const me = deviceId();
     const badges = [];
     if (m.badge) badges.push('<i class="mbadge">' + esc(m.badge) + '</i>');
-    if (m.role) badges.push('<i class="mrole">' + esc(m.role) + '</i>');
     if (m.disabled) badges.push('<i class="moff">' + esc(T('admDisabled')) + '</i>');
     if (m.deviceId === me) badges.push('<i class="myou">' + esc(T('admYou')) + '</i>');
-    if (m.ownerMember) badges.push('<i class="mowner">' + esc(T('admOwnerTag')) + '</i>');
     if (!m.deviceId) badges.push('<i class="mready">' + esc(T('admReady')) + '</i>');
     const permCount = ADMIN_PERMS.filter(k => m.permissions && m.permissions[k]).length;
-    const initial = String(m.owner || m.name || '؟').trim().charAt(0);
-    const meta = [
-      m.deviceId ? T('memberSeen', { t: ago(m.lastSeen) }) : T('admReadyHint'),
-      num(m.records || 0) + ' ' + T('admRecs'),
-      num(permCount) + '/5'
-    ].join(' \u00b7 ');
+    const initial = String(m.owner || m.name || '\u061f').trim().charAt(0);
+    const metaBits = [];
+    if (m.role) metaBits.push(m.role);
+    metaBits.push(m.deviceId ? T('memberSeen', { t: ago(m.lastSeen) }) : T('admReadyHint'));
+    metaBits.push(num(m.records || 0) + ' ' + T('admRecs'));
+    metaBits.push(num(permCount) + '/5');
     return '<div class="mrow" role="button" tabindex="0" data-dev="' + esc(m.deviceId || '') + '" data-mid="' + esc(m.memberId || '') + '">' +
       '<span class="mavatar">' + esc(initial) + '</span>' +
-      '<span class="mgrow"><span class="mflat"><b class="mname">' + esc(m.owner || m.name || T('memberNoName')) + '</b>' + badges.join('') + '</span>' +
-      '<span class="mmeta">' + esc(meta) + '</span></span>' +
+      '<span class="mgrow">' +
+      '<b class="mname">' + esc(m.owner || m.name || T('memberNoName')) + '</b>' +
+      (badges.length ? '<span class="mbadges">' + badges.join('') + '</span>' : '') +
+      '<span class="mmeta">' + esc(metaBits.join(' \u00b7 ')) + '</span></span>' +
       '<button class="mdots" type="button" data-menu="' + esc(m.memberId || '') + '" aria-label="' + esc(T('admMenu')) + '">\u22ef</button>' +
       '</div>';
   }
@@ -2634,59 +2634,29 @@
   function membersListHtml() {
     const list = (state.admin.members || []).slice().sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
     const rows = list.length ? list.map(memberRowHtml).join('') : '<div class="soon">' + esc(T('membersEmpty')) + '</div>';
-    return '<div class="admrow"><span class="admcount">' + esc(T('admMembers')) + ' · ' + num(list.length) + '</span>' +
+    return '<div class="admrow"><span class="admcount">' + esc(T('admMembers')) + ' \u00b7 ' + num(list.length) + '</span>' +
       '<button class="admrefresh" id="admRefresh" type="button">' + esc(T('admRefresh')) + '</button></div>' +
       '<div class="memlist">' + rows + '</div>' +
       '<div class="recentbox"><div class="admrow"><span class="admcount">' + esc(T('recentTitle')) + '</span></div>' +
       ((state.devices || []).filter(d => !d.deleted).slice(0, 5).map(d =>
-        '<div class="recentrow"><div><b>' + esc(d.name || d.code || '—') + '</b><span>' + esc(d.savedBy || T('memberNoName')) + '</span></div>' +
+        '<div class="recentrow"><div><b>' + esc(d.name || d.code || '\u2014') + '</b><span>' + esc(d.savedBy || T('memberNoName')) + '</span></div>' +
         '<span class="rtime">' + esc(fmtDMY(d.createdAt).slice(0, 5)) + '</span></div>').join('') || '<div class="soon">' + esc(T('recentEmpty')) + '</div>') +
       '</div>' +
       '<div class="adminrow"><button class="btn ghost jsShare" type="button"><svg width="16" height="16"><use href="#i-send"/></svg><span>' + esc(T('shareCode')) + '</span></button></div>' +
       '<div class="addmember"><input id="newMemberName" type="text" autocomplete="off" placeholder="' + esc(T('addMemberPh')) + '"><button class="btn ghost" id="btnAddMember" type="button"><span>' + esc(T('addMember')) + '</span></button></div>' +
-      '<div class="admreqbox"><div class="admrow"><span class="admcount">' + esc(T('admRequests')) + ' · ' + num((state.admin.requests || []).length) + '</span></div>' +
+      '<div class="admreqbox"><div class="admrow"><span class="admcount">' + esc(T('admRequests')) + ' \u00b7 ' + num((state.admin.requests || []).length) + '</span></div>' +
       ((state.admin.requests || []).length
         ? (state.admin.requests || []).map(r =>
-          '<div class="reqrow"><div><b>' + esc(r.requestedName || T('memberNoName')) + (isReinstall(r) ? ' <i class="reinst">' + esc(T('reinstallBadge')) + '</i>' : '') + '</b><span>' + esc(deviceLabel(r)) + ' · ' + esc(ago(r.createdAt)) + '</span></div>' +
+          '<div class="reqrow"><div><b>' + esc(r.requestedName || T('memberNoName')) + (isReinstall(r) ? ' <i class="reinst">' + esc(T('reinstallBadge')) + '</i>' : '') + '</b><span>' + esc(deviceLabel(r)) + ' \u00b7 ' + esc(ago(r.createdAt)) + '</span></div>' +
           '<div class="reqbtns"><button type="button" class="okbtn" data-approve="' + esc(r.requestId) + '">' + esc(T('approve')) + '</button>' +
           '<button type="button" class="nobtn" data-reject="' + esc(r.requestId) + '">' + esc(T('reject')) + '</button></div></div>').join('')
         : '<div class="soon">' + esc(T('noRequests')) + '</div>') +
       '</div>' +
-      '<button class="btn ghost" id="admRelogin" type="button"><span>' + esc(T('admRelogin')) + '</span></button>' +
       (canRotate() ? '<div class="admnamebox"><input id="teamNameIn" type="text" autocomplete="off" maxlength="60" value="' + esc(teamName()) + '" placeholder="' + esc(T('teamNamePh')) + '"><button class="btn ghost" id="btnTeamName" type="button"><span>' + esc(T('teamNameSave')) + '</span></button></div>' : '') +
       (canRotate() ? '<button class="btn ghost" id="admRotate" type="button"><span>' + esc(T('admRotate')) + '</span></button>' : '') +
+      '<button class="btn ghost" id="admRelogin" type="button"><span>' + esc(T('admRelogin')) + '</span></button>' +
       '<div class="admstat" id="admStat" hidden></div>' +
       '<div class="admcodebox" id="admCodeBox" hidden></div>';
-  }
-
-  function memberEditorHtml(m) {
-    const perms = m.permissions || {};
-    const isSelf = !!(m.deviceId && m.deviceId === deviceId());
-    const sw = (key) => '<label class="sw' + (isSelf ? ' locked' : '') + '"><input type="checkbox" data-perm="' + key + '"' +
-      (isSelf || perms[key] ? ' checked' : '') + (isSelf ? ' disabled' : '') + '>' +
-      '<i></i><span>' + esc(T(PERM_LABEL[key])) + '</span></label>';
-    const roleBtns = ['<button type="button" class="rolechip' + (!m.role ? ' on' : '') + '" data-role="">' + esc(T('admRoleNone')) + '</button>']
-      .concat(ROLE_LABELS.map(k => {
-        const label = T(k);
-        return '<button type="button" class="rolechip' + (m.role === label ? ' on' : '') + '" data-role="' + esc(label) + '">' + esc(label) + '</button>';
-      })).join('');
-    return '<button class="admback" id="admBack" type="button">' + esc(T('admBack')) + '</button>' +
-      '<div class="admlabel">' + esc(T('admName')) + '</div>' +
-      '<input id="admNameIn" type="text" autocomplete="off" value="' + esc(m.owner || '') + '" placeholder="' + esc(T('memberNoName')) + '">' +
-      '<div class="admlabel">' + esc(T('admBadge')) + '</div>' +
-      '<div class="soon">' + esc(T('admBadgeHint')) + '</div>' +
-      '<input id="admBadgeIn" type="text" autocomplete="off" maxlength="30" value="' + esc(m.badge || '') + '" placeholder="' + esc(T('admBadgePh')) + '">' +
-      '<div class="admlabel">' + esc(T('admRole')) + '</div>' +
-      '<div class="rolechips">' + roleBtns + '</div>' +
-      '<div class="admlabel">' + esc(T('admMembers')) + '</div>' +
-      '<div class="switches">' + ADMIN_PERMS.map(sw).join('') + '</div>' +
-      (!isSelf && !(m.ownerMember && !adminCode()) && canAdmin()
-        ? '<button class="btn ghost danger" id="admDeleteMember" type="button"><span>' + esc(T('admDelete')) + '</span></button>'
-        : '') +
-      (isSelf
-        ? '<div class="soon">' + esc(T('selfPermsLocked')) + '</div>'
-        : '<label class="sw danger"><input type="checkbox" id="admDisableSw"' + (m.disabled ? ' checked' : '') + '><i></i><span>' + esc(T('admDisable')) + '</span></label>') +
-      '<div class="admstat" id="admStat" hidden></div>';
   }
 
   function renderAdminInto() {
