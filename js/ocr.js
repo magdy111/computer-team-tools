@@ -221,7 +221,9 @@
     const joined = lines.join('\n');
     let flat = joined.replace(/\n/g, '  ');
     // ضوضاء شائعة جوه الأرقام: < بدل 4 و | بدل 1 (بس لما تكون بين رقمين)
-    flat = flat.replace(/[<]/g, '4').replace(/(\d)[|Il](?=\d)/g, '$11');
+    // علامات غريبة جوه الرقم (زي 88954706884<4): بنحوّلها لرقم بدل ما نشيلها
+    flat = flat.replace(/(\d)[<‹«≤](?=\d)/g, '$14').replace(/(\d)[>›»](?=\d)/g, '$17');
+    flat = flat.replace(/(\d)[|Il](?=\d)/g, '$11');
     // أرقام اتقسمت بمسافة جوه نفس الرقم (35039680455957 6) — بنلزقها لو الناتج ١٥ رقم
     flat = flat.replace(/(\d)[ ]{1,3}(?=\d)/g, (mm, d, off, all) => {
       let i = off;
@@ -229,7 +231,7 @@
       let j = off;
       while (j < all.length && /[\d ]/.test(all[j])) j++;
       const run = all.slice(i, j).replace(/\s+/g, '');
-      return run.length === 15 ? '' : mm;
+      return run.length === 15 ? d : mm;
     });
     const found = [];
     const re = /\d{15,}/g;
@@ -270,6 +272,24 @@
         if (!luhnOk(v)) continue;
         if (!out.imei1) { out.imei1 = v; continue; }
         if (!out.imei2) { out.imei2 = v; break; }
+      }
+    }
+
+    // احتياطي أخير: أي سطر فيه IMEI → نشيل كل حاجة مش رقم، ولو طلع ١٥ رقم سليم ناخده
+    if (!out.imei1 || !out.imei2) {
+      for (let i = 0; i < lines.length; i++) {
+        const L = lines[i];
+        if (!/IME/i.test(L)) continue;
+        let after = L.replace(/^.*?IME[I1!l]?\s*[12]?\s*[:.\-]?/i, '');
+        // جوه رقم IMEI مفيش حروف: أي حرف هنا = رقم اتقرا غلط
+        after = after.replace(/B/g, '8').replace(/O/g, '0').replace(/[Il|]/g, '1').replace(/S/g, '5').replace(/Z/g, '2').replace(/G/g, '6').replace(/Q/g, '0');
+        const digs = after.replace(/\D/g, '');
+        if (digs.length !== 15 || !luhnOk(digs)) continue;
+        if (digs === out.imei1 || digs === out.imei2) continue;
+        const isTwo = /IME[I1!l]?\s*2/i.test(L);
+        if (isTwo && !out.imei2) { out.imei2 = digs; continue; }
+        if (!out.imei1) { out.imei1 = digs; continue; }
+        if (!out.imei2) { out.imei2 = digs; }
       }
     }
 
