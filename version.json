@@ -1,7 +1,7 @@
 {
- "version": "1.5.1",
- "versionCode": 12,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.1.apk",
+ "version": "1.5.2",
+ "versionCode": 13,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.2.apk",
  "notes": "الكاميرا بقت مطوية دايمًا في شاشة المراجعة (زرار «تشغيل الكاميرا» يفتحها، و«من الصور» ظاهر حتى وهي مطوية)، وأزرار عايمة: حفظ دايرة خضرا كبيرة ومسح جنبها، والمحتوى بيسكرول تحتها. كاتالوج الموبايلات بقى المشترك (٥٠٠ موديل، ١٧ براند) اللي في الويب، بيتحمّل مع التطبيق وبيتحدّث من catalog/version.json مرة كل ٢٤ ساعة، و4G/5G موديلين منفصلين. وخيار «ابدأ بنفس آخر اختيارات» (مطفي افتراضيًا).",
  "notes_en": "The camera is now always folded in the review screen (an Open the camera button expands it, and From gallery stays visible while folded), with floating buttons: a large green Save circle and a smaller Clear beside it, content scrolling underneath. The phone catalog is now the shared one (500 models, 17 brands) used by the web app, bundled in the APK and refreshed from catalog/version.json once a day, with 4G and 5G as separate models. Plus a Start with my last choices option, off by default.",
  "published": "2026-12-26"
