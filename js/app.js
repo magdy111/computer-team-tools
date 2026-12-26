@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v8.6';
+  const APP_VERSION = 'v8.8';
 
   const state = {
     devices: [],
@@ -125,6 +125,13 @@
     $('#tabScan').textContent = T('tabScan');
     $('#tabList').textContent = T('tabList');
     $('#tabSend').textContent = T('tabSend');
+    if ($('#tabTeam')) $('#tabTeam').textContent = T('tabTeam');
+    const searchIn = $('#search');
+    if (searchIn) searchIn.placeholder = T('searchPh');
+    const nsIn = $('#nsSearch');
+    if (nsIn) nsIn.placeholder = T('searchBrandPh');
+    const camEx = $('#camExpand span');
+    if (camEx) camEx.textContent = T('camStart');
 
     $('#camIdleTxt').textContent = T('camIdle');
     const startSpan = $('#btnStart span');
@@ -598,11 +605,11 @@
     const d = state.draft;
     const lab = (id, fallback) => { const e = $(id); return e ? e.textContent.replace(/\s*\(.*$/, '').trim() : fallback; };
     const rows = [
-      { k: 'name', label: lab('#lName', 'الاسم') },
+      { k: 'name', label: lab('#lName', T('lName')) },
       { k: 'imei1', label: 'IMEI 1' },
       { k: 'imei2', label: 'IMEI 2' },
-      { k: 'serial', label: lab('#lSerial', 'السيريال') },
-      { k: 'storage', label: lab('#lStorage', 'المساحة') }
+      { k: 'serial', label: lab('#lSerial', T('lSerial')) },
+      { k: 'storage', label: lab('#lStorage', T('lStorage')) }
     ];
     el.innerHTML = rows.map(r => {
       const conf = r.k === 'name' ? nameConfidence() : null;
@@ -749,9 +756,9 @@
     if (!holder || holder.dataset.split === '1') return;
     const pick = (f) => holder.querySelector('.field[data-f="' + f + '"]');
     const groups = [
-      { title: 'الجهاز', items: ['code', 'name', 'colour'], chips: ['colourChips'] },
-      { title: 'الأرقام', items: ['imei1', 'imei2', 'serial', 'barcode'], chips: [] },
-      { title: 'المواصفات', items: ['storage', 'ram'], chips: ['storageChips', 'ramChips'] }
+      { title: T('secDevice'), items: ['code', 'name', 'colour'], chips: ['colourChips'] },
+      { title: T('secNumbers'), items: ['imei1', 'imei2', 'serial', 'barcode'], chips: [] },
+      { title: T('secSpecs'), items: ['storage', 'ram'], chips: ['storageChips', 'ramChips'] }
     ];
     const parent = holder.parentNode;
     holder.dataset.split = '1';
@@ -1985,6 +1992,9 @@
   function syncErr(e) {
     const m = (e && e.message) || 'error';
     const code = (e && e.code) || (m.split(':')[1] || '');
+    if (navigator.onLine === false) return T('syncOffline');
+    if (/^5\d\d/.test(m) || code === 'server_error') return T('syncServerDown');
+    if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return T('syncOffline');
     if (m === '401' || code === 'bad_team_code') return T('codeChangedTeam');
     if (m === '429' || code === 'rate_limited') return T('syncBusy');
     if (code === 'not_approved') return T('syncNotApproved');
@@ -2349,7 +2359,12 @@
       try { data = await res.json(); } catch (e) {}
       if (!res.ok) {
         const code = (data && data.error) || String(res.status);
-        if (code === 'already_claimed') return joinStatus(T('joinNameTaken'), true);
+        if (code === 'already_claimed') {
+        joinStatus(T('joinDeviceLinked'), true);
+        joinState = 'approved';
+        await refreshJoin();
+        return;
+      }
         if (code === 'device_claimed') return joinStatus(T('joinDeviceTaken'), true);
         if (code === 'unknown_member') { loadNameList(); return joinStatus(T('joinRefreshNeeded'), true); }
         return joinStatus(T('syncFail') + ' (' + code + ')', true);
@@ -2685,7 +2700,7 @@
       '<div class="rolechips">' + roleBtns + '</div>' +
       '<div class="admlabel">' + esc(T('admMembers')) + '</div>' +
       '<div class="switches">' + ADMIN_PERMS.map(sw).join('') + '</div>' +
-      (!isSelf && !(m.ownerMember && !adminCode()) && canAdmin()
+      (!isSelf && !(m.ownerMember && !adminCode()) && !isLastManager(m) && canAdmin()
         ? '<button class="btn ghost danger" id="admDeleteMember" type="button"><span>' + esc(T('admDelete')) + '</span></button>'
         : '') +
       (isSelf
@@ -2781,11 +2796,20 @@
     }
   }
 
+  function isLastManager(m) {
+    if (adminCode()) return false;
+    const has = (x) => !!(x.permissions && x.permissions.addMembers);
+    if (!has(m)) return false;
+    return (state.admin.members || []).filter(has).length <= 1;
+  }
+
   async function deleteMember(memberId, name) {
     if (!memberId) return;
     const m = (state.admin.members || []).find(x => x.memberId === memberId) || {};
     if (m.deviceId && m.deviceId === deviceId()) { adminStatus(T('admDeleteSelf'), true); return; }
-    if (!window.confirm(T('admDeleteAsk', { n: name || T('memberNoName') }))) return;
+    if (isLastManager(m)) { adminStatus(T('admLastAdmin'), true); return; }
+    const recs = Number(m.records || 0);
+    if (!window.confirm(recs ? T('admDeleteAskN', { n: name || T('memberNoName'), r: num(recs) }) : T('admDeleteAsk', { n: name || T('memberNoName') }))) return;
     adminStatus(T('admSaving'));
     try {
       await adminCall('/admin/members/delete', { memberId: memberId });
@@ -2808,7 +2832,7 @@
     const acts = [];
     acts.push('<button class="btn ghost" id="mmOpen" type="button"><span>' + esc(T('admOpenProfile')) + '</span></button>');
     if (m.claimed && m.deviceId && !(m.ownerMember && !adminCode())) acts.push('<button class="btn ghost" id="mmUnclaim" type="button"><span>' + esc(T('unclaim')) + '</span></button>');
-    if (!(m.ownerMember && !adminCode()) && m.deviceId !== deviceId()) acts.push('<button class="btn ghost danger" id="mmDelete" type="button"><span>' + esc(T('admDelete')) + '</span></button>');
+    if (!(m.ownerMember && !adminCode()) && m.deviceId !== deviceId() && !isLastManager(m)) acts.push('<button class="btn ghost danger" id="mmDelete" type="button"><span>' + esc(T('admDelete')) + '</span></button>');
     $('#mmActions').innerHTML = acts.join('');
     sheet.hidden = false;
     lockBody(true);
