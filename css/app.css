@@ -912,6 +912,11 @@ body.camfull-open{overflow:hidden}
 .bractions{display:flex;gap:6px;margin-inline-start:auto;flex:0 0 auto}
 .brmini{background:transparent;border:1px solid var(--line-2);color:var(--text-2);border-radius:10px;padding:6px 9px;font-family:inherit;font-size:11.5px;font-weight:700}
 .brmini.off{color:#FFB4B4;border-color:rgba(255,110,110,.35)}
+.brrow{display:flex;flex-direction:column;gap:6px;padding:11px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:8px}
+.brhead{display:flex;align-items:center;gap:8px;min-width:0}
+.brhead b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brstats{font-size:12px;color:var(--muted);line-height:1.6;word-break:break-word}
+.brrow .bractions{margin-inline-start:0;justify-content:flex-start;flex-wrap:wrap;margin-top:2px}
 .brow{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:8px}
 .brow.on{border-color:rgba(61,200,100,.5);background:rgba(61,200,100,.09)}
 .brow .bico{flex:0 0 auto;width:34px;height:34px;border-radius:11px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);color:var(--accent)}
