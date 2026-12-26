@@ -346,8 +346,8 @@
     for (let k = 0; k < ramPats.length; k++) { const r = ramPats[k].exec(up); if (r) { ram = num(r[1]); break; } }
     // التخزين مكتوب صريح
     const romPats = [
-      /(\d{2,4})\s*(GB|TB)\s*(?:ROM|STORAGE|MEMORY|ذاكرة|تخزين)/,
-      /(?:ROM|STORAGE|MEMORY|ذاكرة|تخزين)\s*[:：=]?\s*(\d{2,4})\s*(GB|TB)?/
+      /(?:ROM|STORAGE|MEMORY|ذاكرة|تخزين)\s*[:：=]?\s*(\d{2,4})\s*(GB|TB)?/,
+      /(\d{2,4})\s*(GB|TB)\s*(?:ROM|STORAGE|MEMORY|ذاكرة|تخزين)/
     ];
     for (let k = 0; k < romPats.length; k++) {
       const r = romPats[k].exec(up);
@@ -455,9 +455,14 @@
       }
     }
 
-    const modelRe = /(?:MODEL|MODE1|M0DEL|الموديل)\s*[:：]?\s*([A-Z0-9][A-Z0-9\-\/\.]{2,24})/i;
+    const modelRe = /(?:MODEL|MODE1|M0DEL|الموديل)\s*(?:CODE|NO\.?|NUMBER)?\s*[:：]?\s*([A-Z0-9][A-Z0-9\-\/\.]{2,24})/i;
     const mm = modelRe.exec(all);
     if (mm) out.model = mm[1].replace(/[^\w\-\/\.]/g, '');
+    // لو اللي اتقرأ اسم ماركة بدل الكود، خد الكود اللي بعده
+    if (out.model && /^(TECNO|INFINIX|ITEL|OPPO|VIVO|HONOR|HUAWEI|NOKIA|SAMSUNG|XIAOMI|REDMI|POCO|REALME|ONEPLUS)$/i.test(out.model)) {
+      const m2 = /(?:MODEL|MODE1|M0DEL|الموديل)\s*[:：]?\s*(?:TECNO|INFINIX|ITEL|OPPO|VIVO|HONOR|HUAWEI|NOKIA|SAMSUNG|XIAOMI|REDMI|POCO|REALME|ONEPLUS)\s+([A-Z0-9][A-Z0-9\-\/\.]{1,24})/i.exec(all);
+      if (m2) out.model = m2[1].replace(/[^\w\-\/\.]/g, '');
+    }
     if (!out.model) {
       const codes = all.match(/\b(?:SM-[A-Z0-9]{3,}(?:\/[A-Z0-9]+)?|RMX\d{4,6}|CPH\d{4,5}|[A-Z]{2,4}\d{3,5}[A-Z]?(?:\/[A-Z]{2,3})?|[A-Z]\d{4})\b/g);
       if (codes && codes.length) out.model = codes[0];
