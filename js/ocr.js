@@ -218,7 +218,16 @@
   function extractIds(lines) {
     const out = { imei1: '', imei2: '', serial: '', labeled: false };
     const joined = lines.join('\n');
-    const flat = joined.replace(/\n/g, '  ');
+    let flat = joined.replace(/\n/g, '  ');
+    // أرقام اتقسمت بمسافة جوه نفس الرقم (35039680455957 6) — بنلزقها لو الناتج ١٥ رقم
+    flat = flat.replace(/(\d)[ ]{1,3}(?=\d)/g, (mm, d, off, all) => {
+      let i = off;
+      while (i > 0 && /\d/.test(all[i - 1])) i--;
+      let j = off;
+      while (j < all.length && /[\d ]/.test(all[j])) j++;
+      const run = all.slice(i, j).replace(/\s+/g, '');
+      return run.length === 15 ? '' : mm;
+    });
     const found = [];
     const re = /\d{15,}/g;
     let m;
@@ -226,11 +235,14 @@
       const run = m[0];
       if (run.length !== 15) continue;
       const v = run;
-      if (!/^(35|86|49|01)/.test(v)) continue;
-      const before = flat.slice(Math.max(0, m.index - 46), m.index).toUpperCase();
+      const before = flat.slice(Math.max(0, m.index - 60), m.index).toUpperCase();
+      const after = flat.slice(m.index + 15, m.index + 40).toUpperCase();
       let slot = '';
-      if (/IMEI\s*2|IMEI2|MEID\s*2/.test(before)) slot = 'imei2';
-      else if (/IMEI\s*1|IMEI1|IMEI\s*\/?\s*MEID|IMEI/.test(before)) slot = 'imei1';
+      if (/IMEI\s*2|IMEI2|MEID\s*2|\bIMEI\s*B\b/.test(before)) slot = 'imei2';
+      else if (/IMEI\s*1|IMEI1|IMEI\s*\/?\s*MEID|\bIMEI\s*A\b/.test(before)) slot = 'imei1';
+      else if (/IMEI\s*2|IMEI2/.test(after)) slot = 'imei1'; // الرقم اللي بعده IMEI2 يبقى الأول
+      const pref = /^(35|86|49|01)/.test(v);
+      if (!pref && !luhnOk(v)) continue;
       found.push({ v: v, slot: slot, luhn: luhnOk(v), idx: m.index });
     }
     const good = found.filter(x => x.luhn);
@@ -245,6 +257,18 @@
     const rest = pool.filter(x => x.v !== out.imei1 && x.v !== out.imei2);
     if (!out.imei1 && rest.length) { out.imei1 = rest.shift().v; }
     if (!out.imei2 && rest.length) { out.imei2 = rest.shift().v; }
+    // لسه ناقص واحد؟ ندوّر على أي ١٥ رقم سليم (Luhn) في نفس النص ومختلف عن اللي معانا
+    if (!out.imei1 || !out.imei2) {
+      const anyRe = /\d{15}/g;
+      let am;
+      while ((am = anyRe.exec(flat))) {
+        const v = am[0];
+        if (v === out.imei1 || v === out.imei2) continue;
+        if (!luhnOk(v)) continue;
+        if (!out.imei1) { out.imei1 = v; continue; }
+        if (!out.imei2) { out.imei2 = v; break; }
+      }
+    }
 
     const serialLine = /(?:\(\s*S\s*\)|S\s*\)|\(\s*5\s*\))?\s*(?:SERIAL|SERIA1|SER1AL|SER\s*NO|S\/N|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:.,\-–]?\s*([A-Z0-9][A-Z0-9\-]{7,19})/i;
     for (let i = 0; i < lines.length; i++) {
@@ -473,6 +497,31 @@
         }
         if (hasFields(f2)) break;
       }
+    }
+    // قراءة تأكيد تانية بمقاس مختلف: رقم اتقرأ مرة واحدة بس يبقى «مش متأكد»
+    if (tryRot && (best.fields.imei1 || best.fields.imei2)) {
+      try {
+        const up = document.createElement('canvas');
+        up.width = Math.round(pre.canvas.width * 1.4);
+        up.height = Math.round(pre.canvas.height * 1.4);
+        const uc = up.getContext('2d');
+        uc.imageSmoothingEnabled = true;
+        uc.imageSmoothingQuality = 'high';
+        uc.drawImage(pre.canvas, 0, 0, up.width, up.height);
+        const r4 = await w.recognize(up);
+        const t4 = (r4 && r4.data && r4.data.text) || '';
+        const flat4 = t4.replace(/\s+/g, '');
+        const f4 = parse(t4);
+        const un = { imei1: false, imei2: false };
+        ['imei1', 'imei2'].forEach((k) => {
+          const v = best.fields[k];
+          if (!v) return;
+          if (flat4.indexOf(v) >= 0) return;
+          if (f4[k] === v) return;
+          un[k] = true;
+        });
+        best.fields.imeiUnsure = un;
+      } catch (e) { /* لو القراءة التانية فشلت، بنسيب النتيجة زي ما هي */ }
     }
     return { text: best.text, fields: best.fields, skew: pre.skew, confidence: best.conf, rot: best.rot };
   }
