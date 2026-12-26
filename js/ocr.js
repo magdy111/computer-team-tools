@@ -128,13 +128,26 @@
   }
 
   /* ---------- parsing ---------- */
-  const BRANDS = /iphone|ipad|galaxy|redmi|infinix|tecno|oppo|vivo|realme|nokia|honor|huawei|pixel|oneplus|poco|motorola|xiaomi|itel|lenovo|samsung|note|pro max|ultra|\bhot\b|\bsmart\b|\bspark\b|\bpop\b|camon|pova|phantom|\bzero\b|\bedge\b|\bneo\b/i;
+  const BRANDS = /iphone|ipad|galaxy|redmi|infinix|tecno|oppo|vivo|realme|nokia|honor|huawei|pixel|oneplus|poco|motorola|xiaomi|itel|lenovo|samsung|note|pro max|ultra|\bhot\b|\bsmart\b|\bspark\b|\bpop\b|camon|pova|phantom|\bzero\b|\bedge\b|\bneo\b|reno|xperia|moto|nord|magic|blade|axon/i;
   const COLOURS = [
     ['deep blue', 'أزرق'], ['dark blue', 'أزرق'], ['space black', 'أسود'], ['awesome graygreen', 'رمادي'],
     ['titanium', 'تيتانيوم'], ['graphite', 'رمادي'], ['silver', 'فضي'], ['gold', 'ذهبي'],
     ['black', 'أسود'], ['blue', 'أزرق'], ['white', 'أبيض'], ['green', 'أخضر'], ['grey', 'رمادي'],
     ['gray', 'رمادي'], ['purple', 'بنفسجي'], ['red', 'أحمر'], ['pink', 'وردي'], ['orange', 'برتقالي'],
-    ['أسود', 'أسود'], ['أزرق', 'أزرق'], ['أبيض', 'أبيض'], ['ذهبي', 'ذهبي'], ['أخضر', 'أخضر'], ['رمادي', 'رمادي']
+    ['أسود', 'أسود'], ['أزرق', 'أزرق'], ['أبيض', 'أبيض'], ['ذهبي', 'ذهبي'], ['أخضر', 'أخضر'], ['رمادي', 'رمادي'],
+    ['yellow', 'أصفر'], ['midnight', 'ميدنايت'], ['marble', 'رخامي'], ['celadon', 'أخضر'],
+    ['teal', 'تركواز'], ['mint', 'أخضر نعناعي'], ['navy', 'كحلي'], ['beige', 'بيج'], ['brown', 'بني'],
+    ['cream', 'كريمي'], ['violet', 'بنفسجي'], ['lilac', 'بنفسجي'], ['indigo', 'كحلي'], ['olive', 'زيتي'],
+    ['rose', 'وردي'], ['sky', 'أزرق فاتح'], ['champagne', 'شمبانيا'], ['platinum', 'بلاتيني'],
+    ['bronze', 'برونزي'], ['copper', 'نحاسي'], ['coral', 'مرجاني'], ['peach', 'خوخي'],
+    ['turquoise', 'تركواز'], ['aqua', 'تركواز'], ['lavender', 'لافندر'], ['sage', 'سيج'],
+    ['burgundy', 'برجندي'], ['starlight', 'ستارلايت'], ['ultramarine', 'أزرق'], ['onyx', 'أسود'],
+    ['obsidian', 'أسود'], ['emerald', 'أخضر زمردي'], ['glacier', 'جلاسيير'], ['ocean', 'أزرق'],
+    ['forest', 'أخضر'], ['space grey', 'رمادي'], ['space gray', 'رمادي'], ['deep purple', 'بنفسجي'],
+    ['awesome graygreen', 'رمادي'], ['awesome blue', 'أزرق'], ['awesome violet', 'بنفسجي'],
+    ['awesome white', 'أبيض'], ['awesome navy', 'كحلي'], ['awesome black', 'أسود'],
+    ['titanium black', 'تيتانيوم'], ['titanium gray', 'تيتانيوم'], ['titanium grey', 'تيتانيوم'],
+    ['titanium silver', 'تيتانيوم'], ['titanium blue', 'تيتانيوم']
   ];
 
   function cleanLine(s) {
@@ -146,7 +159,7 @@
   const BAD_WORDS = /\b(usb|lightning|cable|adapter|charger|package|box|card|guide|warranty|recycle|paper|importer|distributor|inc\b|cupertino|contents|included|scan|learn|more|about|support|app|store|visit|www|http|eid|imei|meid|sn\b|serial|model|date|made in|origin|product|designed|california|email|e-mail|website|factory|service|\.com|@)\b/i;
   const NON_LATIN = /[\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF\uAC00-\uD7AF]/;
 
-  const BRAND_HEAD = /^(iphone|ipad|apple|galaxy|samsung|redmi|xiaomi|poco|infinix|tecno|itel|oppo|vivo|realme|nokia|honor|huawei|pixel|google|oneplus|motorola|lenovo|hot|smart|spark|pop|camon|pova|phantom|zero|edge|neo)\b/i;
+  const BRAND_HEAD = /^(iphone|ipad|apple|galaxy|samsung|redmi|xiaomi|poco|infinix|tecno|itel|oppo|vivo|realme|nokia|honor|huawei|pixel|google|oneplus|motorola|lenovo|hot|smart|spark|pop|camon|pova|phantom|zero|edge|neo|reno|find|magic|nova|xperia|moto|nord|blade|axon|pixel)\b/i;
 
   const STRICT_BRAND = /iphone|ipad|galaxy|redmi|infinix|tecno|oppo|vivo|realme|nokia|honor|huawei|pixel|oneplus|poco|motorola|xiaomi|itel|lenovo|samsung|\bhot\b|\bsmart\b|\bspark\b|camon|pova|phantom|\bpad\b|\btab\b/i;
 
@@ -160,6 +173,8 @@
     const rest = words.slice(1).filter(w => {
       if (/^[A-Z]{3,}$/.test(w)) return STRICT_BRAND.test(w);
       if (/^[A-Za-z]{2}$/.test(w)) return true;
+      if (/^[A-Za-z]{1,3}\d{1,3}[A-Za-z]?$/.test(w)) return true;
+      if (/^[A-Z]$/.test(w) && /^\d/.test(words[words.indexOf(w) - 1] || '')) return true;
       return (w.length > 2 && /[A-Za-z]/.test(w)) || /^\d{1,4}$/.test(w) || /^\d{1,2}[A-Za-z]$/.test(w);
     });
     if (!rest.length) return '';
@@ -295,7 +310,7 @@
       }
     }
 
-    const serialLine = /(?:\(\s*S\s*\)|S\s*\)|\(\s*5\s*\))?\s*(?:SERIAL|SERIA1|SER1AL|SER\s*NO|S\s*[\/1I|]\s*N|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:.,\-–]?\s*([A-Z0-9][A-Z0-9\-\/ ]{6,19})/i;
+    const serialLine = /(?:\(\s*S\s*\)|S\s*\)|\(\s*5\s*\))?\s*(?:SERIAL|SERIA1|SER1AL|SER\s*NO|S\s*[\/1I|]\s*N|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:.,\-–]{0,3}\s*([A-Z0-9][A-Z0-9\-\/ ]{6,19})/i;
     const serialWord = /serial|s\s*[\/1I|]\s*n\b|\bsn\b/i;
     for (let i = 0; i < lines.length; i++) {
       const L = lines[i];
@@ -330,6 +345,10 @@
       if (!ids.imei2 && ids2.imei2) ids.imei2 = ids2.imei2;
       if (!ids.serial && ids2.serial) ids.serial = ids2.serial;
       if (ids2.labeled && ids.imei1 && ids.imei2) ids.labeled = true;
+    }
+    if (ids.serial && /\dO[A-Z]{2}/.test(ids.serial)) {
+      const alt = ids.serial.replace(/(\d)O(?=[A-Z]{2})/, '$1');
+      if (alt.length >= 10) ids.serial = alt;
     }
     out.imei1 = ids.imei1; out.imei2 = ids.imei2; out.serial = ids.serial; out.labeled = !!ids.labeled;
 
@@ -459,12 +478,20 @@
     const mm = modelRe.exec(all);
     if (mm) out.model = mm[1].replace(/[^\w\-\/\.]/g, '');
     // لو اللي اتقرأ اسم ماركة بدل الكود، خد الكود اللي بعده
+    if (out.model) {
+      // 1 بدل حرف أو حرف بدل رقم في كود الموديل
+      out.model = out.model.replace(/^([A-Z])1([A-Z])(?=\d)/, '$1$2');
+      const hyp = /^([A-Z0-9]{2,5})-([A-Z0-9]{2,5})$/.exec(out.model);
+      if (hyp && /[A-Z]/.test(hyp[1]) && !/\d{2,}/.test(hyp[1])) {
+        out.model = hyp[1].replace(/1/g, 'I').replace(/0/g, 'O') + '-' + hyp[2];
+      }
+    }
     if (out.model && /^(TECNO|INFINIX|ITEL|OPPO|VIVO|HONOR|HUAWEI|NOKIA|SAMSUNG|XIAOMI|REDMI|POCO|REALME|ONEPLUS)$/i.test(out.model)) {
       const m2 = /(?:MODEL|MODE1|M0DEL|الموديل)\s*[:：]?\s*(?:TECNO|INFINIX|ITEL|OPPO|VIVO|HONOR|HUAWEI|NOKIA|SAMSUNG|XIAOMI|REDMI|POCO|REALME|ONEPLUS)\s+([A-Z0-9][A-Z0-9\-\/\.]{1,24})/i.exec(all);
       if (m2) out.model = m2[1].replace(/[^\w\-\/\.]/g, '');
     }
     if (!out.model) {
-      const codes = all.match(/\b(?:SM-[A-Z0-9]{3,}(?:\/[A-Z0-9]+)?|RMX\d{4,6}|CPH\d{4,5}|[A-Z]{2,4}\d{3,5}[A-Z]?(?:\/[A-Z]{2,3})?|[A-Z]\d{4})\b/g);
+      const codes = all.match(/\b(?:SM-[A-Z0-9]{3,}(?:\/[A-Z0-9]+)?|RMX\d{4,6}|CPH\d{4,5}|[A-Z0-9]{2,5}-[A-Z0-9]{2,5}|\d{4,5}[A-Z]{2,8}\d{0,2}[A-Z]?|[A-Z]{2,4}\d{3,5}[A-Z]?(?:\/[A-Z]{2,3})?|[A-Z]\d{4})\b/g);
       if (codes && codes.length) out.model = codes[0];
     }
 
@@ -510,10 +537,25 @@
       }
     }
     if (out.name) {
+      // كود الموديل ملزوق في آخر الاسم؟ شيله
+      if (out.model) out.name = out.name.replace(new RegExp('\\s+' + out.model.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'i'), '').trim();
+      out.name = out.name.replace(/\b([A-Z])O(\d)\b/g, '$10$2').replace(/\b([A-Z])O(\d)(?=\b)/g, '$10$2');
       for (let k = 0; k < COLOURS.length; k++) {
         out.name = out.name.replace(new RegExp('\\s+' + COLOURS[k][0] + '\\s*$', 'i'), ' ').trim();
       }
       out.name = out.name.replace(/\s{2,}/g, ' ').trim();
+      // شيل كلمات مش جزء من الاسم السوقي (Apple / Natural / Titanium / 5G ...)
+      const NOISE = /(?:^|\s)(?:apple|natural|titanium|edition|dual|sim|single|global version|ds|nfc)(?=\s|$)/gi;
+      for (let k2 = 0; k2 < 3; k2++) {
+        const before = out.name;
+        out.name = out.name.replace(NOISE, ' ').replace(/\s{2,}/g, ' ').trim();
+        for (let ci = 0; ci < COLOURS.length; ci++) {
+          const kk = COLOURS[ci][0];
+          if (!/^[a-z ]+$/.test(kk)) continue;
+          out.name = out.name.replace(new RegExp('\\s+' + kk.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'i'), '').trim();
+        }
+        if (out.name === before) break;
+      }
     }
     return out;
   }
