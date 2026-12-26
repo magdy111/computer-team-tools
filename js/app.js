@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.92';
+  const APP_VERSION = 'v9.93';
 
   const state = {
     devices: [],
@@ -6473,6 +6473,10 @@
     applyStatic();
     bindInputs();
     wire();
+    wireNotifs();
+    notifUnread().catch(() => {});
+    notifPollStart();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) notifUnread().catch(() => {}); });
     watchShell();
     wireCamZoom();
     refreshFields();
@@ -6711,6 +6715,205 @@
         }
       }
     } catch (e) {}
+  }
+
+
+  /* ---------------- التنبيهات + Web Push (عقد v6 §12) ---------------- */
+  let notifTimer = 0, notifItems = [], notifUnreadN = 0, pushState = '';
+
+  function notifHeaders(extra) {
+    /* السيرفر اللايف بيرفض x-member-token على مسارات /notifications (CORS)،
+       فبنعتمد على x-team-code + x-device-id — وهو مسار مصادقة معتمد في العقد §7 */
+    const cfg = syncCfg();
+    const h = Object.assign({}, extra || {});
+    if (cfg.code) h['x-team-code'] = cfg.code;
+    h['x-device-id'] = cfg.deviceId;
+    return h;
+  }
+
+  function notifSupported() { return !!(syncCfg().code && (myMember() || localStorage.getItem('dl.deviceToken'))); }
+
+  function paintBell() {
+    const btn = $('#btnBell'), badge = $('#bellBadge');
+    if (!btn) return;
+    btn.hidden = !syncCfg().code;
+    if (badge) {
+      const n = notifUnreadN || 0;
+      badge.hidden = !n;
+      badge.textContent = n > 9 ? '9+' : String(n);
+    }
+  }
+
+  async function notifUnread() {
+    if (!syncCfg().code) { notifUnreadN = 0; paintBell(); return 0; }
+    try {
+      const res = await fetch(SYNC_BASE + '/notifications/unread-count', { headers: notifHeaders() });
+      if (!res.ok) { notifUnreadN = 0; paintBell(); return 0; }
+      const d = await res.json();
+      notifUnreadN = Number(d && d.count) || 0;
+    } catch (e) { notifUnreadN = 0; }
+    paintBell();
+    return notifUnreadN;
+  }
+
+  const NOTIF_ICONS = { join_request: 'i-users', member_approved: 'i-check', permission_changed: 'i-gear', sync_failed: 'i-x', app_update: 'i-sheet', daily_report: 'i-list' };
+
+  function notifRowHtml(it) {
+    const icon = NOTIF_ICONS[it.kind] || 'i-bell';
+    return '<button type="button" class="notifrow' + (it.read ? '' : ' unread') + '" data-nid="' + esc(it.id) + '">' +
+      '<span class="nicon"><svg width="16" height="16"><use href="#' + icon + '"/></svg></span>' +
+      '<span class="ntext"><b>' + esc(it.title || '') + '</b>' +
+      (it.body ? '<span class="nbody">' + esc(it.body) + '</span>' : '') +
+      '<span class="ntime">' + esc(ago(it.ts)) + '</span></span>' +
+      (it.read ? '' : '<i class="ndot"></i>') + '</button>';
+  }
+
+  async function notifLoad() {
+    const box = $('#notifList');
+    if (!box) return;
+    if (!syncCfg().code) {
+      box.innerHTML = '<div class="empty">' + esc(T('notifNoTeam')) + '</div>';
+      return;
+    }
+    try {
+      const res = await fetch(SYNC_BASE + '/notifications?since=0&limit=50', { headers: notifHeaders() });
+      if (!res.ok) throw new Error(String(res.status));
+      const d = await res.json();
+      notifItems = (d && d.items) || [];
+    } catch (e) {
+      box.innerHTML = '<div class="empty">' + esc(T('notifFail')) + '</div>';
+      return;
+    }
+    box.innerHTML = notifItems.length
+      ? notifItems.map(notifRowHtml).join('')
+      : '<div class="empty">' + esc(T('notifEmpty')) + '</div>';
+    notifUnreadN = notifItems.filter(x => !x.read).length;
+    paintBell();
+  }
+
+  async function notifRead(payload) {
+    try {
+      await fetch(SYNC_BASE + '/notifications/read', {
+        method: 'POST', headers: notifHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(payload)
+      });
+    } catch (e) {}
+  }
+
+  async function openNotifSheet() {
+    const sheet = $('#notifSheet');
+    if (!sheet) return;
+    sheet.hidden = false;
+    lockBody(true);
+    ensureSheetClose();
+    const t = $('#notifTitle'); if (t) t.textContent = T('notifTitle');
+    const pb = $('#btnPushOn span'); if (pb) pb.textContent = T('pushOn');
+    const ab = $('#btnNotifAll span'); if (ab) ab.textContent = T('notifAll');
+    paintPushState();
+    await notifLoad();
+    const unread = notifItems.filter(x => !x.read).length;
+    if (unread) { await notifRead({ all: true }); notifUnreadN = 0; paintBell(); }
+  }
+
+  function closeNotifSheet() {
+    const sheet = $('#notifSheet');
+    if (sheet) sheet.hidden = true;
+    lockBody(false);
+  }
+
+  function notifGo(it) {
+    const kind = it && it.kind;
+    closeNotifSheet();
+    if (kind === 'app_update') { try { showUpdateBar(true); } catch (e) {} return; }
+    if (kind === 'join_request' || kind === 'member_approved' || kind === 'permission_changed' || kind === 'sync_failed') {
+      setTab('team');
+      if (canAdmin()) { state.teamTab = 'admin'; }
+      renderTeamScreen();
+      return;
+    }
+    const url = it && it.data && it.data.url;
+    if (url && typeof url === 'string') { try { location.hash = ''; location.pathname = url; } catch (e) {} }
+  }
+
+  function paintPushState() {
+    const el = $('#notifState');
+    if (!el) return;
+    const msg = pushState ? T(pushState) : '';
+    el.hidden = !msg;
+    el.textContent = msg;
+  }
+
+  function urlB64ToU8(base64) {
+    const pad = '='.repeat((4 - base64.length % 4) % 4);
+    const s = (base64 + pad).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = atob(s);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  async function enablePush() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      pushState = 'pushUnsupported'; paintPushState(); return;
+    }
+    if (isIosWeb()) { pushState = 'pushIos'; }
+    let perm = Notification.permission;
+    if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch (e) { perm = 'denied'; } }
+    if (perm !== 'granted') { pushState = 'pushDenied'; paintPushState(); return; }
+    pushState = 'pushWorking'; paintPushState();
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      const kr = await fetch(SYNC_BASE + '/notifications/vapid-public-key', { headers: notifHeaders() });
+      const kd = await kr.json();
+      if (!kd || !kd.key) throw new Error('no_key');
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToU8(kd.key) });
+      const res = await fetch(SYNC_BASE + '/notifications/subscribe', {
+        method: 'POST', headers: notifHeaders({ 'content-type': 'application/json' }),
+        body: JSON.stringify({ subscription: sub.toJSON() })
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      pushState = 'pushOk';
+    } catch (e) {
+      pushState = 'pushFail';
+    }
+    paintPushState();
+  }
+
+  function wireNotifs() {
+    const bell = $('#btnBell');
+    if (bell) bell.addEventListener('click', openNotifSheet);
+    const list = $('#notifList');
+    if (list) list.addEventListener('click', async (ev) => {
+      const row = ev.target.closest ? ev.target.closest('[data-nid]') : null;
+      if (!row) return;
+      const it = notifItems.find(x => x.id === row.dataset.nid);
+      if (it && !it.read) await notifRead({ ids: [it.id] });
+      notifGo(it);
+    });
+    const all = $('#btnNotifAll');
+    if (all) all.addEventListener('click', async () => {
+      await notifRead({ all: true });
+      notifItems = notifItems.map(x => Object.assign({}, x, { read: true }));
+      notifUnreadN = 0; paintBell(); notifLoad();
+      toast(T('notifAllDone'));
+    });
+    const pb = $('#btnPushOn');
+    if (pb) pb.addEventListener('click', enablePush);
+    if (navigator.serviceWorker) {
+      navigator.serviceWorker.addEventListener('message', (ev) => {
+        const d = (ev && ev.data) || {};
+        if (d && d.type === 'devicelog-notification') {
+          notifUnread().catch(() => {});
+          if (d.kind) notifGo({ kind: d.kind, data: { url: d.url } });
+        }
+      });
+    }
+    paintBell();
+  }
+
+  function notifPollStart() {
+    if (notifTimer) return;
+    notifTimer = setInterval(() => { if (!document.hidden) notifUnread().catch(() => {}); }, 60000);
   }
 
   function ensureSheetCloseHook() {
