@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.25';
+  const APP_VERSION = 'v9.26';
 
   const state = {
     devices: [],
@@ -450,13 +450,33 @@
     if (modelFromCode(c)) return c;
     const base = c.replace(/\/.*$/, '');
     if (modelFromCode(base)) return base;
-    const map = { S: ['9', '5'], O: ['0'], I: ['1'], B: ['8'], Z: ['2'], G: ['6'], Q: ['0'], T: ['7'], L: ['1'] };
+    const map = { S: ['9', '5'], O: ['0'], I: ['1'], B: ['8'], Z: ['2'], G: ['6'], Q: ['0'], T: ['7'], L: ['1'],
+      '9': ['S'], '5': ['S'], '0': ['O'], '1': ['I', 'L'], '8': ['B'], '2': ['Z'], '6': ['G'], '7': ['T'] };
+    const hit = (v) => !!(modelFromCode(v) || modelFromCode(v.replace(/\/.*$/, '')));
+    const spots = [];
     for (let i = 0; i < c.length; i++) {
       const opts = map[c[i]];
-      if (!opts) continue;
+      if (opts) spots.push([i, opts]);
+    }
+    // تبديل واحد
+    for (let a = 0; a < spots.length; a++) {
+      const [i, opts] = spots[a];
       for (let k = 0; k < opts.length; k++) {
         const v = c.slice(0, i) + opts[k] + c.slice(i + 1);
-        if (modelFromCode(v) || modelFromCode(v.replace(/\/.*$/, ''))) return v;
+        if (hit(v)) return v;
+      }
+    }
+    // تبديلين (زي 26081RA1SG → 26081RAI8G)
+    for (let a = 0; a < spots.length; a++) {
+      for (let bIdx = a + 1; bIdx < spots.length; bIdx++) {
+        const [i, oi] = spots[a], [j, oj] = spots[bIdx];
+        for (let k = 0; k < oi.length; k++) {
+          for (let m = 0; m < oj.length; m++) {
+            let v = c.slice(0, i) + oi[k] + c.slice(i + 1);
+            v = v.slice(0, j) + oj[m] + v.slice(j + 1);
+            if (hit(v)) return v;
+          }
+        }
       }
     }
     return c;
@@ -2374,7 +2394,7 @@
       { keys: ['imei1', 'imei2'], x0: 0, y0: 0.52, x1: 1, y1: 1, tw: 1600 }
     ],
     xiaomi: [
-      { keys: ['model'], x0: 0, y0: 0.60, x1: 0.58, y1: 0.76, tw: 1300 },
+      { keys: ['model'], x0: 0.02, y0: 0.44, x1: 0.45, y1: 0.52, tw: 1500 },
       { keys: ['serial'], x0: 0.55, y0: 0.19, x1: 0.95, y1: 0.28, tw: 1400 },
       { keys: ['imei1'], x0: 0.55, y0: 0.355, x1: 0.88, y1: 0.415, tw: 1400 },
       { keys: ['imei2'], x0: 0.55, y0: 0.462, x1: 0.90, y1: 0.525, tw: 1600 }
@@ -4982,6 +5002,11 @@
           state.unsure.serial = !(votes >= 2 || (!ambiguous && res.serialShapeOk));
         }
         if (state.draft.code) {
+          // كود الموديل مش معروف في الكتالوج وفيه حرف ملتبس؟ يبقى «مش متأكد»
+          if (!modelFromCode(state.draft.code) && /[1IlOoSBZ]/.test(String(state.draft.code).slice(-4))) {
+            state.unsure = state.unsure || {};
+            state.unsure.code = true;
+          }
           const fixed = repairCode(state.draft.code);
           if (fixed && fixed !== state.draft.code) setDraftField('code', fixed);
           if (!state.draft.name) {
@@ -5265,5 +5290,5 @@
   document.addEventListener('DOMContentLoaded', () => setTimeout(ensureSheetCloseHook, 500));
   document.addEventListener('DOMContentLoaded', boot);
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
-  window.__app = { state, luhn, analyzeStill, labelBoxStill, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { state, luhn, analyzeStill, labelBoxStill, repairCode, modelFromCode, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
