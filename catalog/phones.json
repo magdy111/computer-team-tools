@@ -7982,7 +7982,25 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2025",
-   "source": "https://www.gsmarena.com/realme-phones-118.php"
+   "source": "https://www.gsmarena.com/realme-phones-118.php",
+   "colors": [
+    "Aqua Blue",
+    "Marine Blue",
+    "Maroon Red"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "RMX5250"
+   ],
+   "code": "RMX5250",
+   "spec_source": "https://www.gsmarena.com/realme_15x_5g_(india)-14173.php"
   },
   {
    "brand": "Realme",
@@ -13137,7 +13155,21 @@
     "Pro"
    ],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Black",
+    "Satin Orange",
+    "Green"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_note_17_pro_refresh_5g_(china)-15042.php"
   },
   {
    "brand": "Xiaomi",
@@ -13156,7 +13188,22 @@
     "Max"
    ],
    "announced": "Dec 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Gray",
+    "White",
+    "Red",
+    "Blue"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_note_18_pro_max_5g-15163.php"
   },
   {
    "brand": "ZTE",
