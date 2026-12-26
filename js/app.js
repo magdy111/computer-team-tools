@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v7.1';
+  const APP_VERSION = 'v7.3';
 
   const state = {
     devices: [],
@@ -2610,6 +2610,7 @@
           '<button type="button" class="nobtn" data-reject="' + esc(r.requestId) + '">' + esc(T('reject')) + '</button></div></div>').join('')
         : '<div class="soon">' + esc(T('noRequests')) + '</div>') +
       '</div>' +
+      '<button class="btn ghost" id="admRelogin" type="button"><span>' + esc(T('admRelogin')) + '</span></button>' +
       '<button class="btn ghost" id="admRotate" type="button"><span>' + esc(T('admRotate')) + '</span></button>' +
       '<div class="admstat" id="admStat" hidden></div>' +
       '<div class="admcodebox" id="admCodeBox" hidden></div>';
@@ -2736,6 +2737,17 @@
   }
 
   function wireMembersList() {
+    const relog = $('#admRelogin');
+    if (relog) relog.addEventListener('click', () => {
+      localStorage.removeItem('dl.adminCode');
+      state.admin.members = [];
+      state.admin.requests = [];
+      state.admin.view = 'list';
+      state.admin.current = null;
+      renderAdmin();
+      setTimeout(() => { const i = $('#admCodeIn'); if (i) i.focus(); }, 150);
+    });
+
     $$('#adminBody .member').forEach(row => {
       row.addEventListener('click', () => {
         state.admin.current = (state.admin.members || []).find(m => m.deviceId === row.dataset.dev) || null;
@@ -3099,6 +3111,28 @@
     if (canAdmin()) { loadMembers(true); loadRequests(); }
   }
 
+  async function autoResetLocal() {
+    try { sessionStorage.setItem('dl.notice', 'codeChanged'); } catch (e) {}
+    try {
+      await DB.clearAll();
+      await DB.clearProfiles();
+    } catch (e) {}
+    try { localStorage.clear(); } catch (e) {}
+    try {
+      if (window.caches) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(k => caches.delete(k)));
+      }
+    } catch (e) {}
+    try {
+      if (navigator.serviceWorker) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map(r => r.unregister()));
+      }
+    } catch (e) {}
+    location.reload();
+  }
+
   function openSettings() {
     const n = state.devices.length;
     const cfg = syncCfg();
@@ -3120,6 +3154,7 @@
       '<button class="btn ghost" id="btnRestore" type="button"><span>' + esc(T('restore')) + '</span></button>' +
       '<input type="file" id="restoreIn" accept="application/json,.json" hidden>' +
       '<button class="btn ghost" id="btnCheck" type="button"><span>' + esc(T('checkUpdate')) + '</span></button>' +
+
       '<button class="btn primary" id="btnCloseSettings" type="button"><span>' + esc(T('close')) + '</span></button>';
     $('#settings').hidden = false;
     $('#btnOpenTeam').addEventListener('click', () => { $('#settings').hidden = true; setTab('team'); });
@@ -3134,6 +3169,7 @@
       localStorage.setItem('dl.repeatLast', e.target.checked ? '1' : '0');
       if (e.target.checked) applyLastChoices();
     });
+
     $('#btnBackup').addEventListener('click', doBackup);
     $('#btnRestore').addEventListener('click', () => $('#restoreIn').click());
     $('#restoreIn').addEventListener('change', (e) => {
@@ -3402,6 +3438,10 @@
     window.addEventListener('orientationchange', () => setTimeout(fitSaveBar, 250));
 
     snapshot();
+    let notice = '';
+    try { notice = sessionStorage.getItem('dl.notice') || ''; sessionStorage.removeItem('dl.notice'); } catch (e) {}
+    if (notice === 'codeChanged') setTimeout(() => toast(T('codeChangedReset'), true), 400);
+    setTimeout(checkStaleCodes, 1500);
     if (myMember()) adoptLocalRecords(myMember());
     if (!state.devices.length && syncCfg().code) setTimeout(() => fullResync(true), 1200);
     setInterval(snapshot, 5 * 60 * 1000);
@@ -3410,6 +3450,30 @@
     setInterval(autoSync, 60000);
     window.addEventListener('online', autoSync);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) autoSync(); });
+  }
+
+  async function checkStaleCodes() {
+    const adm = adminCode();
+    const team = (localStorage.getItem('dl.teamCode') || '').trim();
+    try {
+      if (adm) {
+        const res = await fetch(SYNC_BASE + '/admin/members', { headers: { 'x-admin-code': adm } });
+        if (res.status === 401) {
+          let d = null;
+          try { d = await res.json(); } catch (e) {}
+          if (d && d.error === 'bad_admin_code') return autoResetLocal();
+        }
+        return;
+      }
+      if (team) {
+        const res = await fetch(SYNC_BASE + '/team/status?deviceId=' + encodeURIComponent(deviceId()), { headers: { 'x-team-code': team } });
+        if (res.status === 401) {
+          let d = null;
+          try { d = await res.json(); } catch (e) {}
+          if (d && d.error === 'bad_team_code') return autoResetLocal();
+        }
+      }
+    } catch (e) {}
   }
 
   document.addEventListener('DOMContentLoaded', boot);
