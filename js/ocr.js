@@ -220,6 +220,8 @@
     const out = { imei1: '', imei2: '', serial: '', labeled: false };
     const joined = lines.join('\n');
     let flat = joined.replace(/\n/g, '  ');
+    // ضوضاء شائعة جوه الأرقام: < بدل 4 و | بدل 1 (بس لما تكون بين رقمين)
+    flat = flat.replace(/[<]/g, '4').replace(/(\d)[|Il](?=\d)/g, '$11');
     // أرقام اتقسمت بمسافة جوه نفس الرقم (35039680455957 6) — بنلزقها لو الناتج ١٥ رقم
     flat = flat.replace(/(\d)[ ]{1,3}(?=\d)/g, (mm, d, off, all) => {
       let i = off;
@@ -271,7 +273,7 @@
       }
     }
 
-    const serialLine = /(?:\(\s*S\s*\)|S\s*\)|\(\s*5\s*\))?\s*(?:SERIAL|SERIA1|SER1AL|SER\s*NO|S\s*[\/1I|]\s*N|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:.,\-–]?\s*([A-Z0-9][A-Z0-9\-]{7,19})/i;
+    const serialLine = /(?:\(\s*S\s*\)|S\s*\)|\(\s*5\s*\))?\s*(?:SERIAL|SERIA1|SER1AL|SER\s*NO|S\s*[\/1I|]\s*N|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:.,\-–]?\s*([A-Z0-9][A-Z0-9\-\/ ]{6,19})/i;
     const serialWord = /serial|s\s*[\/1I|]\s*n\b|\bsn\b/i;
     for (let i = 0; i < lines.length; i++) {
       const L = lines[i];
@@ -282,7 +284,7 @@
       if (!val && lines[i + 1] && /^[A-Z0-9]{8,16}$/i.test(lines[i + 1].replace(/\s/g, ''))) {
         val = lines[i + 1].replace(/\s/g, '');
       }
-      val = String(val || '').replace(/[^A-Z0-9]/gi, '').toUpperCase();
+      val = String(val || '').replace(/\s+/g, '').replace(/[^A-Z0-9\/]/gi, '').toUpperCase();
       if (val.length < 8 || val.length > 20) continue;
       if (/^SM-|^MF[A-Z0-9]{3}\//.test(val)) continue;
       if (val === out.imei1 || val === out.imei2) continue;
