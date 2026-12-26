@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.88';
+  const APP_VERSION = 'v9.89';
 
   const state = {
     devices: [],
@@ -4475,16 +4475,16 @@
     const box = $('#activityList');
     if (!box) return;
     box.innerHTML = list.length
-      ? list.map(ev => '<div class="actrow"><div class="actmain"><b>' + esc(ev.actorName || ev.actorMemberId || '—') + '</b> ' + esc(actLabel(ev.action)) +
+      ? list.map(ev => '<div class="actev"><div class="actevmain"><b>' + esc(ev.actorName || ev.actorMemberId || '—') + '</b> ' + esc(actLabel(ev.action)) +
           (ev.targetName || ev.targetMemberId ? ' · ' + esc(ev.targetName || ev.targetMemberId) : '') +
-          '<span class="actmeta">' + esc(ago(ev.ts)) + (ev.changes ? ' — ' + esc(actChanges(ev.changes)) : '') + '</span></div></div>').join('')
+          '<span class="actevmeta">' + esc(ago(ev.ts)) + (ev.changes ? ' — ' + esc(actChanges(ev.changes)) : '') + '</span></div></div>').join('')
       : '<div class="soon">' + esc(T('admActEmpty')) + '</div>';
   }
   function activityHtml() {
     const actions = Object.keys(ACTIVITY_LABELS);
     return '<button class="admback" id="admBack" type="button">' + esc(T('admBack')) + '</button>' +
       '<div class="admlabel">' + esc(T('admActivity')) + '</div>' +
-      '<div class="actfilters"><button type="button" class="rolechip on" data-act="">' + esc(T('admActAll')) + '</button>' +
+      '<div class="actfil"><button type="button" class="rolechip on" data-act="">' + esc(T('admActAll')) + '</button>' +
       actions.map(k => '<button type="button" class="rolechip" data-act="' + k + '">' + esc(actLabel(k)) + '</button>').join('') + '</div>' +
       '<div id="activityList"><div class="adm-loading">' + esc(T('admSaving')) + '</div></div>' +
       '<div class="admstat" id="admStat" hidden></div>';
@@ -4492,8 +4492,8 @@
   function wireActivity() {
     const back = $('#admBack');
     if (back) back.addEventListener('click', () => { state.admin.view = 'list'; renderAdmin(); });
-    $$('.actfilters [data-act]').forEach(b => b.addEventListener('click', () => {
-      $$('.actfilters [data-act]').forEach(x => x.classList.remove('on'));
+    $$('.actfil [data-act]').forEach(b => b.addEventListener('click', () => {
+      $$('.actfil [data-act]').forEach(x => x.classList.remove('on'));
       b.classList.add('on');
       loadActivity(b.dataset.act || '');
     }));
