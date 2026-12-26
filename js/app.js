@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.33';
+  const APP_VERSION = 'v9.34';
 
   const state = {
     devices: [],
@@ -2802,12 +2802,16 @@
     const bw = x1 - x0, bh = y1 - y0;
     const rows = [];
     let start = -1, run = 0;
+    // الملصق غامق (نص أبيض) ولا فاتح (نص غامق)؟ بنحسب النص حسب الاتجاه
+    let sumAll = 0, nAll = 0;
+    for (let y = 0; y < bh; y += 3) for (let x = 0; x < bw; x += 3) { sumAll += g.gray[(y0 + y) * g.w + (x0 + x)]; nAll++; }
+    const darkLabel = (sumAll / Math.max(1, nAll)) < 120;
     const counts = new Int32Array(bh);
     for (let y = 0; y < bh; y++) {
       let n = 0;
       for (let x = 0; x < bw; x++) {
         const v = g.gray[(y0 + y) * g.w + (x0 + x)];
-        if (v < 110) n++;
+        if (darkLabel ? v > 175 : v < 110) n++;
       }
       counts[y] = n;
     }
@@ -2912,18 +2916,26 @@
       let label = g ? detectLabel(g) : null;
       // «مقطوع» = الملصق فعلاً كمل برّه الفريم (حواف الصورة غامقة)، مش مجرد إنه قريب من الحافة
       const cut = !!(g && label && label.touch && borderDark(g));
+      // «ملصق» بيغطي الفريم كله = مفيش ملصق متعرف عليه فعلاً
+      if (label && (label.frac >= 0.95 || (label.vw >= g.vis.cw * 0.97 && label.vh >= g.vis.ch * 0.97))) label = null;
       if (label && cut) label = null;
       if (label) showLabelBox(label);
       else if ($('#camLabelBox')) $('#camLabelBox').hidden = true;
       drawZones(label);
-      const rows = (g && label) ? grayRows(g, label) : [];
+      let rows = (g && label) ? grayRows(g, label) : [];
+      // الملصق المتعرف عليه مفيهوش سطور؟ يبقى الكشف غلط — نجرّب مركز الفريم
+      if (g && rows.length < 2) {
+        const vv = liveVisible(cam);
+        const centerBox = { vx: vv.cx + vv.cw * 0.10, vy: vv.cy + vv.ch * 0.18, vw: vv.cw * 0.80, vh: vv.ch * 0.64 };
+        const cr = grayRows(g, centerBox);
+        if (cr.length > rows.length) { rows = cr; label = centerBox; showLabelBox(null); }
+      }
+      // تلميحات بس لما تكون مفيدة — ومفيش تحذير انعكاس/ضباب من غير دليل
       if (cut) liveHint(T('qCut'));
       else if (!label) liveHint(T('qNoLabel'));
-      else if (rows.length >= 2) liveHint(T('camHintLive'), true); // فيه سطور مقروءة: مفيش شكوى انعكاس
-      else if (g && labelGlare(g, label) > 0.05) liveHint(T('qGlare'));
-      else if (g && g.mean < 62) liveHint(T('qDark'));
-      else if (g && g.edge < 5.5) liveHint(T('qBlur'));
-      else { liveHint(T('camHintLive'), true); }
+      else if (rows.length >= 2) liveHint(T('camHintLive'), true);
+      else if (g && g.mean < 55) liveHint(T('qDark'));
+      else liveHint(T('camHintLive'), true);
     } catch (e) { /* الإرشاد مش بيوقف الكاميرا */ }
     guideBusy = false;
   }
@@ -5585,5 +5597,5 @@
   document.addEventListener('DOMContentLoaded', () => setTimeout(ensureSheetCloseHook, 500));
   document.addEventListener('DOMContentLoaded', boot);
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
-  window.__app = { state, luhn, analyzeStill, labelBoxStill, repairCode, modelFromCode, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { state, luhn, analyzeStill, labelBoxStill, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
