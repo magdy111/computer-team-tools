@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.89';
+  const APP_VERSION = 'v9.90';
 
   const state = {
     devices: [],
@@ -19,6 +19,7 @@
     brandSel: '',
     forceDup: false,
     dupId: '',
+    dupDraft: null,
     editId: ''
   };
 
@@ -210,7 +211,7 @@
     $('#lBarcode').textContent = T('lBarcode');
 
     $('#btnClear span').textContent = T('actCancel');
-    $('#btnSave span').textContent = T('actSave');
+    $('#btnSave span').textContent = state.editId ? T('saveEdit') : T('actSave');
     $('#suggestUse').textContent = T('suggestUse');
     $('#cropFailT').textContent = T('cropFailTitle');
     $('#cropFailB').textContent = T('cropFailBody');
@@ -514,7 +515,7 @@
     return null;
   }
 
-  function fmtSize(v) {
+  function fmtStorage(v) {
     const s = String(v || '');
     if (s === '1024') return '1TB';
     if (s === '2048') return '2TB';
@@ -1108,7 +1109,7 @@
     const o = sizeOptions();
     const d = state.draft;
     const stEl = $('#storageChips'), rmEl = $('#ramChips');
-    if (stEl) stEl.innerHTML = o.st.map(v => '<button type="button" dir="ltr" class="' + (v === d.storage ? 'on' : '') + '" data-st="' + esc(v) + '">' + esc(fmtSize(v)) + '</button>').join('');
+    if (stEl) stEl.innerHTML = o.st.map(v => '<button type="button" dir="ltr" class="' + (v === d.storage ? 'on' : '') + '" data-st="' + esc(v) + '">' + esc(fmtStorage(v)) + '</button>').join('');
     const noRam = isIphone() || (o.spec && (o.spec.ram || []).length === 0);
     if (rmEl) {
       rmEl.innerHTML = o.rm.map(v => '<button type="button" dir="ltr" class="' + (v === d.ram ? 'on' : '') + '" data-ram="' + esc(v) + '">' + esc(v) + '</button>').join('');
@@ -1386,6 +1387,7 @@
       state.camAutoDone = true;
       closeCamScreen();
     }
+    setSaveLabel();
   }
 
   function lastChoices() {
@@ -1557,6 +1559,7 @@
     $('#dupTxt').textContent = T('dupWarn') + ' — ' + (rec.name || rec.code || '') + ' · ' + T('dupSavedOn') + ' ' + when;
     box.hidden = false;
     state.dupId = rec.id || '';
+    try { state.dupDraft = JSON.parse(JSON.stringify(state.draft)); } catch (e) { state.dupDraft = null; }
   }
 
   function hideDupWarn() {
@@ -1751,6 +1754,41 @@
       return;
     }
     hideDupWarn();
+
+    if (state.editId) {
+      const cur = state.devices.find(x => x.id === state.editId);
+      if (cur) {
+        const upd = Object.assign({}, cur, {
+          code: (d.code || '').trim(),
+          name: (d.name || '').trim(),
+          imei1: d.imei1 || '',
+          imei2: d.imei2 || '',
+          serial: (d.serial || '').trim(),
+          sr: (d.sr || '').trim(),
+          colour: (d.colour || '').trim(),
+          barcode: (d.barcode || '').trim(),
+          updatedAt: Date.now(),
+          deleted: false,
+          dirty: true
+        });
+        await DB.update(upd);
+        const ix = state.devices.findIndex(x => x.id === upd.id);
+        if (ix >= 0) state.devices[ix] = upd;
+        snapshot();
+        endEdit(false);
+        state.forceDup = false;
+        clearDraft();
+        state.camAutoDone = false;
+        setCamCollapsed(!repeatOn());
+        haptic('save');
+        toast(T('editSaved'));
+        renderList();
+        renderSend();
+        return;
+      }
+      endEdit(false);
+    }
+
     logBump('saves');
     sendDailyLog();
 
@@ -1830,7 +1868,7 @@
 
   function renderSub() {
     const n = state.devices.length;
-    const key = n === 0 ? 'appSubZero' : n === 1 ? 'appSubOne' : 'appSubMany';
+    const key = n === 0 ? 'appSubZero' : n === 1 ? 'appSubOne' : n === 2 ? 'appSubTwo' : (n <= 10 ? 'appSubFew' : 'appSubMany');
     $('#appSub').textContent = T(key, { n: num(n) });
   }
 
@@ -1955,6 +1993,53 @@
   }
 
   /* ---------------- detail ---------------- */
+  function setSaveLabel() {
+    const btn = $('#btnSave');
+    if (!btn) return;
+    const sp = btn.querySelector('span');
+    if (sp) sp.textContent = state.editId ? T('saveEdit') : T('actSave');
+  }
+
+  function startEdit(rec) {
+    if (!rec) return;
+    state.editId = rec.id;
+    const d = state.draft;
+    const sr = String(rec.sr || '').split('|');
+    d.code = rec.code || '';
+    d.name = rec.name || '';
+    d.imei1 = rec.imei1 || '';
+    d.imei2 = rec.imei2 || '';
+    d.serial = rec.serial || '';
+    d.storage = sr[0] || '';
+    d.ram = sr[1] || '';
+    d.colour = rec.colour || '';
+    d.barcode = rec.barcode || '';
+    d.sr = [d.storage, d.ram].filter(Boolean).join('|');
+    Object.keys(FIELD_IDS).forEach(k => { const el = $(FIELD_IDS[k]); if (el) el.value = d[k] || ''; });
+    state.forceDup = false;
+    state.forceName = false;
+    state.suggestName = '';
+    $('#suggestBox').hidden = true;
+    const errEl = $('#scanErr'); if (errEl) { errEl.hidden = true; errEl.textContent = ''; }
+    hideDupWarn();
+    const bar = $('#editBar');
+    if (bar) { bar.hidden = false; const t = $('#editBarTxt'); if (t) t.textContent = T('editBanner'); }
+    setTab('scan');
+    setCamCollapsed(true);
+    refreshFields();
+    setSaveLabel();
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  function endEdit(clear) {
+    state.editId = '';
+    state.dupDraft = null;
+    const bar = $('#editBar');
+    if (bar) bar.hidden = true;
+    setSaveLabel();
+    if (clear !== false) clearDraft();
+  }
+
   function openDetail(id) {
     const d = state.devices.find(x => x.id === id);
     if (!d) return;
@@ -1975,12 +2060,15 @@
         '<div class="dfield"><span>' + esc(r[0]) + '</span><b class="' + (r[2] ? '' : 'ar') + '">' + esc(r[1]) + '</b></div>'
       ).join('') + '</div>' +
       '<div class="drow">' +
+      '<button class="btn ghost" id="dEdit" type="button"><svg width="16" height="16"><use href="#i-pen"/></svg><span>' + esc(T('dEdit')) + '</span></button>' +
       '<button class="btn ghost" id="dCopy" type="button"><svg width="16" height="16"><use href="#i-copy"/></svg><span>' + esc(T('dCopy')) + '</span></button>' +
       '<button class="btn ghost" id="dDel" type="button" style="color:#FF8A8A"><svg width="16" height="16"><use href="#i-trash"/></svg><span>' + esc(T('dDelete')) + '</span></button>' +
       '</div>' +
       '<button class="btn primary" id="dClose" type="button"><span>' + esc(T('dClose')) + '</span></button>';
     $('#detail').hidden = false;
 
+    const ed = $('#dEdit');
+    if (ed) ed.addEventListener('click', () => { $('#detail').hidden = true; startEdit(d); });
     $('#dCopy').addEventListener('click', async () => {
       const txt = [d.imei1, d.imei2].filter(Boolean).join('\n');
       try { await navigator.clipboard.writeText(txt); toast(T('dCopied')); } catch (e) { toast(T('dCopied')); }
@@ -2053,7 +2141,9 @@
     $('#breakdown').innerHTML = top.map(([k, v]) => '<button type="button" tabindex="-1">' + esc(k) + ' ×' + num(v) + '</button>').join('');
     $('#fileName').textContent = fileName();
     const size = rows.length ? buildBlob(rows).size : 0;
-    $('#fileMeta').textContent = T('rowsMeta', { n: num(rows.length), size: fmtSize(size) });
+    const rn = rows.length;
+    const rkey = rn === 1 ? 'rowsMetaOne' : rn === 2 ? 'rowsMetaTwo' : (rn >= 3 && rn <= 10) ? 'rowsMetaFew' : 'rowsMeta';
+    $('#fileMeta').textContent = T(rkey, { n: num(rn), size: fmtSize(size) });
     const cap = $('#rangeCap');
     if (cap) cap.textContent = rangeCaption();
   }
@@ -4154,6 +4244,7 @@
       }
       if (st === 'bad_code') {
         localStorage.removeItem('dl.teamCode');
+        localStorage.removeItem('dl.teamName');
         try { await DB.putProfile({ key: 'cfg:teamCode', value: '' }); } catch (err) {}
         toast(T('codeChangedTeam'), true);
       }
@@ -4180,7 +4271,16 @@
 
   async function fullResync(silent) {
     const cfg = syncCfg();
-    if (!cfg.code) return 0;
+    if (!cfg.code) {
+      if (!silent) {
+        toast(T('resyncNoCode'), true);
+        try { localStorage.setItem('dl.teamOpen', '1'); } catch (e) {}
+        setTab('team');
+        const el = $('#teamCode');
+        if (el) setTimeout(() => { try { el.focus(); } catch (e) {} }, 250);
+      }
+      return 0;
+    }
     try {
       const out = await pullAll(cfg.code, { full: true });
       const got = await applyPulled(out.records, false);
@@ -5238,13 +5338,14 @@
     if (c2) c2.addEventListener('click', openCodeSheet);
   }
 
-  function teamName() { return localStorage.getItem('dl.teamName') || T('teamNameDefault'); }
+  function teamName() {
+    if (!syncCfg().code) return T('teamNameDefault');
+    return localStorage.getItem('dl.teamName') || T('teamNameDefault');
+  }
 
   function applyTeamName(name) {
     const n = String(name || '').trim() || T('teamNameDefault');
     localStorage.setItem('dl.teamName', n);
-    const t = $('#appTitle');
-    if (t) t.textContent = n;
     $$('.teamname').forEach(el => { el.textContent = n; });
   }
 
@@ -5397,7 +5498,8 @@
 
   function teamSectionHtml() {
     const cfg = syncCfg();
-    const teamOpen = localStorage.getItem('dl.teamOpen') === '1';
+    const linked = !!myMember();
+    const teamOpen = localStorage.getItem('dl.teamOpen') === '1' || !linked;
     const adminOpen = localStorage.getItem('dl.adminOpen') === '1';
     const chip = teamChipHtml(cfg);
     const tab = state.teamTab === 'admin' ? 'admin' : 'team';
@@ -5418,15 +5520,17 @@
       '<div class="accbody" id="teamBody"' + (teamOpen ? '' : ' hidden') + '>' +
       '<div class="syncbox">' +
       syncNoteHtml() +
-      ((myMember() && syncStateGet() !== 'bad_code')
+      ((linked && syncStateGet() !== 'bad_code')
         ? ''
-        : (canAdmin()
-          ? '<div class="codewrap"><input id="teamCode" type="text" autocomplete="off" spellcheck="false" dir="ltr" placeholder="' + esc(T('teamCodePh')) + '" value="' + esc(cfg.code) + '"><button class="copycode" id="btnCopyCode" type="button">' + esc(T('copyCode')) + '</button></div>'
+        : ((canAdmin() || !linked)
+          ? '<div class="codewrap"><input id="teamCode" type="text" autocomplete="off" spellcheck="false" dir="ltr" placeholder="' + esc(T('teamCodePh')) + '" value="' + esc(cfg.code) + '">' +
+            (canAdmin() ? '<button class="copycode" id="btnCopyCode" type="button">' + esc(T('copyCode')) + '</button>' : '') + '</div>'
           : '<div class="codewrap masked"><b dir="ltr">' + esc(maskCode(cfg.code)) + '</b><span>' + esc(T('codeMaskedNote')) + '</span></div>')) +
       (myMember()
         ? '<div class="lockedname"><b>' + esc(myMember().name || cfg.name || '') + '</b><span>' + esc(T('nameLocked')) + '</span></div>'
         : '<input id="teamName" type="text" autocomplete="off" placeholder="' + esc(T('teamNamePh')) + '" value="' + esc(cfg.name) + '">') +
       '<button class="btn primary" id="btnSync" type="button"><span>' + esc(T('syncNow')) + '</span></button>' +
+      (linked ? '' : '<button class="btn ghost" id="btnJoinTeam" type="button"><svg width="16" height="16"><use href="#i-users"/></svg><span>' + esc(T('joinTeamBtn')) + '</span></button>') +
       '<button class="btn ghost jsShare" id="btnShareCode" type="button"><svg width="16" height="16"><use href="#i-send"/></svg><span>' + esc(T('shareCode')) + '</span></button>' +
       '<button class="btn ghost" id="btnResync" type="button"><span>' + esc(T('resync')) + '</span></button>' +
       '<div class="syncstat" id="syncStat">' + esc(cfg.last ? T('syncLast', { t: cfg.last.slice(11, 16) }) : T('syncNever')) + '</div>' +
@@ -5450,6 +5554,15 @@
     });
     const rs = $('#btnResync');
     if (rs) rs.addEventListener('click', () => fullResync(false));
+    const jb = $('#btnJoinTeam');
+    if (jb) jb.addEventListener('click', async () => {
+      const el = $('#teamCode');
+      const code = ((el && el.value) || '').trim().toUpperCase();
+      if (!code) { toast(T('syncNeedCode'), true); if (el) el.focus(); return; }
+      await persistTeamCode(code);
+      renderTeamScreen();
+      openJoinSheet(true);
+    });
     $$('.jsShare').forEach(b => b.addEventListener('click', shareTeamCode));
     const accToggle = (headId, bodyId, key) => {
       const head = $(headId), bodyEl = $(bodyId);
@@ -5664,7 +5777,7 @@
     $$('.detail-modal, .sheet-modal').forEach(modal => {
       if (!modal || modal.id === 'settings') return;
       const card = modal.querySelector('.detail-card, .sheet-card');
-      if (!card || card.querySelector('[data-sheet-close]')) return;
+      if (!card || card.querySelector('[data-sheet-close], [data-close], .xbtn, .setx')) return;
       const btn = sheetCloseButton(modal);
       const h3 = card.querySelector('h3');
       if (h3) {
@@ -5721,7 +5834,7 @@
     const bcc = $('#btnClearCorr');
     if (bcc) bcc.addEventListener('click', async () => {
       const n = await clearBrandFixes();
-      showHint(T('corrCleared', { n: n }), 'info');
+      toast(T('corrCleared', { n: num(n) }));
       openSettings();
     });
     $('#btnCloseSettings').addEventListener('click', closeSettings);
@@ -6171,8 +6284,22 @@
       refreshFields();
     });
 
-    $('#btnClear').addEventListener('click', () => { clearDraft(); });
-    $('#dupSave').addEventListener('click', () => { state.forceDup = true; saveDevice(); });
+    $('#btnClear').addEventListener('click', () => { if (state.editId) { endEdit(false); clearDraft(); } else { clearDraft(); } });
+    const ce = $('#btnCancelEdit');
+    if (ce) ce.addEventListener('click', () => { endEdit(false); clearDraft(); toast(T('editCanceled')); });
+    $('#dupSave').addEventListener('click', () => {
+      const snap = state.dupDraft;
+      if (snap) {
+        Object.keys(FIELD_IDS).forEach(k => {
+          if (snap[k] === undefined) return;
+          state.draft[k] = snap[k];
+          const el = $(FIELD_IDS[k]);
+          if (el) el.value = snap[k] || '';
+        });
+        refreshFields();
+      }
+      state.forceDup = true; saveDevice();
+    });
     $('#dupOpen').addEventListener('click', () => {
       const id = state.dupId;
       if (!id) return;
@@ -6421,7 +6548,7 @@
     const head = {
       app: 'DeviceLog', version: APP_VERSION,
       ua: navigator.userAgent,
-      lang: lang, tz: (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || '',
+      lang: I18N.lang, tz: (Intl.DateTimeFormat().resolvedOptions() || {}).timeZone || '',
       screen: window.screen ? window.screen.width + 'x' + window.screen.height : '',
       dpr: window.devicePixelRatio || 1,
       exportedAt: new Date().toISOString()
@@ -6527,6 +6654,7 @@
           try { d = await res.json(); } catch (e) {}
           if (d && d.error === 'bad_team_code') {
             localStorage.removeItem('dl.teamCode');
+            localStorage.removeItem('dl.teamName');
             try { await DB.putProfile({ key: 'cfg:teamCode', value: '' }); } catch (e) {}
             syncStateSet('bad_code');
             paintConnChip();
@@ -6562,5 +6690,5 @@
   document.addEventListener('DOMContentLoaded', () => setTimeout(ensureSheetCloseHook, 500));
   document.addEventListener('DOMContentLoaded', boot);
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
-  window.__app = { state, luhn, analyzeStill, labelBoxStill, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { state, luhn, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
