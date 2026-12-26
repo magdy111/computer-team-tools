@@ -80,6 +80,10 @@
       const st = await ptx('readwrite');
       for (const r of list || []) await wrap(st.put(r));
     },
+    async delProfile(key) {
+      const st = await ptx('readwrite');
+      await wrap(st.delete(key));
+    },
     async clearProfiles() {
       const st = await ptx('readwrite');
       await wrap(st.clear());
