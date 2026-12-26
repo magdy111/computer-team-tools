@@ -1,0 +1,39 @@
+{
+ "id": "samsung",
+ "name": {
+  "ar": "سامسونج",
+  "en": "Samsung"
+ },
+ "aliases": [
+  "samsung",
+  "galaxy"
+ ],
+ "codePatterns": [
+  "^SM-[A-Z]\\d{3}[A-Z0-9]?(?:\\/[A-Z]{1,3})?$",
+  "^SM-[A-Z0-9]{4,}(?:\\/[A-Z0-9]+)?$"
+ ],
+ "nameLine": "^galaxy\\b",
+ "memory": {
+  "sep": [
+   "|",
+   "/",
+   "+"
+  ],
+  "order": "ram_storage"
+ },
+ "colour": {
+  "extra": [
+   "awesome graphite",
+   "awesome graygreen",
+   "awesome navy"
+  ]
+ },
+ "label": {
+  "aspect": [
+   1.4,
+   1.9
+  ],
+  "mm": null,
+  "note": "مقاس الملصق بالمليمتر غير متوفر — بنستخدم نسبة أبعاد تقريبية"
+ }
+}
