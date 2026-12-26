@@ -1,11 +1,15 @@
 {
- "version": "1.6.2",
- "versionCode": 23,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.2.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.2.apk",
- "sha256": "b295b6e909df311c7887669cda815ea80258eee20ea10ac7f3b58f02bd47989a",
- "size": 18170226,
- "notes": "ميزات الفريق انتقلت من الويب: تابين في شاشة الفريق (الفريق / المديرين) — تاب المديرين بيتكوّن للمدير بس، ٧ صلاحيات (view, edit, export, addMembers, changeCode, viewTeam, admin) بأسماء عربية في الموافقة وفورم العضو، قايمة الفريق بالاسم وكود الموظف والحالة، سجل نشاط المديرين بالعربي مع فلتر بالنوع، بادج المزامنة بقى يقول سبب الرفض الحقيقي مع «إعادة المحاولة» و«امسح العضوية»، ومفيش «تم الحفظ» كاذب: رد السيرفر بيتقارن باللي اتبعت. وكود الإدارة مش إجباري — التوكن العضوي هو الاعتماد.",
- "notes_en": "Web team features on Android: two tabs (team / managers, the managers tab only exists for an admin), seven permissions with Arabic labels in the approve and member forms, the team list with employee code and state, the managers' activity log in Arabic with an action filter, the sync badge now showing the server's real reason with retry and clear-membership, and no false saved message: the server's answer is compared with what was sent. The admin code is no longer required; the member token is the credential.",
- "published": "2026-12-26"
+ "version": "1.6.4",
+ "versionCode": 25,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.4.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.4.apk",
+ "sha256": "b1b52490cdcf8dde901aa91038c50132ddcff63355fb28027aa59f2256c7c823",
+ "size": 19189328,
+ "patchFrom": 24,
+ "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.4-from-1.6.3.patch",
+ "patchSize": 3895057,
+ "patchSha256": "829c3e72f7765ccb88a01168564d435d867b02ee8365a50474b4ba55977b53ce",
+ "notes": "الباركود بقى بيتقرأ من الصورة كاملة مش من مستطيل الإطار بس (كان بيتمسح قبل القراءة)، وشاشة الدخول على موديل الفروع: رئيس القسم بيدخل بكود الموظف مرة واحدة، والعضو بيلصق لينك دعوة الفرع ويكتب اسمه وكوده ويستنى موافقة رئيس القسم، ولينك الفرع (نسخ/لف/إلغاء) لرئيس القسم.",
+ "notes_en": "The barcode is now read from the whole photo, not only the guide frame (the full image was being recycled before the read), and the entry screen follows the branch model: a head of department enters once with their employee code, a member pastes the branch invite link with name and code and waits for the head's approval, and the branch invite link can be copied, rolled or revoked.",
+ "published": "2026-12-27"
 }
