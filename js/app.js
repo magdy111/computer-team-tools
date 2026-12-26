@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.8';
+  const APP_VERSION = 'v9.9';
 
   const state = {
     devices: [],
@@ -812,9 +812,9 @@
       const unsure = (state.unsure && state.unsure[r.k]) || (r.k === 'name' && conf.level === 'conflict');
       if (val && unsure) cls = 'unsure';
       if (val && (r.k === 'imei1' || r.k === 'imei2') && !luhn(d[r.k])) cls = 'unsure';
-      const mark = cls === 'ok' ? '<i class="mk">✓</i>' : (cls === 'unsure' ? '<i class="mk">!</i>' : '');
+      const mark = cls === 'ok' ? '<i class="mk">✓</i>' : (cls === 'unsure' ? '<i class="mk">؟</i>' : '');
       return '<span class="cc ' + cls + '">' + mark + '<span class="l">' + esc(r.label) + '</span>' +
-        (val ? '<span class="v">' + esc(val) + '</span>' : '<span class="v na">' + esc(T('notCaught')) + '</span>') + '</span>';
+        (val ? '<span class="v">' + esc(val) + '</span>' : '<span class="v na">—</span>') + '</span>';
     }).join('');
     els.forEach(el => { el.innerHTML = html; });
   }
@@ -1014,6 +1014,22 @@
     setCamCollapsed(true);
   }
 
+  /* IMEI بيتعرض مجموعات ٦/٦/٣ بخط أحادي وهو مش في وضع الكتابة */
+  function imeiGrouped(v) {
+    const d = String(v || '').replace(/\D/g, '');
+    if (d.length !== 15) return '';
+    return d.slice(0, 6) + ' ' + d.slice(6, 12) + ' ' + d.slice(12);
+  }
+  function paintImei() {
+    ['imei1', 'imei2'].forEach((k) => {
+      const el = $(FIELD_IDS[k]);
+      if (!el || document.activeElement === el) return;
+      const raw = state.draft[k] || '';
+      const want = imeiGrouped(raw) || raw;
+      if (el.value !== want) el.value = want;
+    });
+  }
+
   function refreshFields() {
     fixAppleSerial();
     const d = state.draft;
@@ -1048,6 +1064,7 @@
     const canSave = !!(d.code || d.name || d.serial) && (hasImei || serialOnly) && (!d.imei2 || luhn(d.imei2));
     const anyInput = !!(d.code || d.name || d.serial || d.imei1 || d.imei2 || d.barcode);
     $('#btnSave').disabled = !anyInput;
+    paintImei();
     const note = $('#imei2Note');
     if (note) {
       const showNote = hasImei && !d.imei2;
@@ -1907,45 +1924,219 @@
     liveOcrT = setInterval(liveOcrTick, 1600);
     setTimeout(liveOcrTick, 800);
   }
-  /* شريحة أفقية من الفريم في كل دورة: النص بيكبر ×٣ فالقراءة تبقى أوضح */
-  let liveBand = 0;
-  function liveFrameCanvas(cam) {
+  /* تكبير الكاميرا: زرار +/− و pinch. والـOCR بيقرا المنطقة المكبّرة زي ما هي على الشاشة */
+  let camZoom = 1;
+  function setCamZoom(z) {
+    camZoom = Math.min(3, Math.max(1, Math.round(z * 10) / 10));
+    const v = $('#cam');
+    if (v) v.style.transform = camZoom > 1.001 ? 'scale(' + camZoom + ')' : '';
+    const lbl = $('#zoomLbl');
+    if (lbl) lbl.textContent = (camZoom % 1 === 0 ? camZoom : camZoom.toFixed(1)) + '×';
+  }
+  function wireCamZoom() {
+    const zin = $('#btnZoomIn'), zout = $('#btnZoomOut'), wrap = $('#camWrap');
+    if (zin) zin.addEventListener('click', () => { haptic('tap'); setCamZoom(camZoom + 0.5); });
+    if (zout) zout.addEventListener('click', () => { haptic('tap'); setCamZoom(camZoom - 0.5); });
+    if (wrap && !wrap.dataset.zoomWired) {
+      wrap.dataset.zoomWired = '1';
+      let d0 = 0, z0 = 1;
+      const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+      wrap.addEventListener('touchstart', (e) => { if (e.touches.length === 2) { d0 = dist(e.touches); z0 = camZoom; } }, { passive: true });
+      wrap.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && d0 > 0) setCamZoom(z0 * (dist(e.touches) / d0));
+      }, { passive: true });
+      wrap.addEventListener('touchend', () => { d0 = 0; }, { passive: true });
+    }
+    setCamZoom(camZoom);
+  }
+
+  /* ---------- كشف الملصق + جودة الصورة ---------- */
+  function liveVisible(cam) {
     const vw = cam.videoWidth || 0, vh = cam.videoHeight || 0;
-    if (!vw || !vh) return null;
-    const bands = 3;
-    const bh = vh / bands;
-    const sy = Math.min(vh - bh, Math.max(0, bh * (liveBand % bands)));
-    liveBand = (liveBand + 1) % bands;
-    const scale = Math.min(4, Math.max(1, 1500 / vw));
+    const z = Math.min(3, Math.max(1, camZoom));
+    const cw = vw / z, ch = vh / z;
+    return { vw, vh, cw, ch, cx: (vw - cw) / 2, cy: (vh - ch) / 2 };
+  }
+
+  function grabGray(cam, maxW) {
+    const v = liveVisible(cam);
+    if (!v.vw) return null;
+    const scale = Math.min(1, maxW / v.cw);
     const c = document.createElement('canvas');
-    c.width = Math.round(vw * scale);
-    c.height = Math.round(bh * scale);
+    c.width = Math.max(40, Math.round(v.cw * scale));
+    c.height = Math.max(40, Math.round(v.ch * scale));
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    try { ctx.drawImage(cam, v.cx, v.cy, v.cw, v.ch, 0, 0, c.width, c.height); } catch (e) { return null; }
+    let img;
+    try { img = ctx.getImageData(0, 0, c.width, c.height); } catch (e) { return null; }
+    const d = img.data, n = c.width * c.height, gray = new Uint8Array(n);
+    let sum = 0, glare = 0;
+    for (let i = 0, k = 0; i < d.length; i += 4, k++) {
+      const g = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+      gray[k] = g; sum += g;
+      if (g > 245) glare++;
+    }
+    let edge = 0;
+    for (let y = 1; y < c.height; y++) {
+      const row = y * c.width;
+      for (let x = 1; x < c.width; x++) {
+        const v0 = gray[row + x];
+        edge += Math.abs(v0 - gray[row + x - 1]) + Math.abs(v0 - gray[row + x - c.width]);
+      }
+    }
+    return { canvas: c, gray, w: c.width, h: c.height, vis: v, mean: sum / n, glare: glare / n, edge: edge / n };
+  }
+
+  function detectLabel(g) {
+    if (!g) return null;
+    const gray = g.gray, w = g.w, h = g.h;
+    const hist = new Uint32Array(256);
+    for (let i = 0; i < gray.length; i++) hist[gray[i]]++;
+    let total = gray.length, sumAll = 0;
+    for (let v = 0; v < 256; v++) sumAll += v * hist[v];
+    let wB = 0, sumB = 0, best = -1, thr = 128;
+    for (let v = 0; v < 256; v++) {
+      wB += hist[v];
+      if (!wB) continue;
+      const wF = total - wB;
+      if (!wF) break;
+      sumB += v * hist[v];
+      const mB = sumB / wB, mF = (sumAll - sumB) / wF;
+      const between = wB * wF * (mB - mF) * (mB - mF);
+      if (between > best) { best = between; thr = v; }
+    }
+    const T = Math.max(110, Math.min(215, thr));
+    const mask = new Uint8Array(w * h);
+    for (let i = 0; i < gray.length; i++) mask[i] = gray[i] >= T ? 1 : 0;
+    const seen = new Uint8Array(w * h);
+    const stack = new Int32Array(w * h);
+    let bestBox = null, bestArea = 0;
+    for (let start = 0; start < mask.length; start++) {
+      if (!mask[start] || seen[start]) continue;
+      let sp = 0; stack[sp++] = start; seen[start] = 1;
+      let minX = w, maxX = 0, minY = h, maxY = 0, area = 0;
+      while (sp) {
+        const idx = stack[--sp];
+        const x = idx % w, y = (idx - x) / w;
+        area++;
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+        if (x > 0 && mask[idx - 1] && !seen[idx - 1]) { seen[idx - 1] = 1; stack[sp++] = idx - 1; }
+        if (x < w - 1 && mask[idx + 1] && !seen[idx + 1]) { seen[idx + 1] = 1; stack[sp++] = idx + 1; }
+        if (y > 0 && mask[idx - w] && !seen[idx - w]) { seen[idx - w] = 1; stack[sp++] = idx - w; }
+        if (y < h - 1 && mask[idx + w] && !seen[idx + w]) { seen[idx + w] = 1; stack[sp++] = idx + w; }
+      }
+      const bw = maxX - minX + 1, bh = maxY - minY + 1;
+      const fill = area / (bw * bh);
+      if (fill < 0.45) continue;
+      const asp = bw / bh;
+      if (asp < 0.4 || asp > 4.5) continue;
+      const frac = (bw * bh) / (w * h);
+      if (frac < 0.05) continue;
+      if (bw * bh > bestArea) { bestArea = bw * bh; bestBox = { x: minX, y: minY, w: bw, h: bh, frac: frac }; }
+    }
+    if (!bestBox) return null;
+    const touch = bestBox.x <= 1 || bestBox.y <= 1 || bestBox.x + bestBox.w >= w - 1 || bestBox.y + bestBox.h >= h - 1;
+    // هامش ٥% حوالين الملصق كله (بس جوّه الفريم)
+    const mx = bestBox.w * 0.05, my = bestBox.h * 0.05;
+    const x0 = Math.max(0, bestBox.x - mx), y0 = Math.max(0, bestBox.y - my);
+    const x1 = Math.min(w, bestBox.x + bestBox.w + mx), y1 = Math.min(h, bestBox.y + bestBox.h + my);
+    const v = g.vis, kx = v.cw / w, ky = v.ch / h;
+    return {
+      vx: v.cx + x0 * kx, vy: v.cy + y0 * ky,
+      vw: (x1 - x0) * kx, vh: (y1 - y0) * ky,
+      frac: bestBox.frac, touch: touch
+    };
+  }
+
+  function cropVideo(cam, r, targetW) {
+    const scale = Math.min(6, Math.max(1, targetW / r.vw));
+    const c = document.createElement('canvas');
+    c.width = Math.round(r.vw * scale);
+    c.height = Math.round(r.vh * scale);
     const ctx = c.getContext('2d');
     if (!ctx) return null;
-    try { ctx.drawImage(cam, 0, sy, vw, bh, 0, 0, c.width, c.height); } catch (e) { return null; }
+    try { ctx.drawImage(cam, r.vx, r.vy, r.vw, r.vh, 0, 0, c.width, c.height); } catch (e) { return null; }
     return c;
   }
+
+  let liveBand = 0;
+  function liveFrameCanvas(cam, boost) {
+    const v = liveVisible(cam);
+    if (!v.vw) return null;
+    const gx = v.cx + v.cw * 0.10, gw = v.cw * 0.80;
+    const gy = v.cy + v.ch * 0.18, gh = v.ch * 0.64;
+    const bh = gh * 0.5;
+    const sy = gy + (liveBand % 2) * (gh - bh);
+    liveBand = (liveBand + 1) % 2;
+    return cropVideo(cam, { vx: gx, vy: sy, vw: gw, vh: bh }, 1300 * (boost || 1));
+  }
+
+  let labelBoxT = 0;
+  function showLabelBox(rect) {
+    const el = $('#camLabelBox');
+    if (!el) return;
+    const cam = $('#cam');
+    if (!cam || !rect) { el.hidden = true; return; }
+    const v = liveVisible(cam);
+    const pane = cam.getBoundingClientRect();
+    if (!pane.width || !pane.height) { el.hidden = true; return; }
+    const left = ((rect.vx - v.cx) / v.cw) * 100;
+    const top = ((rect.vy - v.cy) / v.ch) * 100;
+    el.style.insetInlineStart = Math.max(0, left) + '%';
+    el.style.top = Math.max(0, top) + '%';
+    el.style.width = Math.min(100, (rect.vw / v.cw) * 100) + '%';
+    el.style.height = Math.min(100, (rect.vh / v.ch) * 100) + '%';
+    el.hidden = false;
+    clearTimeout(labelBoxT);
+    labelBoxT = setTimeout(() => { el.hidden = true; }, 1500);
+  }
+
+  function liveHint(text, ok) {
+    const el = $('#camState');
+    if (!el) return;
+    if (ok) { el.className = 'chip live'; el.textContent = T('camLive'); return; }
+    el.className = 'chip warn';
+    el.textContent = text;
+  }
+
   async function liveOcrTick() {
     if (liveOcrBusy) return;
     if (!window.OCR || !Scanner.isActive()) { stopLiveOcr(); return; }
-    if (!liveOcrNeeded()) { stopLiveOcr(); return; }
+    if (!liveOcrNeeded()) { stopLiveOcr(); liveHint('', true); return; }
     if (document.hidden) return;
     const scr = $('#camScreen');
     if (scr && scr.hidden) return;
     const cam = $('#cam');
-    if (!cam) return;
-    if (++liveOcrTries > 90) { stopLiveOcr(); return; }
+    if (!cam || !cam.videoWidth) return;
+    if (++liveOcrTries > 120) { stopLiveOcr(); return; }
     liveOcrBusy = true;
     try {
-      const c = liveFrameCanvas(cam);
-      if (!c) { liveOcrBusy = false; return; }
-      const ocr = await window.OCR.recognize(c, null, { rotations: false });
-      const f = (ocr && ocr.fields) || null;
-      if (f) {
+      const g = grabGray(cam, 220);
+      let label = g ? detectLabel(g) : null;
+      if (label && label.touch) label = null; // الملصق لامس الحافة: منقصّش جزء منه
+      let got = false;
+      const passes = label ? [1, 1.6] : [1, 1.8];
+      for (let pass = 0; pass < passes.length; pass++) {
+        const c = label ? cropVideo(cam, label, 1500 * passes[pass]) : liveFrameCanvas(cam, passes[pass]);
+        if (!c) continue;
+        const ocr = await window.OCR.recognize(c, null, { rotations: false });
+        const f = (ocr && ocr.fields) || null;
+        if (!f) continue;
         const canon = f.name ? canonicalName(f.name) : '';
         const patch = { name: canon, storage: f.storage || '', ram: f.ram || '', colour: f.colour ? colourLabel(f.colour) : '' };
-        if (patch.name || patch.storage || patch.colour) applyOcrFields(patch, ocr.confidence, true);
+        if (patch.name || patch.storage || patch.colour) { applyOcrFields(patch, ocr.confidence, true); got = true; }
+        if (!liveOcrNeeded()) break;
       }
+      if (label) showLabelBox(label);
+      const cut = !!(g && detectLabel(g) && detectLabel(g).touch);
+      if (got || !liveOcrNeeded()) liveHint('', true);
+      else if (cut) liveHint(T('qCut'));
+      else if (!label) liveHint(T('qNoLabel'));
+      else if (g && g.glare > 0.07) liveHint(T('qGlare'));
+      else if (g && g.mean < 62) liveHint(T('qDark'));
+      else if (g && g.edge < 5.5) liveHint(T('qBlur'));
+      else if (liveOcrTries >= 3) liveHint(T('qCloser'));
     } catch (e) { /* الكاميرا اللايف مش هتوقف لو القراءة فشلت */ }
     liveOcrBusy = false;
   }
@@ -4144,6 +4335,7 @@
         $('#btnShot').disabled = true;
         $('#btnTorch').hidden = true;
         stopLiveOcr();
+        setCamZoom(1);
         setCamCollapsed(true);
         return;
       }
@@ -4333,6 +4525,7 @@
     bindInputs();
     wire();
     watchShell();
+    wireCamZoom();
     refreshFields();
     renderList();
     renderSend();
@@ -4442,5 +4635,6 @@
 
   document.addEventListener('DOMContentLoaded', () => setTimeout(ensureSheetCloseHook, 500));
   document.addEventListener('DOMContentLoaded', boot);
+  window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
   window.__app = { state, luhn, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
