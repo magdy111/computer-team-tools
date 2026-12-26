@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.58';
+  const APP_VERSION = 'v9.59';
 
   const state = {
     devices: [],
@@ -4572,8 +4572,21 @@
     } catch (e) {}
   }
 
+  /* على آيفون: الإشعارات مش بتشتغل غير بعد التثبيت على الشاشة الرئيسية — نوضّح البديل */
+  function isIosWeb() {
+    const ua = navigator.userAgent || '';
+    const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    return ios && !(navigator.standalone === true);
+  }
+  let notifNoteShown = false;
   function askNotifPerm() {
-    try { if (window.Notification && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); } catch (e) {}
+    try {
+      if (isIosWeb() && !window.matchMedia('(display-mode: standalone)').matches) {
+        if (!notifNoteShown) { notifNoteShown = true; showHint(T('reqNotifIos'), 'info'); }
+        return;
+      }
+      if (window.Notification && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+    } catch (e) {}
   }
 
   /* تحديث تلقائي: ٣٠ ثانية على شاشة الفريق، ٥ دقايق في أي مكان تاني */
