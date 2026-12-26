@@ -18,7 +18,7 @@
   "Apple rows: the source listing does not print 5G, all 2025-2026 iPhones are 5G so network is set to 5G.",
   "Nokia and Lava returned no 2025-2026 phones with readable storage/RAM, so they are absent rather than guessed."
  ],
- "count": 500,
+ "count": 508,
  "models": [
   {
    "brand": "Apple",
@@ -92,7 +92,8 @@
     "A3521"
    ],
    "code": "iPhone18,3",
-   "spec_source": "https://www.gsmarena.com/apple_iphone_17-14050.php"
+   "spec_source": "https://www.gsmarena.com/apple_iphone_17-14050.php",
+   "official_source": "https://www.apple.com/iphone-17/specs/"
   },
   {
    "brand": "Apple",
@@ -208,7 +209,8 @@
     "iPhone18,5"
    ],
    "code": "A3634",
-   "spec_source": "https://www.gsmarena.com/apple_iphone_17e-14487.php"
+   "spec_source": "https://www.gsmarena.com/apple_iphone_17e-14487.php",
+   "official_source": "https://www.apple.com/iphone-17e/specs/"
   },
   {
    "brand": "Apple",
@@ -249,7 +251,8 @@
     "iPhone19,2"
    ],
    "code": "A3714",
-   "spec_source": "https://www.gsmarena.com/apple_iphone_18_pro-14934.php"
+   "spec_source": "https://www.gsmarena.com/apple_iphone_18_pro-14934.php",
+   "official_source": "https://www.apple.com/iphone-18-pro/specs/"
   },
   {
    "brand": "Apple",
@@ -292,7 +295,8 @@
     "iPhone19,3"
    ],
    "code": "A3717",
-   "spec_source": "https://www.gsmarena.com/apple_iphone_18_pro_max-14716.php"
+   "spec_source": "https://www.gsmarena.com/apple_iphone_18_pro_max-14716.php",
+   "official_source": "https://www.apple.com/iphone-18-pro/specs/"
   },
   {
    "brand": "Apple",
@@ -330,7 +334,8 @@
     "A3516"
    ],
    "code": "iPhone18,4",
-   "spec_source": "https://www.gsmarena.com/apple_iphone_17_air-13502.php"
+   "spec_source": "https://www.gsmarena.com/apple_iphone_17_air-13502.php",
+   "official_source": "https://www.apple.com/iphone-air/specs/"
   },
   {
    "brand": "Apple",
@@ -367,7 +372,8 @@
     "iPhone19,4"
    ],
    "code": "A3720",
-   "spec_source": "https://www.gsmarena.com/apple_iphone_duo_fold-13804.php"
+   "spec_source": "https://www.gsmarena.com/apple_iphone_duo_fold-13804.php",
+   "official_source": "https://www.apple.com/iphone-duo/specs/"
   },
   {
    "brand": "Google",
@@ -16685,6 +16691,340 @@
    ],
    "code": "V2559UA",
    "spec_source": "https://www.gsmarena.com/vivo_iqoo_z11i_5g-14771.php"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 15",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2023",
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black",
+    "Blue",
+    "Green",
+    "Yellow",
+    "Pink"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "6GB"
+   ],
+   "model_codes": [
+    "A3090",
+    "A2846",
+    "A3089",
+    "A3092",
+    "iPhone15,4"
+   ],
+   "code": "A3090",
+   "spec_source": "https://support.apple.com/en-us/111831",
+   "official_source": "https://support.apple.com/en-us/111831"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 15 Plus",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [
+    "Plus"
+   ],
+   "announced": "Sep 2023",
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black",
+    "Blue",
+    "Green",
+    "Yellow",
+    "Pink"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "6GB"
+   ],
+   "model_codes": [
+    "A3094",
+    "A2847",
+    "A3093",
+    "A3096",
+    "iPhone15,5"
+   ],
+   "code": "A3094",
+   "spec_source": "https://support.apple.com/en-us/111830",
+   "official_source": "https://support.apple.com/en-us/111830"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 15 Pro",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Sep 2023",
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black Titanium",
+    "White Titanium",
+    "Blue Titanium",
+    "Natural Titanium"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "A2848",
+    "A3101",
+    "A3102",
+    "A3104",
+    "iPhone16,1"
+   ],
+   "code": "A2848",
+   "spec_source": "https://support.apple.com/en-us/111829",
+   "official_source": "https://support.apple.com/en-us/111829"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 15 Pro Max",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Sep 2023",
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black Titanium",
+    "White Titanium",
+    "Blue Titanium",
+    "Natural Titanium"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "A2849",
+    "A3105",
+    "A3106",
+    "A3108",
+    "iPhone16,2"
+   ],
+   "code": "A2849",
+   "spec_source": "https://support.apple.com/en-us/111828",
+   "official_source": "https://support.apple.com/en-us/111828"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 16",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2024",
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black",
+    "White",
+    "Pink",
+    "Teal",
+    "Ultramarine"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "A3287",
+    "A3081",
+    "A3286",
+    "A3288",
+    "iPhone17,3"
+   ],
+   "code": "A3287",
+   "spec_source": "https://www.apple.com/iphone-16/specs/",
+   "official_source": "https://www.apple.com/iphone-16/specs/"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 16 Plus",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Plus"
+   ],
+   "announced": "Sep 2024",
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black",
+    "White",
+    "Pink",
+    "Teal",
+    "Ultramarine"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "A3290",
+    "A3082",
+    "A3289",
+    "A3291",
+    "iPhone17,4"
+   ],
+   "code": "A3290",
+   "spec_source": "https://support.apple.com/en-us/121030",
+   "official_source": "https://support.apple.com/en-us/121030"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 16 Pro",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Sep 2024",
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black Titanium",
+    "White Titanium",
+    "Natural Titanium",
+    "Desert Titanium"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "A3293",
+    "A3083",
+    "A3292",
+    "A3294",
+    "iPhone17,1"
+   ],
+   "code": "A3293",
+   "spec_source": "https://support.apple.com/en-us/121031",
+   "official_source": "https://support.apple.com/en-us/121031"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 16 Pro Max",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Sep 2024",
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black Titanium",
+    "White Titanium",
+    "Natural Titanium",
+    "Desert Titanium"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "A3296",
+    "A3084",
+    "A3295",
+    "A3297",
+    "iPhone17,2"
+   ],
+   "code": "A3296",
+   "spec_source": "https://support.apple.com/en-us/121032",
+   "official_source": "https://support.apple.com/en-us/121032"
   }
  ]
 }
