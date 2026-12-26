@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v6.8';
+  const APP_VERSION = 'v6.9';
 
   const state = {
     devices: [],
@@ -2382,6 +2382,9 @@
           setMember({ memberId: st.memberId, name: st.name || '', role: st.role || '', permissions: st.permissions || null, at: Date.now() });
           setJoinPending(false);
           await adoptLocalRecords(myMember());
+        } else if (adminCode()) {
+          await adminSelfProvision();
+          return;
         } else {
           joinState = st.status || 'none';
           setJoinPending(st.status === 'pending');
@@ -2420,6 +2423,13 @@
       renderList(); renderSend();
       if (!silent) toast(T('syncDoneShort'));
     } catch (e) {
+      const code403 = syncErrState(e);
+      if ((code403 === 'not_approved' || code403 === 'blocked') && adminCode()) {
+        state.syncing = false;
+        if (btn) btn.disabled = false;
+        await adminSelfProvision();
+        return;
+      }
       syncStateSet(syncErrState(e));
       paintConnChip();
       const msg = syncErr(e);
