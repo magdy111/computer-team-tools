@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.72';
+  const APP_VERSION = 'v9.73';
 
   const state = {
     devices: [],
@@ -3401,13 +3401,35 @@
     } catch (e) {}
   }
 
+  let verChecked = false;
+  async function checkAppVersion() {
+    try {
+      const res = await fetch('app-version.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      const remote = String(data && data.version || '');
+      if (!remote || remote === APP_VERSION) { verChecked = false; return; }
+      /* فيه نسخة أحدث على السيرفر — نحدّث الـSW ونعمل reload مرة واحدة */
+      try { if (!swReg) swReg = await navigator.serviceWorker.getRegistration(); if (swReg) await swReg.update(); } catch (e) {}
+      if (!verChecked) {
+        verChecked = true;
+        const n = Number(sessionStorage.getItem('imei.reloads') || '0');
+        if (n < 3) { setTimeout(() => { try { tryApplyUpdate(false); } catch (e) {} }, 1200); }
+        else { try { showUpdateBar(true); } catch (e) {} }   /* فشل التحديث التلقائي → الشيب */
+        /* لو التحديث التلقائي فشل، الشيب بيظهر بعد ٨ ثواني */
+        setTimeout(() => { try { if (!reloading) { showUpdateBar(true); } } catch (e) {} }, 8000);
+      }
+    } catch (e) {}
+  }
+
   async function setupSW() {
     if (!('serviceWorker' in navigator)) return;
     try {
-      swReg = await navigator.serviceWorker.register('sw.js');
+      swReg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
     } catch (e) {
       return;
     }
+    try { swReg.update(); } catch (e) {}
     swReg.addEventListener('updatefound', () => {
       const nw = swReg.installing;
       if (!nw) return;
@@ -3419,8 +3441,10 @@
     });
     navigator.serviceWorker.addEventListener('controllerchange', () => { tryApplyUpdate(false); });
     checkForUpdate();
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });
-    setInterval(checkForUpdate, 60 * 60 * 1000);
+    checkAppVersion();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkForUpdate(); checkAppVersion(); } });
+    setInterval(checkForUpdate, 5 * 60 * 1000);
+    setInterval(checkAppVersion, 10 * 60 * 1000);
   }
 
   /* ---------------- الإعدادات ---------------- */
