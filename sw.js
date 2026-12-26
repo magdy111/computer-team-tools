@@ -1,5 +1,5 @@
 /* أوفلاين: تخزين التطبيق كامل على الجهاز بعد أول فتح */
-const CACHE = 'imei-log-v187';
+const CACHE = 'imei-log-v188';
 const ASSETS = [
   './',
   './index.html',
