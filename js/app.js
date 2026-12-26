@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.71';
+  const APP_VERSION = 'v9.72';
 
   const state = {
     devices: [],
@@ -4820,9 +4820,11 @@
         if (box) {
           box.hidden = false;
           box.className = 'admstat';
-          box.innerHTML = '<div class="invurl">' + esc(full) + '</div>' +
+          box.innerHTML = '<div class="invqrwrap"><canvas id="invQR" width="180" height="180"></canvas></div>' +
+            '<div class="invurl">' + esc(full) + '</div>' +
             '<button class="setbtn" id="invCopy" type="button"><span>' + esc(T('inviteCopy')) + '</span></button> ' +
             '<button class="setbtn" id="invRevoke" type="button"><span>' + esc(T('inviteRevoke')) + '</span></button>';
+          try { const cv = $('#invQR'); if (cv && window.QR) window.QR.toCanvas(cv, full, { scale: 4, ecc: 'M', quiet: 3, light: '#ffffff', dark: '#0A0E12' }); } catch (e) {}
           const c = $('#invCopy');
           if (c) c.addEventListener('click', async () => {
             try { await navigator.clipboard.writeText(full); say(T('inviteCopied')); } catch (e) { say(full); }
