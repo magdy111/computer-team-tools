@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v8.5';
+  const APP_VERSION = 'v8.6';
 
   const state = {
     devices: [],
@@ -3132,6 +3132,8 @@
     if (b) b.addEventListener('click', () => openJoinSheet(true));
     const a = $('#btnAdminFix');
     if (a) a.addEventListener('click', focusAdminCode);
+    const c2 = $('#btnChangeCode2');
+    if (c2) c2.addEventListener('click', openCodeSheet);
   }
 
   function teamName() { return localStorage.getItem('dl.teamName') || T('teamNameDefault'); }
@@ -3185,6 +3187,7 @@
     const msg = st === 'blocked' ? T('syncBlocked') : (st === 'bad_code' ? T('codeChangedTeam') : T('syncNotApproved'));
     return '<div class="syncnote' + (st === 'blocked' || st === 'bad_code' ? ' bad' : '') + '">' +
       '<span>' + esc(msg) + '</span>' +
+      '<button type="button" class="syncjoin" id="btnChangeCode2">' + esc(T('changeCode')) + '</button>' +
       '<button type="button" class="syncjoin" id="btnAdminFix">' + esc(T('useAdminCode')) + '</button>' +
       '<button type="button" class="syncjoin ghost" id="btnGoJoin">' + esc(T('joinAsk')) + '</button></div>';
   }
@@ -3373,7 +3376,8 @@
         '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>') +
       settingsGroup(T('teamSync'),
         '<button class="setbtn teamrow" id="btnOpenTeam" type="button"><span class="setteam"><span class="teamname">' + esc(teamName()) + '</span></span>' + teamChipHtml(cfg) +
-        '<svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>') +
+        '<svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>' +
+        (myMember() ? setBtn(T('changeCode'), 'btnChangeCode') : '')) +
       (canManage() ? settingsGroup(T('admin'), setBtn(T('admOpenPage'), 'btnAdminPage')) : '');
 
     const el = $('#settings');
@@ -3404,6 +3408,8 @@
       if (f) doRestore(f);
       e.target.value = '';
     });
+    const cc = $('#btnChangeCode');
+    if (cc) cc.addEventListener('click', openCodeSheet);
     const ap = $('#btnAdminPage');
     if (ap) ap.addEventListener('click', openAdminPage);
 
@@ -3412,6 +3418,80 @@
     card.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
     card.addEventListener('touchmove', (e) => { if (y0 === null) return; dy = e.touches[0].clientY - y0; if (dy > 0 && card.scrollTop <= 0) card.style.transform = 'translateY(' + Math.min(dy, 160) + 'px)'; }, { passive: true });
     card.addEventListener('touchend', () => { if (y0 === null) return; card.style.transform = ''; if (dy > 110) closeSettings(); y0 = null; dy = 0; });
+  }
+
+  function openCodeSheet() {
+    const sheet = $('#codeSheet');
+    if (!sheet) return;
+    const inp = $('#codeSheetIn');
+    if (inp) inp.value = '';
+    const st = $('#codeSheetStat');
+    if (st) { st.hidden = true; st.textContent = ''; }
+    sheet.hidden = false;
+    lockBody(true);
+    setTimeout(() => { const i = $('#codeSheetIn'); if (i) i.focus(); }, 200);
+  }
+
+  function showTransferStep(n, code) {
+    const card = $('#codeSheet').querySelector('.detail-card');
+    if (!card) return;
+    card.innerHTML =
+      '<h3>' + esc(T('transferTitle')) + '</h3>' +
+      '<div class="soon">' + esc(T('transferAsk', { n: num(n) })) + '</div>' +
+      '<button class="btn primary" id="transferYes" type="button"><span>' + esc(T('transferYes')) + '</span></button>' +
+      '<button class="btn ghost" id="transferNo" type="button"><span>' + esc(T('transferNo')) + '</span></button>';
+    $('#transferYes').addEventListener('click', async () => {
+      let rows = [];
+      try { rows = await DB.all(); } catch (e) { rows = state.devices || []; }
+      for (const d of rows) {
+        if (d.deleted) continue;
+        d.memberId = null;
+        d.dirty = true;
+        d.updatedAt = Date.now();
+        try { await DB.update(d); } catch (e) {}
+      }
+      state.devices = rows;
+      localStorage.removeItem('dl.member');
+      closeCodeSheet();
+      toast(T('transferDone'));
+      renderTeamScreen();
+      syncNow(null, null, false);
+    });
+    $('#transferNo').addEventListener('click', () => {
+      closeCodeSheet();
+      toast(T('codeSaved'));
+      renderTeamScreen();
+      syncNow(null, null, false);
+    });
+  }
+
+  function closeCodeSheet() {
+    const sheet = $('#codeSheet');
+    if (sheet) sheet.hidden = true;
+    lockBody(false);
+  }
+
+  async function submitTeamCode(v) {
+    const code = String(v || '').trim();
+    const st = $('#codeSheetStat');
+    const bad = (msg) => { if (st) { st.hidden = false; st.className = 'admstat bad'; st.textContent = msg; } };
+    if (!code) { bad(T('syncNeedCode')); return; }
+    if (st) { st.hidden = false; st.className = 'admstat'; st.textContent = T('admSaving'); }
+    try {
+      const res = await fetch(SYNC_BASE + '/team/status?deviceId=' + encodeURIComponent(deviceId()), { headers: { 'x-team-code': code } });
+      if (res.status === 401) { bad(T('syncBadCode')); return; }
+      if (!res.ok) { bad(T('syncFail') + ' (' + res.status + ')'); return; }
+      const localCount = (state.devices || []).filter(d => !d.deleted).length;
+      await persistTeamCode(code);
+      syncStateSet('');
+      if (localCount) { showTransferStep(localCount, code); return; }
+      closeCodeSheet();
+      toast(T('codeSaved'));
+      renderTeamScreen();
+      syncNow(null, null, false);
+    } catch (e) {
+      bad(T('syncFail'));
+    }
   }
 
   function openAdminPage() {
@@ -3743,6 +3823,12 @@
     if (ok) ok.addEventListener('click', () => submitAdminCode(inp && inp.value));
     if (cancel) cancel.addEventListener('click', closeAdminCodeSheet);
     if (inp) inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitAdminCode(inp.value); } });
+    const cOk = document.getElementById('codeSheetOk');
+    const cCancel = document.getElementById('codeSheetCancel');
+    const cIn = document.getElementById('codeSheetIn');
+    if (cOk) cOk.addEventListener('click', () => submitTeamCode(cIn && cIn.value));
+    if (cCancel) cCancel.addEventListener('click', closeCodeSheet);
+    if (cIn) cIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitTeamCode(cIn.value); } });
   });
 
   document.addEventListener('DOMContentLoaded', boot);
