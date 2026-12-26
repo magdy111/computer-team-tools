@@ -1,8 +1,11 @@
 {
- "version": "1.5.2",
- "versionCode": 13,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.2.apk",
- "notes": "الكاميرا بقت مطوية دايمًا في شاشة المراجعة (زرار «تشغيل الكاميرا» يفتحها، و«من الصور» ظاهر حتى وهي مطوية)، وأزرار عايمة: حفظ دايرة خضرا كبيرة ومسح جنبها، والمحتوى بيسكرول تحتها. كاتالوج الموبايلات بقى المشترك (٥٠٠ موديل، ١٧ براند) اللي في الويب، بيتحمّل مع التطبيق وبيتحدّث من catalog/version.json مرة كل ٢٤ ساعة، و4G/5G موديلين منفصلين. وخيار «ابدأ بنفس آخر اختيارات» (مطفي افتراضيًا).",
- "notes_en": "The camera is now always folded in the review screen (an Open the camera button expands it, and From gallery stays visible while folded), with floating buttons: a large green Save circle and a smaller Clear beside it, content scrolling underneath. The phone catalog is now the shared one (500 models, 17 brands) used by the web app, bundled in the APK and refreshed from catalog/version.json once a day, with 4G and 5G as separate models. Plus a Start with my last choices option, off by default.",
+ "version": "1.5.3",
+ "versionCode": 14,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.3.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.5.3.apk",
+ "sha256": "4a4ec723f331ab826985b23613e75b34b32a0ce4f99f63470bccd8809d862270",
+ "size": 17506160,
+ "notes": "الانضمام للفريق بقى طلب بموافقة: تكتب اسمك، الجهاز يبعت الطلب، وشاشة انتظار بتسأل السيرفر كل ١٥ ثانية. التطبيق بيفضل يسجل ويحفظ محليًا عادي، والمزامنة بس معلّقة لحد الموافقة وبعدها بترفع كل السجلات. وفيه «دخول كمدير» بكود الإدارة لوحده: بيجيب كود الفريق ويعتمد الجهاز كمدير بكامل الصلاحيات ويبدأ المزامنة.",
+ "notes_en": "Joining the team is now a request with approval: type your name, the phone asks, and a waiting screen checks the server every 15 seconds. The app keeps recording and saving locally; only sync waits for approval, then uploads everything. There is also Sign in as admin with the admin code alone: it returns the team code, approves this phone as a full admin, and starts syncing.",
  "published": "2026-12-26"
 }
