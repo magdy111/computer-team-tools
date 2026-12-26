@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v8.1';
+  const APP_VERSION = 'v8.2';
 
   const state = {
     devices: [],
@@ -3319,32 +3319,66 @@
     location.reload();
   }
 
+  function setLang(lang) {
+    I18N.set(lang);
+    localStorage.setItem('imeilog.lang', lang);
+    applyStatic();
+    renderList(); renderSend(); refreshFields();
+    if (!$('#settings').hidden) openSettings();
+  }
+
+  function closeSettings() {
+    const el = $('#settings');
+    if (!el || el.hidden) return;
+    el.hidden = true;
+    lockBody(false);
+    if (history.state && history.state.dlSettings) { try { history.back(); } catch (e) {} }
+  }
+
+  function settingsGroup(title, rows) {
+    return '<div class="setgroup"><h3>' + esc(title) + '</h3><div class="setcard">' + rows + '</div></div>';
+  }
+
+  function setRow(label, value) {
+    return '<div class="setrow"><span>' + esc(label) + '</span><b class="setval">' + esc(value) + '</b></div>';
+  }
+
+  function setBtn(label, id, cls) {
+    return '<button class="setbtn' + (cls ? ' ' + cls : '') + '" id="' + id + '" type="button"><span>' + esc(label) + '</span>' +
+      '<svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>';
+  }
+
   function openSettings() {
     const n = state.devices.length;
     const cfg = syncCfg();
-    const chip = teamChipHtml(cfg);
+    const lang = I18N.lang;
     $('#settingsCard').innerHTML =
-      '<h3>' + esc(T('settings')) + '</h3>' +
-      '<button class="acc jump" id="btnOpenTeam" type="button">' +
-      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' +
-      '<span class="teamname">' + esc(teamName()) + '</span>' + chip +
-      '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>' +
-      '</button>' +
-      '<div class="dgrid">' +
-      '<div class="vrow"><span>' + esc(T('version')) + '</span><b>' + APP_VERSION + '</b></div>' +
-      '<div class="vrow"><span>' + esc(T('devicesSaved')) + '</span><b>' + num(n) + '</b></div>' +
-      '<div class="vrow"><span>' + esc(T('learned')) + '</span><b>' + num((learnedCache || []).length) + '</b></div>' +
-      '</div>' +
-      '<label class="sw row"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i><span>' + esc(T('repeatLast')) + '</span></label>' +
-      '<button class="btn ghost" id="btnBackup" type="button"><span>' + esc(T('backup')) + '</span></button>' +
-      '<button class="btn ghost" id="btnRestore" type="button"><span>' + esc(T('restore')) + '</span></button>' +
-      '<input type="file" id="restoreIn" accept="application/json,.json" hidden>' +
-      '<button class="btn ghost" id="btnCheck" type="button"><span>' + esc(T('checkUpdate')) + '</span></button>' +
+      '<div class="sethead"><h2>' + esc(T('settings')) + '</h2><button class="setx" id="btnCloseSettings" type="button" aria-label="' + esc(T('close')) + '">\u00d7</button></div>' +
+      settingsGroup(T('setGroupApp'),
+        '<div class="setrow"><span>' + esc(T('language')) + '</span><span class="setseg"><button type="button" class="' + (lang === 'ar' ? 'on' : '') + '" data-lang="ar">AR</button><button type="button" class="' + (lang === 'en' ? 'on' : '') + '" data-lang="en">EN</button></span></div>' +
+        setRow(T('version'), APP_VERSION) +
+        setRow(T('devicesSaved'), num(n)) +
+        setRow(T('learned'), num((learnedCache || []).length))) +
+      settingsGroup(T('setGroupData'),
+        setBtn(T('backup'), 'btnBackup') +
+        setBtn(T('restore'), 'btnRestore') +
+        '<input type="file" id="restoreIn" accept="application/json,.json" hidden>') +
+      settingsGroup(T('setGroupUpdates'),
+        setBtn(T('checkUpdate'), 'btnCheck') +
+        '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>') +
+      settingsGroup(T('teamSync'),
+        '<button class="setbtn teamrow" id="btnOpenTeam" type="button"><span class="setteam"><span class="teamname">' + esc(teamName()) + '</span></span>' + teamChipHtml(cfg) +
+        '<svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>') +
+      (canManage() ? settingsGroup(T('admin'), setBtn(T('admOpenPage'), 'btnAdminPage')) : '');
 
-      '<button class="btn primary" id="btnCloseSettings" type="button"><span>' + esc(T('close')) + '</span></button>' +
-      (canManage() ? '<div class="adminset"><div class="admsectitle">' + esc(T('admin')) + '</div><div id="adminBody"><div class="adm-loading">' + esc(T('admSaving')) + '</div><div class="admstat" id="admStat" hidden></div></div></div>' : '');
-    $('#settings').hidden = false;
-    $('#btnOpenTeam').addEventListener('click', () => { $('#settings').hidden = true; setTab('team'); });
+    const el = $('#settings');
+    el.hidden = false;
+    lockBody(true);
+    try { history.pushState({ dlSettings: 1 }, ''); } catch (e) {}
+
+    $$('#settingsCard [data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+    $('#btnCloseSettings').addEventListener('click', closeSettings);
+    $('#btnOpenTeam').addEventListener('click', () => { closeSettings(); setTab('team'); });
     $('#btnCheck').addEventListener('click', async () => {
       const b = $('#btnCheck span');
       b.textContent = T('checking');
@@ -3354,13 +3388,10 @@
     });
     $('#swRepeat').addEventListener('change', (e) => {
       localStorage.setItem('dl.repeatLast', e.target.checked ? '1' : '0');
+      const sw = e.target.closest('.sw');
+      if (sw) sw.classList.toggle('on', e.target.checked);
       if (e.target.checked) applyLastChoices();
     });
-
-    if (canManage() && $('#adminBody')) {
-      renderAdmin();
-      if (canAdmin()) { loadMembers(true); loadRequests(); }
-    }
     $('#btnBackup').addEventListener('click', doBackup);
     $('#btnRestore').addEventListener('click', () => $('#restoreIn').click());
     $('#restoreIn').addEventListener('change', (e) => {
@@ -3368,7 +3399,23 @@
       if (f) doRestore(f);
       e.target.value = '';
     });
-    $('#btnCloseSettings').addEventListener('click', () => { $('#settings').hidden = true; });
+    const ap = $('#btnAdminPage');
+    if (ap) ap.addEventListener('click', openAdminPage);
+
+    const card = $('#settingsCard');
+    let y0 = null, dy = 0;
+    card.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+    card.addEventListener('touchmove', (e) => { if (y0 === null) return; dy = e.touches[0].clientY - y0; if (dy > 0 && card.scrollTop <= 0) card.style.transform = 'translateY(' + Math.min(dy, 160) + 'px)'; }, { passive: true });
+    card.addEventListener('touchend', () => { if (y0 === null) return; card.style.transform = ''; if (dy > 110) closeSettings(); y0 = null; dy = 0; });
+  }
+
+  function openAdminPage() {
+    $('#settingsCard').innerHTML =
+      '<div class="sethead"><button class="setx" id="admPageBack" type="button" aria-label="' + esc(T('admBack')) + '">\u2039</button><h2>' + esc(T('admin')) + '</h2></div>' +
+      '<div id="adminBody"><div class="adm-loading">' + esc(T('admSaving')) + '</div><div class="admstat" id="admStat" hidden></div></div>';
+    $('#admPageBack').addEventListener('click', openSettings);
+    renderAdmin();
+    if (canAdmin()) { loadMembers(true); loadRequests(); }
   }
 
   /* ---------------- wiring ---------------- */
@@ -3643,6 +3690,10 @@
     setInterval(autoSync, 60000);
     window.addEventListener('online', autoSync);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) autoSync(); });
+    window.addEventListener('popstate', () => {
+      const el = $('#settings');
+      if (el && !el.hidden) { el.hidden = true; lockBody(false); }
+    });
   }
 
   async function checkStaleCodes() {
