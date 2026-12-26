@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.16';
+  const APP_VERSION = 'v10.17';
 
   const state = {
     devices: [],
@@ -4555,7 +4555,10 @@
       const when = r.updatedAt || r.ts || 0;
       const bits = [
         T('admRepLine', { s: num(r.shots || 0), a: num(r.readOk || 0), b: num(r.readPartial || 0), c: num(r.readFail || 0), d: num(r.saves || 0), m: num(Math.round(Number(r.avgMs) || 0)) }),
-        (r.branchName || r.branchId) ? esc(String(r.branchName || r.branchId)) : '',
+        (function () {
+          const b = r.branchName || ((state.branches || []).find(x => x.branchId === r.branchId) || {}).name || r.branchId || '';
+          return b ? esc(String(b)) : '';
+        })(),
         r.platform ? esc(String(r.platform)) : ''
       ].filter(Boolean);
       return '<div class="brow"><span class="btxt"><b>' + esc(String(r.day || '—')) + ' · ' + esc(String(r.ver || '')) + '</b><span>' +
