@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.7';
+  const APP_VERSION = 'v9.8';
 
   const state = {
     devices: [],
@@ -400,6 +400,10 @@
   function coloursFor(name) {
     const t = String(name || '').trim();
     if (!t) return null;
+    const cat = catalogSpec(t);
+    if (cat && cat.colours && cat.colours.length) {
+      return cat.colours.map(c => colourLabel(c) || c);
+    }
     if (MODEL_COLOURS[t]) return MODEL_COLOURS[t];
     const low = t.toLowerCase();
     const k = Object.keys(MODEL_COLOURS).find(x => x.toLowerCase() === low);
@@ -469,7 +473,9 @@
   }
 
   function sizeOptions() {
-    const spec = specFor(state.draft.name) || catalogSpec(state.draft.name);
+    const cat = catalogSpec(state.draft.name);
+    const own = specFor(state.draft.name);
+    const spec = (cat && cat.storage && cat.storage.length > 1) ? cat : (own || cat);
     let st = spec && spec.storage && spec.storage.length ? spec.storage.slice() : STORAGE_OPTS.slice();
     let rm = spec ? (spec.ram || []).slice() : RAM_OPTS.slice();
     if (state.draft.storage && st.indexOf(state.draft.storage) < 0) st.push(state.draft.storage);
@@ -582,7 +588,9 @@
     const n = normName(name);
     const hit = catalog.models.find(m => normName(m.name) === n);
     if (!hit) return null;
-    return { storage: hit.storage || [], ram: hit.ram || [], network: hit.network || '' };
+    const st = (hit.storages && hit.storages.length ? hit.storages : (hit.storage || [])).slice();
+    const col = (hit.colors || hit.colours || []).slice();
+    return { storage: st, ram: hit.ram || [], network: hit.network || '', colours: col };
   }
 
   /* ---------- شيت اختيار الاسم ---------- */
@@ -1899,7 +1907,7 @@
     liveOcrT = setInterval(liveOcrTick, 1600);
     setTimeout(liveOcrTick, 800);
   }
-  /* بناخد شريحة أفقية من الفريم في كل دورة: النص بيكبر ×٣ فالقراءة تبقى أوضح */
+  /* شريحة أفقية من الفريم في كل دورة: النص بيكبر ×٣ فالقراءة تبقى أوضح */
   let liveBand = 0;
   function liveFrameCanvas(cam) {
     const vw = cam.videoWidth || 0, vh = cam.videoHeight || 0;
@@ -1935,7 +1943,7 @@
       const f = (ocr && ocr.fields) || null;
       if (f) {
         const canon = f.name ? canonicalName(f.name) : '';
-        const patch = { name: canon, storage: f.storage || '', colour: f.colour ? colourLabel(f.colour) : '' };
+        const patch = { name: canon, storage: f.storage || '', ram: f.ram || '', colour: f.colour ? colourLabel(f.colour) : '' };
         if (patch.name || patch.storage || patch.colour) applyOcrFields(patch, ocr.confidence, true);
       }
     } catch (e) { /* الكاميرا اللايف مش هتوقف لو القراءة فشلت */ }
