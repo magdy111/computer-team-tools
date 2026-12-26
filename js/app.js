@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.31';
+  const APP_VERSION = 'v9.32';
 
   const state = {
     devices: [],
@@ -2766,18 +2766,27 @@
     const x0 = Math.max(0, Math.round((box.vx - g.vis.cx) * kx)), x1 = Math.min(g.w, Math.round((box.vx + box.vw - g.vis.cx) * kx));
     const y0 = Math.max(0, Math.round((box.vy - g.vis.cy) * ky)), y1 = Math.min(g.h, Math.round((box.vy + box.vh - g.vis.cy) * ky));
     if (x1 - x0 < 4 || y1 - y0 < 4) return 0;
+    // الانعكاس الحقيقي = أبيض محروق في منطقة ملساء (مفيش تفاصيل)، مش أشرطة الباركود
     let hot = 0, n = 0, sum = 0;
-    for (let y = y0; y < y1; y += 2) {
-      for (let x = x0; x < x1; x += 2) {
+    for (let y = y0 + 2; y < y1 - 2; y += 3) {
+      for (let x = x0 + 2; x < x1 - 2; x += 3) {
         const v = g.gray[y * g.w + x];
         n++; sum += v;
-        if (v >= 252) hot++;
+        if (v < 250) continue;
+        let mn = 255, mx = 0;
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const t = g.gray[(y + dy) * g.w + (x + dx)];
+            if (t < mn) mn = t;
+            if (t > mx) mx = t;
+          }
+        }
+        if (mx - mn < 6) hot++; // ملساء = انعكاس
       }
     }
     if (!n) return 0;
     const mean = sum / n;
-    // انعكاس حقيقي = بكسلات محروقة كتير + الملصق نفسه فاتح جدًا (الباركود الأبيض مش انعكاس)
-    if (mean < 105) return 0;
+    if (mean < 110) return 0;
     return hot / n;
   }
 
@@ -2909,7 +2918,7 @@
       drawZones(label);
       if (cut) liveHint(T('qCut'));
       else if (!label) liveHint(T('qNoLabel'));
-      else if (g && labelGlare(g, label) > 0.30) liveHint(T('qGlare'));
+      else if (g && labelGlare(g, label) > 0.05) liveHint(T('qGlare'));
       else if (g && g.mean < 62) liveHint(T('qDark'));
       else if (g && g.edge < 5.5) liveHint(T('qBlur'));
       else { liveHint(T('camHintLive'), true); }
