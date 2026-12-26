@@ -486,16 +486,23 @@
         out.model = hyp[1].replace(/1/g, 'I').replace(/0/g, 'O') + '-' + hyp[2];
       }
     }
-    // سطر فيه كود لوحده (من غير كلمة Model)
-    if (!out.model) {
+    // كود بشرطة جوه سطر (XT2347-1 / ALI-NX1) — يغلب المطابقة الجزئية
+    {
+      const hy = all.match(/\b[A-Z]{1,5}-?\d{2,5}(?:-\d{1,2})?\b/g);
+      if (hy && hy.length) {
+        const best = hy.slice().sort((a, b) => b.length - a.length)[0];
+        if (best.length > (out.model || '').length) out.model = best;
+      }
+    }
+    // سطر فيه كود لوحده (من غير كلمة Model) — يغلب أي مطابقة جزئية
+    {
       for (let i = 0; i < lines.length; i++) {
-        const L = cleanLine(lines[i]).replace(/\s+/g, '');
+        const L = cleanLine(lines[i]).replace(/\s+/g, '').toUpperCase();
         if (!L || L.length < 3 || L.length > 14) continue;
         if (/^(IMEI|SN|SERIAL|COLOR|COLOUR|RAM|ROM)/i.test(L)) continue;
-        if (/^[A-Z]{1,5}-?\d{1,5}[A-Z]?(-\d{1,2})?$/.test(L) || /^\d{4,5}[A-Z]{2,8}\d{0,2}[A-Z]{0,2}$/.test(L) || /^(SM|RMX|CPH)[A-Z0-9\-\/]+$/.test(L)) {
-          out.model = L;
-          break;
-        }
+        const looksCode = /^[A-Z]{1,5}-?\d{1,5}[A-Z]{0,2}(-\d{1,2})?$/.test(L) || /^\d{4,5}[A-Z]{2,8}\d{0,2}[A-Z]{0,2}$/.test(L) || /^(SM|RMX|CPH)[A-Z0-9\-\/]+$/.test(L);
+        if (looksCode && L.length > (out.model || '').length) { out.model = L; }
+        if (looksCode) break;
       }
     }
     if (out.model && /^(TECNO|INFINIX|ITEL|OPPO|VIVO|HONOR|HUAWEI|NOKIA|SAMSUNG|XIAOMI|REDMI|POCO|REALME|ONEPLUS)$/i.test(out.model)) {
@@ -564,9 +571,40 @@
         break;
       }
     }
+    // كود ملزوق في سطر الاسم: أي توكن شكله كود (حروف+أرقام) ونستخرجه ونشيله
+    if (out.name && out.line) {
+      const toksAll = cleanLine(out.line).split(/\s+/).filter(Boolean);
+      for (let i = toksAll.length - 1; i >= 1; i--) {
+        const raw = toksAll[i];
+        const up = raw.toUpperCase();
+        if (up.length < 4 || up.length > 12) continue;
+        if (!/[A-Z]/.test(up) || !/\d/.test(up)) continue;
+        if (/^(GB|TB|RAM|ROM|IMEI|SN|MODEL|COLOR|COLOUR|5G|4G)$/.test(up)) continue;
+        if (!out.model || up.length > out.model.length) out.model = up;
+        out.name = out.name.replace(new RegExp('\\s+' + raw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'i'), '').trim();
+        break;
+      }
+    }
+    // كود ملزوق في سطر الاسم (Itel P40 P662L) — نستخرجه ونشيله من الاسم
+    if (out.name && out.line) {
+      const toks = cleanLine(out.line).split(/\s+/);
+      for (let i = 0; i < toks.length; i++) {
+        const up = toks[i].toUpperCase();
+        if (/^[A-Z]{1,5}-?\d{2,5}[A-Z]{0,2}(-\d{1,2})?$/.test(up) && up.length >= 4) {
+          if (!out.model || up.length > out.model.length) out.model = up;
+          out.name = out.name.replace(new RegExp('\\s+' + toks[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'i'), '').trim();
+          break;
+        }
+      }
+    }
     if (out.name) {
       // كود الموديل ملزوق في آخر الاسم؟ شيله
-      if (out.model) out.name = out.name.replace(new RegExp('\\s+' + out.model.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*$', 'i'), '').trim();
+      if (out.model) {
+        const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        out.name = out.name.replace(new RegExp('\\s+' + esc(out.model) + '\\s*$', 'i'), '').trim();
+        const head = out.model.split('-')[0];
+        if (head && head.length >= 4) out.name = out.name.replace(new RegExp('\\s+' + esc(head) + '\\s*$', 'i'), '').trim();
+      }
       out.name = out.name.replace(/\b([A-Z])O(\d)\b/g, '$10$2').replace(/\b([A-Z])O(\d)(?=\b)/g, '$10$2').replace(/(\d)O\b/g, '$10');
       for (let k = 0; k < COLOURS.length; k++) {
         out.name = out.name.replace(new RegExp('\\s+' + COLOURS[k][0] + '\\s*$', 'i'), ' ').trim();
