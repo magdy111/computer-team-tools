@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.94';
+  const APP_VERSION = 'v9.95';
 
   const state = {
     devices: [],
@@ -5629,6 +5629,7 @@
       renderTeamScreen();
     }));
     wireAddMembersBlock();
+    try { paintBell(); } catch (e) {}
     if (!canAdmin() && canAddMembers()) { loadRequests(); }
     if (canAdmin() && state.teamTab === 'admin') {
       state.admin.view = 'list';
@@ -6737,9 +6738,14 @@
   function paintBell() {
     const btn = $('#btnBell'), badge = $('#bellBadge');
     if (!btn) return;
-    btn.hidden = !syncCfg().code;
+    /* الجرس ظاهر دايمًا: مفعّل لما فيه كود فريق، ومعطّل بسبب واضح لما مفيش */
+    btn.hidden = false;
+    const on = !!syncCfg().code;
+    btn.classList.toggle('off', !on);
+    btn.setAttribute('aria-disabled', on ? 'false' : 'true');
+    btn.title = on ? T('notifTitle') : T('notifNoTeam');
     if (badge) {
-      const n = notifUnreadN || 0;
+      const n = on ? (notifUnreadN || 0) : 0;
       badge.hidden = !n;
       badge.textContent = n > 9 ? '9+' : String(n);
     }
@@ -6780,7 +6786,8 @@
       const res = await fetch(SYNC_BASE + '/notifications?since=0&limit=50', { headers: notifHeaders() });
       if (!res.ok) throw new Error(String(res.status));
       const d = await res.json();
-      notifItems = (d && d.items) || [];
+      const seen = {};
+      notifItems = ((d && d.items) || []).filter(x => { if (!x || !x.id || seen[x.id]) return false; seen[x.id] = 1; return true; });
     } catch (e) {
       box.innerHTML = '<div class="empty">' + esc(T('notifFail')) + '</div>';
       return;
@@ -6803,6 +6810,15 @@
   async function openNotifSheet() {
     const sheet = $('#notifSheet');
     if (!sheet) return;
+    if (!syncCfg().code) {
+      sheet.hidden = false;
+      lockBody(true);
+      ensureSheetClose();
+      const t0 = $('#notifTitle'); if (t0) t0.textContent = T('notifTitle');
+      const box0 = $('#notifList');
+      if (box0) box0.innerHTML = '<div class="empty">' + esc(T('notifNoTeam')) + '</div>';
+      return;
+    }
     sheet.hidden = false;
     lockBody(true);
     ensureSheetClose();
