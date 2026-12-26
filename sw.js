@@ -1,5 +1,5 @@
 /* أوفلاين: تخزين التطبيق كامل على الجهاز بعد أول فتح */
-const CACHE = 'imei-log-v158';
+const CACHE = 'imei-log-v159';
 const ASSETS = [
   './',
   './index.html',
@@ -75,6 +75,12 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
 
+  /* ملف النسخة لازم دايمًا من الشبكة — مش من الكاش */
+  if (url.pathname.endsWith('/app-version.json')) {
+    e.respondWith(fetch(req, { cache: 'no-store' }).catch(() => caches.match(req)));
+    return;
+  }
+
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req).then(res => {
@@ -90,7 +96,8 @@ self.addEventListener('fetch', (e) => {
      عشان أي نشر جديد يوصل مع أول تحميل بعد كده من غير ما المستخدم يعمل حاجة */
   e.respondWith(
     caches.match(req).then(hit => {
-      const net = fetch(req).then(res => {
+      /* التحديث في الخلفية بيتخطى كاش المتصفح (GitHub Pages بيعطي max-age=600) */
+      const net = fetch(req, { cache: 'no-store' }).then(res => {
         if (res && res.status === 200 && res.type === 'basic') {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
