@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.43';
+  const APP_VERSION = 'v9.44';
 
   const state = {
     devices: [],
@@ -3054,6 +3054,15 @@
         });
       } catch (e) { ocr = null; }
       if (ocr && ocr.fields) applyOcrFields(ocr.fields, ocr.confidence);
+      // حقول ناقصة على المنطقة؟ محاولة تانية بتكبير أكبر
+      const missF = () => !state.draft.storage || !state.draft.ram || !state.draft.name || !state.draft.serial || !state.draft.code;
+      if (missF() && sel.w > 60) {
+        try {
+          const big = cropCanvas(img, sel.x, sel.y, sel.w, sel.h, 3.4);
+          const ocr2 = await window.OCR.recognize(big, null, { rotations: false, confirm: false, target: Math.min(1800, Math.max(1200, big.width)) });
+          if (ocr2 && ocr2.fields) applyOcrFields(ocr2.fields, ocr2.confidence, true);
+        } catch (e) {}
+      }
 
       if (!state.draft.code || !state.draft.name) {
         try {
@@ -3115,6 +3124,15 @@
       }
       try { await applyKnowledge(); } catch (e) {}
       if (ocr && ocr.fields) applyOcrFields(ocr.fields, ocr.confidence);
+      // حقول ناقصة على المنطقة؟ محاولة تانية بتكبير أكبر
+      const missF = () => !state.draft.storage || !state.draft.ram || !state.draft.name || !state.draft.serial || !state.draft.code;
+      if (missF() && sel.w > 60) {
+        try {
+          const big = cropCanvas(img, sel.x, sel.y, sel.w, sel.h, 3.4);
+          const ocr2 = await window.OCR.recognize(big, null, { rotations: false, confirm: false, target: Math.min(1800, Math.max(1200, big.width)) });
+          if (ocr2 && ocr2.fields) applyOcrFields(ocr2.fields, ocr2.confidence, true);
+        } catch (e) {}
+      }
       const got = JSON.stringify(state.draft) !== before;
       if (!got && !(codes && codes.length)) showCropFail(true);
       showAppliedChips();
