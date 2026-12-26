@@ -406,9 +406,19 @@
     return { src: el, w: w, h: h, kind: 'video' };
   }
 
+  /* فك الباركود من صورة ثابتة: بنصغّرها الأول (الباركود بيتقرا عادي بمقاس أصغر) عشان السرعة */
   async function decodeSource(source, w, h, onProgress) {
     if (!w || !h) return [];
-    return await decodeStillMulti(source, w, h, onProgress);
+    const maxW = 1100;
+    if (w <= maxW) return await decodeStillMulti(source, w, h, onProgress);
+    const sc = maxW / w;
+    const c = document.createElement('canvas');
+    c.width = maxW; c.height = Math.max(1, Math.round(h * sc));
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    try { ctx.drawImage(source, 0, 0, w, h, 0, 0, c.width, c.height); } catch (e) { return await decodeStillMulti(source, w, h, onProgress); }
+    return await decodeStillMulti(c, c.width, c.height, onProgress);
   }
 
   function capture(el) {
