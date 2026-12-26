@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.62';
+  const APP_VERSION = 'v9.63';
 
   const state = {
     devices: [],
@@ -3950,8 +3950,9 @@
     const inp = $('#joinName');
     const empInp = $('#joinEmp');
     const name = ((inp && inp.value) || '').trim();
-    const employeeCode = ((empInp && empInp.value) || '').trim();
+    const employeeCode = ((empInp && empInp.value) || '').trim().toUpperCase();
     if (!employeeCode) { joinStatus(T('joinEmpRequired'), true); if (empInp) empInp.focus(); return; }
+    if (!/^[A-Z0-9_-]{2,20}$/.test(employeeCode)) { joinStatus(T('joinEmpBad'), true); if (empInp) empInp.focus(); return; }
     joinStatus(T('joinSending'));
     try {
       const res = await fetch(SYNC_BASE + '/team/request', {
@@ -3961,6 +3962,8 @@
       });
       let data = null;
       try { data = await res.json(); } catch (e) {}
+      if (res.status === 409 && data && data.error === 'employee_code_taken') { joinStatus(T('joinEmpTaken'), true); return; }
+      if (res.status === 400 && data && data.error === 'bad_employee_code') { joinStatus(T('joinEmpBad'), true); return; }
       if (res.status === 409 && data && data.error === 'already_claimed') {
         joinState = 'approved';
         await refreshJoin();
@@ -4668,7 +4671,11 @@
   }
 
   function empMatch(req) {
-    const code = String((req && req.employeeCode) || '').trim().toUpperCase();
+    if (!req) return null;
+    if (req.matchedMemberId) {
+      return (state.admin.members || []).find(m => m.memberId === req.matchedMemberId) || { memberId: req.matchedMemberId };
+    }
+    const code = String(req.employeeCode || '').trim().toUpperCase();
     if (!code) return null;
     return (state.admin.members || []).find(m => String(m.employeeCode || '').trim().toUpperCase() === code) || null;
   }
@@ -4690,7 +4697,7 @@
       '<div class="admlabel">' + esc(T('approveProfile')) + '</div>' +
       '<input id="approveName" type="text" list="preNames" value="' + esc(req.requestedName || '') + '" placeholder="' + esc(T('approveName')) + '">' +
       '<input id="approveEmp" type="text" autocomplete="off" value="' + esc(req.employeeCode || '') + '" placeholder="' + esc(T('joinEmpPh')) + '">' +
-      '<input id="approveDept" type="text" autocomplete="off" value="' + esc(req.department || '') + '" placeholder="' + esc(T('approveDept')) + '">' +
+      '<input id="approveBadge" type="text" autocomplete="off" value="' + esc(req.badge || req.department || '') + '" placeholder="' + esc(T('approveDept')) + '">' +
       '<datalist id="preNames">' + free.map(n => '<option value="' + esc(n) + '"></option>').join('') + '</datalist>' +
       (isReinstall(req) ? '<div class="soon">' + esc(T('reinstallNote')) + (req.linkedTo ? ' (' + esc(String(req.linkedTo)) + ')' : '') + '</div>' : '') +
       '<div class="admlabel">' + esc(T('admRole')) + '</div>' +
@@ -4720,8 +4727,8 @@
   async function confirmApprove() {
     const req = state.admin.approving || {};
     const name = (($('#approveName') || {}).value || '').trim();
-    const employeeCode = (($('#approveEmp') || {}).value || '').trim();
-    const department = (($('#approveDept') || {}).value || '').trim();
+    const employeeCode = (($('#approveEmp') || {}).value || '').trim().toUpperCase();
+    const badge = (($('#approveBadge') || {}).value || '').trim();
     if (!name) { adminStatus(T('approveNameRequired'), true); return; }
     if (!employeeCode) { adminStatus(T('joinEmpRequired'), true); return; }
     adminStatus(T('admSaving'));
@@ -4730,7 +4737,7 @@
         requestId: req.requestId,
         name: name,
         employeeCode: employeeCode,
-        department: department,
+        badge: badge,
         role: state.admin.approveRole || '',
         permissions: state.admin.approvePerms || { view: true, edit: true }
       });
