@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v7.5';
+  const APP_VERSION = 'v7.6';
 
   const state = {
     devices: [],
@@ -2428,6 +2428,7 @@
       if (statusEl) statusEl.textContent = T('syncDone', { p: num(pulled), u: num(pushed), t: stamp.slice(11, 16) });
       syncStateSet('ok');
       paintConnChip();
+      loadTeamName();
       const noteEl = document.querySelector('.syncnote');
       if (noteEl) noteEl.remove();
       renderList(); renderSend();
@@ -2634,6 +2635,7 @@
         : '<div class="soon">' + esc(T('noRequests')) + '</div>') +
       '</div>' +
       '<button class="btn ghost" id="admRelogin" type="button"><span>' + esc(T('admRelogin')) + '</span></button>' +
+      (canRotate() ? '<div class="admnamebox"><input id="teamNameIn" type="text" autocomplete="off" maxlength="60" value="' + esc(teamName()) + '" placeholder="' + esc(T('teamNamePh')) + '"><button class="btn ghost" id="btnTeamName" type="button"><span>' + esc(T('teamNameSave')) + '</span></button></div>' : '') +
       (canRotate() ? '<button class="btn ghost" id="admRotate" type="button"><span>' + esc(T('admRotate')) + '</span></button>' : '') +
       '<div class="admstat" id="admStat" hidden></div>' +
       '<div class="admcodebox" id="admCodeBox" hidden></div>';
@@ -2654,11 +2656,15 @@
       '<div class="admlabel">' + esc(T('admName')) + '</div>' +
       '<input id="admNameIn" type="text" autocomplete="off" value="' + esc(m.owner || '') + '" placeholder="' + esc(T('memberNoName')) + '">' +
       '<div class="admlabel">' + esc(T('admBadge')) + '</div>' +
+      '<div class="soon">' + esc(T('admBadgeHint')) + '</div>' +
       '<input id="admBadgeIn" type="text" autocomplete="off" maxlength="30" value="' + esc(m.badge || '') + '" placeholder="' + esc(T('admBadgePh')) + '">' +
       '<div class="admlabel">' + esc(T('admRole')) + '</div>' +
       '<div class="rolechips">' + roleBtns + '</div>' +
       '<div class="admlabel">' + esc(T('admMembers')) + '</div>' +
       '<div class="switches">' + ADMIN_PERMS.map(sw).join('') + '</div>' +
+      (!isSelf && !(m.ownerMember && !adminCode()) && canAdmin()
+        ? '<button class="btn ghost danger" id="admDeleteMember" type="button"><span>' + esc(T('admDelete')) + '</span></button>'
+        : '') +
       (isSelf
         ? '<div class="soon">' + esc(T('selfPermsLocked')) + '</div>'
         : '<label class="sw danger"><input type="checkbox" id="admDisableSw"' + (m.disabled ? ' checked' : '') + '><i></i><span>' + esc(T('admDisable')) + '</span></label>') +
@@ -2762,6 +2768,8 @@
   }
 
   function wireMembersList() {
+    const tn = $('#btnTeamName');
+    if (tn) tn.addEventListener('click', () => saveTeamName((($('#teamNameIn') || {}).value || '')));
     const relog = $('#admRelogin');
     if (relog) relog.addEventListener('click', () => {
       localStorage.removeItem('dl.adminCode');
@@ -2955,6 +2963,17 @@
   }
 
   function wireMemberEditor() {
+    const del = $('#admDeleteMember');
+    if (del) del.addEventListener('click', async () => {
+      const cur = state.admin.current;
+      if (!cur) return;
+      await deleteMember(cur.memberId, cur.owner || cur.name || '');
+      if (!(state.admin.members || []).some(x => x.memberId === cur.memberId)) {
+        state.admin.view = 'list';
+        state.admin.current = null;
+        renderAdmin();
+      }
+    });
     const back = $('#admBack');
     if (back) back.addEventListener('click', () => { state.admin.view = 'list'; renderAdmin(); loadMembers(true); });
     const nameIn = $('#admNameIn');
@@ -3047,6 +3066,37 @@
     if (a) a.addEventListener('click', focusAdminCode);
   }
 
+  function teamName() { return localStorage.getItem('dl.teamName') || T('teamNameDefault'); }
+
+  function applyTeamName(name) {
+    const n = String(name || '').trim() || T('teamNameDefault');
+    localStorage.setItem('dl.teamName', n);
+    const t = $('#appTitle');
+    if (t) t.textContent = n;
+    $$('.teamname').forEach(el => { el.textContent = n; });
+  }
+
+  async function loadTeamName() {
+    const cfg = syncCfg();
+    if (!cfg.code) return;
+    try {
+      const res = await fetch(SYNC_BASE + '/team', { headers: { 'x-team-code': cfg.code } });
+      if (!res.ok) return;
+      const d = await res.json();
+      if (d && typeof d.name === 'string') applyTeamName(d.name);
+    } catch (e) {}
+  }
+
+  async function saveTeamName(v) {
+    adminStatus(T('admSaving'));
+    try {
+      const out = await adminCall('/admin/team-name', { name: String(v || '').trim() });
+      applyTeamName(out.name || '');
+      adminStatus(T('admSaved'));
+      renderTeamScreen();
+    } catch (e) { adminStatus(adminErrMsg(e), true); }
+  }
+
   function teamChipHtml(cfg) {
     cfg = cfg || syncCfg();
     if (!cfg.code) return '<i class="conn off">' + esc(T('teamOffline')) + '</i>';
@@ -3088,7 +3138,7 @@
     return '<div class="acc">' +
       '<button class="acchead" id="teamHead" type="button" aria-expanded="' + (teamOpen ? 'true' : 'false') + '">' +
       '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' +
-      '<span>' + esc(T('teamSync')) + '</span>' + chip +
+      '<span class="teamname">' + esc(teamName()) + '</span>' + chip +
       '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' +
       '</button>' +
       '<div class="accbody" id="teamBody"' + (teamOpen ? '' : ' hidden') + '>' +
@@ -3182,7 +3232,7 @@
       '<h3>' + esc(T('settings')) + '</h3>' +
       '<button class="acc jump" id="btnOpenTeam" type="button">' +
       '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>' +
-      '<span>' + esc(T('teamSync')) + '</span>' + chip +
+      '<span class="teamname">' + esc(teamName()) + '</span>' + chip +
       '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>' +
       '</button>' +
       '<div class="dgrid">' +
@@ -3483,6 +3533,8 @@
     try { notice = sessionStorage.getItem('dl.notice') || ''; sessionStorage.removeItem('dl.notice'); } catch (e) {}
     if (notice === 'codeChanged') setTimeout(() => toast(T('codeChangedReset'), true), 400);
     setTimeout(checkStaleCodes, 1500);
+    applyTeamName(localStorage.getItem('dl.teamName') || '');
+    if (syncCfg().code) setTimeout(loadTeamName, 900);
     if (myMember()) adoptLocalRecords(myMember());
     if (!state.devices.length && syncCfg().code) setTimeout(() => fullResync(true), 1200);
     setInterval(snapshot, 5 * 60 * 1000);
