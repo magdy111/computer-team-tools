@@ -912,6 +912,7 @@ body.camfull-open{overflow:hidden}
 .bractions{display:flex;gap:6px;margin-inline-start:auto;flex:0 0 auto}
 .brmini{background:transparent;border:1px solid var(--line-2);color:var(--text-2);border-radius:10px;padding:6px 9px;font-family:inherit;font-size:11.5px;font-weight:700}
 .brmini.off{color:#FFB4B4;border-color:rgba(255,110,110,.35)}
+::selection{background:rgba(61,220,132,.30);color:var(--text)}
 .brrow{display:flex;flex-direction:column;gap:6px;padding:11px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:8px}
 .brhead{display:flex;align-items:center;gap:8px;min-width:0}
 .brhead b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
