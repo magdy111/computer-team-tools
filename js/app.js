@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v8.3';
+  const APP_VERSION = 'v8.4';
 
   const state = {
     devices: [],
@@ -2611,16 +2611,19 @@
     const me = deviceId();
     const badges = [];
     if (m.badge) badges.push('<i class="mbadge">' + esc(m.badge) + '</i>');
+    if (m.role) badges.push('<i class="mrole">' + esc(m.role) + '</i>');
     if (m.disabled) badges.push('<i class="moff">' + esc(T('admDisabled')) + '</i>');
-    if (m.deviceId === me) badges.push('<i class="myou">' + esc(T('admYou')) + '</i>');
     if (!m.deviceId) badges.push('<i class="mready">' + esc(T('admReady')) + '</i>');
+    if (m.deviceId === me) badges.push('<i class="myou">' + esc(T('admYou')) + '</i>');
     const permCount = ADMIN_PERMS.filter(k => m.permissions && m.permissions[k]).length;
     const initial = String(m.owner || m.name || '\u061f').trim().charAt(0);
-    const metaBits = [];
-    if (m.role) metaBits.push(m.role);
-    metaBits.push(m.deviceId ? T('memberSeen', { t: ago(m.lastSeen) }) : T('admReadyHint'));
-    metaBits.push(num(m.records || 0) + ' ' + T('admRecs'));
-    metaBits.push(num(permCount) + '/5');
+    const state = m.disabled ? T('admDisabled') : (m.deviceId ? T('admStateLinked') : T('admReadyHint'));
+    const metaBits = [
+      m.deviceId ? T('memberSeen', { t: ago(m.lastSeen) }) : '\u2014',
+      num(m.records || 0) + ' ' + T('admRecs'),
+      T('admPermsShort') + ' ' + num(permCount) + '/5',
+      state
+    ];
     return '<div class="mrow" role="button" tabindex="0" data-dev="' + esc(m.deviceId || '') + '" data-mid="' + esc(m.memberId || '') + '">' +
       '<span class="mavatar">' + esc(initial) + '</span>' +
       '<span class="mgrow">' +
