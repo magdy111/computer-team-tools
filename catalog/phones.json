@@ -5453,7 +5453,24 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Stone Brown",
+    "Feather Purple",
+    "Feather White"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "CPH2895"
+   ],
+   "code": "CPH2895",
+   "spec_source": "https://www.gsmarena.com/oppo_a6c-14418.php"
   },
   {
    "brand": "OPPO",
@@ -5468,7 +5485,24 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Twilight Blue",
+    "Seashell White",
+    "Dawn Gold"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB",
+    "12GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/oppo_a6k-14588.php"
   },
   {
    "brand": "OPPO",
@@ -5483,7 +5517,24 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Cappuccino Brown",
+    "Ice White"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "CPH2789"
+   ],
+   "code": "CPH2789",
+   "spec_source": "https://www.gsmarena.com/oppo_a6s_5g-14410.php"
   },
   {
    "brand": "OPPO",
@@ -5500,7 +5551,22 @@
     "Pro"
    ],
    "announced": "Feb 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Lumina Frost",
+    "Eclipse Blue"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "CPH2833"
+   ],
+   "code": "CPH2833",
+   "spec_source": "https://www.gsmarena.com/oppo_a6s_pro-14523.php"
   },
   {
    "brand": "OPPO",
@@ -5517,7 +5583,22 @@
     "Pro"
    ],
    "announced": "Jan 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Crystal Violet",
+    "Crystal White"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "CPH2849"
+   ],
+   "code": "CPH2849",
+   "spec_source": "https://www.gsmarena.com/oppo_a6t_pro-14415.php"
   },
   {
    "brand": "OPPO",
@@ -5534,7 +5615,26 @@
     "Pro"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Surfing Blue",
+    "Shine Titanium",
+    "Bloom Pink"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "CPH2931",
+    "PYE110"
+   ],
+   "code": "CPH2931",
+   "spec_source": "https://www.gsmarena.com/oppo_a7_pro_5g-14928.php"
   },
   {
    "brand": "OPPO",
@@ -5553,7 +5653,28 @@
     "Max"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Lunar Black",
+    "Surfing Blue",
+    "Orange"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "6GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "CPH2909",
+    "PYC110"
+   ],
+   "code": "CPH2909",
+   "spec_source": "https://www.gsmarena.com/oppo_a7_pro_max_5g-14828.php"
   },
   {
    "brand": "OPPO",
@@ -5570,7 +5691,26 @@
     "Ultra"
    ],
    "announced": "Dec 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Gray",
+    "White",
+    "Red"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "PNC110"
+   ],
+   "code": "PNC110",
+   "spec_source": "https://www.gsmarena.com/oppo_a7_ultra_5g-15162.php"
   },
   {
    "brand": "OPPO",
@@ -5585,7 +5725,24 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Pearl White",
+    "Forest Green"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "CPH2777"
+   ],
+   "code": "CPH2777",
+   "spec_source": "https://www.gsmarena.com/oppo_f33_5g-14602.php"
   },
   {
    "brand": "OPPO",
@@ -5602,7 +5759,24 @@
     "Pro"
    ],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Misty Forest",
+    "Passion Red",
+    "Starry Blue"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "CPH2835"
+   ],
+   "code": "CPH2835",
+   "spec_source": "https://www.gsmarena.com/oppo_f33_pro_5g-14601.php"
   },
   {
    "brand": "OPPO",
@@ -5617,7 +5791,24 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Mist Pink",
+    "Titanium Grey",
+    "Wave Blue"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "CPH2931"
+   ],
+   "code": "CPH2931",
+   "spec_source": "https://www.gsmarena.com/oppo_f35_5g-14990.php"
   },
   {
    "brand": "OPPO",
@@ -5634,7 +5825,25 @@
     "Pro"
    ],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Twilight Brown",
+    "Wave Blue",
+    "Sunrise Orange"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "CPH2829"
+   ],
+   "code": "CPH2829",
+   "spec_source": "https://www.gsmarena.com/oppo_f35_pro_5g-14859.php"
   },
   {
    "brand": "OPPO",
@@ -5649,7 +5858,27 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Blossom Orange",
+    "Stellar Titanium",
+    "Pearl Black"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "PLP110",
+    "PLP120"
+   ],
+   "code": "PLP110",
+   "spec_source": "https://www.gsmarena.com/oppo_find_n6_5g-14389.php"
   },
   {
    "brand": "OPPO",
@@ -5664,7 +5893,27 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Glacier Blue",
+    "Glow Coral",
+    "Mist Grey"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "CPH2911",
+    "PMW110"
+   ],
+   "code": "CPH2911",
+   "spec_source": "https://www.gsmarena.com/oppo_find_x10-14953.php"
   },
   {
    "brand": "OPPO",
@@ -5679,7 +5928,24 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Titanium Gray",
+    "Blue"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "PNA110"
+   ],
+   "code": "PNA110",
+   "spec_source": "https://www.gsmarena.com/oppo_find_x10_e-14954.php"
   },
   {
    "brand": "OPPO",
@@ -5698,7 +5964,27 @@
     "Max"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Titanium Grey",
+    "Luna White",
+    "Orange"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "CPH2913",
+    "PMX110"
+   ],
+   "code": "CPH2913",
+   "spec_source": "https://www.gsmarena.com/oppo_find_x10_pro_max-14939.php"
   },
   {
    "brand": "OPPO",
@@ -5715,7 +6001,27 @@
     "Ultra"
    ],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Tundra Umber",
+    "Canyon Orange",
+    "Polar Glacier"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "CPH2841",
+    "PMA110"
+   ],
+   "code": "CPH2841",
+   "spec_source": "https://www.gsmarena.com/oppo_find_x9_ultra_5g-14548.php"
   },
   {
    "brand": "OPPO",
@@ -5730,7 +6036,24 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Midnight Grey",
+    "Lavender Sky",
+    "Sunset Orange"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "CPH2873"
+   ],
+   "code": "CPH2873",
+   "spec_source": "https://www.gsmarena.com/oppo_find_x9s_5g-14617.php"
   },
   {
    "brand": "OPPO",
@@ -5747,7 +6070,27 @@
     "Pro"
    ],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Blue/Green",
+    "Orange",
+    "Titanium",
+    "White"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "PME110"
+   ],
+   "code": "PME110",
+   "spec_source": "https://www.gsmarena.com/oppo_find_x9s_pro-14592.php"
   },
   {
    "brand": "OPPO",
@@ -5762,7 +6105,25 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Prism Violet",
+    "Prism White",
+    "Icy Blue"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "CPH2869"
+   ],
+   "code": "CPH2869",
+   "spec_source": "https://www.gsmarena.com/oppo_k14_5g-14530.php"
   },
   {
    "brand": "OPPO",
@@ -5779,7 +6140,22 @@
     "Lite"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Stone Brown",
+    "Feather Purple"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "CPH3007"
+   ],
+   "code": "CPH3007",
+   "spec_source": "https://www.gsmarena.com/oppo_k14_lite-14942.php"
   },
   {
    "brand": "OPPO",
@@ -5796,7 +6172,18 @@
     "Plus"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Black",
+    "Gold"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/lenovo_k14_plus-12008.php"
   },
   {
    "brand": "OPPO",
@@ -5811,7 +6198,24 @@
    ],
    "variant_flags": [],
    "announced": "Feb 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Prism Violet",
+    "Icy Blue"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "CPH2871"
+   ],
+   "code": "CPH2871",
+   "spec_source": "https://www.gsmarena.com/oppo_k14x_5g-14458.php"
   },
   {
    "brand": "OPPO",
@@ -5826,7 +6230,22 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Gray",
+    "Silver"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "PYD110"
+   ],
+   "code": "PYD110",
+   "spec_source": "https://www.gsmarena.com/oppo_k15_5g-14810.php"
   },
   {
    "brand": "OPPO",
@@ -5843,7 +6262,25 @@
     "Pro"
    ],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Gray",
+    "Silver",
+    "Pink",
+    "Black/Gold"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "PMH110"
+   ],
+   "code": "PMH110",
+   "spec_source": "https://www.gsmarena.com/oppo_k15_pro_5g-14573.php"
   },
   {
    "brand": "OPPO",
@@ -5860,7 +6297,24 @@
     "Pro"
    ],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Gray",
+    "Silver",
+    "Pink"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "PMG110"
+   ],
+   "code": "PMG110",
+   "spec_source": "https://www.gsmarena.com/oppo_k15_pro+_5g-14572.php"
   },
   {
    "brand": "OPPO",
@@ -5875,7 +6329,24 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Gray",
+    "Purple"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "PYE130"
+   ],
+   "code": "PYE130",
+   "spec_source": "https://www.gsmarena.com/oppo_k15s_5g-14995.php"
   },
   {
    "brand": "OPPO",
@@ -5890,7 +6361,23 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Purple",
+    "White"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB"
+   ],
+   "model_codes": [
+    "PLT150"
+   ],
+   "code": "PLT150",
+   "spec_source": "https://www.gsmarena.com/oppo_k15x_5g-14996.php"
   },
   {
    "brand": "OPPO",
@@ -5905,7 +6392,23 @@
    ],
    "variant_flags": [],
    "announced": "Jan 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Blue",
+    "Navy Blue"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "CPH2801"
+   ],
+   "code": "CPH2801",
+   "spec_source": "https://www.gsmarena.com/oppo_reno15_fs_5g-14373.php"
   },
   {
    "brand": "OPPO",
@@ -5920,7 +6423,24 @@
    ],
    "variant_flags": [],
    "announced": "Feb 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Dark blue",
+    "Aurora blue",
+    "White"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "PMD110"
+   ],
+   "code": "PMD110",
+   "spec_source": "https://www.gsmarena.com/oppo_reno_15c_5g-14347.php"
   },
   {
    "brand": "OPPO",
@@ -5935,7 +6455,25 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Pop White",
+    "Twilight Violet",
+    "Dream Purple"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "CPH2865"
+   ],
+   "code": "CPH2865",
+   "spec_source": "https://www.gsmarena.com/oppo_reno16_5g-14747.php"
   },
   {
    "brand": "OPPO",
@@ -5950,7 +6488,25 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Pop White",
+    "Twilight Violet",
+    "Dream Purple"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "CPH2859"
+   ],
+   "code": "CPH2859",
+   "spec_source": "https://www.gsmarena.com/oppo_reno16_f_5g-14751.php"
   },
   {
    "brand": "OPPO",
@@ -5965,7 +6521,22 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Pop White",
+    "Dream Purple"
+   ],
+   "storages": [
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "CPH2859"
+   ],
+   "code": "CPH2859",
+   "spec_source": "https://www.gsmarena.com/oppo_reno16_fs_5g-14752.php"
   },
   {
    "brand": "OPPO",
@@ -5982,7 +6553,23 @@
     "Pro"
    ],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Pop White",
+    "Starlight Black"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "CPH2863"
+   ],
+   "code": "CPH2863",
+   "spec_source": "https://www.gsmarena.com/oppo_reno16_pro_5g-14746.php"
   },
   {
    "brand": "OPPO",
@@ -5997,7 +6584,25 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Stellar Purple",
+    "Twilight Violet",
+    "Starry White"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "CPH2859"
+   ],
+   "code": "CPH2859",
+   "spec_source": "https://www.gsmarena.com/oppo_reno16c_5g-14768.php"
   },
   {
    "brand": "OPPO",
@@ -6012,7 +6617,22 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/oppo-phones-82.php"
+   "source": "https://www.gsmarena.com/oppo-phones-82.php",
+   "colors": [
+    "Black",
+    "Titanium"
+   ],
+   "storages": [
+    "32GB"
+   ],
+   "rams": [
+    "2GB"
+   ],
+   "model_codes": [
+    "OWW261"
+   ],
+   "code": "OWW261",
+   "spec_source": "https://www.gsmarena.com/oppo_watch_x3-14547.php"
   },
   {
    "brand": "OnePlus",
