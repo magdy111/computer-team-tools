@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.96';
+  const APP_VERSION = 'v9.97';
 
   const state = {
     devices: [],
@@ -180,6 +180,7 @@
     document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
 
     $('#appTitle').textContent = T('appTitle');
+    try { paintBell(); } catch (e) {}
     if (!$('#updateBar').hidden) $('#updateTxt').textContent = T('updateReady');
     $('#btnLang').textContent = T('langBtn');
     $('#tabScan').textContent = T('tabScan');
@@ -6820,11 +6821,13 @@
   async function openNotifSheet() {
     const sheet = $('#notifSheet');
     if (!sheet) return;
+    const ttl = $('#notifTitle'); if (ttl) ttl.textContent = T('notifTitle');
+    const pb0 = $('#btnPushOn span'); if (pb0) pb0.textContent = T('pushOn');
+    const ab0 = $('#btnNotifAll span'); if (ab0) ab0.textContent = T('notifAll');
     if (!syncCfg().code) {
       sheet.hidden = false;
       lockBody(true);
       ensureSheetClose();
-      const t0 = $('#notifTitle'); if (t0) t0.textContent = T('notifTitle');
       const box0 = $('#notifList');
       if (box0) box0.innerHTML = '<div class="empty">' + esc(T('notifNoTeam')) + '</div>';
       return;
