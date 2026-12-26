@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.0';
+  const APP_VERSION = 'v9.1';
 
   const state = {
     devices: [],
@@ -2188,6 +2188,7 @@
     if (!sheet) return;
     sheet.hidden = false;
     lockBody(true);
+    ensureSheetClose();
     await refreshJoin();
   }
 
@@ -2835,6 +2836,7 @@
     if (!(m.ownerMember && !adminCode()) && m.deviceId !== deviceId() && !isLastManager(m)) acts.push('<button class="btn ghost danger" id="mmDelete" type="button"><span>' + esc(T('admDelete')) + '</span></button>');
     $('#mmActions').innerHTML = acts.join('');
     sheet.hidden = false;
+    ensureSheetClose();
     lockBody(true);
     $('#mmOpen').addEventListener('click', () => { closeMemberMenu(); openProfile(memberId); });
     const un = $('#mmUnclaim');
@@ -3227,6 +3229,7 @@
     if (!sheet) return;
     sheet.hidden = false;
     lockBody(true);
+    ensureSheetClose();
     setTimeout(() => { const i = $('#admSheetIn'); if (i) i.focus(); }, 200);
   }
 
@@ -3380,12 +3383,50 @@
       '<svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>';
   }
 
+  function sheetCloseButton(modal) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'setx sheetx';
+    btn.setAttribute('data-sheet-close', '');
+    btn.setAttribute('aria-label', T('close'));
+    btn.textContent = '\u00d7';
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      modal.hidden = true;
+      lockBody(false);
+      if (modal.id === 'joinSheet') stopJoinPoll();
+    });
+    return btn;
+  }
+
+  function ensureSheetClose() {
+    $$('.detail-modal, .sheet-modal').forEach(modal => {
+      if (!modal || modal.id === 'settings') return;
+      const card = modal.querySelector('.detail-card, .sheet-card');
+      if (!card || card.querySelector('[data-sheet-close]')) return;
+      const btn = sheetCloseButton(modal);
+      const h3 = card.querySelector('h3');
+      if (h3) {
+        const row = document.createElement('div');
+        row.className = 'sheethead';
+        h3.parentNode.insertBefore(row, h3);
+        row.appendChild(h3);
+        row.appendChild(btn);
+      } else {
+        const row = document.createElement('div');
+        row.className = 'sheethead';
+        card.insertBefore(row, card.firstChild);
+        row.appendChild(btn);
+      }
+    });
+  }
+
   function openSettings() {
     const n = state.devices.length;
     const cfg = syncCfg();
     const lang = I18N.lang;
     $('#settingsCard').innerHTML =
-      '<div class="sethead"><h2>' + esc(T('settings')) + '</h2><button class="setx" id="btnCloseSettings" type="button" aria-label="' + esc(T('close')) + '">\u00d7</button></div>' +
+      '<div class="sethead plain"><h2>' + esc(T('settings')) + '</h2><button class="setx" id="btnCloseSettings" type="button" aria-label="' + esc(T('close')) + '">\u00d7</button></div>' +
       settingsGroup(T('setGroupApp'),
         '<div class="setrow"><span>' + esc(T('language')) + '</span><span class="setseg"><button type="button" class="' + (lang === 'ar' ? 'on' : '') + '" data-lang="ar">AR</button><button type="button" class="' + (lang === 'en' ? 'on' : '') + '" data-lang="en">EN</button></span></div>' +
         setRow(T('version'), APP_VERSION) +
@@ -3453,6 +3494,7 @@
     if (st) { st.hidden = true; st.textContent = ''; }
     sheet.hidden = false;
     lockBody(true);
+    ensureSheetClose();
     setTimeout(() => { const i = $('#codeSheetIn'); if (i) i.focus(); }, 200);
   }
 
@@ -3840,6 +3882,12 @@
     } catch (e) {}
   }
 
+  function ensureSheetCloseHook() {
+    ensureSheetClose();
+    const obs = new MutationObserver(() => ensureSheetClose());
+    $$('.detail-modal, .sheet-modal').forEach(m => obs.observe(m, { attributes: true, attributeFilter: ['hidden'], childList: false }));
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     const ok = document.getElementById('admSheetOk');
     const cancel = document.getElementById('admSheetCancel');
@@ -3855,6 +3903,7 @@
     if (cIn) cIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitTeamCode(cIn.value); } });
   });
 
+  document.addEventListener('DOMContentLoaded', () => setTimeout(ensureSheetCloseHook, 500));
   document.addEventListener('DOMContentLoaded', boot);
   window.__app = { state, luhn, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
