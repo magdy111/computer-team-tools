@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v6.6';
+  const APP_VERSION = 'v6.7';
 
   const state = {
     devices: [],
@@ -2401,7 +2401,7 @@
       const pushed = await pushDirty(code, cfg);
       const out = await pullAll(code, cfg.since);
       const pulled = await applyPulled(out.records, Number(cfg.since) > 0);
-      if (out.devices && out.devices.length) setMembersCache(out.devices);
+      if (Array.isArray(out.devices)) setMembersCache(out.devices);
       localStorage.setItem('dl.since', String(out.since || cfg.since));
       if (out.you && !out.you.memberId && !myMember()) setJoinPending(true);
       const stamp = new Date().toISOString();
@@ -2549,6 +2549,7 @@
       '<span>' + esc(T('memberSeen', { t: ago(m.lastSeen) })) + '</span></div>' +
       '<div class="mright"><div class="cnt">' + num(m.records || 0) + ' ' + esc(T('admRecs')) + '</div>' +
       '<span class="mperm">' + num(permCount) + '/5 ' + esc(T('admPermsShort')) + '</span></div>' +
+      '<span class="mdel" role="button" tabindex="0" data-del="' + esc(m.memberId || '') + '" data-delname="' + esc(m.owner || '') + '">' + esc(T('admDelete')) + '</span>' +
       (m.claimed && m.deviceId ? '<span class="unclaim" role="button" tabindex="0">' + esc(T('unclaim')) + '</span>' : '<span class="free">' + esc(T('freeMember')) + '</span>') +
       '</button>';
   }
@@ -2677,6 +2678,24 @@
     }
   }
 
+  async function deleteMember(memberId, name) {
+    if (!memberId) return;
+    const m = (state.admin.members || []).find(x => x.memberId === memberId) || {};
+    if (m.deviceId && m.deviceId === deviceId()) { adminStatus(T('admDeleteSelf'), true); return; }
+    if (!window.confirm(T('admDeleteAsk', { n: name || T('memberNoName') }))) return;
+    adminStatus(T('admSaving'));
+    try {
+      await adminCall('/admin/members/delete', { memberId: memberId });
+    } catch (e) {
+      const c = (e && (e.message || '')) || '';
+      if (!/unknown_member|404/.test(c)) { adminStatus(adminErrMsg(e), true); return; }
+    }
+    state.admin.members = (state.admin.members || []).filter(x => x.memberId !== memberId);
+    setMembersCache(state.admin.members.map(x => ({ deviceId: x.deviceId, memberId: x.memberId, owner: x.owner, name: x.owner, claimed: !!x.deviceId })));
+    renderAdmin();
+    adminStatus(T('admDeleted'));
+  }
+
   function wireMembersList() {
     $$('#adminBody .member').forEach(row => {
       row.addEventListener('click', () => {
@@ -2687,6 +2706,11 @@
     });
     const rf = $('#admRefresh');
     if (rf) rf.addEventListener('click', () => loadMembers());
+    $$('#adminBody .mdel').forEach(b => b.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      ev.preventDefault();
+      deleteMember(b.dataset.del, b.dataset.delname);
+    }));
     $$('#adminBody .jsShare').forEach(b => b.addEventListener('click', shareTeamCode));
     const rot = $('#admRotate');
     if (rot) rot.addEventListener('click', rotateTeamCode);
