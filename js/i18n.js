@@ -175,6 +175,7 @@
     tabAdmins: 'المديرين',
     joinRequests: 'طلبات الانضمام',
     admActivity: 'سجل النشاط',
+    noExportPerm: 'مفيش صلاحية تصدير على حسابك — كلّم المسؤول',
     admBusyRetry: 'السيرفر مشغول دلوقتي — جرّب تاني بعد {s} ثانية',
     admActAll: 'الكل',
     admActEmpty: 'مفيش نشاط لسه',
