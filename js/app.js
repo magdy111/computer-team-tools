@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v6.7';
+  const APP_VERSION = 'v6.8';
 
   const state = {
     devices: [],
@@ -2385,6 +2385,12 @@
         } else {
           joinState = st.status || 'none';
           setJoinPending(st.status === 'pending');
+          if (st.status !== 'pending') {
+            syncStateSet('not_approved');
+            paintConnChip();
+            const box = document.querySelector('.syncbox');
+            if (box && !document.querySelector('.syncnote')) { box.insertAdjacentHTML('afterbegin', syncNoteHtml()); wireSyncNote(); }
+          }
           if (statusEl) statusEl.textContent = st.status === 'pending' ? T('joinPendingShort') : T('syncNotApproved');
           return;
         }
@@ -2945,6 +2951,8 @@
   function wireSyncNote() {
     const b = $('#btnGoJoin');
     if (b) b.addEventListener('click', () => openJoinSheet(true));
+    const a = $('#btnAdminFix');
+    if (a) a.addEventListener('click', focusAdminCode);
   }
 
   function teamChipHtml(cfg) {
@@ -2965,7 +2973,17 @@
     if (st !== 'not_approved' && st !== 'blocked') return '';
     return '<div class="syncnote' + (st === 'blocked' ? ' bad' : '') + '">' +
       '<span>' + esc(st === 'blocked' ? T('syncBlocked') : T('syncNotApproved')) + '</span>' +
-      '<button type="button" class="syncjoin" id="btnGoJoin">' + esc(T('joinAsk')) + '</button></div>';
+      '<button type="button" class="syncjoin" id="btnAdminFix">' + esc(T('useAdminCode')) + '</button>' +
+      '<button type="button" class="syncjoin ghost" id="btnGoJoin">' + esc(T('joinAsk')) + '</button></div>';
+  }
+
+  function focusAdminCode() {
+    const head = $('#adminHead');
+    const body = $('#adminBody');
+    if (head && body && body.hidden) head.click();
+    const box = $('#adminBody');
+    if (box) box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    setTimeout(() => { const i = $('#admCodeIn'); if (i) i.focus(); }, 250);
   }
 
   function teamSectionHtml() {
@@ -2982,9 +3000,11 @@
       '<div class="accbody" id="teamBody"' + (teamOpen ? '' : ' hidden') + '>' +
       '<div class="syncbox">' +
       syncNoteHtml() +
-      (canAdmin()
-        ? '<div class="codewrap"><input id="teamCode" type="text" autocomplete="off" spellcheck="false" dir="ltr" placeholder="' + esc(T('teamCodePh')) + '" value="' + esc(cfg.code) + '"><button class="copycode" id="btnCopyCode" type="button">' + esc(T('copyCode')) + '</button></div>'
-        : '<div class="codewrap masked"><b dir="ltr">' + esc(maskCode(cfg.code)) + '</b><span>' + esc(T('codeMaskedNote')) + '</span></div>') +
+      (myMember()
+        ? ''
+        : (canAdmin()
+          ? '<div class="codewrap"><input id="teamCode" type="text" autocomplete="off" spellcheck="false" dir="ltr" placeholder="' + esc(T('teamCodePh')) + '" value="' + esc(cfg.code) + '"><button class="copycode" id="btnCopyCode" type="button">' + esc(T('copyCode')) + '</button></div>'
+          : '<div class="codewrap masked"><b dir="ltr">' + esc(maskCode(cfg.code)) + '</b><span>' + esc(T('codeMaskedNote')) + '</span></div>')) +
       (myMember()
         ? '<div class="lockedname"><b>' + esc(myMember().name || cfg.name || '') + '</b><span>' + esc(T('nameLocked')) + '</span></div>'
         : '<input id="teamName" type="text" autocomplete="off" placeholder="' + esc(T('teamNamePh')) + '" value="' + esc(cfg.name) + '">') +
