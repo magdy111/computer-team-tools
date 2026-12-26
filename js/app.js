@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v7.4';
+  const APP_VERSION = 'v7.5';
 
   const state = {
     devices: [],
@@ -1868,6 +1868,15 @@
   const SYNC_LIMIT = 500;
   const PUSH_MAX = 100;
 
+  function deviceToken() {
+    let t = localStorage.getItem('dl.deviceToken');
+    if (!t) {
+      t = 'tk' + Date.now().toString(36) + Math.random().toString(36).slice(2, 14) + Math.random().toString(36).slice(2, 8);
+      localStorage.setItem('dl.deviceToken', t);
+    }
+    return t;
+  }
+
   function deviceId() {
     let id = localStorage.getItem('dl.deviceId');
     if (!id) {
@@ -2285,7 +2294,7 @@
       const res = await fetch(SYNC_BASE + '/team/request', {
         method: 'POST',
         headers: { 'x-team-code': cfg.code, 'content-type': 'application/json' },
-        body: JSON.stringify({ teamCode: cfg.code, deviceId: cfg.deviceId, requestedName: name, deviceInfo: deviceInfo() })
+        body: JSON.stringify({ teamCode: cfg.code, deviceId: cfg.deviceId, requestedName: name, deviceInfo: deviceInfo(), deviceToken: deviceToken() })
       });
       let data = null;
       try { data = await res.json(); } catch (e) {}
@@ -2523,7 +2532,8 @@
     const map = {
       bad_admin_code: 'admBadCode', bad_team_code: 'syncBadCode', device_blocked: 'admBlocked',
       last_admin: 'admLastAdmin', unknown_device: 'admUnknown', nothing_to_change: 'admNothing',
-      bad_code_format: 'admBadFormat', bad_permission: 'admBadPerm', rate_limited: 'syncBusy'
+      bad_code_format: 'admBadFormat', bad_permission: 'admBadPerm', rate_limited: 'syncBusy',
+      cannot_modify_owner: 'admOwnerLocked'
     };
     return map[code] ? T(map[code]) : (T('syncFail') + ' (' + code + ')');
   }
@@ -2532,7 +2542,8 @@
     const cfg = syncCfg();
     const headers = {};
     if (adminCode()) headers['x-admin-code'] = adminCode();
-    else { headers['x-team-code'] = cfg.code; headers['x-device-id'] = cfg.deviceId; }
+    if (localStorage.getItem('dl.deviceToken')) headers['x-member-token'] = deviceToken();
+    if (!adminCode()) { headers['x-team-code'] = cfg.code; headers['x-device-id'] = cfg.deviceId; }
     if (body) headers['content-type'] = 'application/json';
     const res = await fetch(SYNC_BASE + path, {
       method: body ? 'POST' : 'GET',
@@ -2585,7 +2596,9 @@
   function memberRowHtml(m) {
     const me = deviceId();
     const badges = [];
+    if (m.badge) badges.push('<i class="mbadge">' + esc(m.badge) + '</i>');
     if (m.role) badges.push('<i class="mrole">' + esc(m.role) + '</i>');
+    if (m.ownerMember) badges.push('<i class="mowner">' + esc(T('admOwnerTag')) + '</i>');
     if (m.disabled) badges.push('<i class="moff">' + esc(T('admDisabled')) + '</i>');
     if (m.deviceId === me) badges.push('<i class="myou">' + esc(T('admYou')) + '</i>');
     const permCount = ADMIN_PERMS.filter(k => m.permissions && m.permissions[k]).length;
@@ -2594,7 +2607,7 @@
       '<span>' + esc(T('memberSeen', { t: ago(m.lastSeen) })) + '</span></div>' +
       '<div class="mright"><div class="cnt">' + num(m.records || 0) + ' ' + esc(T('admRecs')) + '</div>' +
       '<span class="mperm">' + num(permCount) + '/5 ' + esc(T('admPermsShort')) + '</span></div>' +
-      '<span class="mdel" role="button" tabindex="0" data-del="' + esc(m.memberId || '') + '" data-delname="' + esc(m.owner || '') + '">' + esc(T('admDelete')) + '</span>' +
+      ((m.ownerMember && !adminCode()) ? '' : '<span class="mdel" role="button" tabindex="0" data-del="' + esc(m.memberId || '') + '" data-delname="' + esc(m.owner || '') + '">' + esc(T('admDelete')) + '</span>') +
       (m.claimed && m.deviceId ? '<span class="unclaim" role="button" tabindex="0">' + esc(T('unclaim')) + '</span>' : '<span class="free">' + esc(T('freeMember')) + '</span>') +
       '</button>';
   }
@@ -2640,6 +2653,8 @@
     return '<button class="admback" id="admBack" type="button">' + esc(T('admBack')) + '</button>' +
       '<div class="admlabel">' + esc(T('admName')) + '</div>' +
       '<input id="admNameIn" type="text" autocomplete="off" value="' + esc(m.owner || '') + '" placeholder="' + esc(T('memberNoName')) + '">' +
+      '<div class="admlabel">' + esc(T('admBadge')) + '</div>' +
+      '<input id="admBadgeIn" type="text" autocomplete="off" maxlength="30" value="' + esc(m.badge || '') + '" placeholder="' + esc(T('admBadgePh')) + '">' +
       '<div class="admlabel">' + esc(T('admRole')) + '</div>' +
       '<div class="rolechips">' + roleBtns + '</div>' +
       '<div class="admlabel">' + esc(T('admMembers')) + '</div>' +
@@ -2690,7 +2705,7 @@
     const name = (localStorage.getItem('dl.savedBy') || '').trim() || T('admOwnerDefault');
     const perms = { view: true, edit: true, export: true, addMembers: true, changeCode: true };
     try {
-      const out = await adminCall('/admin/self-approve', { deviceId: me, name: name });
+      const out = await adminCall('/admin/self-approve', { deviceId: me, name: name, deviceToken: deviceToken() });
       const m = (out && out.member) || out || {};
       if (out && out.teamCode) await persistTeamCode(out.teamCode);
       setMember({
@@ -2917,7 +2932,11 @@
     try {
       const body = Object.assign({ memberId: cur.memberId }, patch);
       const out = await adminCall('/admin/members/update', body);
-      const m = out.member || Object.assign({}, cur, patch);
+      let m = out.member || null;
+      if (!m) {
+        try { const one = await adminCall('/admin/member?memberId=' + encodeURIComponent(cur.memberId)); m = one.member || null; } catch (e) {}
+      }
+      m = m || Object.assign({}, cur, patch);
       state.admin.current = m;
       const i = (state.admin.members || []).findIndex(x => x.deviceId === m.deviceId);
       if (i >= 0) state.admin.members[i] = m; else state.admin.members.push(m);
@@ -2946,6 +2965,18 @@
         patchMember({ name: v });
       };
       nameIn.addEventListener('blur', commit);
+    }
+    const badgeIn = $('#admBadgeIn');
+    if (badgeIn) {
+      const commitBadge = () => {
+        const v = (badgeIn.value || '').trim();
+        if (v === (state.admin.current.badge || '')) return;
+        patchMember({ badge: v });
+      };
+      badgeIn.addEventListener('blur', commitBadge);
+      badgeIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); badgeIn.blur(); } });
+    }
+    if (nameIn) {
       nameIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); nameIn.blur(); } });
     }
     $$('#adminBody .rolechip').forEach(b => {
