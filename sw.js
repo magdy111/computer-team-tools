@@ -1,5 +1,5 @@
 /* أوفلاين: تخزين التطبيق كامل على الجهاز بعد أول فتح */
-const CACHE = 'imei-log-v92';
+const CACHE = 'imei-log-v93';
 const ASSETS = [
   './',
   './index.html',
@@ -22,6 +22,7 @@ const ASSETS = [
   './vendor/tesseract/worker.min.js',
   './vendor/tesseract/core.js',
   './vendor/tesseract/eng.traineddata',
+  './tac/tac.json',
   './catalog/phones.json',
   './catalog/version.json',
   './icons/icon-192.png',
