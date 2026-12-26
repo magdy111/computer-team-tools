@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.41';
+  const APP_VERSION = 'v9.42';
 
   const state = {
     devices: [],
@@ -5704,8 +5704,11 @@
     if (!o.shots && !o.saves) return;
     // تقرير واحد كل ٢٤ ساعة؛ لو فشل الإرسال بنحاول تاني أول ما النت يرجع
     if (!force && o.sentAt && Date.now() - o.sentAt < 86400000) return;
+    // فشل قبل كده؟ محاولة كل ساعة بالكتير (مفيش spam)
+    if (!force && o.lastTry && Date.now() - o.lastTry < 3600000) return;
     const top = (map) => Object.keys(map || {}).sort((a, b) => map[b] - map[a]).slice(0, 5).map((k) => ({ k: k, n: map[k] }));
     const body = {
+      kind: 'daily_report',
       day: o.day,
       shots: o.shots, readOk: o.readOk, readPartial: o.readPartial, readFail: o.readFail, saves: o.saves,
       avgMs: o.msN ? Math.round(o.msSum / o.msN) : 0,
@@ -5720,8 +5723,8 @@
         body: JSON.stringify(body)
       });
       if (res.ok) { o.sentAt = Date.now(); logWrite(o); dlog('report_sent', { ok: 1 }); }
-      else dlog('report_fail', { status: res.status });
-    } catch (e) { dlog('report_fail', { msg: String((e && e.message) || e) }); }
+      else { o.lastTry = Date.now(); logWrite(o); dlog('report_fail', { status: res.status }); }
+    } catch (e) { o.lastTry = Date.now(); logWrite(o); dlog('report_fail', { msg: String((e && e.message) || e) }); }
   }
 
   async function checkStaleCodes() {
