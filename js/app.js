@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.5';
+  const APP_VERSION = 'v9.6';
 
   const state = {
     devices: [],
@@ -3587,10 +3587,44 @@
     location.reload();
   }
 
+  /* ارتفاع الهيدر والتاب بار الحقيقي (فيهم الـ safe-area) — الشاشة بتتحسب عليه بدل أرقام ثابتة */
+  function syncShellVars() {
+    const root = document.documentElement;
+    const h = document.querySelector('.topbar'), t = document.querySelector('.tabbar');
+    try {
+      if (h) {
+        const hh = Math.round(h.getBoundingClientRect().height);
+        if (hh > 0 && root.style.getPropertyValue('--topH') !== hh + 'px') root.style.setProperty('--topH', hh + 'px');
+      }
+      if (t) {
+        const th = Math.round(t.getBoundingClientRect().height);
+        if (th > 0 && root.style.getPropertyValue('--tabH') !== th + 'px') root.style.setProperty('--tabH', th + 'px');
+      }
+    } catch (e) {}
+  }
+
+  function watchShell() {
+    syncShellVars();
+    let raf = 0;
+    const kick = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(syncShellVars); };
+    window.addEventListener('resize', kick, { passive: true });
+    window.addEventListener('orientationchange', kick, { passive: true });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', kick, { passive: true });
+    if (window.ResizeObserver) {
+      const ro = new ResizeObserver(kick);
+      const h = document.querySelector('.topbar'), t = document.querySelector('.tabbar');
+      if (h) ro.observe(h);
+      if (t) ro.observe(t);
+    }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncShellVars).catch(() => {});
+    setTimeout(syncShellVars, 400);
+  }
+
   function setLang(lang) {
     I18N.set(lang);
     localStorage.setItem('imeilog.lang', lang);
     applyStatic();
+    syncShellVars();
     renderList(); renderSend(); refreshFields();
     if (!$('#settings').hidden) openSettings();
   }
@@ -4120,6 +4154,7 @@
     applyStatic();
     bindInputs();
     wire();
+    watchShell();
     refreshFields();
     renderList();
     renderSend();
