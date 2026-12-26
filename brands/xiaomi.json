@@ -1,0 +1,41 @@
+{
+ "id": "xiaomi",
+ "name": {
+  "ar": "شاومي",
+  "en": "Xiaomi"
+ },
+ "aliases": [
+  "xiaomi",
+  "redmi",
+  "poco"
+ ],
+ "codePatterns": [
+  "^\\d{4}[A-Z]{2,6}\\d{0,2}[A-Z]{0,3}$",
+  "^M\\d{4}[A-Z0-9]{2,6}$",
+  "^2\\d{4}[A-Z0-9]{4,8}$"
+ ],
+ "nameLine": "^(xiaomi|redmi|poco)\\b",
+ "memory": {
+  "sep": [
+   "+",
+   "|",
+   "/"
+  ],
+  "order": "ram_storage"
+ },
+ "colour": {
+  "extra": [
+   "midnight gray",
+   "ocean blue",
+   "aurora green"
+  ]
+ },
+ "label": {
+  "aspect": [
+   1.4,
+   1.9
+  ],
+  "mm": null,
+  "note": "مقاس الملصق بالمليمتر غير متوفر — بنستخدم نسبة أبعاد تقريبية"
+ }
+}
