@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.24';
+  const APP_VERSION = 'v9.25';
 
   const state = {
     devices: [],
@@ -2356,6 +2356,16 @@
     return 'generic';
   }
 
+  /* شكل السيريال المتوقع لكل ماركة (طول + حروف/أرقام) */
+  function serialShapeOk(brand, v) {
+    const t = String(v || '').toUpperCase();
+    if (!t) return false;
+    if (brand === 'samsung') return /^[A-Z0-9]{11,12}$/.test(t);
+    if (brand === 'xiaomi') return /^[A-Z0-9]{5}\/[A-Z0-9]{8,10}$/.test(t) || /^[A-Z0-9]{10,16}$/.test(t);
+    if (brand === 'apple') return /^[A-Z0-9]{10,12}$/.test(t);
+    return /^[A-Z0-9\/]{8,16}$/.test(t);
+  }
+
   /* مناطق الملصق لكل ماركة (نسب من صندوق الملصق) */
   const LABEL_ZONES = {
     samsung: [
@@ -2364,9 +2374,10 @@
       { keys: ['imei1', 'imei2'], x0: 0, y0: 0.52, x1: 1, y1: 1, tw: 1600 }
     ],
     xiaomi: [
-      { keys: ['serial'], x0: 0.55, y0: 0.18, x1: 1, y1: 0.30, tw: 1300 },
-      { keys: ['imei1'], x0: 0.55, y0: 0.33, x1: 1, y1: 0.43, tw: 1300 },
-      { keys: ['imei2'], x0: 0.55, y0: 0.43, x1: 1, y1: 0.53, tw: 1300 }
+      { keys: ['model'], x0: 0, y0: 0.60, x1: 0.58, y1: 0.76, tw: 1300 },
+      { keys: ['serial'], x0: 0.55, y0: 0.19, x1: 0.95, y1: 0.28, tw: 1400 },
+      { keys: ['imei1'], x0: 0.55, y0: 0.355, x1: 0.88, y1: 0.415, tw: 1400 },
+      { keys: ['imei2'], x0: 0.55, y0: 0.462, x1: 0.90, y1: 0.525, tw: 1600 }
     ],
     honor: [
       { keys: ['serial'], x0: 0, y0: 0.35, x1: 0.6, y1: 0.55, tw: 1300 },
@@ -2437,11 +2448,8 @@
       if (!missing) continue;
       await runZone([zx(z.x0), zy(z.y0), zx(z.x1), zy(z.y1), z.tw]);
     }
-    // تأكيد السيريال: قراءة تانية بمقاس مختلف — مطابقة = مؤكد، اختلاف = «مش متأكد»
-    if (out.fields.serial) {
-      const sz = Z.filter((z) => z.keys.indexOf('serial') >= 0)[0];
-      if (sz) await runZone([zx(sz.x0), zy(sz.y0), zx(sz.x1), zy(sz.y1), sz.tw + 500]);
-    }
+    // السيريال: بنفحص شكله بدل قراءة تانية (أسرع) — لو مش مطابق لشكل الماركة يبقى «مش متأكد»
+    out.serialShapeOk = serialShapeOk(brand, out.fields.serial);
     // لو قراءة السيريال التانية أقصر وهي بادئة للأولى → ناخد الأقصر (حروف زيادة في الآخر)
     const serKeys = Object.keys(out.serialVotes);
     if (out.fields.serial && serKeys.length > 1) {
@@ -4971,7 +4979,7 @@
           const votes = (res.serialVotes && res.serialVotes[ser]) || 1;
           const ambiguous = /[OI]/.test(ser);
           state.unsure = state.unsure || {};
-          state.unsure.serial = !(votes >= 2 || !ambiguous);
+          state.unsure.serial = !(votes >= 2 || (!ambiguous && res.serialShapeOk));
         }
         if (state.draft.code) {
           const fixed = repairCode(state.draft.code);
