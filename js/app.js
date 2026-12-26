@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v7.0';
+  const APP_VERSION = 'v7.1';
 
   const state = {
     devices: [],
@@ -1976,7 +1976,7 @@
   function syncErr(e) {
     const m = (e && e.message) || 'error';
     const code = (e && e.code) || (m.split(':')[1] || '');
-    if (m === '401' || code === 'bad_team_code') return T('syncBadCode');
+    if (m === '401' || code === 'bad_team_code') return T('codeChangedTeam');
     if (m === '429' || code === 'rate_limited') return T('syncBusy');
     if (code === 'not_approved') return T('syncNotApproved');
     if (code === 'device_blocked') return T('syncBlocked');
@@ -1989,6 +1989,7 @@
     const code = (e && e.code) || (m.split(':')[1] || '');
     if (code === 'not_approved') return 'not_approved';
     if (code === 'device_blocked') return 'blocked';
+    if (m === '401' || code === 'bad_team_code') return 'bad_code';
     if (m === '401' || code === 'bad_team_code') return 'bad_code';
     return 'fail';
   }
@@ -2430,7 +2431,13 @@
         await adminSelfProvision();
         return;
       }
-      syncStateSet(syncErrState(e));
+      const st = syncErrState(e);
+      if (st === 'bad_code') {
+        localStorage.removeItem('dl.teamCode');
+        try { await DB.putProfile({ key: 'cfg:teamCode', value: '' }); } catch (err) {}
+        toast(T('codeChangedTeam'), true);
+      }
+      syncStateSet(st);
       paintConnChip();
       const msg = syncErr(e);
       if (statusEl) statusEl.textContent = msg;
@@ -2528,6 +2535,18 @@
       const err = new Error((data && data.error) || String(res.status));
       err.status = res.status;
       err.data = data;
+      if (res.status === 401 && (data && data.error) === 'bad_admin_code') {
+        localStorage.removeItem('dl.adminCode');
+        state.admin.members = [];
+        state.admin.requests = [];
+        state.admin.view = 'list';
+        state.admin.current = null;
+        state.admin.approving = null;
+        renderAdmin();
+        toast(T('codeChangedAdmin'), true);
+        const el = $('#admStat');
+        if (el) { el.hidden = false; el.className = 'admstat bad'; el.textContent = T('codeChangedAdmin'); }
+      }
       throw err;
     }
     return data || {};
@@ -2983,6 +3002,7 @@
     if (!myMember() && localStorage.getItem('dl.joinState') === 'pending') return '<i class="conn warn">' + esc(T('syncPendingChip')) + '</i>';
     if (st === 'not_approved') return '<i class="conn warn">' + esc(T('connNotApproved')) + '</i>';
     if (st === 'blocked') return '<i class="conn bad">' + esc(T('connBlocked')) + '</i>';
+    if (st === 'bad_code') return '<i class="conn bad">' + esc(T('connBadCode')) + '</i>';
     if (st === 'fail') return '<i class="conn bad">' + esc(T('connFail')) + '</i>';
     if (st === 'ok') return '<i class="conn on">' + esc(t ? T('syncLastShort', { t: t }) : T('teamOnline')) + '</i>';
     return '<i class="conn off">' + esc(t ? T('syncLastShort', { t: t }) : T('teamOnline')) + '</i>';
@@ -2990,9 +3010,10 @@
 
   function syncNoteHtml() {
     const st = syncStateGet();
-    if (st !== 'not_approved' && st !== 'blocked') return '';
-    return '<div class="syncnote' + (st === 'blocked' ? ' bad' : '') + '">' +
-      '<span>' + esc(st === 'blocked' ? T('syncBlocked') : T('syncNotApproved')) + '</span>' +
+    if (st !== 'not_approved' && st !== 'blocked' && st !== 'bad_code') return '';
+    const msg = st === 'blocked' ? T('syncBlocked') : (st === 'bad_code' ? T('codeChangedTeam') : T('syncNotApproved'));
+    return '<div class="syncnote' + (st === 'blocked' || st === 'bad_code' ? ' bad' : '') + '">' +
+      '<span>' + esc(msg) + '</span>' +
       '<button type="button" class="syncjoin" id="btnAdminFix">' + esc(T('useAdminCode')) + '</button>' +
       '<button type="button" class="syncjoin ghost" id="btnGoJoin">' + esc(T('joinAsk')) + '</button></div>';
   }
@@ -3020,7 +3041,7 @@
       '<div class="accbody" id="teamBody"' + (teamOpen ? '' : ' hidden') + '>' +
       '<div class="syncbox">' +
       syncNoteHtml() +
-      (myMember()
+      ((myMember() && syncStateGet() !== 'bad_code')
         ? ''
         : (canAdmin()
           ? '<div class="codewrap"><input id="teamCode" type="text" autocomplete="off" spellcheck="false" dir="ltr" placeholder="' + esc(T('teamCodePh')) + '" value="' + esc(cfg.code) + '"><button class="copycode" id="btnCopyCode" type="button">' + esc(T('copyCode')) + '</button></div>'
