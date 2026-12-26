@@ -1,0 +1,38 @@
+{
+ "id": "oppo",
+ "name": {
+  "ar": "أوبو",
+  "en": "OPPO"
+ },
+ "aliases": [
+  "oppo",
+  "reno",
+  "find"
+ ],
+ "codePatterns": [
+  "^CPH\\d{4,5}$",
+  "^P[A-Z]{2}\\d{2}$"
+ ],
+ "nameLine": "^(oppo|reno|find|a)\\b",
+ "memory": {
+  "sep": [
+   "+",
+   "|"
+  ],
+  "order": "ram_storage"
+ },
+ "colour": {
+  "extra": [
+   "splash blue",
+   "starry purple"
+  ]
+ },
+ "label": {
+  "aspect": [
+   1.4,
+   1.9
+  ],
+  "mm": null,
+  "note": "مقاس الملصق بالمليمتر غير متوفر — بنستخدم نسبة أبعاد تقريبية"
+ }
+}
