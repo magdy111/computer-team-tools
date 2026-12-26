@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.61';
+  const APP_VERSION = 'v9.62';
 
   const state = {
     devices: [],
@@ -3868,7 +3868,8 @@
     }
     if (note) note.textContent = T('joinNote');
     list.innerHTML =
-      '<input id="joinName" type="text" autocomplete="off" placeholder="' + esc(T('joinNamePh')) + '">' +
+      '<input id="joinEmp" type="text" autocomplete="off" inputmode="text" placeholder="' + esc(T('joinEmpPh')) + '">' +
+      '<input id="joinName" type="text" autocomplete="off" placeholder="' + esc(T('joinNamePhOpt')) + '">' +
       '<button type="button" id="joinAsk">' + esc(T('joinAsk')) + '</button>' +
       '<div class="joinsep">' + esc(T('joinOrPick')) + '</div>' +
       '<div id="joinNames"><div class="empty">' + esc(T('joinLoading')) + '</div></div>';
@@ -3947,14 +3948,16 @@
   async function askToJoin() {
     const cfg = syncCfg();
     const inp = $('#joinName');
+    const empInp = $('#joinEmp');
     const name = ((inp && inp.value) || '').trim();
-    if (!name) { joinStatus(T('joinNameRequired'), true); if (inp) inp.focus(); return; }
+    const employeeCode = ((empInp && empInp.value) || '').trim();
+    if (!employeeCode) { joinStatus(T('joinEmpRequired'), true); if (empInp) empInp.focus(); return; }
     joinStatus(T('joinSending'));
     try {
       const res = await fetch(SYNC_BASE + '/team/request', {
         method: 'POST',
         headers: { 'x-team-code': cfg.code, 'content-type': 'application/json' },
-        body: JSON.stringify({ teamCode: cfg.code, deviceId: cfg.deviceId, requestedName: name, deviceInfo: deviceInfo(), deviceToken: deviceToken() })
+        body: JSON.stringify({ teamCode: cfg.code, deviceId: cfg.deviceId, employeeCode: employeeCode, requestedName: name, deviceInfo: deviceInfo(), deviceToken: deviceToken() })
       });
       let data = null;
       try { data = await res.json(); } catch (e) {}
@@ -4173,9 +4176,9 @@
     return T('agoDay', { n: num(Math.round(h / 24)) });
   }
 
-  const ADMIN_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode'];
+  const ADMIN_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode', 'viewLogs'];
   state.admin = state.admin || { members: [], view: 'list', current: null };
-  const PERM_LABEL = { view: 'permView', edit: 'permEdit', export: 'permExport', addMembers: 'permAdd', changeCode: 'permCode' };
+  const PERM_LABEL = { view: 'permView', edit: 'permEdit', export: 'permExport', addMembers: 'permAdd', changeCode: 'permCode', viewLogs: 'permLogs' };
   const ROLE_LABELS = ['roleMember', 'roleLeader', 'roleAdmin'];
 
   function youInfo() {
@@ -4318,7 +4321,7 @@
       '<div class="admreqbox"><div class="admrow"><span class="admcount">' + esc(T('admRequests')) + ' \u00b7 ' + num((state.admin.requests || []).length) + '</span></div>' +
       ((state.admin.requests || []).length
         ? (state.admin.requests || []).map(r =>
-          '<div class="reqrow"><div><b>' + esc(r.requestedName || T('memberNoName')) + (isReinstall(r) ? ' <i class="reinst">' + esc(T('reinstallBadge')) + '</i>' : '') + '</b><span>' + esc(deviceLabel(r)) + ' \u00b7 ' + esc(ago(r.createdAt)) + '</span></div>' +
+          '<div class="reqrow"><div><b>' + esc(r.requestedName || r.employeeCode || T('memberNoName')) + (isReinstall(r) ? ' <i class="reinst">' + esc(T('reinstallBadge')) + '</i>' : '') + '</b><span>' + (r.employeeCode ? esc(T('joinEmpShort')) + ': ' + esc(r.employeeCode) + ' \u00b7 ' : '') + esc(deviceLabel(r)) + ' \u00b7 ' + esc(ago(r.createdAt)) + (empMatch(r) ? ' \u00b7 <i class="reinst">' + esc(T('joinEmpExists')) + '</i>' : '') + '</span></div>' +
           '<div class="reqbtns"><button type="button" class="okbtn" data-approve="' + esc(r.requestId) + '">' + esc(T('approve')) + '</button>' +
           '<button type="button" class="nobtn" data-reject="' + esc(r.requestId) + '">' + esc(T('reject')) + '</button></div></div>').join('')
         : '<div class="soon">' + esc(T('noRequests')) + '</div>') +
@@ -4664,6 +4667,12 @@
     reqTimer = setInterval(() => { if (!document.hidden) loadRequests(true); }, onTeam ? 30000 : 300000);
   }
 
+  function empMatch(req) {
+    const code = String((req && req.employeeCode) || '').trim().toUpperCase();
+    if (!code) return null;
+    return (state.admin.members || []).find(m => String(m.employeeCode || '').trim().toUpperCase() === code) || null;
+  }
+
   function approveRequest(requestId) {
     const req = (state.admin.requests || []).find(r => r.requestId === requestId) || {};
     state.admin.approving = req;
@@ -4680,6 +4689,8 @@
     return '<button class="admback" id="approveBack" type="button">' + esc(T('admBack')) + '</button>' +
       '<div class="admlabel">' + esc(T('approveProfile')) + '</div>' +
       '<input id="approveName" type="text" list="preNames" value="' + esc(req.requestedName || '') + '" placeholder="' + esc(T('approveName')) + '">' +
+      '<input id="approveEmp" type="text" autocomplete="off" value="' + esc(req.employeeCode || '') + '" placeholder="' + esc(T('joinEmpPh')) + '">' +
+      '<input id="approveDept" type="text" autocomplete="off" value="' + esc(req.department || '') + '" placeholder="' + esc(T('approveDept')) + '">' +
       '<datalist id="preNames">' + free.map(n => '<option value="' + esc(n) + '"></option>').join('') + '</datalist>' +
       (isReinstall(req) ? '<div class="soon">' + esc(T('reinstallNote')) + (req.linkedTo ? ' (' + esc(String(req.linkedTo)) + ')' : '') + '</div>' : '') +
       '<div class="admlabel">' + esc(T('admRole')) + '</div>' +
@@ -4709,12 +4720,17 @@
   async function confirmApprove() {
     const req = state.admin.approving || {};
     const name = (($('#approveName') || {}).value || '').trim();
+    const employeeCode = (($('#approveEmp') || {}).value || '').trim();
+    const department = (($('#approveDept') || {}).value || '').trim();
     if (!name) { adminStatus(T('approveNameRequired'), true); return; }
+    if (!employeeCode) { adminStatus(T('joinEmpRequired'), true); return; }
     adminStatus(T('admSaving'));
     try {
       const res = await adminCall('/admin/request/approve', {
         requestId: req.requestId,
         name: name,
+        employeeCode: employeeCode,
+        department: department,
         role: state.admin.approveRole || '',
         permissions: state.admin.approvePerms || { view: true, edit: true }
       });
