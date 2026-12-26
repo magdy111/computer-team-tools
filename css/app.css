@@ -656,3 +656,7 @@ html.sections-form .sectioncard .chips{padding:8px 0 4px}
 #adminBody .addmember{display:flex;gap:8px;margin-top:10px}
 #adminBody .addmember input{flex:1 1 55%;min-width:0}
 #adminBody .addmember .btn{width:auto;flex:0 0 auto;margin-top:0}
+.sethead.plain{background:transparent;position:static;padding:0 2px 4px;box-shadow:none;border-bottom:0}
+.sheethead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:2px}
+.sheethead h3{margin:0}
+.sheetx{flex:0 0 auto}
