@@ -11799,7 +11799,25 @@
     "Max"
    ],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Black",
+    "Blue",
+    "White"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "2605EPN8EC"
+   ],
+   "code": "2605EPN8EC",
+   "spec_source": "https://www.gsmarena.com/xiaomi_17_max_5g-14667.php"
   },
   {
    "brand": "Xiaomi",
@@ -11814,7 +11832,26 @@
    ],
    "variant_flags": [],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Violet",
+    "Blue",
+    "Opal White",
+    "Black"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "2602DPT53G",
+    "2602DPT53I"
+   ],
+   "code": "2602DPT53G",
+   "spec_source": "https://www.gsmarena.com/xiaomi_17t_5g-14652.php"
   },
   {
    "brand": "Xiaomi",
@@ -11831,7 +11868,26 @@
     "Pro"
    ],
    "announced": "May 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Deep Blue",
+    "Deep Violet",
+    "Black"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "2602EPTC0G"
+   ],
+   "code": "2602EPTC0G",
+   "spec_source": "https://www.gsmarena.com/xiaomi_17t_pro_5g-14651.php"
   },
   {
    "brand": "Xiaomi",
@@ -11846,7 +11902,26 @@
    ],
    "variant_flags": [],
    "announced": "Dec 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "White",
+    "Black",
+    "Purple"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "M261DB"
+   ],
+   "code": "M261DB",
+   "spec_source": "https://www.gsmarena.com/xiaomi_18_5g-15118.php"
   },
   {
    "brand": "Xiaomi",
@@ -11861,7 +11936,27 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Gray",
+    "Silver",
+    "Red",
+    "Rose gold"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "2608BPX34C"
+   ],
+   "code": "2608BPX34C",
+   "spec_source": "https://www.gsmarena.com/xiaomi_18_fold_5g-14931.php"
   },
   {
    "brand": "Xiaomi",
@@ -11878,7 +11973,30 @@
     "Pro"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Black",
+    "White",
+    "Pink",
+    "Red",
+    "Cosmic Blue",
+    "Violet Red"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "2609BPN61G",
+    "2606BPN61G"
+   ],
+   "code": "2609BPN61G",
+   "spec_source": "https://www.gsmarena.com/xiaomi_18_pro_5g-14959.php"
   },
   {
    "brand": "Xiaomi",
@@ -11897,7 +12015,29 @@
     "Max"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Black",
+    "White",
+    "Pink",
+    "Red",
+    "Cosmic Blue",
+    "Violet Red"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "2611FPNFAG"
+   ],
+   "code": "2611FPNFAG",
+   "spec_source": "https://www.gsmarena.com/xiaomi_18_pro_max_5g-14958.php"
   },
   {
    "brand": "Xiaomi",
@@ -11912,7 +12052,23 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Sky Blue",
+    "Elite Black",
+    "Sunset Gold"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "25128RN17G"
+   ],
+   "code": "25128RN17G",
+   "spec_source": "https://www.gsmarena.com/xiaomi_poco_c81-14626.php"
   },
   {
    "brand": "Xiaomi",
@@ -11929,7 +12085,25 @@
     "Pro"
    ],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Black",
+    "Gold",
+    "Green"
+   ],
+   "storages": [
+    "64GB",
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [
+    "25128PC17G"
+   ],
+   "code": "25128PC17G",
+   "spec_source": "https://www.gsmarena.com/xiaomi_poco_c81_pro-14635.php"
   },
   {
    "brand": "Xiaomi",
@@ -11944,7 +12118,18 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Ice Blue",
+    "Crystal Black"
+   ],
+   "storages": [
+    "64GB"
+   ],
+   "rams": [
+    "3GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/xiaomi_poco_c81x-14627.php"
   },
   {
    "brand": "Xiaomi",
@@ -11961,7 +12146,26 @@
     "Pro"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Green",
+    "Blue",
+    "Black"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "2606FPC72Y",
+    "2606FPC72L"
+   ],
+   "code": "2606FPC72Y",
+   "spec_source": "https://www.gsmarena.com/xiaomi_poco_c95_pro-14933.php"
   },
   {
    "brand": "Xiaomi",
@@ -11978,7 +12182,24 @@
     "Pro"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Black",
+    "White",
+    "Aurora Green"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "2607APCA5G"
+   ],
+   "code": "2607APCA5G",
+   "spec_source": "https://www.gsmarena.com/xiaomi_poco_f9_pro_5g-14877.php"
   },
   {
    "brand": "Xiaomi",
@@ -11995,7 +12216,25 @@
     "Ultra"
    ],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Black",
+    "Dark Cherry"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "26077PC53G"
+   ],
+   "code": "26077PC53G",
+   "spec_source": "https://www.gsmarena.com/xiaomi_poco_f9_ultra_5g-14876.php"
   },
   {
    "brand": "Xiaomi",
@@ -12010,7 +12249,24 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Black",
+    "Green",
+    "Blaze Orange"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "26021PC18I"
+   ],
+   "code": "26021PC18I",
+   "spec_source": "https://www.gsmarena.com/xiaomi_poco_m8_power_5g-14804.php"
   },
   {
    "brand": "Xiaomi",
@@ -12025,7 +12281,24 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Leather Green",
+    "Black",
+    "Blue"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "MZB0PXPIN"
+   ],
+   "code": "MZB0PXPIN",
+   "spec_source": "https://www.gsmarena.com/xiaomi_poco_m8x_5g-14879.php"
   },
   {
    "brand": "Xiaomi",
@@ -12040,7 +12313,26 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Black",
+    "Frost White",
+    "Fiery Orange"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "2607DPC18G"
+   ],
+   "code": "2607DPC18G",
+   "spec_source": "https://www.gsmarena.com/xiaomi_poco_x8_5g-14911.php"
   },
   {
    "brand": "Xiaomi",
@@ -12055,7 +12347,23 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Black",
+    "Yellow"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "2609FPC74I"
+   ],
+   "code": "2609FPC74I",
+   "spec_source": "https://www.gsmarena.com/xiaomi_poco_x8_power_5g-14912.php"
   },
   {
    "brand": "Xiaomi",
@@ -12070,7 +12378,25 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "White",
+    "Blue",
+    "Black"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "2609CPC5FG"
+   ],
+   "code": "2609CPC5FG",
+   "spec_source": "https://www.gsmarena.com/xiaomi_poco_x8s_5g-15038.php"
   },
   {
    "brand": "Xiaomi",
@@ -12085,7 +12411,27 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Absolute Black",
+    "Deep Blue (Endless Blue)",
+    "Vivid Orange (Eternal Orange)"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "26062RN92G",
+    "26062RN92I"
+   ],
+   "code": "26062RN92G",
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_17_5g-14869.php"
   },
   {
    "brand": "Xiaomi",
@@ -12100,7 +12446,26 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Black",
+    "Deep Blue",
+    "Lotus Purple",
+    "Oak Green"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "2606FRN72Y"
+   ],
+   "code": "2606FRN72Y",
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_17-14807.php"
   },
   {
    "brand": "Xiaomi",
@@ -12115,7 +12480,25 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Coffee Brown",
+    "Dark Night",
+    "Purple Dawn"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "25078RA3EE"
+   ],
+   "code": "25078RA3EE",
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_17c_5g-14866.php"
   },
   {
    "brand": "Xiaomi",
@@ -12130,7 +12513,25 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Black",
+    "White",
+    "Green"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "M786BC"
+   ],
+   "code": "M786BC",
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_k100_5g-15018.php"
   },
   {
    "brand": "Xiaomi",
@@ -12147,7 +12548,26 @@
     "Pro"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Black",
+    "White",
+    "Light Green",
+    "Red (Burgundy)"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "M511CD"
+   ],
+   "code": "M511CD",
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_k100_pro_5g-14715.php"
   },
   {
    "brand": "Xiaomi",
@@ -12166,7 +12586,27 @@
     "Max"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Black",
+    "White",
+    "Blue",
+    "Red (Burgundy)"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "M098FE"
+   ],
+   "code": "M098FE",
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_k100_pro_max_5g-14865.php"
   },
   {
    "brand": "Xiaomi",
@@ -12183,7 +12623,22 @@
     "Max"
    ],
    "announced": "Apr 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Silver",
+    "Blue",
+    "Black"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_k90_max_5g-14618.php"
   },
   {
    "brand": "Xiaomi",
@@ -12200,7 +12655,26 @@
     "Ultra"
    ],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Black",
+    "Blue",
+    "Silver"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "2604FRK1EC",
+    "M332BF"
+   ],
+   "code": "2604FRK1EC",
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_k90_ultra_5g-14757.php"
   },
   {
    "brand": "Xiaomi",
@@ -12215,7 +12689,21 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Black",
+    "White",
+    "Oak Green"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_m100_5g-14882.php"
   },
   {
    "brand": "Xiaomi",
@@ -12232,7 +12720,24 @@
     "Pro"
    ],
    "announced": "Nov 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Titan Black",
+    "Phantom Purple",
+    "Spectre Blue",
+    "White"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "24090RA29C"
+   ],
+   "code": "24090RA29C",
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_m100_pro_5g-15054.php"
   },
   {
    "brand": "Xiaomi",
@@ -12247,7 +12752,25 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Celestial Purple",
+    "Sky Teal",
+    "Black"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "26081RA18G"
+   ],
+   "code": "26081RA18G",
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_note_17_5g-14846.php"
   },
   {
    "brand": "Xiaomi",
@@ -12262,7 +12785,26 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Celestial Purple",
+    "Sky Teal",
+    "Black"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "26012RN62Y"
+   ],
+   "code": "26012RN62Y",
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_note_17-14847.php"
   },
   {
    "brand": "Xiaomi",
@@ -12279,7 +12821,28 @@
     "Pro"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Sky Blue",
+    "Black",
+    "Satin Orange",
+    "Purple"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "2607DRA18G"
+   ],
+   "code": "2607DRA18G",
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_note_17_pro_5g-14844.php"
   },
   {
    "brand": "Xiaomi",
@@ -12298,7 +12861,28 @@
     "Max"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/xiaomi-phones-80.php"
+   "source": "https://www.gsmarena.com/xiaomi-phones-80.php",
+   "colors": [
+    "Black",
+    "Purple",
+    "Cloud Blush",
+    "Green",
+    "Secret Sunrise"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "2609FRA74G"
+   ],
+   "code": "2609FRA74G",
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_note_17_pro_max_5g-14845.php"
   },
   {
    "brand": "Xiaomi",
