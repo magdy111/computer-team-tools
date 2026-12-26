@@ -870,3 +870,12 @@ body.camfull-open{overflow:hidden}
 .admdivider{height:1px;background:var(--line);margin:14px 0 10px}
 .admdel{display:flex;justify-content:center;margin:2px 0 4px}
 .admdel .btn{width:auto;min-width:150px;height:40px;padding:0 18px;font-size:13px;border-radius:12px;opacity:.95}
+
+/* سجل النشاط */
+.actfilters{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.actfilters .rolechip{font-size:11.5px;padding:6px 10px}
+#activityList{display:block;width:100%}
+.actrow{display:block;width:100%;padding:11px 2px;border-bottom:1px solid var(--line);text-align:start}
+.actrow .actmain{display:block;font-size:12.5px;color:var(--text-2);line-height:1.55}
+.actrow b{color:var(--text);font-weight:700}
+.actmeta{display:block;margin-top:3px;color:var(--text-3);font-size:11.5px;line-height:1.5}
