@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.37';
+  const APP_VERSION = 'v9.38';
 
   const state = {
     devices: [],
@@ -5219,6 +5219,9 @@
       el.textContent = T('stepCapture');
       clearHint();
       if (shot) shot.disabled = true;
+      // الحالة تظهر فورًا قبل أي شغل
+      showShotProgress(true, 6, T('stepCapture'));
+      jobSet('running', 6, T('stepCapture'));
       const setStep = (k) => { try { el.textContent = T(k); } catch (e) {} };
       try {
         // ١) صورة ثابتة بأقصى دقة متاحة
@@ -5245,8 +5248,8 @@
           if ($('#btnRetake')) $('#btnRetake').hidden = false;
           if ($('#btnStart')) $('#btnStart').hidden = true;
         } catch (e) {}
-        showShotProgress(true, 8);
-        jobSet('running', 8, T('jobRunning'));
+        showShotProgress(true, 14, T('stepAnalyze'));
+        jobSet('running', 14, T('stepAnalyze'));
         // بعد التصوير: نضمن إن المعاينة رجعت بنفس النسبة (بعض المتصفحات بتوقف الفيديو لحظة takePhoto)
         try {
           const camEl = $('#cam');
