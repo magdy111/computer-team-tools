@@ -383,6 +383,22 @@
       const bar2 = /(\d{1,2})\s*GB\s*[|\/]\s*(\d{2,4})\s*GB\b/.exec(up);
       if (bar2 && (!ram || !storage)) { ram = ram || num(bar2[1]); storage = storage || num(bar2[2]); }
     }
+    // أي فاصل بين رقمين GB (| أو I أو / أو شرطة أو مسافة) — أول رقم رام والتاني مساحة
+    if (!ram || !storage) {
+      const anySep = /(\d{1,4})\s*GB\s*[^A-Za-z0-9]{1,4}\s*(\d{1,4})\s*GB\b/i.exec(up);
+      if (anySep) {
+        const a = Number(anySep[1]), b = Number(anySep[2]);
+        const small = Math.min(a, b), big = Math.max(a, b);
+        if (small <= 24 && big >= 32) { ram = ram || String(small); storage = storage || String(big); }
+      }
+    }
+    // RAM مكتوبة لوحدها والتخزين لوحده
+    if (!ram || !storage) {
+      const ramOnly = /RAM\s*[:=]?\s*(\d{1,2})\s*GB/i.exec(up) || /(\d{1,2})\s*GB\s*RAM/i.exec(up);
+      const stoOnly = /(?:STORAGE|ROM|MEMORY)\s*[:=]?\s*(\d{2,4})\s*GB/i.exec(up);
+      if (ramOnly) ram = ram || ramOnly[1];
+      if (stoOnly) storage = storage || stoOnly[1];
+    }
     if (!storage) {
       const sizes = [];
       const re = /(\d{2,4})\s*(GB|TB)\b/gi;
