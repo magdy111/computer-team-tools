@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v9.20';
+  const APP_VERSION = 'v9.21';
 
   const state = {
     devices: [],
@@ -1418,6 +1418,26 @@
 
   function handleCodes(list) {
     (list || []).forEach(handleCode);
+    // لو اتقرأ IMEI واحد بس، ناخد أي كود تاني ١٥ رقم سليم (Luhn) كـIMEI 2
+    const d = state.draft;
+    if ((list || []).length > 1 && (!d.imei1 || !d.imei2)) {
+      const pool = [];
+      (list || []).forEach((raw) => {
+        const v = String(raw || '').replace(/\D/g, '');
+        if (v.length === 15 && luhn(v) && pool.indexOf(v) < 0) pool.push(v);
+      });
+      if (!d.imei1 && pool.length) { setDraftField('imei1', pool.shift()); }
+      if (!d.imei2) {
+        const other = pool.find((v) => v !== d.imei1);
+        if (other) {
+          setDraftField('imei2', other);
+          // من الباركود لوحده: بنكتبه بس بنعلّمه «مش متأكد» لحد ما يتقرأ مطبوع
+          state.unsure = state.unsure || {};
+          state.unsure.imei2 = true;
+          renderCamChips();
+        }
+      }
+    }
     refreshFields();
     return (list || []).length;
   }
@@ -2133,6 +2153,11 @@
       if (f.imei1 && !d.imei1 && f.imei1 !== d.imei2) { setDraftField('imei1', f.imei1); filled.push('IMEI 1'); }
       if (f.imei2 && !d.imei2 && f.imei2 !== (d.imei1 || f.imei1)) { setDraftField('imei2', f.imei2); filled.push('IMEI 2'); }
     }
+    if (f.imeiUnsure) {
+      state.unsure = state.unsure || {};
+      state.unsure.imei1 = !!f.imeiUnsure.imei1;
+      state.unsure.imei2 = !!f.imeiUnsure.imei2;
+    }
     if (f.serial) {
       const cur = String(d.serial || '').toUpperCase();
       const want = String(f.serial).toUpperCase();
@@ -2151,9 +2176,49 @@
 
   /* قراءة الاسم السوقي/المساحة/اللون من فريم الكاميرا اللايف */
   let liveOcrT = null, liveOcrBusy = false, liveOcrTries = 0;
+  let liveImeiVotes = { imei1: {}, imei2: {} }, liveLabelPair = null;
+  function voteImei(k, v) {
+    if (!v) return;
+    liveImeiVotes[k][v] = (liveImeiVotes[k][v] || 0) + 1;
+  }
+  /* الرقم اللي اتقرأ مرتين (أو جه مع IMEI1/IMEI2 مطبوع) بس هو اللي بيتكتب.
+     قراءة واحدة بس → بيتكتب لكن الشيب يبان «مش متأكد»، ومبيتكتبش فوق رقم موجود. */
+  function applyLiveImeis() {
+    const d = state.draft;
+    state.unsure = state.unsure || {};
+    ['imei1', 'imei2'].forEach((k) => {
+      const votes = liveImeiVotes[k] || {};
+      const list = Object.keys(votes);
+      if (!list.length) return;
+      // لو جدول الـTAC محمّل: TAC مش معروف = «مش متأكد». لو لسه بيحمّل: نعتمد على الأصوات
+      const tacLoaded = !!(tacMap && Object.keys(tacMap).length > 0);
+      // الترتيب: اللي الـTAC بتاعه معروف الأول، وبعده الأكتر أصوات
+      const top = list.slice().sort((a, b) => {
+        const ka = tacLoaded && tacModel(a) ? 1 : 0;
+        const kb = tacLoaded && tacModel(b) ? 1 : 0;
+        if (ka !== kb) return kb - ka;
+        return (votes[b] || 0) - (votes[a] || 0);
+      })[0];
+      const tacOk = tacLoaded && !!tacModel(top);
+      const sure = (liveLabelPair && liveLabelPair[k] === top) || tacOk || (!tacLoaded && votes[top] >= 2);
+      if (top === d[k]) { state.unsure[k] = !sure; return; }
+      if (k === 'imei2' && (top === d.imei1 || top === liveImeiVotes.imei1[top])) return;
+      if (!d[k]) {
+        setDraftField(k, top);
+        state.unsure[k] = !sure;
+        return;
+      }
+      // فيه رقم موجود ومختلف: منكتبش فوقه صامت — نعلّمه مش متأكد
+      if (!sure) state.unsure[k] = true;
+    });
+    if (typeof renderCamChips === 'function') renderCamChips();
+  }
   function liveOcrNeeded() {
     const d = state.draft;
-    return !(d.name && d.storage && d.colour);
+    if (!(d.name && d.storage && d.colour)) return true;
+    // لسه IMEI ناقص؟ نكمّل شوية كمان (بحد أقصى) بدل ما نقفل على طول
+    if ((!d.imei1 || !d.imei2) && liveOcrTries < 40) return true;
+    return false;
   }
   function stopLiveOcr() {
     if (liveOcrT) { clearInterval(liveOcrT); liveOcrT = null; }
@@ -2365,10 +2430,30 @@
         const f = (ocr && ocr.fields) || null;
         if (!f) continue;
         const canon = f.name ? canonicalName(f.name) : '';
-        const patch = { name: canon, storage: f.storage || '', ram: f.ram || '', colour: f.colour ? colourLabel(f.colour) : '' };
+        const patch = { name: canon, storage: f.storage || '', ram: f.ram || '', colour: f.colour ? colourLabel(f.colour) : '', serial: f.serial || '', labeled: !!f.labeled };
         if (patch.name || patch.storage || patch.colour) { applyOcrFields(patch, ocr.confidence, true); got = true; }
+        // تصويت على أرقام الـIMEI: الرقم لازم يتقرأ في مسارين قبل ما يتسجل
+        if (f.imei1) voteImei('imei1', f.imei1);
+        if (f.imei2) voteImei('imei2', f.imei2);
+        if (f.imei1 && f.imei2 && f.labeled) liveLabelPair = { imei1: f.imei1, imei2: f.imei2 };
         if (!liveOcrNeeded()) break;
       }
+      // IMEI لسه ناقص؟ مسار زيادة على الجزء اللي فيه سطور الأرقام في الملصق
+      const dNow = state.draft;
+      if (label && (!dNow.imei1 || !dNow.imei2)) {
+        const low = { vx: label.vx, vy: label.vy + label.vh * 0.30, vw: label.vw, vh: label.vh * 0.70 };
+        const c3 = cropVideo(cam, low, 2100);
+        if (c3) {
+          const o3 = await window.OCR.recognize(c3, null, { rotations: false });
+          const f3 = (o3 && o3.fields) || null;
+          if (f3) {
+            if (f3.imei1) voteImei('imei1', f3.imei1);
+            if (f3.imei2) voteImei('imei2', f3.imei2);
+            if (f3.imei1 && f3.imei2 && f3.labeled) liveLabelPair = { imei1: f3.imei1, imei2: f3.imei2 };
+          }
+        }
+      }
+      applyLiveImeis();
       if (label) showLabelBox(label);
       const cut = !!(g && detectLabel(g) && detectLabel(g).touch);
       if (got || !liveOcrNeeded()) liveHint('', true);
