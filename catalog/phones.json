@@ -5397,7 +5397,8 @@
    "announced": "Sep 2026",
    "source": "https://www.gsmarena.com/motorola-phones-4.php",
    "colors": [
-    "Titanium"
+    "Black",
+    "Silver"
    ],
    "model_codes": [
     "A2684",
@@ -5406,7 +5407,13 @@
     "watch6,18"
    ],
    "code": "A2684",
-   "spec_source": "https://www.gsmarena.com/apple_watch_ultra-11827.php"
+   "spec_source": "https://www.gsmarena.com/motorola_watch_ultra-14921.php",
+   "storages": [
+    "32GB"
+   ],
+   "rams": [
+    "2GB"
+   ]
   },
   {
    "brand": "Nothing",
@@ -6412,16 +6419,22 @@
    "announced": "Sep 2026",
    "source": "https://www.gsmarena.com/oppo-phones-82.php",
    "colors": [
-    "Black",
-    "Gold"
+    "Star White",
+    "Solar Orange"
    ],
    "storages": [
-    "64GB"
+    "128GB",
+    "256GB"
    ],
    "rams": [
-    "4GB"
+    "6GB",
+    "8GB"
    ],
-   "spec_source": "https://www.gsmarena.com/lenovo_k14_plus-12008.php"
+   "spec_source": "https://www.gsmarena.com/oppo_k14_plus_5g-14963.php",
+   "model_codes": [
+    "CPH3009"
+   ],
+   "code": "CPH3009"
   },
   {
    "brand": "OPPO",
@@ -6985,7 +6998,29 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2025",
-   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php",
+   "colors": [
+    "Infinite Black",
+    "Ultra Violet",
+    "Sand Storm"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "CPH2747",
+    "CPH2745",
+    "PLK110",
+    "CPH2749"
+   ],
+   "code": "CPH2747",
+   "spec_source": "https://www.gsmarena.com/oneplus_15_5g-14206.php"
   },
   {
    "brand": "OnePlus",
@@ -7034,7 +7069,26 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php",
+   "colors": [
+    "Brown",
+    "Green",
+    "White"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "PLZ110"
+   ],
+   "code": "PLZ110",
+   "spec_source": "https://www.gsmarena.com/oneplus_15t_5g-14385.php"
   },
   {
    "brand": "OnePlus",
@@ -7049,7 +7103,26 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/oneplus-phones-95.php"
+   "source": "https://www.gsmarena.com/oneplus-phones-95.php",
+   "colors": [
+    "Black",
+    "Silver",
+    "Orange"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB",
+    "16GB"
+   ],
+   "model_codes": [
+    "PYB110"
+   ],
+   "code": "PYB110",
+   "spec_source": "https://www.gsmarena.com/oneplus_16_5g-14974.php"
   },
   {
    "brand": "OnePlus",
@@ -7841,27 +7914,20 @@
    "announced": "Sep 2025",
    "source": "https://www.gsmarena.com/realme-phones-118.php",
    "colors": [
-    "Infinite Black",
-    "Ultra Violet",
-    "Sand Storm"
+    "Silk Pink",
+    "Suit Titanium"
    ],
    "storages": [
-    "256GB",
-    "512GB",
-    "1TB"
+    "256GB"
    ],
    "rams": [
-    "12GB",
-    "16GB"
+    "12GB"
    ],
    "model_codes": [
-    "CPH2747",
-    "CPH2745",
-    "PLK110",
-    "CPH2749"
+    "RMX5106"
    ],
-   "code": "CPH2747",
-   "spec_source": "https://www.gsmarena.com/oneplus_15_5g-14206.php"
+   "code": "RMX5106",
+   "spec_source": "https://www.gsmarena.com/realme_15_5g_(global)-14318.php"
   },
   {
    "brand": "Realme",
@@ -7950,24 +8016,24 @@
    "announced": "Sep 2025",
    "source": "https://www.gsmarena.com/realme-phones-118.php",
    "colors": [
-    "Brown",
-    "Green",
-    "White"
+    "Silk Blue",
+    "Suit Titanium",
+    "Flowing Silver"
    ],
    "storages": [
+    "128GB",
     "256GB",
-    "512GB",
-    "1TB"
+    "512GB"
    ],
    "rams": [
-    "12GB",
-    "16GB"
+    "8GB",
+    "12GB"
    ],
    "model_codes": [
-    "PLZ110"
+    "RMX5111"
    ],
-   "code": "PLZ110",
-   "spec_source": "https://www.gsmarena.com/oneplus_15t_5g-14385.php"
+   "code": "RMX5111",
+   "spec_source": "https://www.gsmarena.com/realme_15t_5g-14105.php"
   },
   {
    "brand": "Realme",
@@ -8017,24 +8083,22 @@
    "announced": "Jan 2025",
    "source": "https://www.gsmarena.com/realme-phones-118.php",
    "colors": [
-    "Black",
-    "Silver",
-    "Orange"
+    "White Swan",
+    "Black Cloud"
    ],
    "storages": [
-    "256GB",
-    "512GB",
-    "1TB"
+    "128GB",
+    "256GB"
    ],
    "rams": [
-    "12GB",
-    "16GB"
+    "8GB",
+    "12GB"
    ],
    "model_codes": [
-    "PYB110"
+    "RMX5171"
    ],
-   "code": "PYB110",
-   "spec_source": "https://www.gsmarena.com/oneplus_16_5g-14974.php"
+   "code": "RMX5171",
+   "spec_source": "https://www.gsmarena.com/realme_16_5g-14419.php"
   },
   {
    "brand": "Realme",
