@@ -651,14 +651,23 @@
     try {
       const BP = window.BRAND_PROFILES;
       if (BP) {
-        const prof = BP.byCode(out.model) || BP.byText(all) || (out.name ? BP.byText(out.name) : null);
         /* كود ناقص بادئة حرفية موجودة في النص (ES54 → XQ-ES54) */
         if (out.model && /^[A-Z]{2}\d{2,4}[A-Z]?$/i.test(out.model)) {
           const mp = new RegExp('\\b([A-Z]{1,4}-)' + out.model + '\\b', 'i').exec(all);
           if (mp) out.model = (mp[1] + out.model).toUpperCase();
         }
+        const prof = BP.byCode(out.model) || BP.byText(all) || (out.name ? BP.byText(out.name) : null);
         if (prof) {
           out.brandProfile = prof.id;
+          /* كود ملزوق في آخر الاسم (Xperia 5 V XQ-CQ54 / Pixel 9 G3T6C) */
+          if (out.name) {
+            const toks = out.name.split(/\s+/).filter(Boolean);
+            const last = toks[toks.length - 1];
+            if (toks.length > 1 && last && BP.isCode(prof, last)) {
+              out.name = toks.slice(0, -1).join(' ').trim();
+              if (!out.model || !BP.isCode(prof, out.model)) out.model = last.toUpperCase();
+            }
+          }
           const alt = BP.best(all, prof);
           if (out.model && BP.fromName(out.model, out.name)) out.model = alt || '';
           else if (out.model && !BP.isCode(prof, out.model) && alt) out.model = alt;
