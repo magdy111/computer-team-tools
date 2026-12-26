@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.10';
+  const APP_VERSION = 'v10.11';
 
   const state = {
     devices: [],
@@ -4368,6 +4368,7 @@
     return !!(y && y.ownerMember);
   }
   function permsList() { return amOwner() ? ADMIN_PERMS_OWNER : SERVER_PERMS; }
+  function isOwnerNow() { return !!(adminCode() || amOwner()); }
 
   function canAdmin() {
     if (adminCode()) return true;
@@ -4427,6 +4428,7 @@
     if (code === 'missing_permission') return T('admNoPerm', { p: permNameAr(data.permission) });
     if (code === 'rate_limited') return T('admBusyRetry', { s: (data && data.retryAfter) || 5 });
     if (code === 'admin_permission_owner_only') return T('admAdminOwnerOnly');
+    if (code === 'owner_only') return T('admOwnerOnly');
     if (code === 'cannot_modify_owner') return T('admCantModifyOwner');
     const map = {
       bad_admin_code: 'admBadCode', bad_team_code: 'syncBadCode', device_blocked: 'admBlocked',
@@ -4568,10 +4570,40 @@
     box.innerHTML = state.branches.length
       ? state.branches.map(b => '<div class="brow"><span class="bico"><svg width="17" height="17"><use href="#i-users"/></svg></span>' +
           '<span class="btxt"><b>' + esc(b.name || b.branchId) + '</b><span>' +
-          esc(brStatsText(b)) + '</span></span></div>').join('')
+          esc(brStatsText(b)) + '</span></span>' +
+          '<span class="bractions">' +
+          '<button class="brmini" type="button" data-br-rename="' + esc(b.branchId) + '">' + esc(T('brRename')) + '</button>' +
+          '<button class="brmini' + (b.active === false ? '' : ' off') + '" type="button" data-br-toggle="' + esc(b.branchId) + '" data-br-active="' + (b.active === false ? '0' : '1') + '">' + esc(b.active === false ? T('brEnable') : T('brDisable')) + '</button>' +
+          '</span></div>').join('')
       : '<div class="soon">' + esc(T('brOwnerEmpty')) + '</div>';
+    wireBrRows();
     const sel = $('#brHeadBranch');
     if (sel) sel.innerHTML = state.branches.map(x => '<option value="' + esc(x.branchId) + '">' + esc(x.name || x.branchId) + '</option>').join('');
+    const flt = $('#admBranchFilter');
+    if (flt) flt.innerHTML = '<option value="">' + esc(T('brAll')) + '</option>' +
+      state.branches.map(x => '<option value="' + esc(x.branchId) + '"' + (state.admBranch === x.branchId ? ' selected' : '') + '>' + esc(x.name || x.branchId) + '</option>').join('');
+  }
+
+  function wireBrRows() {
+    $$('#brOwnerList [data-br-rename]').forEach(b => b.addEventListener('click', async (ev) => {
+      ev.stopPropagation();
+      const id = b.dataset.brRename;
+      const cur = (state.branches || []).find(x => x.branchId === id) || {};
+      const nm = window.prompt(T('brRenameAsk'), cur.name || '');
+      if (nm === null) return;
+      const name = String(nm).trim();
+      if (!name || name === cur.name) return;
+      try { await adminCall('/admin/branches/update', { branchId: id, name: name }); toast(T('brRenamed')); await brLoadBranches(); }
+      catch (e) { toast(adminErrMsg(e), true); }
+    }));
+    $$('#brOwnerList [data-br-toggle]').forEach(b => b.addEventListener('click', async (ev) => {
+      ev.stopPropagation();
+      const id = b.dataset.brToggle;
+      const on = b.dataset.brActive === '1';
+      if (!window.confirm(on ? T('brDisableAsk') : T('brEnableAsk'))) return;
+      try { await adminCall('/admin/branches/update', { branchId: id, active: !on }); toast(on ? T('brDisabled') : T('brEnabled')); await brLoadBranches(); }
+      catch (e) { toast(adminErrMsg(e), true); }
+    }));
   }
 
   async function brAddHead() {
@@ -4613,7 +4645,13 @@
   function membersListHtml() {
     const list = (state.admin.members || []).slice().sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
     const rows = list.length ? list.map(memberRowHtml).join('') : '<div class="soon">' + esc(T('membersEmpty')) + '</div>';
-    return '<div class="admrow"><span class="admcount">' + esc(T('admMembers')) + ' \u00b7 ' + num(list.length) + '</span>' +
+    return (isOwnerNow()
+        ? '<div class="admrow brfilter"><span class="admcount">' + esc(T('brFilter')) + '</span><select id="admBranchFilter">' +
+          '<option value="">' + esc(T('brAll')) + '</option>' +
+          (state.branches || []).map(b => '<option value="' + esc(b.branchId) + '"' + (state.admBranch === b.branchId ? ' selected' : '') + '>' + esc(b.name || b.branchId) + '</option>').join('') +
+          '</select></div>'
+        : '') +
+      '<div class="admrow"><span class="admcount">' + esc(T('admMembers')) + ' \u00b7 ' + num(list.length) + '</span>' +
       '<button class="admrefresh" id="admRefresh" type="button">' + esc(T('admRefresh')) + '</button></div>' +
       '<div class="memlist">' + rows + '</div>' +
       '<div class="recentbox"><div class="admrow"><span class="admcount">' + esc(T('recentTitle')) + '</span></div>' +
@@ -4622,7 +4660,7 @@
         '<span class="rtime">' + esc(fmtDMY(d.createdAt).slice(0, 5)) + '</span></div>').join('') || '<div class="soon">' + esc(T('recentEmpty')) + '</div>') +
       '</div>' +
       brOwnerCardHtml() +
-      '<div class="adminrow"><button class="btn ghost jsShare" type="button"><svg width="16" height="16"><use href="#i-send"/></svg><span>' + esc(T('shareCode')) + '</span></button></div>' +
+      (BRANCHES_ON ? '' : '<div class="adminrow"><button class="btn ghost jsShare" type="button"><svg width="16" height="16"><use href="#i-send"/></svg><span>' + esc(T('shareCode')) + '</span></button></div>') +
       '<div class="addmember"><input id="newMemberName" type="text" autocomplete="off" placeholder="' + esc(T('addMemberPh')) + '"><button class="btn ghost" id="btnAddMember" type="button"><span>' + esc(T('addMember')) + '</span></button></div>' +
       '<div class="admreqbox"><div class="admrow"><span class="admcount">' + esc(T('admRequests')) + ' \u00b7 ' + num((state.admin.requests || []).length) + '</span></div>' +
       ((state.admin.requests || []).length
@@ -4632,8 +4670,8 @@
           '<button type="button" class="nobtn" data-reject="' + esc(r.requestId) + '">' + esc(T('reject')) + '</button></div></div>').join('')
         : '<div class="soon">' + esc(T('noRequests')) + '</div>') +
       '</div>' +
-      (canRotate() ? '<div class="admnamebox"><input id="teamNameIn" type="text" autocomplete="off" maxlength="60" value="' + esc(teamName()) + '" placeholder="' + esc(T('teamNamePh')) + '"><button class="btn ghost" id="btnTeamName" type="button"><span>' + esc(T('teamNameSave')) + '</span></button></div>' : '') +
-      (canRotate() ? '<button class="btn ghost" id="admRotate" type="button"><span>' + esc(T('admRotate')) + '</span></button>' : '') +
+      (isOwnerNow() ? '<div class="admnamebox"><input id="teamNameIn" type="text" autocomplete="off" maxlength="60" value="' + esc(teamName()) + '" placeholder="' + esc(T('teamNamePh')) + '"><button class="btn ghost" id="btnTeamName" type="button"><span>' + esc(T('teamNameSave')) + '</span></button></div>' : '') +
+      (isOwnerNow() ? '<button class="btn ghost" id="admRotate" type="button"><span>' + esc(T('admRotate')) + '</span></button>' : '') +
       '<button class="btn ghost" id="btnActivity" type="button"><span>' + esc(T('admActivity')) + '</span></button>' +
       '<button class="btn ghost" id="admRelogin" type="button"><span>' + esc(T('admRelogin')) + '</span></button>' +
       '<div class="admstat" id="admStat" hidden></div>' +
@@ -4839,7 +4877,7 @@
   async function loadMembers(silent) {
     if (!canAdmin()) return;
     try {
-      const out = await adminCall('/admin/members');
+      const out = await adminCall('/admin/members' + (isOwnerNow() && state.admBranch ? '?branch=' + encodeURIComponent(state.admBranch) : ''));
       state.admin.members = out.members || [];
       if (state.admin.view === 'member' && state.admin.current) {
         const fresh = state.admin.members.find(m => (state.admin.current.memberId && m.memberId === state.admin.current.memberId) || (state.admin.current.deviceId && m.deviceId === state.admin.current.deviceId));
@@ -4893,6 +4931,8 @@
     const acts = [];
     acts.push('<button class="btn ghost" id="mmOpen" type="button"><span>' + esc(T('admOpenProfile')) + '</span></button>');
     if (m.claimed && m.deviceId && !(m.ownerMember && !adminCode())) acts.push('<button class="btn ghost" id="mmUnclaim" type="button"><span>' + esc(T('unclaim')) + '</span></button>');
+    if (isOwnerNow() && (state.branches || []).length && !m.ownerMember) acts.push('<button class="btn ghost" id="mmMove" type="button"><span>' + esc(T('brMove')) + '</span></button>');
+    if (isOwnerNow() && m.isHead && m.deviceId) acts.push('<button class="btn ghost" id="mmResetClaim" type="button"><span>' + esc(T('brResetClaim')) + '</span></button>');
     if (!(m.ownerMember && !adminCode()) && m.deviceId !== deviceId() && !isLastManager(m)) acts.push('<button class="btn ghost danger" id="mmDelete" type="button"><span>' + esc(T('admDelete')) + '</span></button>');
     $('#mmActions').innerHTML = acts.join('');
     sheet.hidden = false;
@@ -4901,6 +4941,24 @@
     $('#mmOpen').addEventListener('click', () => { closeMemberMenu(); openProfile(memberId); });
     const un = $('#mmUnclaim');
     if (un) un.addEventListener('click', () => { closeMemberMenu(); unclaimMember(m.memberId); });
+    const mv = $('#mmMove');
+    if (mv) mv.addEventListener('click', async () => {
+      closeMemberMenu();
+      const list = (state.branches || []).map((b, i) => (i + 1) + ') ' + (b.name || b.branchId)).join('\n');
+      const pick = window.prompt(T('brMoveAsk') + '\n' + list, '');
+      if (pick === null) return;
+      const br = (state.branches || [])[Number(String(pick).trim()) - 1];
+      if (!br) { toast(T('brMoveBad'), true); return; }
+      try { await adminCall('/admin/members/move', { memberId: m.memberId, branchId: br.branchId }); toast(T('brMoved')); await loadMembers(true); }
+      catch (e) { toast(adminErrMsg(e), true); }
+    });
+    const rc = $('#mmResetClaim');
+    if (rc) rc.addEventListener('click', async () => {
+      closeMemberMenu();
+      if (!window.confirm(T('brResetClaimAsk'))) return;
+      try { await adminCall('/admin/members/head/reset-claim', { memberId: m.memberId }); toast(T('brClaimReset')); await loadMembers(true); }
+      catch (e) { toast(adminErrMsg(e), true); }
+    });
     const de = $('#mmDelete');
     if (de) de.addEventListener('click', async () => { closeMemberMenu(); await deleteMember(m.memberId, m.owner || m.name || ''); if (!(state.admin.members || []).some(x => x.memberId === m.memberId)) { state.admin.view = 'list'; state.admin.current = null; renderAdmin(); } });
   }
@@ -4921,6 +4979,8 @@
 
   function wireMembersList() {
     try { wireBrOwner(); } catch (e) {}
+    const flt = $('#admBranchFilter');
+    if (flt) flt.addEventListener('change', () => { state.admBranch = flt.value || ''; loadMembers(true); });
     const tn = $('#btnTeamName');
     if (tn) tn.addEventListener('click', () => saveTeamName((($('#teamNameIn') || {}).value || '')));
     const relog = $('#admRelogin');
