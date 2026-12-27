@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.191';
+  const APP_VERSION = 'v10.192';
 
   const state = {
     devices: [],
@@ -11880,6 +11880,20 @@
 
   async function boot() {
     try { learnPullStart(); } catch (e) {}
+    /* v10.192: تحذير مسبق مرة واحدة لو مساحة التخزين قربت تخلص */
+    try {
+      setTimeout(async () => {
+        if (!navigator.storage || !navigator.storage.estimate) return;
+        if (localStorage.getItem('dl.storageWarned') === '1') return;
+        const est = await navigator.storage.estimate();
+        const used = Number(est && est.usage) || 0, quota = Number(est && est.quota) || 0;
+        if (quota && used / quota > 0.85) {
+          localStorage.setItem('dl.storageWarned', '1');
+          toast(T('storageLow'), true);
+          dlog('storage_low', { used: used, quota: quota });
+        }
+      }, 6000);
+    } catch (e) {}
     I18N.set(localStorage.getItem('imeilog.lang') || 'ar');
     const saved = localStorage.getItem('imeilog.lang');
     document.documentElement.lang = I18N.lang;
