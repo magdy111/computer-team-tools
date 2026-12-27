@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.116';
+  const APP_VERSION = 'v10.118';
 
   const state = {
     devices: [],
@@ -1116,9 +1116,11 @@
       : '<div class="empty">' + esc(T('nsNoMatch')) + '</div>';
     box.querySelectorAll('button[data-name]').forEach(b => {
       b.addEventListener('click', () => {
+        state.manualName = false;
         setDraftField('name', b.dataset.name);
         fixAppleSerial();
         refreshFields();
+        try { syncPickOnly(); } catch (e) {}
         closeNameSheet();
       });
     });
@@ -1149,7 +1151,8 @@
     const b = brandOfName(state.draft.name);
     nsBrand = b || '';
     nsQuery = '';
-    nsBrandOpen = !nsBrand;
+    /* بنفتح على قايمة الموديلات على طول (بحث بالاسم أو الماركة) — البراند بيبقى حقل يتفتح لو حبيت */
+    nsBrandOpen = false;
     const sEl = $('#nsSearch');
     if (sEl) sEl.value = '';
     renderNameSheet();
@@ -1214,6 +1217,28 @@
     if (rec.barcode) mapPut('dl.bcmap', rec.barcode, name);
   }
 
+  /* الحقول اللي بقت اختيارات مش كتابة: الموديل + المساحة/الرام + اللون.
+     الكتابة بالإيد مسموحة بس لما الموديل مش في الكتالوج (استثناء واضح). */
+  function syncPickOnly() {
+    const d = state.draft;
+    const known = !!(d.name && (catalogFind(d.name) || specFor(d.name) || (coloursFor(d.name) || []).length));
+    const manual = state.manualName === true;
+    const lock = known && !manual;
+    const nameEl = $('#fName');
+    if (nameEl) { nameEl.readOnly = lock; nameEl.classList.toggle('pickslot', lock); }
+    ['#fStorage', '#fRam', '#fColour'].forEach((sel) => {
+      const el = $(sel);
+      if (!el) return;
+      el.readOnly = lock;
+      el.classList.toggle('pickslot', lock);
+    });
+    const hint = $('#pickHint');
+    if (hint) {
+      hint.hidden = !known;
+      if (known) hint.textContent = T('pickHint');
+    }
+  }
+
   function renderFieldChips() {
     const el = $('#fieldChips');
     if (!el) return;
@@ -1240,6 +1265,96 @@
       const txt = r.label + (unsure ? ' · ' + T('unsure') : '');
       return '<button type="button" class="fchip ' + cls + '" data-goto="' + r.k + '">' + esc(txt) + '</button>';
     }).join('');
+  }
+
+  /* ---------- قراية الباركود لايف أثناء المعاينة ---------- */
+  let bcTimer = null;
+  let bcSeen = '';
+  let bcBusy = false;
+
+  function bcStopLive() {
+    if (bcTimer) { clearInterval(bcTimer); bcTimer = null; }
+    bcBusy = false;
+  }
+
+  function bcStartLive() {
+    bcStopLive();
+    bcSeen = '';
+    /* إطار صغير كل ~١.٣ ثانية: كفاية للباركود وخفيف على المعالج */
+    bcTimer = setInterval(async () => {
+      if (bcBusy) return;
+      if (!Scanner.isActive || !Scanner.isActive()) return;
+      const v = $('#cam');
+      if (!v || !v.videoWidth) return;
+      if (document.hidden) return;
+      bcBusy = true;
+      try {
+        const c = document.createElement('canvas');
+        const scale = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
+        c.width = Math.round(v.videoWidth * scale);
+        c.height = Math.round(v.videoHeight * scale);
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        const codes = await Scanner.decodeSource(c, c.width, c.height);
+        const list = (codes || []).map((x) => (typeof x === 'string' ? x : (x && x.text) || '')).filter(Boolean);
+        for (const raw of list) {
+          const k = bcKey(String(raw).replace(/\D/g, ''));
+          if (!k || k === bcSeen) continue;
+          const map = bcMap();
+          if (map[k]) {
+            bcSeen = k;
+            setDraftField('barcode', k);
+            bcFill(k);
+            haptic('snap');
+            bcStopLive();
+            break;
+          }
+        }
+      } catch (e) { /* قراءة فاشلة: نحاول تاني في الدورة الجاية */ }
+      bcBusy = false;
+    }, 1300);
+  }
+
+  /* ---------- الباركود = معرّف الفئة ----------
+     نفس المواصفات = نفس الباركود. الخريطة بتتبني من السجلات (المحلية + الفريق) كلها،
+     فأي حفظ فيه باركود + موديل/فئة/لون بيعلّم الباركود ده تلقائيًا. */
+  function bcKey(v) {
+    const t = String(v || '').trim();
+    return t.length >= 8 ? t : '';
+  }
+
+  function bcMap() {
+    const map = {};
+    const add = (r) => {
+      if (!r) return;
+      const k = bcKey(r.barcode);
+      if (!k) return;
+      if (!r.name && !r.storage) return;
+      map[k] = { name: r.name || '', storage: r.storage || '', ram: r.ram || '', colour: r.colour || '' };
+    };
+    (state.devices || []).forEach(add);
+    try { (state.teamRecords || []).forEach(add); } catch (e) {}
+    return map;
+  }
+
+  /* لو الباركود معروف: نعبّي الموديل والمساحة/الرام واللون ونعلّمهم «من الباركود» */
+  function bcFill(barcode) {
+    const k = bcKey(barcode);
+    if (!k) return false;
+    const hit = bcMap()[k];
+    if (!hit) return false;
+    const d = state.draft;
+    if (hit.name) d.name = hit.name;
+    if (hit.storage) d.storage = hit.storage;
+    if (hit.ram) d.ram = hit.ram;
+    if (hit.colour) d.colour = hit.colour;
+    state.fromBarcode = true;
+    ['name', 'storage', 'ram', 'colour'].forEach((f) => {
+      const el = FIELD_IDS[f] ? $(FIELD_IDS[f]) : null;
+      if (el && !el.value) el.value = d[f] || '';
+    });
+    refreshFields();
+    try { toast(T('bcFilled')); } catch (e) {}
+    return true;
   }
 
   /* الضغط على شيب الحقل يوديك للحقل على طول */
@@ -1341,6 +1456,7 @@
   function renderChips() {
     renderSizeChips();
     renderColourChips();
+    try { syncPickOnly(); } catch (e) {}
     const cc = $('#colourChips');
     if (cc && !cc.dataset.wired) {
       cc.dataset.wired = '1';
@@ -8607,6 +8723,9 @@
     $$('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
 
     $('#btnSettings').addEventListener('click', openSettings);
+    /* خانة الاسم بقت منتقي: الضغط عليها يفتح قايمة الموديلات (إلا في وضع الكتابة اليدوية) */
+    const nameEl2 = $('#fName');
+    if (nameEl2) nameEl2.addEventListener('click', () => { if (state.manualName !== true) { haptic('tap'); openNameSheet(); } });
     $('#camToggle').addEventListener('click', () => { if (sheetIsOpen) { closeReviewSheet(); retakePhoto(); return; } if (state.camCollapsed) openCamScreen(); else closeCamScreen(); });
     /* شيت المراجعة: خلفية أو سحب لتحت = رجوع للكاميرا */
     if ($('#rvBd')) $('#rvBd').addEventListener('click', () => { closeReviewSheet(); retakePhoto(); });
@@ -8651,7 +8770,7 @@
     $('#namePick').addEventListener('click', openNameSheet);
     $('#nsSearch').addEventListener('input', (e) => { nsQuery = e.target.value; renderNameSheet(); });
     $('#nsBrandField').addEventListener('click', () => toggleBrandList());
-    $('#nsOwn').addEventListener('click', () => { closeNameSheet(); $('#fName').focus(); });
+    $('#nsOwn').addEventListener('click', () => { state.manualName = true; closeNameSheet(); refreshFields(); $('#fName').focus(); });
     $('#nameSheet').querySelector('[data-close]').addEventListener('click', closeNameSheet);
     $('#updateNow').addEventListener('click', () => {
       if (hasUnsaved() && !window.confirm(T('updateConfirm'))) return;
@@ -8736,6 +8855,7 @@
         $('#cam').addEventListener('loadedmetadata', syncCamAspect);
         setTimeout(syncCamAspect, 600);
         startGuide();
+        try { bcStartLive(); } catch (e) {}
       }
     });
 
@@ -8790,6 +8910,7 @@
             img.src = cv.toDataURL('image/jpeg', 0.9);
             img.hidden = false;
           }
+          bcStopLive();
           tkShow(false);
       if ($('#btnRetake')) $('#btnRetake').hidden = false;
           if ($('#btnStart')) $('#btnStart').hidden = true;
@@ -10100,5 +10221,5 @@
   document.addEventListener('DOMContentLoaded', () => setTimeout(ensureSheetCloseHook, 500));
   document.addEventListener('DOMContentLoaded', boot);
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
-  window.__app = { state, luhn, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
