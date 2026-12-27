@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.196';
+  const APP_VERSION = 'v10.197';
 
   const state = {
     devices: [],
@@ -2434,9 +2434,29 @@
         if (last && b.a - last.b <= Math.max(6, Math.round(h * 0.015))) last.b = b.b;
         else merged.push({ a: b.a, b: b.b });
       });
-      /* نطاقات الباركود = اللي ارتفاعها معقول؛ وناخد اتحادها */
-      const tall = merged.filter((b) => (b.b - b.a) >= 3);
+      /* نطاقات الباركود = اللي ارتفاعها معقول */
+      let tall = merged.filter((b) => (b.b - b.a) >= 3);
       if (!tall.length) return null;
+      /* v10.197: ملصقين منفصلين؟ نقسم لمجموعات ونختار اللي فيها الباركود */
+      let multiCount = 0;
+      if (tall.length > 1) {
+        const heights = tall.map((b) => b.b - b.a).sort((x, y) => x - y);
+        const medH = heights[Math.floor(heights.length / 2)] || 4;
+        const gapMin = Math.max(Math.round(h * 0.05), medH * 3);
+        const groups = [[tall[0]]];
+        for (let i = 1; i < tall.length; i++) {
+          const prev = groups[groups.length - 1][groups[groups.length - 1].length - 1];
+          if (tall[i].a - prev.b > gapMin) groups.push([tall[i]]);
+          else groups[groups.length - 1].push(tall[i]);
+        }
+        if (groups.length > 1) {
+          multiCount = groups.length;
+          /* نختار المجموعة اللي مجموع عرض شرايطها أكبر (الملصق اللي فيه باركود) */
+          const score = (grp) => grp.reduce((sum, b) => sum + (b.b - b.a), 0);
+          groups.sort((a, b) => score(b) - score(a));
+          tall = groups[0];
+        }
+      }
       const top0 = tall[0].a, bot0 = tall[tall.length - 1].b;
       const spanH = bot0 - top0 + 1;
       if (spanH < h * 0.05) return null;
@@ -2466,7 +2486,7 @@
       return {
         vx: x0 * sx, vy: y0 * sy, vw: bw2 * sx, vh: bh2 * sy,
         frac: +((bw2 * bh2) / (w * h)).toFixed(3), aspect: +(bw2 / bh2).toFixed(2),
-        bands: tall.length, center: false, src: 'sticker'
+        bands: tall.length, center: false, src: 'sticker', multi: multiCount
       };
     } catch (e) { return null; }
   }
@@ -4732,6 +4752,11 @@
       if (nw * nh < 0.03 || nw * nh > 0.98 || nw < 0.15 || nh < 0.05) return false;
       cropState.sel = clampRect({ x: (box.vx / c.width) * W, y: (box.vy / c.height) * H, w: nw * W, h: nh * H }, img);
       renderSel();
+      try {
+        const h = $('#cropHint');
+        if (h) h.textContent = box.multi > 1 ? T('multiLabelPick') : T('cropHint');
+        if (box.multi > 1) dlog('multi_label_box', { n: box.multi });
+      } catch (e) {}
       try { toast(T('cropAutoFound')); } catch (e) {}
       return true;
     } catch (e) { return false; }
