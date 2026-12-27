@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.165';
+  const APP_VERSION = 'v10.166';
 
   const state = {
     devices: [],
@@ -10070,7 +10070,8 @@
         setBtn(T('restore'), 'btnRestore') +
         '<input type="file" id="restoreIn" accept="application/json,.json" hidden>') +
       settingsGroup(T('setGroupLearn'),
-        '<label class="setrow"><span>' + esc(T('learnMode')) + '</span><span class="sw' + (state.learnMode ? ' on' : '') + '"><input type="checkbox" id="swLearn"' + (state.learnMode ? ' checked' : '') + '><i></i></span></label>') +
+        '<label class="setrow"><span>' + esc(T('learnMode')) + '</span><span class="sw' + (state.learnMode ? ' on' : '') + '"><input type="checkbox" id="swLearn"' + (state.learnMode ? ' checked' : '') + '><i></i></span></label>' +
+        '<div class="setdesc">' + esc(T('learnModeDesc')) + '</div>') +
       settingsGroup(T('setGroupDiag'),
         setRow(T('setDevice'), devLabel()) +
         setBtn(T('logNow'), 'btnLogNow') +
