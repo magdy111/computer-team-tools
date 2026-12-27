@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.215';
+  const APP_VERSION = 'v10.216';
 
   const state = {
     devices: [],
@@ -13202,6 +13202,35 @@
       return ms;
     };
   }
+  /* v10.216: الغلاف بينادي الدالة دي عند أي خطأ — بتبعت التقرير فورًا */
+  try {
+    window.__dlSendLog = function (reason) {
+      try { logEvent('native_log', { reason: String(reason || '').slice(0, 120) }); } catch (e) {}
+      try { sendDailyLogSoon(); } catch (e) {}
+      return true;
+    };
+  } catch (e) {}
+  /* v10.216: توقيت كل طلب شبكة في dl.dlog */
+  try {
+    const _fetch = window.fetch;
+    if (_fetch && !window.__fetchTimed) {
+      window.__fetchTimed = true;
+      window.fetch = function (input, init) {
+        const url = String((typeof input === 'string') ? input : (input && input.url) || '');
+        const mine = url.indexOf(SYNC_BASE) === 0;
+        const t0 = nowMs();
+        return _fetch.apply(this, arguments).then((res) => {
+          try {
+            if (mine) logEvent('net', { path: url.replace(SYNC_BASE, '').split('?')[0], ms: Math.round(nowMs() - t0), status: res.status });
+          } catch (e) {}
+          return res;
+        }).catch((err) => {
+          try { if (mine) logEvent('net_fail', { path: url.replace(SYNC_BASE, '').split('?')[0], ms: Math.round(nowMs() - t0), msg: String((err && err.message) || err).slice(0, 80) }); } catch (e) {}
+          throw err;
+        });
+      };
+    }
+  } catch (e) {}
   try {
     window.__logEvent = logEvent;
     window.addEventListener('error', (ev) => {
