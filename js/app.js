@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.102';
+  const APP_VERSION = 'v10.103';
 
   const state = {
     devices: [],
@@ -4045,24 +4045,59 @@
   }
 
   let verChecked = false;
+
+  /* الملفات الجديدة بقت على السيرفر فعلًا؟ بنقرا js/app.js نفسه ونتأكد إن رقم النسخة
+     اللي جواه = النسخة اللي المنافيست بيقولها. مفيش تأكيد = مفيش إعادة تحميل. */
+  async function remoteVersionLive(remote) {
+    try {
+      const r = await fetch('js/app.js?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return false;
+      const t = await r.text();
+      return t.indexOf("APP_VERSION = '" + remote + "'") >= 0;
+    } catch (e) { return false; }
+  }
+
   async function checkAppVersion() {
     try {
       const res = await fetch('app-version.json?t=' + Date.now(), { cache: 'no-store' });
       if (!res.ok) return;
       const data = await res.json();
       const remote = String(data && data.version || '');
+      state.remoteVersion = remote;
       if (!remote || remote === APP_VERSION) { verChecked = false; return; }
-      /* نسخة أحدث على السيرفر: نمسح كاش الـSW ونعيد التحميل بنسخة جديدة —
-         بيتخطى إن sw.js نفسه بيتكاش ١٠ دقايق على GitHub Pages */
       if (verChecked) return;
       verChecked = true;
-      const n = Number(sessionStorage.getItem('imei.reloads') || '0');
-      if (n >= 3) { try { showUpdateBar(true); } catch (e) {} return; }
-      sessionStorage.setItem('imei.reloads', String(n + 1));
-      try { if (!swReg) swReg = await navigator.serviceWorker.getRegistration(); if (swReg) await swReg.update(); } catch (e) {}
-      try { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); } catch (e) {}
-      setTimeout(() => { try { location.replace(location.pathname + '?u=' + Date.now()); } catch (e) { location.reload(); } }, 700);
+      /* المسار الآمن: مفيش مسح كاش قبل التأكد. الـSW الجديد بينزّل النسخة كاملة،
+         ولو أي ملف ناقص الـinstall بيفشل والنسخة القديمة تفضل شغالة زي ما هي.
+         إعادة التحميل بتحصل لوحدها لما الـSW الجديد ياخد السيطرة (controllerchange). */
+      try {
+        if (!swReg) swReg = await navigator.serviceWorker.getRegistration();
+        if (swReg) await swReg.update();
+      } catch (e) {}
+      /* لو لسه على النسخة القديمة بعد ١٢ ثانية: نعرض شريط «تحديث» بدل ما نمسح حاجة.
+         الضغط عليه بيتأكد الأول إن الملفات الجديدة موجودة، وبعدها بس ينضّف ويعيد التحميل. */
+      setTimeout(async () => {
+        if (reloading) return;
+        try {
+          const r2 = await fetch('app-version.json?t=' + Date.now(), { cache: 'no-store' });
+          const d2 = await r2.json();
+          if (String(d2 && d2.version || '') === APP_VERSION) return;
+        } catch (e) { return; }
+        showUpdateBar(true);
+      }, 12000);
     } catch (e) {}
+  }
+
+  /* تحديث يدوي (زرار «تحديث» أو شريط التحديث): بنتأكد إن النسخة الجديدة كاملة على
+     السيرفر قبل أي مسح كاش. لو مش كاملة، مفيش أي تغيير — التطبيق يفضل شغال. */
+  async function forceUpdateChecked() {
+    const remote = String(state.remoteVersion || '');
+    if (remote) {
+      const live = await remoteVersionLive(remote);
+      if (!live) { toast(T('updNotReady')); return; }
+    }
+    try { const keys = await caches.keys(); await Promise.all(keys.map(k => caches.delete(k))); } catch (e) {}
+    try { location.replace(location.pathname + '?u=' + Date.now()); } catch (e) { location.reload(); }
   }
 
   async function setupSW() {
@@ -8320,7 +8355,7 @@
     $('#nameSheet').querySelector('[data-close]').addEventListener('click', closeNameSheet);
     $('#updateNow').addEventListener('click', () => {
       if (hasUnsaved() && !window.confirm(T('updateConfirm'))) return;
-      tryApplyUpdate(true);
+      forceUpdateChecked();
     });
 
     $('#btnLang').addEventListener('click', () => {
