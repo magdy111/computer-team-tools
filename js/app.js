@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.57';
+  const APP_VERSION = 'v10.58';
 
   const state = {
     devices: [],
@@ -4975,8 +4975,8 @@
     const me = deviceId();
     const badges = [];
     const isHeadNow = !!(m.isHead || (m.permissions && m.permissions.admin));
-    /* v10.57: المالك ليه شيب «المالك» بس — ومش رئيس قسم */
-    const roleText = m.ownerMember ? T('roleOwner') : (isHeadNow ? T('roleAdmin') : (m.role ? roleLabel(m.role) : ''));
+    /* v10.58: المالك بيظهر «مسؤول قسم» زي باقي المسؤولين + بادج «مطور» بلون مختلف */
+    const roleText = isHeadNow ? T('roleAdmin') : (m.role ? roleLabel(m.role) : '');
     /* الـbadge مايتكررش لو هو نفسه الدور أو فاضي */
     const norm = (v) => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
     const ROLE_ALIASES = ['رئيس قسم', 'مسؤول قسم', 'head of department', 'team leader', 'admin', 'manager'];
@@ -4985,6 +4985,7 @@
     const dupBadge = !bTxt || bKey === norm(roleText) || bKey === norm(m.role) || (roleText && ROLE_ALIASES.indexOf(bKey) >= 0);
     if (bTxt && !dupBadge) badges.push('<i class="mbadge">' + esc(bTxt) + '</i>');
     if (roleText) badges.push('<i class="mrole">' + esc(roleText) + '</i>');
+    if (m.ownerMember) badges.push('<i class="mdev">' + esc(T('badgeDev')) + '</i>');
     if (m.disabled) badges.push('<i class="moff">' + esc(T('admDisabled')) + '</i>');
     if (!m.deviceId) badges.push('<i class="mready">' + esc(T('admReady')) + '</i>');
     if (m.deviceId === me) badges.push('<i class="myou">' + esc(T('admYou')) + '</i>');
@@ -6680,7 +6681,7 @@
     const rows = list.map(m => {
       const nm = m.owner || m.name || T('memberNoName');
       const emp = m.employeeCode || '';
-      const st = m.ownerMember ? T('roleOwner') : memberStateText(m);
+      const st = memberStateText(m);
       return '<div class="member ro"><div class="mmain"><b>' + esc(nm) + '</b>' +
         (emp ? ' <i class="mbadge">' + esc(emp) + '</i>' : '') +
         ' <i class="mrole">' + esc(st) + '</i>' +
