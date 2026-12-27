@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.126';
+  const APP_VERSION = 'v10.127';
 
   const state = {
     devices: [],
@@ -3033,7 +3033,8 @@
     const d = state.devices.find(x => x.id === id);
     if (!d) return;
     state.detailId = id;
-    /* «اتراجع» على السيرفر: متوقف لحد ما النداء يتأكد في اختبار حقيقي */
+    /* أول ما السجل يتفتح: «اتراجع» على السيرفر (الحالة على السيرفر مش محلية) */
+    if (d.reviewed !== true) { try { postReview([id], true); } catch (e) {} }
     const rows = [
       ['IMEI 1', d.imei1, true],
       ['IMEI 2', d.imei2 || T('dNone'), true],
@@ -3052,6 +3053,7 @@
       '<div class="drow">' +
       '<button class="btn ghost" id="dEdit" type="button"><svg width="16" height="16"><use href="#i-pen"/></svg><span>' + esc(T('dEdit')) + '</span></button>' +
       '<button class="btn ghost" id="dCopy" type="button"><svg width="16" height="16"><use href="#i-copy"/></svg><span>' + esc(T('dCopy')) + '</span></button>' +
+      '<button class="btn ghost" id="dReview" type="button"><span>' + esc(T('backToReview')) + '</span></button>' +
       '<button class="btn ghost" id="dDel" type="button" style="color:#FF8A8A"><svg width="16" height="16"><use href="#i-trash"/></svg><span>' + esc(T('dDelete')) + '</span></button>' +
       '</div>' +
       '<button class="btn primary" id="dClose" type="button"><span>' + esc(T('dClose')) + '</span></button>';
@@ -3069,6 +3071,13 @@
       $('#detail').hidden = true;
       toast(T('dDeleted'));
       renderList(); renderSend(); refreshFields();
+    });
+    const rv = $('#dReview');
+    if (rv) rv.addEventListener('click', async () => {
+      const ok = await postReview([id], false);
+      toast(ok ? T('backToReview') : T('admErrGeneric'), !ok);
+      $('#detail').hidden = true;
+      renderList();
     });
     $('#dClose').addEventListener('click', () => { $('#detail').hidden = true; });
   }
