@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.37';
+  const APP_VERSION = 'v10.39';
 
   const state = {
     devices: [],
@@ -7571,7 +7571,9 @@
     if (code === 'code_claimed') return T('brCodeClaimed');
     if (code === 'branch_disabled') return T('brUnavailable');
     if (status === 429 || code === 'too_many_attempts') return T('brTooMany');
-    if (code === 'bad_invite' || code === 'invite_revoked' || code === 'invite_expired') return T('brInviteBad');
+    if (code === 'invite_expired') return T('brInviteExpired');
+    if (code === 'invite_revoked') return T('brInviteRevokedMsg');
+    if (code === 'bad_invite') return T('brInviteBad');
     if (code === 'employee_code_taken') return T('joinEmpTaken');
     if (code === 'already_claimed') return T('brAlready');
     return T('admErrGeneric');
@@ -7631,13 +7633,25 @@
     }
   }
 
+  function inviteMetaText(info) {
+    if (!info || !info.url) return '';
+    const bits = [];
+    if (info.maxUses === undefined || info.maxUses === null || Number(info.maxUses) <= 0) bits.push(T('invUsesFree'));
+    else bits.push(T('invUses', { u: num(info.uses || 0), m: num(info.maxUses) }));
+    if (info.expiresAt) bits.push(T('invExpires', { d: fmtDMY(info.expiresAt) }));
+    return bits.join(' · ');
+  }
+
   async function brLoadInvite() {
     try {
       const res = await adminCall('/admin/branch/invite');
       state.brInvite = (res && res.url) || '';
-    } catch (e) { state.brInvite = ''; }
+      state.brInviteInfo = res || null;
+    } catch (e) { state.brInvite = ''; state.brInviteInfo = null; }
     const el = $('#brInviteUrl');
     if (el) el.textContent = state.brInvite || T('brInviteNone');
+    const meta = $('#brInviteMeta');
+    if (meta) meta.textContent = inviteMetaText(state.brInviteInfo);
     return state.brInvite;
   }
 
@@ -7646,8 +7660,11 @@
     try {
       const res = await adminCall('/admin/branch/invite', {});
       state.brInvite = (res && res.url) || '';
+      state.brInviteInfo = res || null;
       const el = $('#brInviteUrl');
       if (el) el.textContent = state.brInvite || '';
+      const meta = $('#brInviteMeta');
+      if (meta) meta.textContent = inviteMetaText(state.brInviteInfo);
       toast(T('brInviteRotated'));
     } catch (e) { toast(adminErrMsg(e), true); }
   }
@@ -7657,8 +7674,11 @@
     try {
       await adminCall('/admin/branch/invite/revoke', {});
       state.brInvite = '';
+      state.brInviteInfo = null;
       const el = $('#brInviteUrl');
       if (el) el.textContent = T('brInviteNone');
+      const meta = $('#brInviteMeta');
+      if (meta) meta.textContent = '';
       toast(T('brInviteRevoked'));
     } catch (e) { toast(adminErrMsg(e), true); }
   }
@@ -7673,6 +7693,7 @@
     if (!canAddMembers()) return '';
     return '<div class="card" id="brInviteCard"><div class="card-title">' + esc(T('brInviteTitle')) + '</div>' +
       '<div class="invlink" id="brInviteUrl">—</div>' +
+      '<div class="invmeta" id="brInviteMeta"></div>' +
       '<div class="drow" style="margin-top:10px">' +
       '<button class="btn ghost" id="brInvCopy" type="button" style="flex:1"><span>' + esc(T('copyCode')) + '</span></button>' +
       '<button class="btn primary" id="brInvShare" type="button" style="flex:1.4"><svg width="16" height="16"><use href="#i-send"/></svg><span>' + esc(T('brInviteShare')) + '</span></button>' +
