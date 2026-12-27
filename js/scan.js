@@ -357,40 +357,118 @@
   }
   function focusReset() { focusLock = { x: -1, y: -1, at: 0 }; }
 
+  /* v10.207: تنوّع الأجهزة — دقة تدريجية (١٠٨٠p ← ٧٢٠p ← ٤٨٠p) واختيار الكاميرا الخلفية الرئيسية */
+  let mirrored = false;            /* الكاميرا الأمامية = صورة معكوسة */
+  let perfMs = 0;                  /* متوسط زمن فك الفريم — بيحدد عدد لقطات البيرست */
+  /* المعاينة بتبدأ ٧٢٠p (أثبت حاجة على كل الأجهزة)، وأعلى دقة بتتاخد في اللقطة من ImageCapture.
+     لو ٧٢٠p فشل ننزل، ولو كله فشل نجرّب ١٠٨٠p كآخر محاولة. */
+  const RES_LADDER = [
+    { width: { ideal: 1280 }, height: { ideal: 720 } },
+    { width: { ideal: 640 }, height: { ideal: 480 } },
+    { width: { ideal: 320 }, height: { ideal: 240 } },
+    { width: { ideal: 1920 }, height: { ideal: 1080 } }
+  ];
+  const WIDE_RE = /ultra.?wide|ultrawide|macro|tele|telephoto|depth|aux|0\.5x|ماكرو|وايد/i;
+
+  /* v10.207: نتأكد إن الستريم بيبعت فريمات فعلًا (بعض الأجهزة بترفض الدقة العالية وتفضل سودة) */
+  function streamAlive(s, ms) {
+    return new Promise((resolve) => {
+      let done = false;
+      const v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.setAttribute('playsinline', '');
+      const fin = (val) => { if (done) return; done = true; try { v.pause(); v.srcObject = null; } catch (e) {} resolve(val); };
+      try { v.srcObject = s; } catch (e) { return fin(null); }
+      const to = setTimeout(() => fin(null), ms || 1100);
+      const check = () => {
+        if (done) return;
+        if (v.videoWidth > 0 && v.videoHeight > 0) { clearTimeout(to); fin({ w: v.videoWidth, h: v.videoHeight }); return; }
+        setTimeout(check, 80);
+      };
+      try { v.play().catch(() => {}); } catch (e) {}
+      check();
+    });
+  }
+
+  async function openWith(extra) {
+    const md = navigator.mediaDevices;
+    let lastErr = null;
+    for (let i = 0; i < RES_LADDER.length; i++) {
+      const v = Object.assign({ frameRate: { ideal: 15, max: 20 } }, RES_LADDER[i], extra || {});
+      try {
+        const s = await md.getUserMedia({ audio: false, video: v });
+        const tr = s.getVideoTracks()[0];
+        const st = (tr && tr.getSettings) ? tr.getSettings() : {};
+        /* v10.207: مش كفاية إن الجهاز «يقبل» الدقة — لازم فعلاً يبعت فريمات */
+        /* الدقة العالية بس هي اللي محتاجة تحقق (بتقبل وترجع سودة) — ٧٢٠p و٤٨٠p بناخدهم على طول */
+        const high = (st.width || 0) >= 1600;
+        const live = (st.width && st.height && st.width >= 320) ? (high ? await streamAlive(s, 700) : { w: st.width, h: st.height }) : null;
+        if (live) { debug.res = { w: live.w, h: live.h, step: i, req: st.width + 'x' + st.height, checked: high }; return s; }
+        s.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+      } catch (e) { lastErr = e; }
+    }
+    if (lastErr) throw lastErr;
+    return null;
+  }
+
   async function openStream() {
     const md = navigator.mediaDevices;
-    /* v10.153: معاينة خفيفة — 720p بـ15 إطار/ثانية كفاية للمعاينة، واللقطة بتاخد أعلى دقة متاحة من ImageCapture */
-    const base = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 15, max: 20 } };
-    const tries = [
-      { audio: false, video: Object.assign({ facingMode: { exact: 'environment' } }, base) },
-      { audio: false, video: Object.assign({ facingMode: 'environment' }, base) },
-      { audio: false, video: base }
-    ];
-    let s = null, lastErr = null;
-    for (let i = 0; i < tries.length; i++) {
-      try { s = await md.getUserMedia(tries[i]); break; } catch (e) { lastErr = e; }
-    }
-    if (!s) throw lastErr || new Error('camera-failed');
+    let s = null;
+    try { s = await openWith({ facingMode: { exact: 'environment' } }); } catch (e) { s = null; }
+    if (!s) { try { s = await openWith({ facingMode: 'environment' }); } catch (e) { s = null; } }
+    if (!s) s = await openWith({});   /* آخر حل: أي كاميرا — والانعكاس بيتعالج لو طلعت أمامية */
+    if (!s) throw new Error('camera-failed');
 
+    /* الكاميرا الخلفية الرئيسية: نستثني الوايد/الماكرو، ولو فيه أكتر من واحدة نجربهم ونختار الأعلى دقة */
     try {
       const devs = (await md.enumerateDevices()).filter(d => d.kind === 'videoinput');
-      const track = s.getVideoTracks()[0];
-      const st = track.getSettings ? track.getSettings() : {};
-      const cur = devs.find(d => d.deviceId === st.deviceId);
-      const curLabel = (cur && cur.label) || track.label || '';
+      const track0 = s.getVideoTracks()[0];
+      const st0 = track0.getSettings ? track0.getSettings() : {};
+      const cur = devs.find(d => d.deviceId === st0.deviceId);
+      const curLabel = (cur && cur.label) || track0.label || '';
+      debug.track = curLabel || st0.deviceId || '';
+      const backs = devs.filter(d => /back|rear|environment|خلفي/i.test(d.label || '') && !WIDE_RE.test(d.label || ''));
       const isBack = /back|rear|environment|خلفي/i.test(curLabel);
-      const back = devs.find(d => /back|rear|environment|خلفي/i.test(d.label || ''));
-      debug.track = curLabel || st.deviceId || '';
-      if (!isBack && back && back.deviceId !== st.deviceId) {
-        const s2 = await md.getUserMedia({ audio: false, video: Object.assign({ deviceId: { exact: back.deviceId } }, base) });
-        s.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
-        s = s2;
-        debug.track = back.label || back.deviceId;
+      const cands = (backs.length ? backs : devs.filter(d => /back|rear|environment|خلفي/i.test(d.label || ''))).slice(0, 3);
+      if (!isBack || (cands.length && !cands.some(d => d.deviceId === st0.deviceId))) {
+        let best = null, bestPx = 0, bestLabel = '';
+        for (let i = 0; i < cands.length; i++) {
+          let s2 = null;
+          try { s2 = await openWith({ deviceId: { exact: cands[i].deviceId } }); } catch (e) { s2 = null; }
+          if (!s2) continue;
+          const st2 = s2.getVideoTracks()[0].getSettings ? s2.getVideoTracks()[0].getSettings() : {};
+          const px = (st2.width || 0) * (st2.height || 0);
+          if (px > bestPx) {
+            if (best) best.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+            best = s2; bestPx = px; bestLabel = cands[i].label || cands[i].deviceId;
+          } else { s2.getTracks().forEach(t => { try { t.stop(); } catch (e) {} }); }
+        }
+        if (best) {
+          s.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+          s = best;
+          debug.track = bestLabel;
+        }
       }
+      const tr = s.getVideoTracks()[0];
+      const st = tr.getSettings ? tr.getSettings() : {};
+      mirrored = (st.facingMode === 'user') || /front|user|أمامي/i.test((tr.label || '') + ' ' + debug.track);
+      debug.mirrored = mirrored;
+      debug.res = { w: st.width || 0, h: st.height || 0 };
     } catch (e) {}
 
     tuneTrack(s.getVideoTracks()[0]);
     return s;
+  }
+
+  /* v10.207: لو الكاميرا الأمامية — نقلب اللقطة قبل القراءة */
+  function flipCanvas(c) {
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = c.width; cv.height = c.height;
+      const cx = cv.getContext('2d');
+      cx.translate(cv.width, 0); cx.scale(-1, 1);
+      cx.drawImage(c, 0, 0);
+      return cv;
+    } catch (e) { return c; }
   }
 
   function stop() {
@@ -450,6 +528,8 @@
       }
       debug.frames++;
       debug.lastMs = Math.round((window.performance || Date).now() - t0);
+      /* v10.207: قياس زمن الفريم — الجهاز البطيء يقلل لقطات البيرست */
+      try { perfMs = perfMs ? Math.round(perfMs * 0.7 + debug.lastMs * 0.3) : debug.lastMs; } catch (e) {}
 
       if (vals && vals.length) {
         const fresh = vals.filter(v => v && (v !== lastValue || Date.now() - lastAt > 2500));
@@ -604,10 +684,11 @@
     if (video && video.videoWidth) {
       const t1 = Date.now();
       const w = video.videoWidth, h = video.videoHeight;
-      const c = document.createElement('canvas');
+      let c = document.createElement('canvas');
       c.width = w; c.height = h;
       c.getContext('2d').drawImage(video, 0, 0, w, h);
-      debug.still = { kind: 'canvas', w: w, h: h, bytes: 0, ms: Date.now() - t1, totalMs: Date.now() - tAll };
+      if (mirrored) c = flipCanvas(c);
+      debug.still = { kind: 'canvas', w: w, h: h, bytes: 0, ms: Date.now() - t1, totalMs: Date.now() - tAll, mirrored: mirrored };
       await restoreTrack(prevC);
       return { src: c, w: w, h: h, kind: 'canvas' };
     }
@@ -884,7 +965,7 @@
         return { w: st.width || 0, h: st.height || 0, aspect: st.width && st.height ? st.width / st.height : 0, facing: st.facingMode || '' };
       } catch (e) { return { w: 0, h: 0, aspect: 0, facing: '' }; }
     },
-    captureStill, captureSharpest, warmWorker: () => { try { const w = getBcWorker(); if (w) w.postMessage({ id: 0, warm: true }); } catch (e) {} }, prepareShot, unlockShot, sharpStats, sharpLive, setTorch, decodeMulti, BLUR_MIN, STABLE_MIN, focusAt, focusReset,
+    captureStill, captureSharpest, warmWorker: () => { try { const w = getBcWorker(); if (w) w.postMessage({ id: 0, warm: true }); } catch (e) {} }, prepareShot, unlockShot, sharpStats, sharpLive, setTorch, decodeMulti, BLUR_MIN, STABLE_MIN, focusAt, focusReset, perf: () => perfMs, setPerf: (v) => { perfMs = v || 0; }, mirrored: () => mirrored,
     decodeSource, decodeFast, lastPositions: () => lastPositions.slice(),
     loadZXing, loadWasm, toggleTorch, capture,
     isActive: () => active,
