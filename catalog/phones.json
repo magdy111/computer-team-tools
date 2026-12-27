@@ -19788,8 +19788,18 @@
    "variant_flags": [],
    "announced": "Mar 2025",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Pink",
+    "Olive",
+    "Graphite",
+    "Lightgray"
+   ],
+   "colorsAr": [
+    "وردي",
+    "زيتوني",
+    "جرافيت",
+    "رمادي فاتح"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -20009,8 +20019,18 @@
    "variant_flags": [],
    "announced": "Dec 2023",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Brave Black",
+    "Personality Yellow",
+    "Fantasy Blue",
+    "Optimistic Blue"
+   ],
+   "colorsAr": [
+    "أسود جسور",
+    "أصفر مميز",
+    "أزرق خيالي",
+    "أزرق متفائل"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -20233,8 +20253,18 @@
    "variant_flags": [],
    "announced": "Mar 2023",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Lime",
+    "Graphite",
+    "Violet",
+    "Silver"
+   ],
+   "colorsAr": [
+    "ليموني",
+    "جرافيت",
+    "بنفسجي",
+    "فضي"
+   ],
    "storages": [
     "128GB",
     "256GB"
