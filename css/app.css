@@ -848,7 +848,7 @@ body.camfull-open{overflow:hidden}
 .progress{flex:0 0 auto;gap:clamp(4px,.8dvh,9px);font-size:clamp(11px,1.45dvh,13.5px)}
 /* صف الأزرار: ملزوق في آخر الشاشة (فوق التابات بالظبط) وبينه وبين التابات مسافة جوه الصف */
 /* v10.65: الصف فوق التابات — التابات عمرها ما تختفي */
-.actrow{position:absolute;inset-inline:0;bottom:var(--tabH);padding:var(--actPadT) 14px calc(var(--actGap) + 2px)}
+.actrow{position:fixed;inset-inline:0;bottom:calc(var(--tabH) + 8px + var(--safe-b,0px));padding:var(--actPadT) 14px calc(var(--actGap) + 2px);z-index:35}
 .actrow::before{height:100%;bottom:0;background:linear-gradient(to top,var(--bg) 0%,var(--bg) 64%,rgba(10,14,18,.55) 84%,rgba(10,14,18,0) 100%)}
 .actrow .btn{height:var(--actBtn);font-size:clamp(13px,1.6dvh,15px);border-radius:clamp(13px,1.7dvh,18px)}
 .actrow .btn.ghost{background:rgba(18,24,31,.95);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 22px -14px #000,inset 0 1px 0 rgba(255,255,255,.05)}
@@ -1022,7 +1022,7 @@ body.pv-on .topbar{top:52px}
 @keyframes dlInPrev{from{transform:translate3d(-26px,0,0);opacity:.55}to{transform:none;opacity:1}}
 .screen.dl-in-next{animation:dlInNext 240ms cubic-bezier(.22,.61,.36,1)}
 .screen.dl-in-prev{animation:dlInPrev 240ms cubic-bezier(.22,.61,.36,1)}
-#main{will-change:transform}
+/* v10.90: شيلنا will-change من #main — كان بيعمل containing block فشريط الحفظ (fixed) يقف في نص الشاشة */
 
 /* v10.63: مجموعات الأعضاء بالفروع */
 .memgroup{margin-bottom:12px}
