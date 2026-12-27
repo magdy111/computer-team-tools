@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.55';
+  const APP_VERSION = 'v10.56';
 
   const state = {
     devices: [],
@@ -4044,7 +4044,7 @@
     return names.map((n, i) => ({
       memberId: 'demo-' + (i + 1), name: n, owner: n, branchId: 'demo-branch', branchName: 'فرع تجريبي',
       deviceId: i < 4 ? 'demo-dev-' + (i + 1) : '', isHead: i === 0, pinSet: i !== 3, suspended: false,
-      permissions: i === 0 ? { view: true, edit: true, export: true, addMembers: true, viewTeam: true, admin: true } : { view: true, edit: true, export: true },
+      permissions: i === 0 ? { view: true, edit: true, export: true, addMembers: true, viewTeam: true } : { view: true, edit: true, export: true },
       records: 4 + i * 3, lastSeen: Date.now() - (i + 1) * 3600000
     }));
   }
