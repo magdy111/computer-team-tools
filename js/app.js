@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.74';
+  const APP_VERSION = 'v10.75';
 
   const state = {
     devices: [],
@@ -4949,15 +4949,38 @@
     } catch (e) { adminStatus(adminErrMsg(e), true); }
   }
 
+  function repMonthValue() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+
   function reportsHtml() {
-    const today = new Date();
-    const iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+    const m = state.repMonth || repMonthValue();
+    const branchSel = isOwnerNow()
+      ? '<div class="mfield"><label>' + esc(T('brFilter')) + '</label><select id="repBranch">' +
+        '<option value="">' + esc(T('brAll')) + '</option>' +
+        (state.branches || []).map(b => '<option value="' + esc(b.branchId) + '"' + (state.repBranch === b.branchId ? ' selected' : '') + '>' + esc(b.name || b.branchId) + '</option>').join('') +
+        '</select></div>'
+      : '';
     return '<button class="admback" id="repBack" type="button">' + esc(T('admBack')) + '</button>' +
       '<div class="admlabel">' + esc(T('admReports')) + '</div>' +
-      '<div class="mfield"><label>' + esc(T('admReportDay')) + '</label><input id="repDay" type="text" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="' + esc(T('dayPh')) + '" value="' + esc(iso.split('-').reverse().join('/')) + '"></div>' +
-      '<button class="btn ghost" id="repGo" type="button"><span>' + esc(T('admRefreshReports')) + '</span></button>' +
+      '<div class="mfield"><label>' + esc(T('repMonth')) + '</label><input id="repMonthIn" type="month" value="' + esc(m) + '"></div>' +
+      branchSel +
+      '<div class="drow" style="gap:8px"><button class="btn ghost" id="repGo" type="button" style="flex:1"><span>' + esc(T('admRefreshReports')) + '</span></button>' +
+      '<button class="btn ghost" id="repCompare" type="button" style="flex:1"><span>' + esc(T('repCompare')) + '</span></button></div>' +
+      '<button class="btn ghost" id="repXlsx" type="button" style="width:100%;margin-top:8px"><span>' + esc(T('repXlsx')) + '</span></button>' +
       '<div class="admstat" id="repStat" hidden></div>' +
+      '<div id="repSum"></div>' +
       '<div id="repList"><div class="soon">' + esc(T('admReportsHint')) + '</div></div>';
+  }
+
+  function repSumHtml(s) {
+    if (!s) return '';
+    const cell = (v, l) => '<div class="ostat"><b>' + num(v || 0) + '</b><span>' + esc(l) + '</span></div>';
+    return '<div class="ogrid" style="margin:10px 0">' +
+      cell(s.reports, T('repReports')) + cell(s.days, T('repDays')) +
+      cell(s.shots, T('repShots')) + cell(s.saves, T('repSaves')) +
+      cell(s.readFail, T('repFail')) + cell(s.avgMs, T('repAvgMs')) + '</div>';
   }
 
   function repRowHtml(r) {
@@ -4996,20 +5019,28 @@
     return '';
   }
 
-  async function loadReports(day) {
-    day = parseDayInput(day) || day;
-    const st = $('#repStat'), box = $('#repList');
+  async function loadReports(arg) {
+    const st = $('#repStat'), box = $('#repList'), sum = $('#repSum');
+    const month = ($('#repMonthIn') || {}).value || state.repMonth || repMonthValue();
+    const branch = isOwnerNow() ? (($('#repBranch') || {}).value || '') : '';
+    state.repMonth = month; state.repBranch = branch;
     if (st) { st.hidden = false; st.className = 'admstat'; st.textContent = T('admSaving'); }
     if (box) box.innerHTML = '';
+    if (sum) sum.innerHTML = '';
     try {
       if (!(state.branches || []).length) {
         try { const bs = await adminCall('/admin/branches'); state.branches = (bs && bs.branches) || []; } catch (e) {}
       }
-      const txt = await adminRaw('/reports?day=' + encodeURIComponent(day));
+      let url = '/reports?month=' + encodeURIComponent(month);
+      if (branch) url += '&branch=' + encodeURIComponent(branch);
+      const txt = await adminRaw(url);
       let d = null;
       try { d = JSON.parse(txt); } catch (e) { d = null; }
       const list = Array.isArray(d) ? d : ((d && (d.reports || d.rows || d.items)) || []);
-      if (st) { st.hidden = !list.length; st.className = 'admstat'; st.textContent = list.length ? '' : T('admReportsEmpty'); }
+      state.repRows = list;
+      state.repSummary = (d && d.summary) || null;
+      if (sum) sum.innerHTML = repSumHtml(state.repSummary);
+      if (st) { st.hidden = !!list.length; st.className = 'admstat'; st.textContent = list.length ? '' : T('admReportsEmpty'); }
       if (box) box.innerHTML = list.length ? list.map(repRowHtml).join('') : '<div class="soon">' + esc(T('admReportsEmpty')) + '</div>';
     } catch (e) {
       if (st) { st.hidden = false; st.className = 'admstat bad'; st.textContent = adminErrMsg(e); }
@@ -5017,11 +5048,57 @@
     }
   }
 
+  async function loadCompare() {
+    const st = $('#repStat'), box = $('#repList'), sum = $('#repSum');
+    const month = ($('#repMonthIn') || {}).value || state.repMonth || repMonthValue();
+    state.repMonth = month;
+    if (st) { st.hidden = false; st.className = 'admstat'; st.textContent = T('admSaving'); }
+    if (box) box.innerHTML = ''; if (sum) sum.innerHTML = '';
+    try {
+      const txt = await adminRaw('/admin/reports/compare?month=' + encodeURIComponent(month));
+      let d = null; try { d = JSON.parse(txt); } catch (e) { d = null; }
+      const rows = (d && (d.branches || d.rows)) || [];
+      state.repCompare = rows;
+      if (sum && d && d.total) sum.innerHTML = repSumHtml(d.total);
+      if (st) { st.hidden = !!rows.length; st.className = 'admstat'; st.textContent = rows.length ? '' : T('admReportsEmpty'); }
+      if (box) box.innerHTML = rows.length ? '<div class="admlabel">' + esc(T('repCompareTitle', { m: month })) + '</div>' + rows.map(r =>
+        '<div class="brow"><span class="btxt"><b>' + esc(r.name || r.branchId || '') + '</b><span>' +
+        esc(T('repCmpLine', { d: num(r.days || 0), p: num(r.reports || 0), s: num(r.shots || 0), a: num(r.readOk || 0), f: num(r.readFail || 0), v: num(r.saves || 0) })) +
+        '</span></span></div>').join('') : '<div class="soon">' + esc(T('admReportsEmpty')) + '</div>';
+    } catch (e) {
+      if (st) { st.hidden = false; st.className = 'admstat bad'; st.textContent = adminErrMsg(e); }
+    }
+  }
+
+  function repXlsx() {
+    const rows = (state.repRows || []).map(r => [String(r.day || ''), String(r.branchId || ''), String(r.ver || ''), String(r.platform || ''),
+      Number(r.shots) || 0, Number(r.readOk) || 0, Number(r.readPartial) || 0, Number(r.readFail) || 0, Number(r.saves) || 0, Number(r.avgMs) || 0]);
+    if (!rows.length) { toast(T('admReportsEmpty'), true); return; }
+    const blob = IMEIXlsx.build({
+      headers: [T('repThDay'), T('brFilter'), T('repThVer'), T('repThPlat'), T('repShots'), T('repOk'), T('repPartial'), T('repFail'), T('repSaves'), T('repAvgMs')],
+      rows: rows, widths: [12, 18, 10, 10, 9, 9, 10, 9, 9, 9], monoCols: [0, 2], sheetName: 'Reports'
+    });
+    const name = 'DeviceLog-reports-' + (state.repMonth || repMonthValue()) + '.xlsx';
+    const file = new File([blob], name, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: name }).catch(() => {});
+      return;
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) {} }, 1500);
+  }
+
   function wireReports() {
     const bk = $('#repBack');
     if (bk) bk.addEventListener('click', () => { state.admin.view = 'list'; renderAdmin(); });
     const go = $('#repGo');
-    if (go) go.addEventListener('click', () => loadReports((($('#repDay') || {}).value || '').trim()));
+    if (go) go.addEventListener('click', () => loadReports());
+    const cmp = $('#repCompare');
+    if (cmp) cmp.addEventListener('click', loadCompare);
+    const xl = $('#repXlsx');
+    if (xl) xl.addEventListener('click', repXlsx);
   }
 
   async function adminCall(path, body) {
