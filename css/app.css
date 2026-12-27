@@ -1009,3 +1009,10 @@ body.pv-on .topbar{top:52px}
 #previewBar{min-height:52px}
 .mdev{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:8px;font-size:10.5px;font-weight:800;font-style:normal;
   background:rgba(120,170,255,.18);color:#8FBEFF;border:1px solid rgba(120,170,255,.35)}
+
+/* v10.61: انتقال التابات بالسحب (زي iOS) */
+@keyframes dlInNext{from{transform:translate3d(26px,0,0);opacity:.55}to{transform:none;opacity:1}}
+@keyframes dlInPrev{from{transform:translate3d(-26px,0,0);opacity:.55}to{transform:none;opacity:1}}
+.screen.dl-in-next{animation:dlInNext 240ms cubic-bezier(.22,.61,.36,1)}
+.screen.dl-in-prev{animation:dlInPrev 240ms cubic-bezier(.22,.61,.36,1)}
+#main{will-change:transform}
