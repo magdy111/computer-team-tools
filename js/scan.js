@@ -517,6 +517,189 @@
     }
   }
 
+  /* ---------------- v10.173: الحدّة وقفل الفوكس ----------------
+     درجة الحدّة = تباين لابلاسيان على نسخة ٤٨٠ بكسل من منتصف الإطار.
+     معايَرة على ١٨ صورة حقيقية: الواضحة ٢٤٣٨–٦٤٣٨، البلورية/المهزوزة أقل من ١٢٠٠. */
+  const SHARP_SIDE = 480;
+  const BLUR_MIN = 1200;
+  const STABLE_MIN = 1700;
+
+  function sharpStats(src, w, h, side) {
+    try {
+      const W0 = w || (src && src.videoWidth) || 0, H0 = h || (src && src.videoHeight) || 0;
+      if (!W0 || !H0) return null;
+      const k = Math.min(1, (side || SHARP_SIDE) / Math.max(W0, H0));
+      const W = Math.max(16, Math.round(W0 * k)), H = Math.max(16, Math.round(H0 * k));
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      if (!ctx) return null;
+      /* منتصف ٧٢٪ من الإطار: الملصق في النص، والحواف برّه بتزوّد الدرجة كذب */
+      const mx = W0 * 0.14, my = H0 * 0.14;
+      ctx.drawImage(src, mx, my, W0 - 2 * mx, H0 - 2 * my, 0, 0, W, H);
+      const d = ctx.getImageData(0, 0, W, H).data;
+      const g = new Float32Array(W * H);
+      let sum = 0;
+      for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+        const v = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        g[j] = v; sum += v;
+      }
+      const mean = sum / (W * H);
+      let lap = 0, lap2 = 0, n = 0;
+      for (let y = 1; y < H - 1; y++) {
+        const row = y * W;
+        for (let x = 1; x < W - 1; x++) {
+          const i = row + x;
+          const v = 4 * g[i] - g[i - W] - g[i + W] - g[i - 1] - g[i + 1];
+          lap += v; lap2 += v * v; n++;
+        }
+      }
+      const lmean = lap / (n || 1);
+      const score = Math.max(0, lap2 / (n || 1) - lmean * lmean);
+      return { score: Math.round(score), mean: Math.round(mean) };
+    } catch (e) { return null; }
+  }
+
+  function sharpLive(video) {
+    if (!video || !video.videoWidth) return null;
+    return sharpStats(video, video.videoWidth, video.videoHeight);
+  }
+
+  function waitFocus(track, ms) {
+    return new Promise((res) => {
+      let done = false;
+      const fin = () => {
+        if (done) return; done = true;
+        try { track.removeEventListener('focus', fin); } catch (e) {}
+        res();
+      };
+      try { track.addEventListener('focus', fin); } catch (e) { fin(); return; }
+      setTimeout(fin, ms || 450);
+    });
+  }
+
+  /* قبل اللقطة: فوكس أحادي ثم قفل عليه، وبعده قفل إكسبوجر لو المتصفح بيسمح */
+  async function prepareShot() {
+    const out = { locked: false };
+    try {
+      const t = stream && stream.getVideoTracks()[0];
+      if (!t || !t.getCapabilities) return out;
+      const caps = t.getCapabilities() || {};
+      const st = (t.getSettings && t.getSettings()) || {};
+      const fm = caps.focusMode || [];
+      if (fm.indexOf('single-shot') >= 0) {
+        try { await withTimeout(t.applyConstraints({ advanced: [{ focusMode: 'single-shot' }] }), 500, 'focus-ss'); } catch (e) {}
+        await waitFocus(t, 450);
+        out.mode = 'single-shot';
+        const st2 = (t.getSettings && t.getSettings()) || {};
+        if (fm.indexOf('manual') >= 0 && st2.focusDistance != null) {
+          try {
+            await withTimeout(t.applyConstraints({ advanced: [{ focusMode: 'manual', focusDistance: st2.focusDistance }] }), 400, 'focus-lock');
+            out.mode = 'manual'; out.dist = st2.focusDistance;
+          } catch (e) {}
+        }
+      } else if (fm.indexOf('manual') >= 0 && st.focusDistance != null) {
+        try {
+          await withTimeout(t.applyConstraints({ advanced: [{ focusMode: 'manual', focusDistance: st.focusDistance }] }), 400, 'focus-lock');
+          out.mode = 'manual'; out.dist = st.focusDistance;
+        } catch (e) {}
+      } else {
+        await waitFocus(t, 320);
+        out.mode = 'continuous';
+      }
+      const em = caps.exposureMode || [];
+      if (em.indexOf('manual') >= 0) {
+        const s3 = (t.getSettings && t.getSettings()) || {};
+        const adv = { exposureMode: 'manual' };
+        if (s3.exposureTime != null) adv.exposureTime = s3.exposureTime;
+        if (s3.iso != null) adv.iso = s3.iso;
+        try { await withTimeout(t.applyConstraints({ advanced: [adv] }), 400, 'exp-lock'); out.exposure = 'manual'; } catch (e) {}
+      }
+      out.locked = true;
+    } catch (e) { out.err = (e && e.name) || 'focus-failed'; }
+    try { debug.focus = out; } catch (e) {}
+    return out;
+  }
+
+  /* بعد اللقطة: نرجّع الفوكس والإكسبوجر تلقائي عشان المعاينة تفضل حيّة */
+  async function unlockShot() {
+    try {
+      const t = stream && stream.getVideoTracks()[0];
+      if (!t || !t.getCapabilities) return;
+      const caps = t.getCapabilities() || {};
+      const fm = caps.focusMode || [], em = caps.exposureMode || [], wm = caps.whiteBalanceMode || [];
+      const adv = [];
+      if (fm.indexOf('continuous') >= 0) adv.push({ focusMode: 'continuous' });
+      if (em.indexOf('continuous') >= 0) adv.push({ exposureMode: 'continuous' });
+      if (wm.indexOf('continuous') >= 0) adv.push({ whiteBalanceMode: 'continuous' });
+      if (adv.length) await withTimeout(t.applyConstraints({ advanced: adv }), 500, 'unlock');
+    } catch (e) {}
+  }
+
+  async function setTorch(v) {
+    if (!stream) return false;
+    const track = stream.getVideoTracks()[0];
+    try {
+      await track.applyConstraints({ advanced: [{ torch: !!v }] });
+      torchOn = !!v;
+      return torchOn;
+    } catch (e) { return torchOn; }
+  }
+
+  /* لقطة أوضح واحدة من ٣–٥ لقطات متتالية */
+  async function captureSharpest(el, n) {
+    n = Math.max(1, Math.min(5, n || 4));
+    const video = el || videoEl;
+    const tAll = Date.now();
+    const prev = await bumpTrackForPhoto();
+    const cands = [];
+    try {
+      if (imageCapture && imageCapture.grabFrame) {
+        for (let i = 0; i < n; i++) {
+          let fr = null;
+          try { fr = await withTimeout(imageCapture.grabFrame(), 700, 'grab'); } catch (e) { break; }
+          if (!fr || !fr.width) { try { fr && fr.close && fr.close(); } catch (e) {} break; }
+          const c = document.createElement('canvas');
+          c.width = fr.width; c.height = fr.height;
+          c.getContext('2d').drawImage(fr, 0, 0);
+          try { fr.close && fr.close(); } catch (e) {}
+          const s = sharpStats(c, c.width, c.height);
+          cands.push({ c, w: c.width, h: c.height, s: s ? s.score : 0, mean: s ? s.mean : 0, kind: 'grab' });
+          if (i < n - 1) await new Promise((r) => setTimeout(r, 55));
+        }
+      }
+      if (!cands.length && imageCapture && imageCapture.takePhoto) {
+        try {
+          const blob = await withTimeout(imageCapture.takePhoto(), 1500, 'photo-timeout');
+          const bmp = await createImageBitmap(blob);
+          if (bmp && bmp.width) {
+            const c = document.createElement('canvas');
+            c.width = bmp.width; c.height = bmp.height;
+            c.getContext('2d').drawImage(bmp, 0, 0);
+            const s = sharpStats(c, c.width, c.height);
+            cands.push({ c, w: c.width, h: c.height, s: s ? s.score : 0, mean: s ? s.mean : 0, kind: 'photo' });
+          }
+        } catch (e) { debug.stillErr = (e && e.message) || 'photo-failed'; }
+      }
+      if (!cands.length && video && video.videoWidth) {
+        const w = video.videoWidth, h = video.videoHeight;
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(video, 0, 0, w, h);
+        const s = sharpStats(c, w, h);
+        cands.push({ c, w, h, s: s ? s.score : 0, mean: s ? s.mean : 0, kind: 'canvas' });
+      }
+    } finally {
+      await restoreTrack(prev);
+    }
+    if (!cands.length) return null;
+    let best = cands[0];
+    for (let i = 1; i < cands.length; i++) if (cands[i].s > best.s) best = cands[i];
+    const scores = cands.map((c) => c.s);
+    debug.sharp = { scores: scores, best: best.s, n: cands.length, ms: Date.now() - tAll, kind: best.kind };
+    return { src: best.c, w: best.w, h: best.h, kind: best.kind, sharp: best.s, mean: best.mean, scores: scores };
+  }
+
   async function toggleTorch() {
     if (!stream) return false;
     const track = stream.getVideoTracks()[0];
@@ -538,7 +721,8 @@
         return { w: st.width || 0, h: st.height || 0, aspect: st.width && st.height ? st.width / st.height : 0, facing: st.facingMode || '' };
       } catch (e) { return { w: 0, h: 0, aspect: 0, facing: '' }; }
     },
-    captureStill, decodeSource, decodeFast,
+    captureStill, captureSharpest, prepareShot, unlockShot, sharpStats, sharpLive, setTorch, BLUR_MIN, STABLE_MIN,
+    decodeSource, decodeFast,
     loadZXing, loadWasm, toggleTorch, capture,
     isActive: () => active,
     torchAvailable: () => torchSupported,
