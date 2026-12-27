@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.157';
+  const APP_VERSION = 'v10.158';
 
   const state = {
     devices: [],
@@ -4599,18 +4599,38 @@
       const vw = cam.videoWidth, vh = cam.videoHeight;
       const s = Math.max(pane.width / vw, pane.height / vh);
       const ox = (pane.width - vw * s) / 2, oy = (pane.height - vh * s) / 2;
-      return {
-        x: (ox + f.x * vw * s) / pane.width,
-        y: (oy + f.y * vh * s) / pane.height,
-        w: (f.w * vw * s) / pane.width,
-        h: (f.h * vh * s) / pane.height
-      };
+      let x = (ox + f.x * vw * s) / pane.width;
+      let y = (oy + f.y * vh * s) / pane.height;
+      let w = (f.w * vw * s) / pane.width;
+      let h = (f.h * vh * s) / pane.height;
+      /* v10.158: الإطار ميطلعش بره الفيو فايندر */
+      w = Math.min(w, 1); h = Math.min(h, 1);
+      x = Math.max(0, Math.min(x, 1 - w));
+      y = Math.max(0, Math.min(y, 1 - h));
+      return { x: x, y: y, w: w, h: h };
     } catch (e) { return f; }
   }
   function tkApply() {
     const el = $('#tkFrame');
     if (!el) return;
-    const raw = tkState || tkLoad();
+    let raw = tkState || tkLoad();
+    /* v10.158: في فيو فايندر مربّع والفيديو 16:9، الإطار الافتراضي بيتحسب على المنطقة الظاهرة فعلاً */
+    try {
+      const cam0 = $('#cam');
+      if (cam0 && cam0.videoWidth && raw && raw.auto !== true && raw.w > 0.8) {
+        const pane = cam0.getBoundingClientRect();
+        const vw = cam0.videoWidth, vh = cam0.videoHeight;
+        if (pane.width && pane.height) {
+          const s0 = Math.max(pane.width / vw, pane.height / vh);
+          const ox = (pane.width - vw * s0) / 2, oy = (pane.height - vh * s0) / 2;
+          const wx0 = Math.max(0, -ox / s0) / vw, wx1 = Math.min(vw, (pane.width - ox) / s0) / vw;
+          const wy0 = Math.max(0, -oy / s0) / vh, wy1 = Math.min(vh, (pane.height - oy) / s0) / vh;
+          const ins = 0.05;
+          const ww = (wx1 - wx0) * (1 - ins * 2), wh = (wy1 - wy0) * (1 - ins * 2);
+          raw = { x: wx0 + (wx1 - wx0) * ins, y: wy0 + (wy1 - wy0) * ins, w: ww, h: wh, auto: raw.auto, manual: raw.manual };
+        }
+      }
+    } catch (e) {}
     const f = tkPaneRect(raw);
     /* v10.131: x/y إحداثيات فيزيائية من الشمال — نفس فضاء القص (كان insetInlineStart وده معكوس في RTL) */
     el.style.left = (f.x * 100) + '%';
@@ -4848,11 +4868,15 @@
     try { ctx.drawImage(cam, v.cx, v.cy, v.cw, v.ch, 0, 0, c.width, c.height); } catch (e) { return null; }
     let img;
     try { img = ctx.getImageData(0, 0, c.width, c.height); } catch (e) { return null; }
-    const d = img.data, n = c.width * c.height, gray = new Uint8Array(n);
+    const d = img.data, n = c.width * c.height, gray = new Uint8Array(n), sat = new Uint8Array(n);
     let sum = 0, glare = 0;
     for (let i = 0, k = 0; i < d.length; i += 4, k++) {
-      const g = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+      const r = d[i], gg = d[i + 1], b = d[i + 2];
+      const g = (r * 299 + gg * 587 + b * 114) / 1000;
       gray[k] = g; sum += g;
+      const mx = r > gg ? (r > b ? r : b) : (gg > b ? gg : b);
+      const mn = r < gg ? (r < b ? r : b) : (gg < b ? gg : b);
+      sat[k] = mx ? Math.round(((mx - mn) * 255) / mx) : 0;   /* v10.158: تشبّع منخفض = أبيض */
       if (g > 245) glare++;
     }
     let edge = 0;
@@ -4863,7 +4887,7 @@
         edge += Math.abs(v0 - gray[row + x - 1]) + Math.abs(v0 - gray[row + x - c.width]);
       }
     }
-    return { canvas: c, gray, w: c.width, h: c.height, vis: v, mean: sum / n, glare: glare / n, edge: edge / n };
+    return { canvas: c, gray, sat: sat, w: c.width, h: c.height, vis: v, mean: sum / n, glare: glare / n, edge: edge / n };
   }
 
   /* v10.155: كشف الملصق كمستطيل واضح — رمادي + عتبة (أوتسو، ولو فشلت عتبة تكيفية) + إغلاق/توسيع
@@ -4875,7 +4899,7 @@
     let m = dil(src); m = ero(m); m = ero(m); m = dil(m);
     return m;
   }
-  let grayRef = null, frameMean = 0;
+  let grayRef = null, satRef = null, frameMean = 0;
   function quadBestBox(mask, w, h) {
     const N = w * h;
     const seen = new Uint8Array(N), stack = new Int32Array(N);
@@ -4901,12 +4925,20 @@
       if (bw < w * 0.18 || bh < h * 0.12) continue;    /* الشرايط الرفيعة مرفوضة */
       if (frac < 0.02 || frac > 0.9) continue;   /* v10.156: ملصق صغير في الفريم مسموح */
       /* v10.156: الاختيار بالأفتح والأكثف — مش الأكبر. منطقة فاتحة حوالين التيكت مالهاش أفضلية */
-      let sumIn = 0;
-      for (let yy = minY; yy <= maxY; yy++) for (let xx = minX; xx <= maxX; xx++) sumIn += grayRef[yy * w + xx];
-      const meanIn = sumIn / Math.max(1, (bw * bh));
+      let sumIn = 0, sumSat = 0;
+      for (let yy = minY; yy <= maxY; yy++) for (let xx = minX; xx <= maxX; xx++) { sumIn += grayRef[yy * w + xx]; if (satRef) sumSat += satRef[yy * w + xx]; }
+      const cnt = Math.max(1, (bw * bh));
+      const meanIn = sumIn / cnt;
+      const meanSat = satRef ? sumSat / cnt : 0;
       const contrast = meanIn - frameMean;
       if (contrast < 18) continue;                       /* لازم يكون أفتح من الفريم بفارق واضح */
+      /* v10.158: الملصق أبيض منخفض التشبّع — مش أي حاجة فاتحة (علبة/إيد/رف) */
+      if (satRef) {
+        if (meanIn < 120) continue;
+        if (meanSat > 95) continue;
+      }
       let score = contrast * (0.4 + 0.6 * fill);
+      if (satRef) score *= (1.25 - Math.min(1, meanSat / 110));   /* الأبيض الأصفى يكسب */
       if (frac > 0.55) score *= Math.max(0.25, 1 - (frac - 0.55) * 1.6);  /* مش الفريم كله */
       if (!best || score > best.score) best = { x: minX, y: minY, w: bw, h: bh, frac: frac, fill: fill, score: score, mean: meanIn };
     }
@@ -4931,7 +4963,7 @@
     }
     let mask = new Uint8Array(N);
     for (let i = 0; i < N; i++) mask[i] = gray[i] > thr ? 1 : 0;
-    grayRef = gray;
+    grayRef = gray; satRef = g.sat || null;
     let sumFrame = 0; for (let i = 0; i < N; i++) sumFrame += gray[i];
     frameMean = sumFrame / N;
     let best = quadBestBox(quadMorph(mask, w, h), w, h);
@@ -5290,7 +5322,14 @@
       const sharp = !!(g && g.edge >= 4.5);
       const ready = !!(label && !cut && rows.length >= 2 && sharp);
       if (label) showLabelBox(label, ready);
-      if (ready) liveHint(T('camReady'), true);
+      if (ready) {
+        /* v10.158: مؤشر حجم التيكت جنب «جاهز» */
+        let pct = 0;
+        try { pct = Math.round((label.vw / g.vis.cw) * 100); } catch (e) {}
+        const el2 = $('#camState');
+        if (el2 && pct) { el2.className = 'chip live'; el2.textContent = T('camReady') + ' · ' + pct + '٪'; }
+        else liveHint(T('camReady'), true);
+      }
       else if (cut) liveHint(T('qCut'));
       else if (!label) liveHint(T('camAim'));
       else if (!sharp) liveHint(T('qBlur'));
