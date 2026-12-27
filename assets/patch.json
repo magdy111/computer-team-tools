@@ -1,0 +1,137 @@
+{
+ "assetsVersion": 10212,
+ "minAssetsVersion": 10212,
+ "appVersion": "v10.212",
+ "generatedAt": "2026-12-27T16:13:13Z",
+ "patch": {
+  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10212.zip",
+  "size": 435312,
+  "sha256": "baf6a716c6164a6e311950518cc25111511f4224a54dd5b710678b236b36042f"
+ },
+ "files": [
+  {
+   "path": "app-version.json",
+   "sha256": "4209fe557b8278f06a7ee0514b16bb7b02e3642dff653dc65556ccad12abcd01",
+   "size": 49
+  },
+  {
+   "path": "catalog/phones.json",
+   "sha256": "3d528d4d57f3551be8c1ce2582830889432414a678a5748651c1870190a65003",
+   "size": 336236
+  },
+  {
+   "path": "catalog/version.json",
+   "sha256": "6112bf306cdaaca591be6807486adba41e93b27c09673aeef894aaa6fd73980a",
+   "size": 95
+  },
+  {
+   "path": "css/app.css",
+   "sha256": "ddb228de8fda6570146c137b35d0a418833c11ce58a11df2f8ef0394be74f19e",
+   "size": 132541
+  },
+  {
+   "path": "css/fonts.css",
+   "sha256": "2f4b9cc447449cc459be6c270342159920f75c1ddf6bf6020b06c1d9d25f6c39",
+   "size": 2880
+  },
+  {
+   "path": "index.html",
+   "sha256": "9c0fb19e161e9079df5a97b21208683c7172cf1a8333ed6e0eb300fd32fa9ada",
+   "size": 36785
+  },
+  {
+   "path": "js/app.js",
+   "sha256": "65e7136a110cdaaab65f82c65e7ae02f95e0b510e5e6e5194ca09c97e1c271e4",
+   "size": 684778
+  },
+  {
+   "path": "js/bcworker.js",
+   "sha256": "0fd486cb8064f452481f9d9a3b28f0d43c134963e1d6129f095be5828b89f6be",
+   "size": 1547
+  },
+  {
+   "path": "js/brands.js",
+   "sha256": "fd25633b705e86bda93f47c53059204454ed4e7103aff7ec0ff9ffe5d6d88d3a",
+   "size": 5172
+  },
+  {
+   "path": "js/db.js",
+   "sha256": "fce9dc44885d49db25d90127de32fbb9d10f85aeac164f996d73fa06761730b4",
+   "size": 2669
+  },
+  {
+   "path": "js/i18n.js",
+   "sha256": "62c56dde06f53b2db9159eeac6419b5936b301745ba9c6fdef7c6cbf03e2eb74",
+   "size": 104896
+  },
+  {
+   "path": "js/label.js",
+   "sha256": "e1b844e551ccddf216a213c0609901d174decbca43a5925812fa917317b3f8d6",
+   "size": 8454
+  },
+  {
+   "path": "js/ocr.js",
+   "sha256": "710b9867ee924115e8ac7cf130e18c50f44d18de60961e3db493b41b285b6166",
+   "size": 38930
+  },
+  {
+   "path": "js/scan.js",
+   "sha256": "56196c5b664111ff4b2be86ce08e6c3679e70164840334f07f87eef8b57ccedd",
+   "size": 43435
+  },
+  {
+   "path": "js/xlsx.js",
+   "sha256": "3dd3469197b415beb01c315936b43083ea02214a0bc9cc7eb063c4030038c194",
+   "size": 10042
+  },
+  {
+   "path": "sw.js",
+   "sha256": "11a687c2e36f020c46fd91dddb62d36fcd260822aeac39a5c79e32bfe2a3598d",
+   "size": 4871
+  },
+  {
+   "path": "tac/apple.json",
+   "sha256": "25822d71263411b2c485dd3ca9cda46381821ca82c4370ff0476ba52ad5da8e7",
+   "size": 44603
+  },
+  {
+   "path": "tac/era-2020-plus.json",
+   "sha256": "95637943ffce1caabf75a4680f2f75733abab858178d341e12b6bf9e750d624d",
+   "size": 71110
+  },
+  {
+   "path": "tac/index.json",
+   "sha256": "a66a1d7b38a1af062c9dd3fc585ddf6cf838075ad72753cd526f780962e7a44c",
+   "size": 701
+  },
+  {
+   "path": "tac/others.json",
+   "sha256": "f99562ea52ebc2dd2229ec0e480858941d78d79daaa96b1707dcdbbd8e1e84a9",
+   "size": 38110
+  },
+  {
+   "path": "tac/samsung.json",
+   "sha256": "7897874b48076e637f7261034c9ae2abfa873ce45fd3565de73614b7ce3dbc70",
+   "size": 88498
+  },
+  {
+   "path": "tac/tac.json",
+   "sha256": "54a6b1e40bf6d1433211bad226ea7fa01fb429b215826d58b9af6d798e9a18f6",
+   "size": 60167
+  },
+  {
+   "path": "tac/transsion.json",
+   "sha256": "e17af9bff0c3085e23ecb7c015c06a59a93bea6b54bf6d85f475edb95508d3d7",
+   "size": 59157
+  },
+  {
+   "path": "tac/xiaomi.json",
+   "sha256": "f7cef2a5ec216a7aa06fb1456b99034a48928cf3d2f7d5e9f14b7e6e7dd5cec3",
+   "size": 25185
+  }
+ ],
+ "exclude": [
+  "vendor/"
+ ],
+ "note": "assets patch: web files only (index.html, js/, css/, sw.js, catalog/, tac/). vendor/ is bundled in the APK."
+}
