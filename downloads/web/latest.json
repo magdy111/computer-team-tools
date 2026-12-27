@@ -1,13 +1,13 @@
 {
- "version": "v10.103",
- "sha256": "90b52424504262f5b471b17be849d5a5e1e922e6c8c33bd2360f4c9023c2a7b9",
- "size": 5145174,
- "count": 69,
+ "version": "v10.104",
+ "sha256": "8c49bfc41a2edb0d499a9f928c2e1a13c75086431c699da5e47999596eba0196",
+ "size": 5119673,
+ "count": 60,
  "files": [
   {
    "path": "app-version.json",
    "size": 48,
-   "sha256": "dd11f3f301ed6b4cf05df643e89fc0153ea4eae7971da7b000cce407efcccb80"
+   "sha256": "d9e1d6ea4f71fb38faa96cad43a2cd2634acc40e449a889f5158e442e20d2f4e"
   },
   {
    "path": "brands/apple.json",
@@ -167,7 +167,7 @@
   {
    "path": "js/app.js",
    "size": 459850,
-   "sha256": "17479a14e7f656bae409725dbb2a142d74d43b550b0df28ae1ec080b94ecea25"
+   "sha256": "f599d8c15c3111b2699cd9d939c1fa310cb7c0da38726a9bc846dbb51195e5d0"
   },
   {
    "path": "js/brands.js",
@@ -212,7 +212,7 @@
   {
    "path": "sw.js",
    "size": 4711,
-   "sha256": "10ec8d59601e37bcdbf24de92ffbda1ad5f256882f5e8f58859deec60b100acf"
+   "sha256": "9af149f251c59058950fad4e302d55407c8b6b4226d2d114921811c530f7fb9c"
   },
   {
    "path": "tac/apple.json",
@@ -225,54 +225,14 @@
    "sha256": "95637943ffce1caabf75a4680f2f75733abab858178d341e12b6bf9e750d624d"
   },
   {
-   "path": "tac/huawei-old.json",
-   "size": 3229,
-   "sha256": "f8647b63c3057689a2dc286bcd8aec79ea9ad04880d3e189a3096570037e9b3d"
-  },
-  {
    "path": "tac/index.json",
    "size": 701,
    "sha256": "a66a1d7b38a1af062c9dd3fc585ddf6cf838075ad72753cd526f780962e7a44c"
   },
   {
-   "path": "tac/motorola-old.json",
-   "size": 344,
-   "sha256": "9ba954c33c134d4dffcc0dceaf03d67571cd65d4e6ed060d36804f0488c867b5"
-  },
-  {
-   "path": "tac/nokia-old.json",
-   "size": 945,
-   "sha256": "ba93a06b7ed80ac66f9c9eb70c231ebbcd5b2f351de3bf5a12fe258741a232e8"
-  },
-  {
-   "path": "tac/oppo-old.json",
-   "size": 2267,
-   "sha256": "54415efb04ba3bc64844c3c319b234d1bd682adcb023773f034313c02449cf98"
-  },
-  {
-   "path": "tac/others-old.json",
-   "size": 3698,
-   "sha256": "31a15fae5a3a7b9e6d44add0e415bd5b5cefaea1dbc0ee06ed25c1830e17c3e7"
-  },
-  {
    "path": "tac/others.json",
    "size": 38110,
    "sha256": "f99562ea52ebc2dd2229ec0e480858941d78d79daaa96b1707dcdbbd8e1e84a9"
-  },
-  {
-   "path": "tac/samsung-2017-2018.json",
-   "size": 13389,
-   "sha256": "f8b0338c78b64b2a0ac6ed9885619fa126ef5c92153151360a9e205289c02aee"
-  },
-  {
-   "path": "tac/samsung-2019-2020.json",
-   "size": 33720,
-   "sha256": "7f3d7cf0d6bed73c3739a2b58d79b5773a9de30230df7d4855fe438e798dd7d1"
-  },
-  {
-   "path": "tac/samsung-legacy.json",
-   "size": 13341,
-   "sha256": "08fad13224d542d7b6cd085d0d34004e1fd58d600a940c1a155928011256a394"
   },
   {
    "path": "tac/samsung.json",
@@ -288,11 +248,6 @@
    "path": "tac/transsion.json",
    "size": 59157,
    "sha256": "e17af9bff0c3085e23ecb7c015c06a59a93bea6b54bf6d85f475edb95508d3d7"
-  },
-  {
-   "path": "tac/xiaomi-old.json",
-   "size": 17691,
-   "sha256": "dbb9323f107a0e5032f5a261a04fcd88ffe500717ee54b71ca5afac88da82e08"
   },
   {
    "path": "tac/xiaomi.json",
@@ -395,20 +350,11 @@
   "sw.js",
   "tac/apple.json",
   "tac/era-2020-plus.json",
-  "tac/huawei-old.json",
   "tac/index.json",
-  "tac/motorola-old.json",
-  "tac/nokia-old.json",
-  "tac/oppo-old.json",
-  "tac/others-old.json",
   "tac/others.json",
-  "tac/samsung-2017-2018.json",
-  "tac/samsung-2019-2020.json",
-  "tac/samsung-legacy.json",
   "tac/samsung.json",
   "tac/tac.json",
   "tac/transsion.json",
-  "tac/xiaomi-old.json",
   "tac/xiaomi.json",
   "vendor/bwip-qr.min.js",
   "vendor/qr.min.js",
