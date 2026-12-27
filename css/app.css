@@ -1881,3 +1881,8 @@ body{line-height:var(--lh-ar);-webkit-font-smoothing:antialiased;text-rendering:
 }
 .ik b{display:block;text-align:left}
 .gi-note{font-size:12px;line-height:1.65;color:var(--text-2);background:rgba(255,255,255,.04);border:1px solid var(--line-2);border-radius:12px;padding:9px 11px;margin:0 0 12px}
+/* v10.234: زرار إعادة القراءة في رأس شاشة المراجعة */
+.rvreread{display:inline-flex;align-items:center;gap:5px;margin-inline-start:auto;margin-inline-end:8px;padding:5px 10px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line-2);color:var(--text-2);font-size:11.5px;font-weight:700;font-family:inherit}
+.rvreread svg{color:var(--accent)}
+.rvreread:active{background:rgba(61,200,100,.14);color:var(--text)}
+.rvhead{display:flex;align-items:center;gap:6px}
