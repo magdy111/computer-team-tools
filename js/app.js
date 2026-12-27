@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.172';
+  const APP_VERSION = 'v10.173';
 
   const state = {
     devices: [],
@@ -2052,15 +2052,18 @@
     const d = devCache || devDetect();
     return d.name + ' · ' + d.w + '×' + d.h + (d.dpr && d.dpr !== 1 ? ' · ' + d.dpr + '×' : '');
   }
-  /* v10.168: كاشف ستيكر عام — مش معتمد على اللون ولا على اتجاه الطباعة.
-     المرحلة ١: «باركود-نس» — خلايا فيها تبديلات سريعة بين فاتح وغامق (زي أعمدة الباركود).
-     المرحلة ٢: أكبر مكوّن متصل من الخلايا دي، وبنوسّعه فوق وتحت عشان سطور النص
-     (الموديل/IMEI/السيريل) اللي فوق الباركود أو تحته.
-     بيشتغل على: ملصق أسود بنص أبيض، ملصق أبيض بنص أسود، وظهر علبة آيفون. */
+  /* v10.173: كاشف ستيكر عام — باركود-مرتكز (مش معتمد على اللون ولا اتجاه الطباعة).
+     كل ملصق فيه باركودات (خطوط رأسية كثيفة). بنلاقي صفوف الباركودات بإسقاط التبديلات
+     لكل صف، وبناخد اتحاد النطاقات + النص اللي فوقها/تحتها كحدود للملصق. */
   function detectSticker(still) {
+    /* محاولتين بمقاسين: ٦٤٠ (سريع) وبعدين ١١٠٠ (للباركودات الصغيرة زي علب آيفون) */
+    const r1 = detectStickerAt(still, 640);
+    if (r1) return r1;
+    return detectStickerAt(still, 1100);
+  }
+  function detectStickerAt(still, maxW) {
     try {
       if (!still || !still.src) return null;
-      const maxW = 560;
       const k = Math.min(1, maxW / still.w);
       const w = Math.max(80, Math.round(still.w * k));
       const h = Math.max(80, Math.round(still.h * k));
@@ -2073,82 +2076,67 @@
       try { d = ctx.getImageData(0, 0, w, h).data; } catch (e) { return null; }
       const gray = new Float32Array(w * h);
       for (let i = 0, j = 0; i < d.length; i += 4, j++) gray[j] = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
-      /* خلايا ٦×٦: نعدّ التبديلات القوية جواها */
-      const CS = 6;
-      const gw = Math.floor(w / CS), gh = Math.floor(h / CS);
-      if (gw < 10 || gh < 10) return null;
-      const cell = new Uint8Array(gw * gh);
-      const TR = 22;
-      for (let gy = 0; gy < gh; gy++) {
-        for (let gx = 0; gx < gw; gx++) {
-          let trans = 0;
-          for (let yy = 0; yy < CS; yy++) {
-            const row = (gy * CS + yy) * w + gx * CS;
-            for (let xx = 1; xx < CS; xx++) if (Math.abs(gray[row + xx] - gray[row + xx - 1]) > TR) trans++;
-          }
-          cell[gy * gw + gx] = trans >= 5 ? 1 : 0;
-        }
+      /* تبديلات قوية لكل صف */
+      const TR = 24;
+      const rowScore = new Float32Array(h);
+      let maxRow = 0;
+      for (let y = 0; y < h; y++) {
+        let n = 0;
+        const off = y * w;
+        for (let x = 1; x < w; x++) if (Math.abs(gray[off + x] - gray[off + x - 1]) > TR) n++;
+        rowScore[y] = n;
+        if (n > maxRow) maxRow = n;
       }
-      /* مكوّنات متصلة */
-      const par = new Int32Array(gw * gh);
-      for (let i = 0; i < par.length; i++) par[i] = i;
-      const find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
-      const uni = (a, b) => { a = find(a); b = find(b); if (a !== b) par[b] = a; };
-      const R = 2; /* وصل أوسع: الباركود فيه فراغات بين الأعمدة */
-      for (let y2 = 0; y2 < gh; y2++) {
-        for (let x2 = 0; x2 < gw; x2++) {
-          const i = y2 * gw + x2;
-          if (!cell[i]) continue;
-          for (let dy = 0; dy <= R; dy++) {
-            for (let dx = -R; dx <= R; dx++) {
-              const nx = x2 + dx, ny = y2 + dy;
-              if (nx < 0 || nx >= gw || ny < 0 || ny >= gh) continue;
-              if (dy === 0 && dx <= 0) continue;
-              const j = ny * gw + nx;
-              if (cell[j]) uni(i, j);
-            }
-          }
-        }
+      if (maxRow < 12) return null;
+      const rth = maxRow * 0.30;
+      /* نطاقات الصفوف */
+      const bands = [];
+      let st = -1;
+      for (let y = 0; y <= h; y++) {
+        const on = y < h && rowScore[y] >= rth;
+        if (on && st < 0) st = y;
+        if ((!on || y === h) && st >= 0) { bands.push({ a: st, b: y - 1 }); st = -1; }
       }
-      const comp = {};
-      for (let y2 = 0; y2 < gh; y2++) {
-        for (let x2 = 0; x2 < gw; x2++) {
-          const i = y2 * gw + x2;
-          if (!cell[i]) continue;
-          const r = find(i);
-          const o = comp[r] || (comp[r] = { x0: x2, x1: x2, y0: y2, y1: y2, n: 0 });
-          if (x2 < o.x0) o.x0 = x2; if (x2 > o.x1) o.x1 = x2;
-          if (y2 < o.y0) o.y0 = y2; if (y2 > o.y1) o.y1 = y2;
-          o.n++;
-        }
-      }
-      let best = null;
-      Object.keys(comp).forEach((key) => {
-        const o = comp[key];
-        const cw = (o.x1 - o.x0 + 1) * CS, ch = (o.y1 - o.y0 + 1) * CS;
-        /* شريط باركود: عريض وضعيف الارتفاع نسبيًا */
-        if (cw < w * 0.10) return;
-        if (ch > h * 0.85) return;
-        const score = cw * (o.n > 0 ? 1 : 0);
-        if (!best || score > best.score) best = { o, cw, ch, score };
+      if (!bands.length) return null;
+      /* ندمج النطاقات القريبة (باركود + سطر نص تحته) */
+      const merged = [];
+      bands.forEach((b) => {
+        const last = merged[merged.length - 1];
+        if (last && b.a - last.b <= Math.max(6, Math.round(h * 0.015))) last.b = b.b;
+        else merged.push({ a: b.a, b: b.b });
       });
-      if (!best) return null;
-      const o = best.o;
-      /* توسيع: النص فوق/تحت الباركود + أعمدة تانية على نفس السطر */
-      const expY = Math.max(Math.round(best.ch * 2.2), Math.round(h * 0.06));
-      const expX = Math.round(w * 0.02);
-      const x0 = Math.max(0, o.x0 * CS - expX);
-      const x1 = Math.min(w - 1, (o.x1 + 1) * CS + expX);
-      const y0 = Math.max(0, o.y0 * CS - expY);
-      const y1 = Math.min(h - 1, (o.y1 + 1) * CS + expY);
+      /* نطاقات الباركود = اللي ارتفاعها معقول؛ وناخد اتحادها */
+      const tall = merged.filter((b) => (b.b - b.a) >= 3);
+      if (!tall.length) return null;
+      const top0 = tall[0].a, bot0 = tall[tall.length - 1].b;
+      const spanH = bot0 - top0 + 1;
+      if (spanH < h * 0.05) return null;
+      /* توسيع فوق/تحت للنص (الموديل/IMEI/السيريل) */
+      const padY = Math.round(spanH * 0.55);
+      let y0 = Math.max(0, top0 - padY), y1 = Math.min(h - 1, bot0 + padY);
+      /* الأعمدة جوه النطاق */
+      const colScore = new Float32Array(w);
+      for (let y = y0; y <= y1; y++) {
+        const off = y * w;
+        for (let x = 1; x < w; x++) if (Math.abs(gray[off + x] - gray[off + x - 1]) > TR) colScore[x]++;
+      }
+      let maxCol = 0;
+      for (let x = 0; x < w; x++) if (colScore[x] > maxCol) maxCol = colScore[x];
+      if (maxCol < 4) return null;
+      const cth = maxCol * 0.10;
+      let x0 = -1, x1 = -1;
+      for (let x = 0; x < w; x++) if (colScore[x] >= cth) { if (x0 < 0) x0 = x; x1 = x; }
+      if (x0 < 0) return null;
+      const padX = Math.round((x1 - x0 + 1) * 0.03);
+      x0 = Math.max(0, x0 - padX); x1 = Math.min(w - 1, x1 + padX);
       const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
       const frac = (bw * bh) / (w * h);
-      if (frac < 0.02 || frac > 0.97) return null;
+      if (frac < 0.03 || frac > 0.98) return null;
       const sx = still.w / w, sy = still.h / h;
       return {
         vx: x0 * sx, vy: y0 * sy, vw: bw * sx, vh: bh * sy,
         frac: +frac.toFixed(3), aspect: +(bw / bh).toFixed(2),
-        barH: +best.ch.toFixed(0), center: false, src: 'sticker'
+        bands: tall.length, center: false, src: 'sticker'
       };
     } catch (e) { return null; }
   }
@@ -2851,6 +2839,8 @@
     try { return JSON.parse(localStorage.getItem('dl.lastChoices') || 'null'); } catch (e) { return null; }
   }
   function repeatOn() { return localStorage.getItem('dl.repeatLast') === '1'; }
+  /* v10.173: فلاش مساعد وقت التصوير — افتراضيًا مقفول */
+  function torchAssistOn() { return localStorage.getItem('dl.torchAssist') === '1'; }
   function applyLastChoices() {
     const t = lastChoices();
     if (!t) return;
@@ -4904,6 +4894,7 @@
   /* إعادة التصوير: نرجع الكاميرا */
   function retakePhoto() {
     showShotProgress(false);
+    const sb = $('#camStable'); if (sb) sb.hidden = true;
     const img = $('#shotPreview');
     if (img) { img.hidden = true; img.src = ''; }
     if ($('#btnRetake')) $('#btnRetake').hidden = true;
@@ -5716,6 +5707,16 @@
       }
     } catch (e) {}
     guideBusy = true;
+    /* v10.173: مؤشر «ثابت ✓» — قياس حدّة خفيف على الفيديو، تنبيه بس */
+    try {
+      const sb = $('#camStable');
+      if (sb) {
+        const st = Scanner.sharpLive(cam);
+        const ok = !!(st && st.score >= (Scanner.STABLE_MIN || 1700));
+        if (ok) { if (!sb.textContent || sb.dataset.t !== T('stableOk')) { sb.textContent = T('stableOk'); sb.dataset.t = T('stableOk'); } }
+        if (sb.hidden === ok) sb.hidden = !ok;
+      }
+    } catch (e) {}
     try {
       const g = grabGray(cam, 220);
       /* v10.155: المستطيل الأكبر الواضح بس — مفيش رجوع للكشف الرخو (الشرايط الرفيعة مرفوضة) */
@@ -10283,7 +10284,8 @@
       (shellReady() ? settingsGroup(T('setGroupDevice'), setBtn(T('setupRow'), 'btnSetup')) : '') +
       settingsGroup(T('setGroupUpdates'),
         setBtn(T('checkUpdate'), 'btnCheck') +
-        '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>') +
+        '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>' +
+        '<label class="setrow"><span>' + esc(T('torchAssist')) + '</span><span class="sw' + (torchAssistOn() ? ' on' : '') + '"><input type="checkbox" id="swTorch"' + (torchAssistOn() ? ' checked' : '') + '><i></i></span></label>') +
       '';
 
     const el = $('#settings');
@@ -10332,6 +10334,11 @@
       const sw = e.target.closest('.sw');
       if (sw) sw.classList.toggle('on', e.target.checked);
       try { toast(e.target.checked ? T('learnOnToast') : T('learnOffToast')); } catch (err) {}
+    });
+    const swT = $('#swTorch');
+    if (swT) swT.addEventListener('change', (e) => {
+      localStorage.setItem('dl.torchAssist', e.target.checked ? '1' : '0');
+      const w = e.target.closest('.sw'); if (w) w.classList.toggle('on', e.target.checked);
     });
     $('#swRepeat').addEventListener('change', (e) => {
       localStorage.setItem('dl.repeatLast', e.target.checked ? '1' : '0');
@@ -10717,8 +10724,53 @@
       clearHint();
       const setStep = (k) => { try { el.textContent = T(k); } catch (e) {} };
       try {
-        // ١) صورة ثابتة بأقصى دقة متاحة
-        const shot0 = await Scanner.captureStill($('#cam'));
+        // ١) صورة ثابتة بأقصى دقة متاحة — v10.173: قفل فوكس + ٤ لقطات وناخد الأوضح
+        let shot0 = null;
+        try { await Scanner.prepareShot(); } catch (e) {}
+        try {
+          shot0 = await Scanner.captureSharpest($('#cam'), 4);
+          /* إضاءة ضعيفة؟ فلاش مساعد (لو الاختيار متفعّل) ولقطة تانية */
+          try {
+            if (shot0 && shot0.mean != null && shot0.mean < 70 && torchAssistOn() && Scanner.torchAvailable() && !Scanner.isTorchOn()) {
+              const s2 = await Scanner.setTorch(true);
+              if (s2) {
+                await new Promise((r) => setTimeout(r, 260));
+                const again = await Scanner.captureSharpest($('#cam'), 3);
+                if (again && again.sharp > shot0.sharp) shot0 = again;
+                await Scanner.setTorch(false);
+              }
+            }
+          } catch (e) {}
+        } catch (e) {}
+        try { await Scanner.unlockShot(); } catch (e) {}
+        /* صورة مش واضحة؟ محاولة تلقائية واحدة، وبعدها نطلب منه يثبّت إيده */
+        const SHARP_MIN = (Scanner.BLUR_MIN || 1200);
+        if (shot0 && shot0.sharp != null && shot0.sharp < SHARP_MIN) {
+          dlog('shot_blur_try', { sharp: shot0.sharp, th: SHARP_MIN, scores: shot0.scores || null });
+          el.textContent = T('blurRetakeShort');
+          try { showHint(T('blurRetake'), 'warn'); } catch (e) {}
+          try {
+            await Scanner.prepareShot();
+            await new Promise((r) => setTimeout(r, 160));
+            const again = await Scanner.captureSharpest($('#cam'), 5);
+            await Scanner.unlockShot();
+            if (again && again.sharp > shot0.sharp) shot0 = again;
+          } catch (e) {}
+        }
+        if (shot0 && shot0.sharp != null && shot0.sharp < SHARP_MIN) {
+          haptic('error');
+          el.className = 'chip';
+          el.textContent = T('blurShort');
+          showHint(T('blurWarn'), 'warn');
+          try { toast(T('blurWarn'), true); } catch (e) {}
+          dlog('shot_blur_reject', { sharp: shot0.sharp, th: SHARP_MIN, scores: shot0.scores || null });
+          try { const o = logRead(); logCount(o.errors, 'blur'); logWrite(o); } catch (e) {}
+          showShotProgress(false);
+          jobSet('idle', 0, '');
+          try { retakePhoto(); } catch (e) {}
+          return;
+        }
+        if (shot0 && shot0.sharp != null) dlog('shot_sharp', { sharp: shot0.sharp, th: SHARP_MIN, scores: shot0.scores || null, kind: shot0.kind });
         if (!shot0) {
           haptic('error');
           el.className = 'chip';
