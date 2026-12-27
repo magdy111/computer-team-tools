@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.227';
+  const APP_VERSION = 'v10.228';
 
   const state = {
     devices: [],
@@ -4296,7 +4296,7 @@
       (d.colour ? '<span class="pill">' + (dot ? '<i class="dot" style="background:' + dot + '"></i>' : '') + esc(colourLabel(d.colour)) + '</span>' : '') +
       (d.serial ? '<span class="pill mono" dir="ltr"><i class="lbl">SN</i>' + esc(d.serial) + '</span>' : '') +
       (d.code ? '<span class="pill mono" dir="ltr">' + esc(d.code) + '</span>' : '') +
-      (d.savedBy ? '<span class="pill by">' + esc(T('savedBy', { n: d.savedBy })) + '</span>' : '') +
+      '<span class="pill by">' + esc(d.savedBy ? T('savedBy', { n: d.savedBy }) : T('savedByUnknown')) + '</span>' +
       (d.modelStatus === 'new' ? '<span class="pill newm">' + esc(T('mdlNew')) + '</span>' : '') +
       (d.modelStatus === 'unset' ? '<span class="pill unsetm">' + esc(T('mdlUnset')) + '</span>' : '') +
       (d.modelStatus === 'new' && isOwnerNow() ? '<button type="button" class="pill appr" data-approve-model="' + esc(d.name || '') + '">' + esc(T('mdlApprove')) + '</button>' : '') +
