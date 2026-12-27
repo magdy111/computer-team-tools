@@ -67,7 +67,7 @@
     <!-- v10.99: عنصر واحد مسيطر (الكاميرا) + زر أساسي واحد + «من الصور» صغير -->
     <div class="scanhero" id="scanHero">
       <button class="btn hero-scan" id="btnOpenCam" type="button"><svg width="20" height="20"><use href="#i-cam"/></svg><span>امسح التيكيت</span></button>
-      <label class="hero-pick" id="btnPickMain" aria-label="من الصور"><svg width="17" height="17"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileInMain" accept="image/*" hidden></label>
+      <label class="hero-pick" id="btnPickMain" aria-label="من الصور"><svg width="17" height="17"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileInMain" accept="image/*" multiple hidden></label>
       <button class="btn camopen" id="btnCamFallback" type="button" hidden><svg width="18" height="18"><use href="#i-cam"/></svg><span>التقاط بالكاميرا</span></button>
       <input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
     </div>
@@ -323,6 +323,9 @@
       <button type="button" data-z="3">٣×</button>
       <button type="button" data-z="4">٤×</button>
     </div>
+    <button type="button" id="cropRot" class="crop-rot" title="تدوير">↻ ٩٠°</button>
+    <span id="cropBatch" class="crop-batch" hidden></span>
+    <button type="button" id="cropBatchStop" class="crop-batch-stop" hidden>إيقاف</button>
     <button type="button" id="cropAuto" class="crop-auto on" aria-pressed="true">تلقائي</button>
     <button type="button" id="cropScan">قراءة المنطقة</button>
   </div>
@@ -488,7 +491,7 @@
           <span class="camhead-t" id="camHeadTxt">الكاميرا</span>
           <div class="camhead-b">
             <button class="camhead-btn cam-auto" id="btnAuto" type="button" aria-pressed="false"><span id="btnAutoLbl">تلقائي</span></button>
-            <label class="camhead-btn cam-pick" id="btnPick"><svg width="15" height="15"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileIn" accept="image/*" hidden></label>
+            <label class="camhead-btn cam-pick" id="btnPick"><svg width="15" height="15"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileIn" accept="image/*" multiple hidden></label>
             <button class="camhead-btn" id="btnTorch" type="button" hidden><span>فلاش</span></button>
           </div>
         </div>
