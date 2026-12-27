@@ -918,6 +918,31 @@ body.camfull-open{overflow:hidden}
 body.offline{padding-top:32px}
 #teamScreenBody{padding-bottom:calc(var(--tabH) + 18px)}
 #teamScreenBody .ttab-body{padding-bottom:8px}
+.oseg{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.oseg::-webkit-scrollbar{display:none}
+.oseg button{flex:0 0 auto;border:0;border-radius:14px;padding:11px 15px;font-family:inherit;font-size:13px;font-weight:800;background:var(--surface-2);color:var(--text-2);white-space:nowrap}
+.oseg button.on{background:var(--accent-dim);color:var(--accent)}
+.oseg2{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.oseg2 button{flex:0 0 auto;border:1px solid var(--line-2);background:transparent;color:var(--text-2);border-radius:12px;padding:8px 12px;font-family:inherit;font-size:12.5px;font-weight:800}
+.oseg2 button.on{background:var(--accent-dim);border-color:transparent;color:var(--accent)}
+.obadge{display:inline-block;min-width:18px;padding:1px 5px;border-radius:9px;background:rgba(255,196,0,.2);color:#FFD79A;font-size:11px}
+.ogrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ostat{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:13px}
+.ostat b{display:block;font-size:23px;font-weight:800;letter-spacing:-.5px}
+.ostat span{font-size:12px;color:var(--muted);font-weight:700}
+.ocard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:13px;margin-top:12px}
+.ocard h3{margin:0 0 10px;font-size:13.5px;font-weight:800}
+.ocard .row{display:flex;align-items:center;gap:10px;background:var(--surface-2);border:1px solid var(--line);border-radius:13px;padding:10px 11px;margin-bottom:8px}
+.ocard .row:last-child{margin-bottom:0}
+.ocard .row .txt{flex:1;min-width:0}
+.ocard .row b{display:block;font-size:13px}
+.ocard .row span{font-size:11.5px;color:var(--muted)}
+.ocard .pill{font-size:10.5px;font-weight:800;border-radius:9px;padding:4px 7px;background:var(--accent-dim);color:var(--accent);flex:0 0 auto}
+.ocard .pill.warn{background:rgba(255,196,0,.16);color:#FFD79A}
+.osec{margin:16px 4px 0;font-size:12px;color:var(--muted);font-weight:800}
+.oacts{display:flex;gap:8px;margin-top:10px}
+.oacts .btn{flex:1}
+.opanel{padding-bottom:6px}
 ::selection{background:rgba(61,220,132,.30);color:var(--text)}
 .brrow{display:flex;flex-direction:column;gap:6px;padding:11px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:8px}
 .brhead{display:flex;align-items:center;gap:8px;min-width:0}
