@@ -1880,3 +1880,4 @@ body{line-height:var(--lh-ar);-webkit-font-smoothing:antialiased;text-rendering:
   letter-spacing:0;
 }
 .ik b{display:block;text-align:left}
+.gi-note{font-size:12px;line-height:1.65;color:var(--text-2);background:rgba(255,255,255,.04);border:1px solid var(--line-2);border-radius:12px;padding:9px 11px;margin:0 0 12px}
