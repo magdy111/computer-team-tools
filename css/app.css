@@ -1391,3 +1391,53 @@ body.learn-mode .scanhero{flex-wrap:nowrap}
 body.learn-mode .scanhero .hero-learn,body.learn-mode .scanhero .hero-pick{padding:0 9px;font-size:11.5px;gap:5px;min-width:0}
 body.learn-mode .scanhero .btn.hero-scan{font-size:12.5px;padding:0 10px;gap:6px;min-width:0}
 body.learn-mode .scanhero .btn.hero-scan span,body.learn-mode .scanhero .hero-learn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v10.140: الملخص والسجل جوّه الصفحة (وضع التعلّم) */
+.learninline{margin-top:14px;display:flex;flex-direction:column;gap:8px;
+  border:1.5px dashed rgba(245,197,66,.4);border-radius:18px;background:rgba(245,197,66,.03);padding:12px 10px}
+.learninline[hidden]{display:none}
+.learninline .lsech{color:#FFE9A6}
+/* v10.141: أقسام بتتلف وتتفرد + صف أكشن مرتب في وضع التعلّم */
+.lsecbtn{display:flex;align-items:center;gap:8px;width:100%;padding:9px 11px;border-radius:12px;
+  background:rgba(245,197,66,.1);border:1px solid rgba(245,197,66,.4);color:#FFE9A6;font-size:12.5px;font-weight:800}
+.lsecbtn b{margin-inline-start:auto;background:rgba(245,197,66,.9);color:#231A00;border-radius:8px;font-size:10.5px;padding:1px 7px}
+.lsecbtn .lchev{font-style:normal;color:#FFE9A6;transition:transform .16s}
+.lsecbtn.closed .lchev{transform:rotate(-90deg)}
+body.learn-mode .scanhero{flex-wrap:wrap;row-gap:10px}
+body.learn-mode .scanhero .btn.hero-scan{flex:1 1 100%;order:-1}
+body.learn-mode .scanhero .hero-learn{flex:1 1 auto;justify-content:center}
+body.learn-mode .scanhero .hero-pick{flex:1 1 auto;justify-content:center}
+body.learn-mode #btnCamFallback{display:none !important}
+body.learn-mode #screen-scan{padding-bottom:96px}
+/* v10.142: فلتر الجهاز في وضع التعلّم */
+.ldevrow{display:flex;gap:6px;margin-bottom:2px}
+.ldev{flex:1;padding:8px 6px;border-radius:11px;border:1px solid rgba(245,197,66,.35);
+  background:rgba(255,255,255,.03);color:#C9B77A;font-size:11.5px;font-weight:800}
+.ldev.on{background:rgba(245,197,66,.9);border-color:transparent;color:#231A00}
+/* v10.143: كل قسم بعنوان + سطر شرح بسيط */
+.lsecwrap{display:flex;flex-direction:column;gap:6px}
+.lsub{font-size:11px;line-height:1.6;color:#A99C74;padding:0 3px}
+.learninline .lsech{display:none}
+/* تصحيحات ترتيب: الشارة والنوتة فوق الكارت، وقسم التعلّم مايتغطاش بشريط الأكشن */
+.learnstamp{position:relative;z-index:2;margin:10px 0 6px}
+.learnnote{position:relative;z-index:1}
+.learninline{padding-bottom:96px}
+body.learn-mode #scanFormHolder{margin-top:8px}
+/* v10.144: في وضع التعلّم الصفحة بتتدفق عادي — الفورم مايتكبسش لصفر */
+body.learn-mode #screen-scan{display:block}
+body.learn-mode #scanFormHolder{flex:none;min-height:0}
+body.learn-mode .scanform{overflow:visible;height:auto;padding-bottom:0;mask-image:none;-webkit-mask-image:none}
+body.learn-mode #screen-scan > .learninline + *{margin-top:0}
+/* v10.144: في وضع التعلّم شريط الحفظ مايبقاش لازق — الصفحة بتتدفق والصفحة كلها بتتشاف */
+body.learn-mode #reviewActions{position:static;margin-top:10px}
+/* v10.144: في وضع التعلّم الصفحة بتتزحلق عادي (main كان ارتفاعه ثابت) */
+body.learn-mode #main{height:auto;min-height:0;overflow:visible}
+/* v10.145: شاشة سكان في وضع التعلّم = صفحة عادية بتتزحلق (مش ارتفاع ثابت) */
+body.learn-mode #screen-scan:not([hidden]){
+  height:auto;min-height:0;overflow:visible;
+  padding-bottom:calc(24px + var(--safe-b));
+  display:block;
+}
+body.learn-mode main:has(#screen-scan:not([hidden])){padding-bottom:24px}
+/* v10.145: بلاش إطار منقّط حوالين الفورم — الكارت العادي بحاله + الشارة والنوتة فوقه */
+body.learn-mode #scanFormHolder{border:0;background:transparent;padding:0;margin-top:6px}
+body.learn-mode #scanFormHolder .scanform{background:transparent;border:0}
