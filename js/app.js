@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.206';
+  const APP_VERSION = 'v10.207';
 
   const state = {
     devices: [],
@@ -2338,6 +2338,41 @@
     tab:   { pad: 16, font: 15,   shutter: 86, camRatio: 1.00, cols: 4 }
   };
   let devCache = null;
+  /* v10.207: كشف المنصة والموديل من الـUA — أندرويد الأول، بعدها iOS، بعدها كمبيوتر */
+  function uaInfo() {
+    let ua = '', plat = '', mtp = 0;
+    try {
+      ua = String(navigator.userAgent || '');
+      plat = String(navigator.platform || '');
+      mtp = navigator.maxTouchPoints || 0;
+    } catch (e) {}
+    const android = /Android/i.test(ua);
+    const iOS = !android && (/iPhone|iPad|iPod/i.test(ua) || (/Macintosh|MacIntel/i.test(plat) && mtp > 1));
+    let os = '';
+    const am = ua.match(/Android\s+([\d.]+)/i);
+    if (am) os = 'Android ' + am[1];
+    const im = ua.match(/OS\s+([\d_]+)\s+like\s+Mac/i);
+    if (im) os = 'iOS ' + im[1].replace(/_/g, '.');
+    let model = '';
+    if (android) {
+      const m = ua.match(/Android[^;)]*;\s*([^;)]+)/i);
+      if (m) {
+        model = m[1]
+          .replace(/\bwv\b/gi, ' ')
+          .replace(/Build\/[^;)]*/i, ' ')
+          .replace(/\bMobile\b/gi, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        /* «ar-eg» أو «en-us» مش موديل */
+        if (/^[a-z]{2}[-_][a-z]{2}$/i.test(model) || model.length < 2) model = '';
+      }
+      if (!model && /SamsungBrowser/i.test(ua)) model = 'Samsung';
+    } else if (iOS) {
+      model = /iPad/i.test(ua) ? 'iPad' : 'iPhone';
+    }
+    return { ua: ua, platform: android ? 'android' : (iOS ? 'ios' : 'desktop'), model: model, os: os };
+  }
+
   function devDetect() {
     let sw = 0, sh = 0, dpr = 1, src = 'screen';
     try {
@@ -2356,13 +2391,16 @@
     /* فرق كبير عن أي جهاز معروف = «جهاز غير معروف» لكن بياخد أقرب بروفايل */
     const exact = bd <= 2;
     const cls = (best && DEV_CLASS[best.cls]) ? best.cls : 'mid';
-    let ua = '';
-    try { ua = String(navigator.userAgent || ''); } catch (e) {}
-    const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+    /* v10.207: المنصة من الـUA الأول — أندرويد مش آيفون، وموديل حقيقي مش تخمين من المقاس */
+    const ui = uaInfo();
+    let nm = '';
+    if (ui.platform === 'android') nm = ui.model || T('devAndroid');
+    else if (ui.platform === 'ios') nm = ui.model || 'iPhone';
+    else nm = T('devDesktop');   /* الكمبيوتر مالوش موديل موبايل */
     return {
-      name: exact ? best.name : (isIOS ? 'iPhone' : T('devUnknown')),
-      known: exact,
-      w: w, h: h, dpr: dpr, src: src, cls: cls,
+      name: nm,
+      known: ui.platform === 'desktop' ? exact : !!ui.model,
+      w: w, h: h, dpr: dpr, src: src, cls: cls, os: ui.os, platform: ui.platform,
       profile: DEV_CLASS[cls] || DEV_CLASS.mid
     };
   }
@@ -2380,6 +2418,11 @@
     'iPhone 16 Pro': 'آيفون 16 Pro',
     'iPhone 16 Pro Max': 'آيفون 16 Pro Max'
   };
+  function platformLabel() {
+    /* دايًا من الـUA الحالي — مش من كاش الجهاز */
+    const p = (uaInfo() || {}).platform || 'desktop';
+    return p === 'android' ? T('devAndroid') : (p === 'ios' ? T('devIphone') : T('devDesktop'));
+  }
   function devLabel() {
     const d = devCache || devDetect();
     /* v10.185: كل السطر بلغة الواجهة — أسماء أجهزة عربية وأرقام عربي-هندي */
@@ -3956,6 +3999,16 @@
   }
 
   let saveBusy = false;
+  /* v10.207: عدد لقطات البيرست حسب سرعة الجهاز (فريم > ٦٠ مللي = جهاز بطيء) */
+  function burstN(base) {
+    let ms = 0;
+    try { ms = (window.Scanner && Scanner.perf) ? Scanner.perf() : 0; } catch (e) { ms = 0; }
+    const slow = ms > 60;
+    const want = slow ? Math.min(base, 3) : base;
+    try { if (slow) dlog('burst_slow', { ms: ms, n: want }); } catch (e) {}
+    return want;
+  }
+
   async function saveDevice() {
     if (state.learnMode === true) { await learnCapture(); return; }   /* وضع التعلّم: عينة بس */
     if (saveBusy) return;                 /* v10.71: قفل على مستوى الدالة — دوسة واحدة بس */
@@ -11565,6 +11618,8 @@
         '<label class="setrow"><span>' + esc(T('learnMode')) + '</span><span class="sw' + (state.learnMode ? ' on' : '') + '"><input type="checkbox" id="swLearn"' + (state.learnMode ? ' checked' : '') + '><i></i></span></label>' +
         '<div class="setdesc">' + esc(T('learnModeDesc')) + '</div>') +
       settingsGroup(T('setGroupDiag'),
+        setRow(T('setPlatform'), platformLabel()) +
+        setRow(T('setOs'), (uaInfo().os || '—')) +
         setRow(T('setDevice'), devLabel()) +
         (shellDiagReady() ? setBtn(T('diagApp'), 'btnDiagApp') : '') +
         setBtn(T('logNow'), 'btnLogNow') +
@@ -12042,7 +12097,7 @@
         try { await Scanner.prepareShot(); } catch (e) {}
         let earlyCodes = null, earlyStarted = false;
         try {
-          shot0 = await Scanner.captureSharpest($('#cam'), 4, (cand) => {
+          shot0 = await Scanner.captureSharpest($('#cam'), burstN(4), (cand) => {
             /* v10.176: فك الباركود يبدأ من أول لقطة، مش بعد ما البيرست كله يخلص */
             if (earlyStarted || !cand) return;
             earlyStarted = true;
@@ -12079,7 +12134,7 @@
           try {
             await Scanner.prepareShot();
             await new Promise((r) => setTimeout(r, 160));
-            const again = await Scanner.captureSharpest($('#cam'), 5);
+            const again = await Scanner.captureSharpest($('#cam'), burstN(5));
             await Scanner.unlockShot();
             if (again && again.sharp > shot0.sharp) shot0 = again;
           } catch (e) {}
