@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.180';
+  const APP_VERSION = 'v10.181';
 
   const state = {
     devices: [],
@@ -2185,7 +2185,9 @@
   }
   function devLabel() {
     const d = devCache || devDetect();
-    return d.name + ' · ' + d.w + '×' + d.h + (d.dpr && d.dpr !== 1 ? ' · ' + d.dpr + '×' : '');
+    /* v10.181: أرقام عربي-هندي جوه نص عربي */
+    const w = num(d.w), h = num(d.h), dpr = num(d.dpr);
+    return d.name + ' · ' + w + '×' + h + (d.dpr && d.dpr !== 1 ? ' · ' + dpr + '×' : '');
   }
   /* v10.173: كاشف ستيكر عام — باركود-مرتكز (مش معتمد على اللون ولا اتجاه الطباعة).
      كل ملصق فيه باركودات (خطوط رأسية كثيفة). بنلاقي صفوف الباركودات بإسقاط التبديلات
@@ -4392,10 +4394,20 @@
     $$('#cropZoom button').forEach(b => { b.disabled = !!on; });
   }
 
-  function showCropFail(on) {
+  function showCropFail(on, mode) {
     const el = $('#cropFail');
     if (!el) return;
     el.hidden = !on;
+    if (!on) return;
+    /* v10.181: مسار الصورة الكاملة مالوش علاقة بـ«المنطقة المحددة» */
+    const t = $('#cropFailT'), b = $('#cropFailB');
+    if (mode === 'whole') {
+      if (t) t.textContent = T('cropFailWholeT');
+      if (b) b.textContent = T('cropFailWholeB');
+    } else {
+      if (t) t.textContent = T('cropFailTitle');
+      if (b) b.textContent = T('cropFailBody');
+    }
   }
 
   function pointerToNatural(e) {
@@ -4453,11 +4465,42 @@
     if (cropAutoOn) autoDetectCrop();
   }
 
+  /* v10.181: تصفير كامل لحالة القراءة — ممنوع أي نتيجة قديمة تفضل على الشاشة */
+  function resetReadState() {
+    try {
+      state.draft = state.draft || {};
+      Object.keys(FIELD_IDS).forEach((k) => {
+        state.draft[k] = '';
+        const el = $(FIELD_IDS[k]);
+        if (el) el.value = '';
+      });
+      state.suggestName = '';
+      state.unsure = {};
+      state.paths = {};
+      state.barcodeImei = {};
+      state.serialFromBarcode = false;
+      state.imei2FromOcr = false;
+      state.colourFromCode = false;
+      state.serialVotesTop = 0;
+      state.forceDup = false;
+      state.dupId = null;
+      lastCodesPos = [];
+      readPasses = [];
+      lastStill = null;
+    } catch (e) {}
+    try { const sb = $('#suggestBox'); if (sb) sb.hidden = true; } catch (e) {}
+    try { const cr = $('#cropResults'); if (cr) cr.innerHTML = ''; } catch (e) {}
+    try { const cc = $('#cropChips'); if (cc) cc.innerHTML = ''; } catch (e) {}
+    try { refreshFields(); } catch (e) {}
+    try { showAppliedChips(); } catch (e) {}
+  }
+
   function openCrop(file) {
     const url = URL.createObjectURL(file);
     cropState.url = url;
     cropState.sel = null;
     cropState.angle = 0;
+    resetReadState();
     $('#cropResults').innerHTML = '';
     $('#cropSel').hidden = true;
     const img = $('#cropImg');
@@ -6264,6 +6307,7 @@
 
   async function scanWholePhoto() {
     const btn = $('#cropScan');
+    resetReadState();
     const before = JSON.stringify(state.draft);
     showCropFail(false);
     setCropBusy(true);
@@ -6311,7 +6355,7 @@
         } catch (e) {}
       }
       const got = JSON.stringify(state.draft) !== before;
-      if (!got && !(codes && codes.length)) showCropFail(true);
+      if (!got && !(codes && codes.length)) showCropFail(true, 'whole');
       showAppliedChips();
       // رسالة واحدة بعد التحقق: اللي اتكتب فعلًا بس
       try {
@@ -6328,7 +6372,7 @@
         if (now.ram && now.ram !== was.ram) gotList.push(T('lRam'));
         if (now.colour && now.colour !== was.colour) gotList.push(T('lColour'));
         if (gotList.length) toast(T('ocrFound', { x: gotList.join(' · ') }));
-        else if (!(codes && codes.length)) toast(T('cropNoRead'), true);
+        else if (!(codes && codes.length)) toast(T('cropNoReadWhole'), true);
       } catch (e) {}
     } catch (e) {
       showCropFail(true);
