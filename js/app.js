@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.218';
+  const APP_VERSION = 'v10.221';
 
   const state = {
     devices: [],
@@ -7512,6 +7512,9 @@
     checkAppVersion();
     checkMinVersion();
     try { mlLoadConfig().then(() => mlFlushSoon()); } catch (e) {}
+    setInterval(() => { mlLoadConfig().then(() => mlFlushSoon()).catch(() => {}); }, 6 * 60 * 60 * 1000);
+    window.addEventListener('online', mlRefresh);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) mlRefresh(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkForUpdate(); checkAppVersion(); } });
     setInterval(checkForUpdate, 5 * 60 * 1000);
     setInterval(checkAppVersion, 10 * 60 * 1000);
@@ -11944,6 +11947,7 @@
         setRow(T('setPlatform'), platformLabel()) +
         setRow(T('setOs'), (uaInfo().os || '—')) +
         setRow(T('setDevice'), devLabel()) +
+        setRow(T('mlUsage'), mlUsageLabel()) +
         (shellDiagReady() ? setBtn(T('diagApp'), 'btnDiagApp') : '') +
         setBtn(T('logNow'), 'btnLogNow') +
         setBtn(T('logDownload'), 'btnDlog')) +
@@ -13187,19 +13191,39 @@
   function mlCfg() {
     let c = null;
     try { c = JSON.parse(localStorage.getItem(MLCFG_KEY) || 'null'); } catch (e) { c = null; }
-    return Object.assign({ enabled: true, uploadUrl: '/samples', wifiOnly: true, maxSide: 1280, quality: 0.7 }, c || {});
+    return Object.assign({ enabled: true, uploadUrl: '/samples', wifiOnly: false, monthlyCapMB: 50, maxSide: 1280, quality: 0.7 }, c || {});
+  }
+  /* v10.219: الإعداد بيتسحب من السيرفر الأول وبعده نسخة الموقع،
+     واللي بيوصل بيتخزن على الجهاز ويفضل هو المستخدم. لو النت قطع أو فشل السحب،
+     الشغل بيكمل على آخر نسخة محلية من غير أي رسالة أو توقف. */
+  function mlConfigUrls() {
+    const out = [];
+    try { if (typeof SYNC_BASE === 'string' && SYNC_BASE) out.push(String(SYNC_BASE).replace(/\/+$/, '') + '/ml-config.json'); } catch (e) {}
+    out.push('ml-config.json');
+    return out;
   }
   async function mlLoadConfig() {
-    try {
-      const r = await fetch('ml-config.json?t=' + Date.now(), { cache: 'no-store' });
-      if (!r.ok) return mlCfg();
-      const d = await r.json();
-      if (d && typeof d === 'object') {
-        try { localStorage.setItem(MLCFG_KEY, JSON.stringify(d)); } catch (e) {}
-        dlog('ml_config', { enabled: d.enabled !== false, model: String(d.modelVersion || '').slice(0, 20) });
-      }
-    } catch (e) {}
+    const urls = mlConfigUrls();
+    for (let i = 0; i < urls.length; i++) {
+      try {
+        const u = urls[i] + (urls[i].indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
+        const r = await fetch(u, { cache: 'no-store' });
+        if (!r.ok) continue;
+        const d = await r.json();
+        if (d && typeof d === 'object') {
+          try { localStorage.setItem(MLCFG_KEY, JSON.stringify(d)); } catch (e) {}
+          dlog('ml_config', { enabled: d.enabled !== false, model: String(d.modelVersion || '').slice(0, 20), src: i ? 'site' : 'server' });
+          return mlCfg();
+        }
+      } catch (e) {}
+    }
     return mlCfg();
+  }
+  /* تحديث الإعداد في الخلفية: كل ٦ ساعات، ولما النت يرجع، ولما الشاشة تفتح */
+  let mlRefreshT = 0;
+  function mlRefresh() {
+    clearTimeout(mlRefreshT);
+    mlRefreshT = setTimeout(() => { mlLoadConfig().then(() => mlFlushSoon()).catch(() => {}); }, 2000);
   }
   function mlQueue() { try { return JSON.parse(localStorage.getItem(MLQ_KEY) || '[]') || []; } catch (e) { return []; } }
   function mlSaveQueue(q) { try { localStorage.setItem(MLQ_KEY, JSON.stringify((q || []).slice(-40))); } catch (e) {} }
@@ -13263,42 +13287,131 @@
       mlFlushSoon();
     } catch (e) {}
   }
+  /* v10.220: الرفع على أي شبكة، والواي فاي أولوية.
+     سقف شهري لكل جهاز (monthlyCapMB في ml-config) — لما يخلص على الداتا،
+     الرفع بيقف لحد الشهر الجاي أو لحد ما واي فاي يبقى متاح، وبيتعلّم في اللوج.
+     الإعداد والحساب محليين، فمفيش أي احتمال إن الرفع يعطّل القراءة. */
+  const MLUSE_KEY = 'dl.mluse';
+  function mlNet() {
+    try {
+      if (navigator.onLine === false) return 'off';
+      const c = navigator.connection || {};
+      const t = String(c.type || '');
+      if (t === 'wifi' || t === 'ethernet') return 'wifi';
+      if (t === 'cellular' || t === 'bluetooth' || t === 'wimax') return 'cell';
+      const eff = String(c.effectiveType || '');
+      if (/^(slow-)?2g$|^3g$|^4g$|^5g$/.test(eff)) return 'cell';
+      return t ? 'cell' : 'unknown';
+    } catch (e) { return 'unknown'; }
+  }
+  function mlCapMB() {
+    const n = Number(mlCfg().monthlyCapMB);
+    return isFinite(n) && n > 0 ? n : 50;
+  }
+  function mlMonthKey() {
+    const d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1 < 10 ? '0' : '') + (d.getMonth() + 1);
+  }
+  function mlUsage() {
+    let u = null;
+    try { u = JSON.parse(localStorage.getItem(MLUSE_KEY) || 'null'); } catch (e) { u = null; }
+    const m = mlMonthKey();
+    if (!u || u.m !== m) {
+      u = { m: m, b: 0 };
+      try { localStorage.setItem(MLUSE_KEY, JSON.stringify(u)); } catch (e) {}
+    }
+    return u;
+  }
+  function mlAddUsage(bytes) {
+    const u = mlUsage();
+    u.b = (Number(u.b) || 0) + Math.max(0, Number(bytes) || 0);
+    try { localStorage.setItem(MLUSE_KEY, JSON.stringify(u)); } catch (e) {}
+  }
+  function mlCapLeft() {
+    if (mlNet() === 'wifi') return Infinity;
+    return Math.max(0, Math.round(mlCapMB() * 1048576) - (Number(mlUsage().b) || 0));
+  }
+  function mlCapHit() {
+    if (mlCfg().enabled === false) return false;
+    return mlCapLeft() <= 0;
+  }
+  function mlSampleBytes(x) {
+    try { return JSON.stringify(x || {}).length + 2; } catch (e) { return 0; }
+  }
+  function mlNetLabel() {
+    const n = mlNet();
+    if (n === 'wifi') return T('mlNetWifi');
+    if (n === 'off') return T('mlNetOff');
+    return T('mlNetCell');
+  }
+  function mlUsageLabel() {
+    const used = Math.round((Number(mlUsage().b) || 0) / 104857.6) / 10;
+    return num(used) + ' / ' + num(mlCapMB()) + ' ' + T('mlMB') + ' · ' + mlNetLabel() + (mlCapHit() ? ' · ' + T('mlCapReached') : '');
+  }
+  let mlCapLogged = '';
+  function mlCapLog() {
+    try {
+      const k = mlMonthKey() + '|' + mlNet();
+      if (mlCapLogged === k) return;
+      mlCapLogged = k;
+      dlog('ml_cap', { mb: Math.round((Number(mlUsage().b) || 0) / 1048576), cap: mlCapMB(), net: mlNet(), q: mlQueue().length });
+    } catch (e) {}
+  }
   function mlCanSend() {
     const cfg = mlCfg();
     if (cfg.enabled === false) return false;
     if (localStorage.getItem('dl.mlSamples') === '0') return false;
     if (navigator.onLine === false) return false;
-    try {
-      const c = navigator.connection || {};
-      if (c.saveData === true) return false;
-      if (cfg.wifiOnly !== false) {
-        const t = String(c.type || '');
-        const eff = String(c.effectiveType || '');
-        if (t && t !== 'wifi' && t !== 'ethernet' && t !== 'unknown') return false;
-        if (!t && eff && /^(slow-)?2g$|^3g$/.test(eff)) return false;
-      }
-    } catch (e) {}
+    try { const c = navigator.connection || {}; if (c.saveData === true) return false; } catch (e) {}
+    const net = mlNet();
+    if (cfg.wifiOnly === true && net !== 'wifi') return false;
+    if (net !== 'wifi' && mlCapLeft() <= 0) return false;
     return true;
   }
   let mlFlushT = 0;
   function mlFlushSoon() { clearTimeout(mlFlushT); mlFlushT = setTimeout(mlFlush, 4000); }
+  /* v10.220: اللي ما اترفعش يفضل في الطابور، وأول ما الشبكة تسمح (واي فاي أو
+     تحت السقف) بيتصرف الطابور كله ورا بعضه في نفس النداء، مش عينة عينة. */
+  const ML_REQ_MAX = 6 * 1048576;
+  let mlFlushing = false;
   async function mlFlush() {
+    if (mlFlushing) return;
+    mlFlushing = true;
     try {
-      if (!mlCanSend()) return;
-      const q = mlQueue();
-      if (!q.length) return;
+      if (!mlCanSend()) { if (mlCapHit()) mlCapLog(); return; }
       const cfg = mlCfg();
       const url = SYNC_BASE + (cfg.uploadUrl || '/samples');
-      const res = await fetch(url, { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ samples: q.slice(0, 5) }) });
-      let d = null; try { d = await res.json(); } catch (e) {}
-      if (res.ok) {
-        const ids = q.slice(0, 5).map((x) => x && x.id);
-        mlSaveQueue(q.filter((x) => ids.indexOf(x && x.id) < 0));
-        dlog('ml_sent', { n: ids.length, left: mlQueue().length });
-      } else {
-        dlog('ml_send_fail', { status: res.status, err: String((d && (d.error || d.status)) || '').slice(0, 40) });
+      let guard = 0;
+      while (guard++ < 20) {
+        const q = mlQueue();
+        if (!q.length) break;
+        if (!mlCanSend()) { if (mlCapHit()) mlCapLog(); break; }
+        const budget = Math.min(mlCapLeft(), ML_REQ_MAX);
+        const batch = [];
+        let bytes = 0;
+        for (let i = 0; i < q.length; i++) {
+          const sz = mlSampleBytes(q[i]);
+          if (batch.length && bytes + sz > budget) break;
+          if (!batch.length && sz > budget) break;
+          batch.push(q[i]);
+          bytes += sz;
+        }
+        if (!batch.length) { mlCapLog(); break; }
+        const body = JSON.stringify({ samples: batch });
+        const res = await fetch(url, { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: body });
+        let d = null; try { d = await res.json(); } catch (e) {}
+        if (!res.ok) {
+          dlog('ml_send_fail', { status: res.status, err: String((d && (d.error || d.status)) || '').slice(0, 40) });
+          break;
+        }
+        const ids = batch.map((x) => x && x.id);
+        mlSaveQueue(mlQueue().filter((x) => ids.indexOf(x && x.id) < 0));
+        mlAddUsage(new Blob([body]).size);
+        dlog('ml_sent', { n: ids.length, left: mlQueue().length, mb: Math.round((Number(mlUsage().b) || 0) / 104857.6) / 10, net: mlNet() });
+        if (mlCapLeft() <= 0) { mlCapLog(); break; }
       }
     } catch (e) { try { dlog('ml_send_fail', { msg: String((e && e.message) || e).slice(0, 60) }); } catch (e2) {} }
+    finally { mlFlushing = false; }
   }
 
   /* ---------------- v10.214: سجل موحّد لكل تصرف + توقيتاته ----------------
@@ -13353,6 +13466,16 @@
       return true;
     };
   } catch (e) {}
+  /* v10.221: البدء البارد للسيرفر (تمرين قاعدة البيانات) — أول طلب بعد سكون
+     بيستنى 35 ثانية ويعيد المحاولة، وبعدها 10 ثواني، بدل ما يطلع «خطأ سيرفر»
+     على مجرد برد. المحاولات دي للسيرفر بس، ومش بتوقف أي حاجة في الواجهة. */
+  const COLD_WAITS = [35000, 10000];
+  const coldTries = {};
+  function netTransient(status) {
+    if (!status) return true;
+    return status === 408 || status === 425 || status === 429 || status === 522 || status === 523 || status === 524 || (status >= 500 && status <= 599);
+  }
+  function sleepMs(ms) { return new Promise((r) => setTimeout(r, ms)); }
   /* v10.216: توقيت كل طلب شبكة في dl.dlog */
   try {
     const _fetch = window.fetch;
@@ -13361,16 +13484,43 @@
       window.fetch = function (input, init) {
         const url = String((typeof input === 'string') ? input : (input && input.url) || '');
         const mine = url.indexOf(SYNC_BASE) === 0;
+        const self = this;
+        const args = arguments;
         const t0 = nowMs();
-        return _fetch.apply(this, arguments).then((res) => {
-          try {
-            if (mine) logEvent('net', { path: url.replace(SYNC_BASE, '').split('?')[0], ms: Math.round(nowMs() - t0), status: res.status });
-          } catch (e) {}
-          return res;
-        }).catch((err) => {
-          try { if (mine) logEvent('net_fail', { path: url.replace(SYNC_BASE, '').split('?')[0], ms: Math.round(nowMs() - t0), msg: String((err && err.message) || err).slice(0, 80) }); } catch (e) {}
-          throw err;
-        });
+        const path = mine ? url.replace(SYNC_BASE, '').split('?')[0] : '';
+        const baseInit = (args.length > 1 && args[1]) ? args[1] : null;
+        const key = String((baseInit && baseInit.method) || 'GET').toUpperCase() + ' ' + path;
+        let used = Number(coldTries[key] || 0);
+        const again = () => {
+          if (!baseInit) return _fetch.call(self, args[0]);
+          const i2 = {};
+          Object.keys(baseInit).forEach((k) => { if (k !== 'signal') i2[k] = baseInit[k]; });
+          return _fetch.call(self, args[0], i2);
+        };
+        const run = (first) => {
+          const pr = first ? _fetch.apply(self, args) : again();
+          return pr.then((res) => {
+            if (!mine) return res;
+            if (netTransient(res.status) && used < COLD_WAITS.length) {
+              const w = COLD_WAITS[used++];
+              coldTries[key] = used;
+              try { logEvent('net_cold', { path: path, status: res.status, wait: w, ms: Math.round(nowMs() - t0) }); } catch (e) {}
+              return sleepMs(w).then(() => run(false));
+            }
+            try { logEvent('net', { path: path, ms: Math.round(nowMs() - t0), status: res.status }); } catch (e) {}
+            return res;
+          }).catch((err) => {
+            if (mine && used < COLD_WAITS.length) {
+              const w = COLD_WAITS[used++];
+              coldTries[key] = used;
+              try { logEvent('net_cold', { path: path, msg: String((err && err.message) || err).slice(0, 60), wait: w, ms: Math.round(nowMs() - t0) }); } catch (e) {}
+              return sleepMs(w).then(() => run(false));
+            }
+            try { if (mine) logEvent('net_fail', { path: path, ms: Math.round(nowMs() - t0), msg: String((err && err.message) || err).slice(0, 80) }); } catch (e) {}
+            throw err;
+          });
+        };
+        return run(true);
       };
     }
   } catch (e) {}
