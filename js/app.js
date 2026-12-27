@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.223';
+  const APP_VERSION = 'v10.224';
 
   const state = {
     devices: [],
@@ -11427,6 +11427,20 @@
     return d || {};
   }
 
+  /* v10.224: مسارات الإدارة الرسمية على السيرفر، مع رجوع للمسار القديم لو مش موجود */
+  async function reqCallAny(paths, body) {
+    let lastErr = null;
+    for (let i = 0; i < paths.length; i++) {
+      try { return await reqCall(paths[i], body); }
+      catch (e) {
+        lastErr = e;
+        if (e && (e.code === 'not_enabled' || e.status === 404)) continue;
+        throw e;
+      }
+    }
+    throw lastErr || new Error('not_enabled');
+  }
+
   function reqStatusLabel(st) {
     const k = String(st || 'open');
     if (k === 'answered' || k === 'done') return T('reqStAnswered');
@@ -11530,7 +11544,7 @@
     box.innerHTML = '<div class="adm-loading">' + esc(T('admSaving')) + '</div>';
     let list = [];
     try {
-      const d = await reqCall('/requests');
+      const d = await reqCallAny(['/admin/requests', '/requests']);
       list = (d && (d.requests || d.items)) || [];
     } catch (e) {
       box.innerHTML = '<div class="soon">' + esc(e && e.code === 'not_enabled' ? T('reqNotEnabled') : T('reqLoadFail')) + '</div>';
@@ -11554,7 +11568,7 @@
         if (!reply) { toast(T('reqReplyEmpty'), true); return; }
         b.disabled = true;
         try {
-          await reqCall('/requests/reply', { requestId: row.dataset.rid, reply: reply, status: 'answered' });
+          await reqCallAny(['/admin/requests/update', '/requests/reply'], { requestId: row.dataset.rid, reply: reply, status: 'answered' });
           toast(T('reqReplySent'));
           renderAdminReqs();
         } catch (e) {
