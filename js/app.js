@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.203';
+  const APP_VERSION = 'v10.204';
 
   const state = {
     devices: [],
@@ -152,7 +152,7 @@
       el.style.bottom = '';
     }
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, actionLabel ? 5000 : 2600);
+    toastTimer = setTimeout(() => { el.hidden = true; }, actionLabel ? 9000 : 2600);
   }
 
   function srText(d) {
@@ -3945,11 +3945,13 @@
       const devices = Array.isArray(data.devices) ? data.devices : [];
       const profiles = Array.isArray(data.profiles) ? data.profiles : [];
       await DB.putProfiles(profiles);
-      for (const d of devices) await DB.add(d);
+      /* v10.204: نقول بالظبط اتضاف كام وبقى عندك كام */
+      let added = 0;
+      for (const d of devices) { try { await DB.add(d); added++; } catch (e) {} }
       state.devices = await DB.all();
       learnedCache = null;
       renderList(); renderSend();
-      toast(T('restoreDone'));
+      toast(T('restoreMerged', { add: num(added), total: num(state.devices.length) }));
     } catch (e) { toast(T('restoreFail'), true); }
   }
 
@@ -4546,6 +4548,7 @@
       const rec = state.devices.find(x => x.id === id) || d;
       const ix = state.devices.findIndex(x => x.id === id);
       await markTomb(id);
+      trashPush(rec);
       state.devices = state.devices.filter(x => x.id !== id);
       $('#detail').hidden = true;
       renderList(); renderSend(); refreshFields();
@@ -7200,11 +7203,28 @@
     if (on) $('#updateTxt').textContent = T('updateReady');
   }
 
+  /* v10.204: مفيش reload في نص الشغل — فورم فيه بيانات، كاميرا/قص مفتوح، أو دفعة صور شغالة */
+  function busyWorking() {
+    try {
+      if (hasUnsaved()) return 'form';
+      if (!$('#crop').hidden) return 'crop';
+      if (window.Scanner && Scanner.isActive && Scanner.isActive()) return 'cam';
+      if (state.batch && state.batch.files && state.batch.files.length) return 'batch';
+      const scan = $('#screen-scan');
+      if (scan && !scan.hidden) return 'cam';
+    } catch (e) {}
+    return '';
+  }
   function tryApplyUpdate(force) {
     if (reloading) return;
-    if (!force && (hasUnsaved() || !$('#crop').hidden || (window.Scanner && Scanner.isActive && Scanner.isActive()))) {
+    const why = busyWorking();
+    if (!force && why) {
       updatePending = true;
       showUpdateBar(true);
+      try {
+        const t = $('#updateTxt');
+        if (t) t.textContent = (why === 'batch') ? T('updateAfterBatch') : T('updateAfterWork');
+      } catch (e) {}
       return;
     }
     const n = Number(sessionStorage.getItem('imei.reloads') || '0');
@@ -7216,7 +7236,7 @@
 
   function maybeApplyPending() {
     if (!updatePending || reloading) return;
-    if (hasUnsaved() || !$('#crop').hidden) return;
+    if (busyWorking()) return;
     tryApplyUpdate(false);
   }
 
@@ -7358,6 +7378,31 @@
     return id;
   }
 
+  /* v10.204: سلة محذوفات محلية — طريق رجوع دائم بعد ما توست «تراجع» يختفي */
+  const TRASH_KEY = 'dl.trash';
+  function trashList() { try { return JSON.parse(localStorage.getItem(TRASH_KEY) || '[]') || []; } catch (e) { return []; } }
+  function trashPush(rec) {
+    try {
+      if (!rec) return;
+      const l = trashList().filter((x) => x && x.rec && x.rec.id !== rec.id);
+      l.push({ rec: rec, at: Date.now() });
+      localStorage.setItem(TRASH_KEY, JSON.stringify(l.slice(-20)));
+    } catch (e) {}
+  }
+  async function trashRestore(id) {
+    try {
+      const l = trashList();
+      const item = l.find((x) => x && x.rec && x.rec.id === id);
+      if (!item) return false;
+      const back = Object.assign({}, item.rec, { deleted: false, dirty: true, updatedAt: Date.now() });
+      await DB.add(back);
+      setTombs(tombs().filter((t) => t.id !== id));
+      localStorage.setItem(TRASH_KEY, JSON.stringify(l.filter((x) => x && x.rec && x.rec.id !== id)));
+      state.devices = await DB.all();
+      renderList(); renderSend(); refreshFields();
+      return true;
+    } catch (e) { return false; }
+  }
   function tombs() {
     try { return JSON.parse(localStorage.getItem('dl.tombs') || '[]') || []; } catch (e) { return []; }
   }
@@ -11217,6 +11262,18 @@
      '#learnCamLbl:learnCam', '#learnPickLbl:learnPick', '#camHeadTxt:camHead',
      '#cropScan:learnCropBtn', '#learnSwitchTxt:learnSwitchOn'
     ].forEach((p) => { const i = p.indexOf(':'); setTxt(p.slice(0, i), p.slice(i + 1)); });
+    /* v10.204: نصوص شاشة القص والمعاينة بتتغير مع اللغة */
+    setTxt('#cropCancel', 'cropCancel');
+    setTxt('#cropWhole', 'cropWhole');
+    setTxt('#cropBatchStop', 'cropStop');
+    setTxt('#cropAuto', cropAutoOn ? 'cropAutoOn' : 'cropAutoOff');
+    try {
+      const rot = $('#cropRot');
+      if (rot) { rot.title = T('cropRot'); rot.textContent = '\u21bb ' + T('cropRot90'); }
+      $$('#cropZoom button').forEach((b, i) => { b.textContent = T('zoomN', { n: num(i + 1) }); });
+      const hint = $('#cropHint');
+      if (hint) hint.textContent = T('cropHint');
+    } catch (e) {}
     setTxt('#btnOpenCam span', 'camStart');
     setTxt('#btnPickMain span', 'camPick');
     setTxt('#btnStart span', 'camStart');
@@ -11425,6 +11482,8 @@
         setBtn(T('corrClear'), 'btnClearCorr')) +
       settingsGroup(T('setGroupData'),
         (myMember() ? setBtn(T('pinRow'), 'btnPinSet') : '') +
+        setBtn(T('trashRow', { n: num(trashList().length) }), 'btnTrash') +
+        '<div class="setdesc" id="trashBox" hidden></div>' +
         setBtn(T('backup'), 'btnBackup') +
         setBtn(T('restore'), 'btnRestore') +
         '<input type="file" id="restoreIn" accept="application/json,.json" hidden>') +
@@ -11450,6 +11509,27 @@
     try { history.pushState({ dlSettings: 1 }, ''); } catch (e) {}
 
     $$('#settingsCard [data-lang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+    /* v10.204: سطر «آخر المحذوفات» — قايمة قابلة للاسترجاع */
+    try {
+      const tb = $('#btnTrash');
+      if (tb) tb.addEventListener('click', () => {
+        const box = $('#trashBox');
+        if (!box) return;
+        const list = trashList().slice().reverse();
+        if (!list.length) { box.hidden = false; box.textContent = T('trashEmpty'); return; }
+        box.hidden = false;
+        box.innerHTML = list.map((x) => {
+          const r = (x && x.rec) || {};
+          return '<div class="trashrow"><span>' + esc((r.name || r.code || '—') + ' · ' + (r.imei1 || '')) + '</span>' +
+            '<button type="button" class="trashundo" data-tid="' + esc(r.id || '') + '">' + esc(T('undo')) + '</button></div>';
+        }).join('');
+        box.querySelectorAll('[data-tid]').forEach((b2) => b2.addEventListener('click', async () => {
+          const ok = await trashRestore(b2.dataset.tid);
+          toast(ok ? T('undoDone') : T('undoFail'), !ok);
+          openSettings();
+        }));
+      });
+    } catch (e) {}
     const bcc = $('#btnClearCorr');
     if (bcc) bcc.addEventListener('click', async () => {
       const n = await clearBrandFixes();
