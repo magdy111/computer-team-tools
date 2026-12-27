@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.185';
+  const APP_VERSION = 'v10.186';
 
   const state = {
     devices: [],
@@ -1932,6 +1932,42 @@
   }
   function learnConfirmClose() { const m = $('#learnConfirm'); if (m) m.hidden = true; }
 
+  /* v10.186: رفع عينات التعلّم للسيرفر — بيانات بس، بدون صور (POST /learning/batch) */
+  async function learnUploadBatch(recs) {
+    try {
+      const list = Array.isArray(recs) ? recs : await learnAll();
+      if (!list.length) return { ok: false, reason: 'empty' };
+      const items = [];
+      list.slice(0, 60).forEach((r) => {
+        const spec = String(r.model || (r.final && r.final.name) || '').slice(0, 120);
+        if (!spec) return;
+        const f = r.final || {};
+        const val = {};
+        ['code', 'colour', 'storage', 'ram', 'serial', 'imei1', 'imei2'].forEach((k) => {
+          if (f[k]) val[k] = String(f[k]).slice(0, 40);
+        });
+        if (!Object.keys(val).length) return;
+        let value = JSON.stringify(val);
+        if (value.length > 512) value = value.slice(0, 512);
+        items.push({
+          kind: 'device', spec: spec, value: value, manual: true,
+          cond: String((r.cond || (r.device && r.device.cls) || 'manual')).slice(0, 40)
+        });
+      });
+      if (!items.length) return { ok: false, reason: 'no_items' };
+      const body = JSON.stringify({ items: items.slice(0, 200) });
+      if (body.length > 64000) return { ok: false, reason: 'too_large' };
+      const r = await fetch(SYNC_BASE + '/learning/batch', {
+        method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: body
+      });
+      let d = null;
+      try { d = await r.json(); } catch (e) {}
+      dlog('learn_batch', { status: r.status, n: items.length, res: d && (d.accepted + '/' + d.skipped) });
+      if (!r.ok) return { ok: false, status: r.status, res: d };
+      return { ok: true, res: d, sent: items.length };
+    } catch (e) { return { ok: false, reason: String((e && e.message) || e) }; }
+  }
+
   async function learnSaveNow() {
     const p = learnPending || { read: learnReadSnapshot(), final: learnFinalSnapshot(), diffs: [], frame: learnFrameNow(), thumb: learnThumb() };
     const id = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -1973,6 +2009,8 @@
     try { clearDraft(); resetTransientState(); } catch (e) {}
     /* v10.146: بعد كل عينة نعيد بناء المرجع (يدوي > تلقائي) */
     try { learnRefRebuild(await learnAll()); } catch (e) {}
+    /* v10.186: نرفع العينات للسيرفر في الخلفية — لو فشل تفضل محفوظة محليًا */
+    try { learnUploadBatch([rec]).then((u) => { if (u && u.ok) dlog('learn_uploaded', { n: u.sent }); }); } catch (e) {}
     await learnRefreshCount();
     learnRender();
   }
@@ -6337,6 +6375,35 @@
     btn.textContent = T('cropScan');
   }
 
+  /* v10.186: استخراج الإيمي من نص الـOCR الخام — معيار النجاح إيمي واحد صالح وبس */
+  function applyRawTextIds(text) {
+    const out = { imei: [], serial: '' };
+    try {
+      const raw = String(text || '');
+      if (!raw) return out;
+      /* نجمع الأرقام مع المسافات اللي بينها (الـOCR بيقطع الرقم) */
+      const groups = raw.match(/\d[\d\s]{12,22}\d/g) || [];
+      groups.forEach((g) => {
+        const v = g.replace(/\s+/g, '');
+        if (v.length === 15 && luhn(v) && out.imei.indexOf(v) < 0) out.imei.push(v);
+      });
+      const lines = raw.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+      lines.forEach((l) => {
+        const m = l.match(/S\/?N[^A-Z0-9]{0,3}([A-Z0-9][A-Z0-9\-\/]{7,15})/i);
+        if (m && !out.serial) {
+          const v = normSerial(m[1]);
+          if (v.length >= 8 && /[A-Z]/.test(v) && /\d/.test(v)) out.serial = v;
+        }
+      });
+      if (out.imei.length) {
+        if (!state.draft.imei1) setDraftField('imei1', out.imei[0]);
+        if (!state.draft.imei2 && out.imei[1] && out.imei[1] !== state.draft.imei1) setDraftField('imei2', out.imei[1]);
+      }
+      if (out.serial && !state.draft.serial) setDraftField('serial', out.serial);
+    } catch (e) {}
+    return out;
+  }
+
   async function scanWholePhoto() {
     /* v10.182: «قراءة الصورة كاملة» بقت: قص الملصق الأول → تصغير → OCR على القصاصة بس، بسقف زمني */
     const btn = $('#cropScan');
@@ -6388,6 +6455,8 @@
       } catch (e) { ocr = null; }
       try { await applyKnowledge(); } catch (e) {}
       if (ocr && ocr.fields) applyOcrFields(ocr.fields, ocr.confidence, true);
+      /* v10.186: مهما كان عدد السطور — إيمي واحد صالح = نجاح */
+      if (ocr && ocr.text) applyRawTextIds(ocr.text);
       /* v10.183: القصاصة مجابتش حاجة؟ نجرّب الصورة كلها (مصغّرة) مرة واحدة — الباركود اختياري */
       let gotAfterCrop = JSON.stringify(state.draft) !== before;
       if (!gotAfterCrop && !(codes && codes.length) && cropStill !== still && !timedOut) {
@@ -6396,6 +6465,7 @@
             window.OCR.recognize(still.src, null, { rotations: false, confirm: false }),
             new Promise((res) => setTimeout(() => res('TIMEOUT'), 5000))
           ]);
+          if (ocr3 && ocr3 !== 'TIMEOUT' && ocr3.text) applyRawTextIds(ocr3.text);
           if (ocr3 && ocr3 !== 'TIMEOUT' && ocr3.fields) {
             applyOcrFields(ocr3.fields, ocr3.confidence, true);
             gotAfterCrop = JSON.stringify(state.draft) !== before;
@@ -12690,5 +12760,5 @@
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
   try { devApply(); } catch (e) {}
   window.addEventListener('resize', () => { try { devApply(); } catch (e) {} try { layoutCamSquare(); } catch (e) {} });
-  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
