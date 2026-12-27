@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.200';
+  const APP_VERSION = 'v10.201';
 
   const state = {
     devices: [],
@@ -2990,15 +2990,50 @@
 
   const FIELD_IDS = { code: '#fCode', name: '#fName', imei1: '#fImei1', imei2: '#fImei2', serial: '#fSerial', storage: '#fStorage', ram: '#fRam', colour: '#fColour', barcode: '#fBarcode' };
 
+  /* v10.201: مسودة تلقائية — البيانات متضيعش لو التاب اتقفل أو الصفحة اتعملت reload */
+  const DRAFT_KEY = 'dl.draft';
+  let draftT = 0;
+  function draftEmpty(d) {
+    return !d || !Object.keys(FIELD_IDS).some((k) => String((d || {})[k] || '').trim());
+  }
+  function draftAutosave() {
+    clearTimeout(draftT);
+    draftT = setTimeout(() => {
+      try {
+        if (state.editId || draftEmpty(state.draft)) localStorage.removeItem(DRAFT_KEY);
+        else localStorage.setItem(DRAFT_KEY, JSON.stringify(state.draft));
+      } catch (e) {}
+    }, 300);
+  }
+  function draftClear() { try { clearTimeout(draftT); localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+  function draftRestore() {
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (!raw) return false;
+      const d = JSON.parse(raw) || {};
+      if (draftEmpty(d)) { localStorage.removeItem(DRAFT_KEY); return false; }
+      Object.keys(FIELD_IDS).forEach((k) => {
+        if (d[k] === undefined) return;
+        state.draft[k] = d[k];
+        const el = $(FIELD_IDS[k]);
+        if (el) el.value = d[k];
+      });
+      refreshFields();
+      try { toast(T('draftBack')); } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
   function bindInputs() {
     Object.keys(FIELD_IDS).forEach(k => {
       const el = $(FIELD_IDS[k]);
       el.addEventListener('input', () => {
         let v = toLatinDigits(el.value);
-        if (k === 'imei1' || k === 'imei2') v = v.replace(/[^\d]/g, '').slice(0, 15);
+        /* v10.201: منقصّش رقم الإيمي أبدًا — بنقبل اللي بيكتبه وبنرفضه بالرسالة لو طوله غلط */
+        if (k === 'imei1' || k === 'imei2') v = v.replace(/[^\d]/g, '').slice(0, 20);
         if (k === 'storage' || k === 'ram') v = v.replace(/[^\d]/g, '').slice(0, 4);
         if (el.value !== v) el.value = v;
         state.draft[k] = v;
+        draftAutosave();
         if (k === 'code' || k === 'name') updateSuggestion();
         if (k === 'code' || k === 'barcode') { clearTimeout(state.knowT); state.knowT = setTimeout(() => { applyKnowledge(); }, 350); }
         refreshFields();
@@ -3351,6 +3386,7 @@
   }
 
   function clearDraft() {
+    draftClear();
     state.camAutoDone = false;
     state.forceDup = false;
     hideDupWarn();
@@ -3944,6 +3980,10 @@
     const serialOnly = !d.imei1 && !d.imei2 && !!d.serial;
     if (!d.code && !d.name && !d.serial) return fail(T('errModel'), '#fName');
     if (!serialOnly) {
+      /* v10.201: طول غير ١٥ = رفض برسالة فيها الطول اللي كتبه، مش قص */
+      const imeiLen = (v) => String(v || '').replace(/\D/g, '').length;
+      if (d.imei1 && imeiLen(d.imei1) !== 15) return fail(T('errImeiLen', { n: num(imeiLen(d.imei1)) }), '#fImei1');
+      if (d.imei2 && imeiLen(d.imei2) !== 15) return fail(T('errImeiLen2', { n: num(imeiLen(d.imei2)) }), '#fImei2');
       if (!d.imei1 || !luhn(d.imei1)) return fail(T('errImei1'), '#fImei1');
       if (d.imei2 && !luhn(d.imei2)) return fail(T('errImei2'), '#fImei2');
       if (d.imei2 && d.imei2 === d.imei1) return fail(T('errSame'), '#fImei2');
@@ -12293,6 +12333,16 @@
     });
 
     $('#btnSave').addEventListener('click', saveDevice);
+    /* v10.201: تحذير قبل ما الصفحة تتقفل وفيه بيانات مش محفوظة */
+    window.addEventListener('beforeunload', (ev) => {
+      try {
+        if (draftEmpty(state.draft)) return;
+        ev.preventDefault();
+        ev.returnValue = T('draftWarn');
+        return T('draftWarn');
+      } catch (e) {}
+    });
+    try { draftRestore(); } catch (e) {}
     window.addEventListener('orientationchange', () => setTimeout(syncCamAspect, 400));
     window.addEventListener('resize', () => setTimeout(syncCamAspect, 300));
 
@@ -12301,9 +12351,13 @@
       renderList();
     });
 
+    /* v10.201: بحث محلي بترجيع 150 مللي بدل رندر مع كل حرف */
+    let searchT = 0;
     $('#search').addEventListener('input', (e) => {
-      state.search = e.target.value;
-      renderList();
+      const v = e.target.value;
+      state.search = v;
+      clearTimeout(searchT);
+      searchT = setTimeout(renderList, 150);
     });
 
     $('#dFrom').addEventListener('change', (e) => { state.range.from = e.target.value; renderSend(); });
