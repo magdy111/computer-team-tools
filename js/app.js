@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.163';
+  const APP_VERSION = 'v10.164';
 
   const state = {
     devices: [],
@@ -2202,18 +2202,14 @@
     const list = exact ? own.slice() : [];
     const cur = String(state.draft.colour || '').trim();
     if (cur && list.indexOf(cur) < 0) list.push(cur);
-    /* موديل مش معروف: نقترح أقرب لون من الكتالوج ونقول إنه تخمين */
-    let guess = null;
-    if (!exact && cur) { try { guess = colourSuggest(cur); } catch (e) { guess = null; } }
-    const guessSame = !!(guess && list.some(c => normColour(c) === normColour(guess.label)));
-    el.innerHTML = list.map(c => '<button type="button" class="' + (c === cur ? 'on' : '') + '" data-col="' + esc(c) + '">' + esc(c) + '</button>').join('') +
-      (guess && !guessSame ? '<button type="button" class="guess" data-col="' + esc(guess.label) + '">' + esc(guess.label) + ' · ' + esc(T('colourGuessShort')) + '</button>' : '');
-    el.hidden = !list.length && !(guess && !guessSame);
+    /* v10.164: مفيش تخمين لون خالص — اللون إما من الكتالوج أو من كود الموديل الكامل،
+       وإلا يفضل فاضي ومكتوب إنه غير معروف وبيتكتب من الجهاز */
+    el.innerHTML = list.map(c => '<button type="button" class="' + (c === cur ? 'on' : '') + '" data-col="' + esc(c) + '">' + esc(c) + '</button>').join('');
+    el.hidden = !list.length;
     const note = $('#colourNote');
     if (note) {
-      if (exact) { note.hidden = true; note.textContent = T('colourNone'); }
-      else if (guess) { note.hidden = false; note.textContent = T('colourGuessNote', { c: guess.label }); }
-      else { note.hidden = false; note.textContent = T('colourNone'); }
+      note.hidden = exact && !!cur;
+      note.textContent = exact ? T('colourNone') : T('colourUnknown');
     }
     const mu = $('#modelUnknown');
     if (mu) {
