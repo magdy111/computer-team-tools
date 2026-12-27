@@ -943,6 +943,7 @@ body.offline{padding-top:32px}
 .oacts{display:flex;gap:8px;margin-top:10px}
 .oacts .btn{flex:1}
 .opanel{padding-bottom:6px}
+.invmeta{font-size:11.5px;color:var(--muted);margin-top:6px;text-align:center}
 ::selection{background:rgba(61,220,132,.30);color:var(--text)}
 .brrow{display:flex;flex-direction:column;gap:6px;padding:11px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:8px}
 .brhead{display:flex;align-items:center;gap:8px;min-width:0}
