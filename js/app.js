@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.254';
+  const APP_VERSION = 'v10.257';
 
   const state = {
     devices: [],
@@ -2443,7 +2443,17 @@
     const d = devCache || devDetect();
     /* v10.185: كل السطر بلغة الواجهة — أسماء أجهزة عربية وأرقام عربي-هندي */
     const ar = (I18N && I18N.lang === 'ar');
-    const name = ar ? (DEV_NAME_AR[d.name] || d.name) : d.name;
+    let name = ar ? (DEV_NAME_AR[d.name] || d.name) : d.name;
+    if (!ar) {
+      /* v10.256: لو اسم البروفايل عربي (زي «كمبيوتر») نرجّعه للإنجليزي في وضع EN */
+      const back = Object.keys(DEV_NAME_AR).find((k) => DEV_NAME_AR[k] === name);
+      if (back) name = back;
+      /* v10.257: أسماء المنصات متخزنة عربي في كاش الجهاز — نرجّعها إنجليزي */
+      if (/[\u0600-\u06FF]/.test(name)) {
+        const pm = { 'كمبيوتر': T('devDesktop'), 'أندرويد': T('devAndroid'), 'آيفون': T('devIphone') };
+        name = pm[name] || name;
+      }
+    }
     const w = ar ? num(d.w) : String(d.w), h = ar ? num(d.h) : String(d.h), dpr = ar ? num(d.dpr) : String(d.dpr);
     return name + ' · ' + w + '×' + h + (d.dpr && d.dpr !== 1 ? ' · ' + dpr + '×' : '');
   }
@@ -12527,6 +12537,7 @@
 
     $('#btnLang').addEventListener('click', () => {
       I18N.set(I18N.lang === 'ar' ? 'en' : 'ar');
+    try { localizeStatic(); } catch (e) {}
       applyStatic();
       applyStaticLabels();
       refreshFields();
@@ -13380,6 +13391,7 @@
       }, 6000);
     } catch (e) {}
     I18N.set(localStorage.getItem('imeilog.lang') || 'ar');
+    try { localizeStatic(); } catch (e) {}
     const saved = localStorage.getItem('imeilog.lang');
     document.documentElement.lang = I18N.lang;
     document.documentElement.dir = I18N.lang === 'en' ? 'ltr' : 'rtl';
@@ -15177,7 +15189,7 @@
     return { t: h.t, b: h.b };
   }
   function helpIcon(k) {
-    return '<button class="hlp" type="button" data-help="' + esc(k) + '" aria-label="' + esc(T('help')) + '">؟</button>';
+    return '<button class="hlp" type="button" data-help="' + esc(k) + '" aria-label="' + esc(T('help')) + '">' + ((I18N && I18N.lang === 'en') ? '?' : '؟') + '</button>';
   }
   function openHelp(k) {
     const h = helpText(k);
@@ -15203,5 +15215,26 @@
     }, true);
   } catch (e) {}
 
-  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
+  /* v10.255: ترجمة النصوص الثابتة في index.html حسب اللغة (كانت عربي بس) */
+  const STATIC_I18N = {"learnPillTxt": "learnOn", "updateNow": "updateNow", "learnStampTxt": "learnStampTxt", "editBarTxt": "editBanner", "fieldsCardT": "cardFields", "lName": "lName", "suggestUse": "suggestUse", "lSerial": "lSerial", "lSR": "lSR", "lColour": "lColour", "lCode": "lCode", "lBarcode": "lBarcode", "dupOpen": "dupOpen", "dupSave": "dupSave", "learnSumInlineT": "learnSumT", "learnSumSub": "learnSumSub", "learnLogInlineT": "learnLogT", "learnLogSub": "learnLogSub", "learnSetT": "learnSetT", "learnSetSub": "learnSetSub", "learnDevMineT": "learnDevMine", "learnDevAllT": "learnDevAll", "stTodayL": "repThDay", "stYestL": "stYest", "stMonthL": "stMonth", "groupLbl": "groupDay", "lPeriod": "lPeriod", "lFrom": "lFrom", "lTo": "lTo", "qToday": "repThDay", "q7": "q7", "qMonth": "stMonth", "qAll": "admActAll", "sumLabel": "sumLabel", "lCols": "lCols", "learnBack": "rvBack", "learnTitle": "setGroupLearn", "learnCamLbl": "learnCam", "learnPickLbl": "camPick", "learnConfirmT": "learnSave", "lcOkLbl": "learnOk", "lcBackLbl": "learnBackEdit", "tabScan": "tabScan", "tabList": "tabList", "tabTeam": "tabTeam", "tabSend": "tabSend", "sheetTitle": "btnPreview", "scrollHint": "scrollHint", "updNoticeT": "updComing", "forceUpdT": "forceUpdTitle", "cropCancel": "actCancel", "cropBatchStop": "brDisable", "cropAuto": "tkAuto", "cropScan": "cropScan", "cropWhole": "cropWhole", "cropFailT": "cropFailTitle", "cropFailB": "cropFailBody", "cropFailWhole": "cropFailWhole", "nsBrandLabel": "nsBrand", "nsBrandTxt": "nsAllBrands", "joinTitle": "joinTitle", "notifTitle": "admNotifs", "brEnterTitle": "brEnterTitle", "brEnterNote": "brEnterNote", "brEnterLbl": "phEmpCode", "brJoinTitle": "brJoinTitle", "brJoinNameLbl": "admName", "brJoinCodeLbl": "phEmpCode", "brRenameTitle": "brRenameTitle", "brRenameLbl": "brOwnerNewPh", "admSheetTitle": "admRelogin", "camBackLbl": "rvBack", "camHeadTxt": "camHead", "btnAutoLbl": "tkAuto", "shotProgL": "stepCapture", "camIdleTxt": "camIdle", "camStable": "stableOk", "btnLiveReadLbl": "liveRead", "jobTxt": "jobRunning", "jobBtn": "jobOpen", "shotLbl": "shotLbl", "rvTitle": "rvTitle", "updateTxt": "updReady", "learnHintTxt": "learnHintOn", "btnCancelEdit": "actCancelEdit", "learnSumT": "learnSumTitle", "learnLogT": "learnLogTitle", "qLast5": "qLast5", "updNoticeGo": "updDownload", "forceUpdB": "forceUpdBtn", "mmTitle": "memberWord", "nsTitle": "nsTitleWord", "cropFailManual": "cropFailManual", "cropFailPick": "cropFailPick", "nsOwnLbl": "nsOwn", "joinRefreshLbl": "joinRefresh", "invTitle": "invTitle", "invEmpLbl": "phEmpCode", "invGoLbl": "invGo", "btnPushOnLbl": "pushOn", "btnNotifAllLbl": "notifAll", "brJoinGoLbl": "brJoinSend", "codeSheetTitle": "codeSheetTitle", "codeSheetOkLbl": "codeSave", "btnRetakeLbl": "retake", "rvRereadLbl": "rereadBtn", "cropHint": "cropHint", "cropRot": "cropRot", "btnSaveLbl": "btnSave", "brEnterGoLbl": "brEnter", "brRenameOkLbl": "btnSave", "admSheetOkLbl": "admOk"};
+  function localizeStatic() {
+    try {
+      Object.keys(STATIC_I18N).forEach((id) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const v = T(STATIC_I18N[id]);
+        if (v && v !== STATIC_I18N[id]) el.textContent = v;
+      });
+      /* v10.257: زرار التقريب وحروف علامة الاستفهام حسب اللغة */
+      const en = (I18N && I18N.lang) === 'en';
+      try { document.querySelectorAll('#cropZoom button').forEach((b, i) => { b.textContent = T('zoomN', { n: en ? String(i + 1) : num(i + 1) }); }); } catch (e) {}
+      try { document.querySelectorAll('.hlp').forEach((b) => { b.textContent = en ? '?' : '؟'; }); } catch (e) {}
+      try { const dl = document.getElementById('camDevLbl'); if (dl) dl.textContent = devLabel(); } catch (e) {}
+      try { const bl = document.getElementById('btnLang'); if (bl) bl.textContent = en ? 'EN' : 'ع'; } catch (e) {}
+      document.documentElement.setAttribute('lang', (I18N && I18N.lang) === 'en' ? 'en' : 'ar');
+      document.documentElement.setAttribute('dir', (I18N && I18N.lang) === 'en' ? 'ltr' : 'rtl');
+    } catch (e) {}
+  }
+
+  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
 })();
