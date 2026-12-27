@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.179';
+  const APP_VERSION = 'v10.180';
 
   const state = {
     devices: [],
@@ -5317,12 +5317,29 @@
     const sy = Math.max(0, Math.round(vis.sy + f.y * vis.sh));
     const sw = Math.max(16, Math.min(still.w - sx, Math.round(f.w * vis.sw)));
     const sh = Math.max(16, Math.min(still.h - sy, Math.round(f.h * vis.sh)));
-    if (sw >= still.w - 2 && sh >= still.h - 2) return still;
+    if (sw >= still.w - 2 && sh >= still.h - 2) return capStill(still);
     try {
       const cv = document.createElement('canvas');
       cv.width = sw; cv.height = sh;
       cv.getContext('2d').drawImage(still.src, sx, sy, sw, sh, 0, 0, sw, sh);
-      return { src: cv, w: sw, h: sh, kind: still.kind || 'still', cropped: true };
+      return capStill({ src: cv, w: sw, h: sh, kind: still.kind || 'still', cropped: true });
+    } catch (e) { return capStill(still); }
+  }
+
+  /* v10.180: سقف ٢٦٠٠ بكسل للتحليل — صورة ١٢ ميجا بتخلّي كل عملية canvas تقيلة على المين ثريد */
+  function capStill(still) {
+    try {
+      if (!still || !still.src) return still;
+      const maxSide = Math.max(still.w || 0, still.h || 0);
+      if (maxSide <= 2600) return still;
+      const k = 2600 / maxSide;
+      const w = Math.round(still.w * k), h = Math.round(still.h * k);
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(still.src, 0, 0, still.w, still.h, 0, 0, w, h);
+      return { src: cv, w: w, h: h, kind: still.kind || 'still', scaled: true };
     } catch (e) { return still; }
   }
 
