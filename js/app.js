@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.83';
+  const APP_VERSION = 'v10.84';
 
   const state = {
     devices: [],
@@ -5320,7 +5320,9 @@
     return forms[3].replace('{n}', num(v));
   }
   function brStatsText(b) {
-    const m = arCount(b.members, ['عضو واحد', 'عضوان', '{n} أعضاء', '{n} عضوًا'], 'member', 'members', 'zeroMembers');
+    /* v10.84: العدد من نفس مصدر قايمة الأعضاء (والسيرفر احتياطي) */
+    const mc = branchMembersCount(b.branchId);
+    const m = arCount(mc, ['عضو واحد', 'عضوان', '{n} أعضاء', '{n} عضوًا'], 'member', 'members', 'zeroMembers');
     const d = arCount(b.devices, ['جهاز واحد', 'جهازان', '{n} أجهزة', '{n} جهازًا'], 'device', 'devices', 'zeroDevices');
     const r = arCount(b.records, ['سجل واحد', 'سجلان', '{n} سجلات', '{n} سجلًا'], 'record', 'records', 'zeroRecords');
     return m + ' · ' + d + ' · ' + r;
@@ -5429,11 +5431,13 @@
     }));
   }
 
-  /* عدد أعضاء الفرع من نفس مصدر القايمة (أعضاء محمّلين، أو بيانات الفرع لو لسه) */
+  /* عدد أعضاء الفرع من نفس مصدر القايمة اللي المستخدم شايفها (والسيرفر احتياطي) */
   function branchMembersCount(branchId) {
     const list = state.admin.members || [];
-    if (list.length) return list.filter(m => String(m.branchId || '') === String(branchId || '')).length;
-    const b = (state.branches || []).find(x => String(x.branchId || '') === String(branchId || ''));
+    const scope = String(state.admin.membersScope || '');
+    const id = String(branchId || '');
+    if (list.length && (!scope || scope === id)) return list.filter(m => String(m.branchId || '') === id).length;
+    const b = (state.branches || []).find(x => String(x.branchId || '') === id);
     return Number((b && b.members) || 0);
   }
 
@@ -6165,8 +6169,10 @@
   async function loadMembers(silent) {
     if (!canAdmin()) return;
     try {
-      const out = await adminCall('/admin/members' + (isOwnerNow() && state.admBranch ? '?branch=' + encodeURIComponent(state.admBranch) : ''));
+      const scope = isOwnerNow() && state.admBranch ? String(state.admBranch) : '';
+      const out = await adminCall('/admin/members' + (scope ? '?branch=' + encodeURIComponent(scope) : ''));
       state.admin.members = out.members || [];
+      state.admin.membersScope = scope;
       if (state.admin.view === 'member' && state.admin.current) {
         const fresh = state.admin.members.find(m => (state.admin.current.memberId && m.memberId === state.admin.current.memberId) || (state.admin.current.deviceId && m.deviceId === state.admin.current.deviceId));
         if (fresh) state.admin.current = fresh;
