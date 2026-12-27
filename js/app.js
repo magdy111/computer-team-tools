@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.127';
+  const APP_VERSION = 'v10.130';
 
   const state = {
     devices: [],
@@ -3027,6 +3027,91 @@
     const n = (state.devices || []).filter((d) => d.reviewed === false).length;
     btn.textContent = T('reviewOnly') + (n ? ' · ' + num(n) : '');
     btn.classList.toggle('on', state.reviewFilter === true);
+  }
+
+  /* ---------- سحب بين تاب «التيم» و«الإدارة» (أفقي بس) ---------- */
+  let tSwipeDone = false;
+
+  function teamTabSet(tab) {
+    if (tab === state.teamTab) return;
+    state.teamTab = tab;
+    try { localStorage.setItem('dl.teamTab', tab); } catch (e) {}
+    renderTeamScreen();
+  }
+
+  function wireTeamSwipe() {
+    if (document.documentElement.dataset.tSwipe === '1') return;
+    document.documentElement.dataset.tSwipe = '1';
+    let x0 = 0, y0 = 0, dx = 0, dy = 0, intent = '', body = null, w = 0, t0 = 0, zone = '';
+
+    const teamVisible = () => {
+      const sc = $('#screen-team');
+      return !!(sc && !sc.hidden && sc.querySelector('.teamtabs') && sc.querySelectorAll('.ttab-body').length > 1);
+    };
+
+    document.addEventListener('pointerdown', (e) => {
+      body = null; intent = ''; zone = ''; dx = 0; dy = 0;
+      if (!teamVisible()) return;
+      const t = e.target;
+      /* مناطق النية: حافة الشاشة = تنقّل صفحات · شريط التابات = تابات · المحتوى = لا شيء أفقي */
+      const edge = e.clientX < 20 || e.clientX > (window.innerWidth - 20);
+      const inTabs = !!(t.closest && t.closest('.teamtabs,[data-ttab]'));
+      zone = edge ? 'edge' : (inTabs ? 'tabs' : 'content');
+      if (zone !== 'tabs') return;
+      body = $('#screen-team').querySelector('.ttab-body:not([hidden])');
+      if (!body) return;
+      x0 = e.clientX; y0 = e.clientY; t0 = performance.now();
+      w = Math.max(1, $('#screen-team').getBoundingClientRect().width);
+    }, true);
+
+    document.addEventListener('pointermove', (e) => {
+      if (zone !== 'tabs') return;
+      /* الصفحة ممكن تتعاد رسمها أثناء السحب (مزامنة) — بنجيب العنصر الحالي كل مرة */
+      if (!body || !body.isConnected) body = $('#screen-team') ? $('#screen-team').querySelector('.ttab-body:not([hidden])') : null;
+      if (!body) return;
+      dx = e.clientX - x0; dy = e.clientY - y0;
+      if (!intent) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        intent = (Math.abs(dx) > Math.abs(dy) * 1.3) ? 'h' : 'v';
+        if (intent === 'h') body.style.willChange = 'transform';
+      }
+      if (intent !== 'h') return;
+      /* الحركة بقت للتابات: نمنع أي handler تاني (تنقّل صفحات) من أخدها */
+      e.stopPropagation();
+      if (e.cancelable) e.preventDefault();
+      body.style.transition = 'none';
+      body.style.transform = 'translate3d(' + dx.toFixed(1) + 'px,0,0)';
+    }, { capture: true, passive: false });
+
+    const end = () => {
+      let el = body;
+      if (!el || !el.isConnected) el = $('#screen-team') ? $('#screen-team').querySelector('.ttab-body:not([hidden])') : null;
+      body = null; zone = '';
+      if (!el) { intent = ''; return; }
+      if (intent === 'h') {
+        const far = Math.abs(dx) > Math.max(60, w * 0.25);
+        const fast = Math.abs(dx) / Math.max(1, performance.now() - t0) > 0.5;
+        el.style.transition = 'transform 180ms cubic-bezier(.22,.61,.36,1)';
+        if (far || fast) {
+          const dir = dx < 0 ? -1 : 1;
+          el.style.transform = 'translate3d(' + (dir * w) + 'px,0,0)';
+          const next = state.teamTab === 'team' ? 'admin' : 'team';
+          const has = !!document.querySelector('[data-ttab="' + next + '"]');
+          setTimeout(() => {
+            el.style.transition = ''; el.style.transform = ''; el.style.willChange = '';
+            if (has) teamTabSet(next);
+          }, 180);
+        } else {
+          el.style.transform = 'translate3d(0,0,0)';
+          setTimeout(() => { el.style.transition = ''; el.style.transform = ''; el.style.willChange = ''; }, 190);
+        }
+      } else {
+        el.style.transform = ''; el.style.transition = ''; el.style.willChange = '';
+      }
+      intent = '';
+    };
+    document.addEventListener('pointerup', end, true);
+    document.addEventListener('pointercancel', end, true);
   }
 
   function openDetail(id) {
@@ -7463,6 +7548,7 @@
 
   function renderTeamRequests() {
     const host = $('#teamScreenBody');
+    try { wireTeamSwipe(); } catch (e) {}
     if (!host || !canAdmin()) return;
     const old = $('#teamReqBox');
     if (old) old.outerHTML = teamReqHtml();
@@ -9142,6 +9228,7 @@
     } catch (e) {}
     try { tkLoad(); tkWire(); tkApply(); } catch (e) {}
     try { wireFieldChips(); } catch (e) {}
+    try { wireTeamSwipe(); } catch (e) {}
 
     $('#btnShot').addEventListener('click', async () => {
       if (!Scanner.isActive()) { const st = $('#btnStart'); if (st) st.click(); return; }
