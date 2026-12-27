@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.78';
+  const APP_VERSION = 'v10.80';
 
   const state = {
     devices: [],
@@ -58,7 +58,13 @@
       return fmtDMY(d.toISOString());
     }
   }
-  function num(n) { return Number(n || 0).toLocaleString('en-US'); }
+  /* v10.80: كل الأرقام بشكل واحد — عربي هندي في الواجهة العربية، وفواصل عربية */
+  function num(n) {
+    const v = Number(n || 0);
+    if (I18N.lang === 'en') return v.toLocaleString('en-US');
+    try { return v.toLocaleString('ar-EG', { useGrouping: true }); }
+    catch (e) { return String(v); }
+  }
 
   function fmtSize(bytes) {
     if (bytes < 1024) return bytes + ' B';
@@ -6828,11 +6834,31 @@
     el.outerHTML = fresh;
   }
 
+  function startRelink() {
+    /* جهاز جديد = هوية جديدة، وبعدها الدخول بكود الموظف + الرقم السري */
+    try {
+      localStorage.removeItem('dl.member');
+      localStorage.removeItem('dl.deviceToken');
+      localStorage.removeItem('dl.deviceId');
+      localStorage.removeItem('dl.needCode');
+      localStorage.setItem('dl.joinState', '');
+    } catch (e) {}
+    state.admin.current = null; state.admin.members = [];
+    syncStateSet('');
+    try { syncErrNote(''); } catch (e) {}
+    deviceToken(); deviceId();          /* يولّد هوية جديدة */
+    state.teamTab = 'team';
+    renderTeamScreen();
+    toast(T('relinkStarted'));
+  }
+
   function wireSyncNote() {
     const b = $('#btnGoJoin');
     if (b) b.addEventListener('click', () => openJoinSheet(true));
     const a = $('#btnAdminFix');
     if (a) a.addEventListener('click', focusAdminCode);
+    const rl = $('#btnRelink');
+    if (rl) rl.addEventListener('click', startRelink);
     const c2 = $('#btnChangeCode2');
     if (c2) c2.addEventListener('click', openCodeSheet);
   }
@@ -6887,6 +6913,11 @@
     const st = syncStateGet();
     if (st !== 'not_approved' && st !== 'blocked' && st !== 'bad_code') return '';
     const msg = st === 'blocked' ? T('syncBlocked') : (st === 'bad_code' ? T('codeChangedTeam') : T('syncNotApproved'));
+    if (st === 'blocked') {
+      /* v10.79: الجهاز مش مربوط — مسار إعادة الربط بكود + رقم سري */
+      return '<div class="syncnote bad"><span>' + esc(T('relinkNote')) + '</span>' +
+        '<button type="button" class="syncjoin" id="btnRelink">' + esc(T('relinkGo')) + '</button></div>';
+    }
     return '<div class="syncnote' + (st === 'blocked' || st === 'bad_code' ? ' bad' : '') + '">' +
       '<span>' + esc(msg) + '</span>' +
       '<button type="button" class="syncjoin" id="btnChangeCode2">' + esc(T('changeCode')) + '</button>' +
