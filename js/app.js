@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.46';
+  const APP_VERSION = 'v10.48';
 
   const state = {
     devices: [],
@@ -3683,6 +3683,10 @@
     if (m === '429' || code === 'rate_limited') return T('syncBusy');
     if (code === 'not_approved') return T('syncNotApproved');
     if (code === 'device_blocked') return T('syncBlocked');
+    if (m === '426' || /version_unsupported|update_required|min_version|app_too_old|unsupported_version/i.test(code + ' ' + m)) {
+      try { showUpdateBar(true); } catch (e2) {}
+      return T('updateNeeded');
+    }
     if (code === 'missing_permission') return T('syncNoPerm');
     return T('syncFail') + ' (' + m + ')';
   }
@@ -3692,6 +3696,7 @@
     const code = (e && e.code) || (m.split(':')[1] || '');
     if (code === 'not_approved') return 'not_approved';
     if (code === 'device_blocked') return 'blocked';
+    if (m === '426' || /version_unsupported|update_required|min_version|app_too_old|unsupported_version/i.test(code + ' ' + m)) return 'update';
     if (m === '401' || code === 'bad_team_code') return 'bad_code';
     if (m === '401' || code === 'bad_team_code') return 'bad_code';
     return 'fail';
@@ -4308,6 +4313,8 @@
       }
       if (st === 'fail' && attempt < 1) {
         try { syncErrNote(((e && e.message) || 'error') + ' @ ' + ((e && e.where) || 'sync') + ' (retry)'); } catch (er) {}
+        state.syncing = false;                 /* v10.48: من غير كده قفل المزامنة كان بيفضل مقفول بعد أول فشل */
+        if (btn) btn.disabled = false;
         setTimeout(() => { try { syncNow(btn, statusEl, true, attempt + 1); } catch (er) {} }, 1500);
         return;
       }
@@ -7568,7 +7575,6 @@
     const key = String(k).slice(0, 40);
     map[key] = (map[key] || 0) + 1;
   }
-  function autoReportOn() { return true; }
   function logWrite(o) { try { localStorage.setItem(LOG_KEY, JSON.stringify(o)); } catch (e) {} }
   function logBump(k) {
     const o = logRead();
