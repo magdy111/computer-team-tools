@@ -1,17 +1,17 @@
 {
- "assetsVersion": 10240,
- "minAssetsVersion": 10240,
- "appVersion": "v10.240",
- "generatedAt": "2026-12-27T17:23:03Z",
+ "assetsVersion": 10241,
+ "minAssetsVersion": 10241,
+ "appVersion": "v10.241",
+ "generatedAt": "2026-12-27T17:24:07Z",
  "patch": {
-  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10240.zip",
-  "size": 458838,
-  "sha256": "769aa0bd985edb7b36133c11fd5dabcd2aa72a0bb3f0bc365e4b37cffbed468a"
+  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10241.zip",
+  "size": 459060,
+  "sha256": "b30d869a0ee7b23ed9e1c5aa85698fd5273779cea913138c4002cdc23c1fcbce"
  },
  "files": [
   {
    "path": "app-version.json",
-   "sha256": "2f0bd7b9049e9d1f369a9815bdaf415580dfd79d0ebe1fbbc36d26ed34b2c82a",
+   "sha256": "2aac5e9eeaeaa3acff5350cf0856ba927fbdbcc2b334aac04593cf24acf3f3d5",
    "size": 49
   },
   {
@@ -46,8 +46,8 @@
   },
   {
    "path": "js/app.js",
-   "sha256": "94d357eab634d4cb62fdc9ce8e84a31c9b9fd025e714a167bda559438bf49277",
-   "size": 738743
+   "sha256": "42cef7b6744fc048dd5a7df9336b2c848a01bcc19979a7845b29d8fbd8790214",
+   "size": 739539
   },
   {
    "path": "js/bcworker.js",
@@ -91,7 +91,7 @@
   },
   {
    "path": "sw.js",
-   "sha256": "dfb27e9304f847f15c076f573635ae5e6d590129eac02e10cca00368f120e60f",
+   "sha256": "995d50727f72a4c24304b9097da31a2257ffa456ab4f224b564569b3658c767b",
    "size": 4871
   },
   {
