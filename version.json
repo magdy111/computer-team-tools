@@ -1,0 +1,16 @@
+{
+ "version": "1.7.5",
+ "versionCode": 36,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.5.apk",
+ "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.5.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.5.apk",
+ "size": 1966746,
+ "sha256": "cd307844e7bd9ba1f254974f4ae49748f622b1d23f52ffece4e38c63518c387d",
+ "patchFrom": 30,
+ "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.9-to-1.7.5.patch",
+ "patchSize": 1834062,
+ "patchSha256": "d6a145f5a325c5ab07931c982bd6ecfdc9c2295915f0540314861e83174c37ff",
+ "notes": "التطبيق بقى غلاف حوالين الويب: تحديثات الويب بقت ملفات مش APK. الحجم ١.٩ م.ب بدل ١٩ م.ب، والتوقيع v2+v3 بنفس المفتاح فبيركب فوق أي نسخة قديمة من غير حذف.",
+ "notes_en": "The app is now a thin shell around the web app, so web updates are files, not APKs. Size is 1.9 MB instead of 19 MB, signed v2+v3 with the same key, so it installs over any older version with no uninstall.",
+ "published": "2026-12-27"
+}
