@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.238';
+  const APP_VERSION = 'v10.239';
 
   const state = {
     devices: [],
@@ -2424,6 +2424,10 @@
     return p === 'android' ? T('devAndroid') : (p === 'ios' ? T('devIphone') : T('devDesktop'));
   }
   function devLabel() {
+    const srv = deviceLabelFromServer();
+    if (srv) return srv;
+    const di = deviceInfo();
+    if (di.model && di.model !== 'web') return [di.brand, di.model].filter(Boolean).join(' ') + (di.platform ? ' · ' + di.platform : '');
     const d = devCache || devDetect();
     /* v10.185: كل السطر بلغة الواجهة — أسماء أجهزة عربية وأرقام عربي-هندي */
     const ar = (I18N && I18N.lang === 'ar');
@@ -7675,10 +7679,26 @@
   }
 
   /* v7: هوية الجهاز بتحل محل كود الفريق — توكن الجهاز + معرّفه */
+  /* v10.235+: هوية الجهاز بتتقرا من جسر الغلاف (DeviceLogShell.deviceInfo) والـUA احتياطي بس */
+  let devInfoCache = null;
+  function deviceLabelFromServer() {
+    try {
+      const m = myMember() || {};
+      const y = (typeof youInfo === 'function' ? youInfo() : null) || {};
+      return String(m.deviceLabel || y.deviceLabel || m.label || y.label || '').trim();
+    } catch (e) { return ''; }
+  }
+
   function authHeaders(extra) {
     const h = { 'x-device-id': deviceId() };
     const t = deviceToken();
     if (t) h['x-member-token'] = t;
+    try {
+      const di = deviceInfo();
+      if (di.brand) h['x-device-brand'] = di.brand;
+      if (di.model) h['x-device-model'] = di.model;
+      if (di.platform) h['x-device-platform'] = di.platform;
+    } catch (e) {}
     if (extra) { for (const k in extra) h[k] = extra[k]; }
     return h;
   }
@@ -8170,7 +8190,37 @@
   }
 
   function deviceInfo() {
-    return { model: (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || 'web', os: navigator.userAgent.slice(0, 80), app: APP_VERSION };
+    if (devInfoCache) return devInfoCache;
+    let brand = '', model = '', platform = '';
+    try {
+      const sh = window.DeviceLogShell || window.DeviceLogNative;
+      if (sh && typeof sh.deviceInfo === 'function') {
+        let d = sh.deviceInfo();
+        if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = null; } }
+        if (d && typeof d === 'object') {
+          brand = String(d.brand || d.manufacturer || '').slice(0, 40);
+          model = String(d.model || d.deviceModel || '').slice(0, 60);
+          platform = String(d.platform || '').slice(0, 20);
+        }
+      }
+    } catch (e) {}
+    const ua = navigator.userAgent || '';
+    if (!platform) {
+      platform = /iPhone|iPad|iPod/i.test(ua) ? 'ios' : (/Android/i.test(ua) ? 'android' : 'web');
+    }
+    if (!model) {
+      const mm = ua.match(/Android[^;)]*;\s*([^;)]+?)(?:\s+Build|[;)])/i);
+      if (mm) model = String(mm[1]).trim();
+      else if (platform === 'ios') model = 'iPhone';
+    }
+    devInfoCache = {
+      brand: brand,
+      model: model || 'web',
+      platform: platform,
+      os: ua.slice(0, 80),
+      app: APP_VERSION
+    };
+    return devInfoCache;
   }
 
   async function openJoinSheet(force) {
@@ -13912,7 +13962,18 @@
     logWrite(o);
   }
   function logTop(map) { return Object.keys(map || {}).sort((a, b) => map[b] - map[a]).slice(0, 5).map((k) => ({ k: k, n: map[k] })); }
-  function platName() { const ua = navigator.userAgent || ''; return ua.indexOf('iPhone') >= 0 || ua.indexOf('iPad') >= 0 ? 'ios' : (/Android/.test(ua) ? 'android' : 'web'); }
+  function platName() {
+    try {
+      const sh = window.DeviceLogShell || window.DeviceLogNative;
+      if (sh && typeof sh.deviceInfo === 'function') {
+        let d = sh.deviceInfo();
+        if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { d = null; } }
+        if (d && typeof d === 'object' && d.platform) return String(d.platform).slice(0, 20);
+      }
+    } catch (e) {}
+    const ua = navigator.userAgent || '';
+    return ua.indexOf('iPhone') >= 0 || ua.indexOf('iPad') >= 0 ? 'ios' : (/Android/.test(ua) ? 'android' : 'web');
+  }
   function myDevName() {
     const m = myMember() || {};
     const bits = [m.name || '', (m.branchName || m.branch || '')].filter(Boolean);
@@ -13941,7 +14002,9 @@
       avgMs: o.msN ? Math.round(o.msSum / o.msN) : 0,
       reasons: top(o.reasons), brands: top(o.brands), errors: top(o.errors),
       ver: APP_VERSION,
-      platform: (navigator.userAgent || '').indexOf('iPhone') >= 0 ? 'ios' : (/(Android)/.test(navigator.userAgent || '') ? 'android' : 'web')
+      platform: platName(),
+      deviceBrand: deviceInfo().brand,
+      deviceModel: deviceInfo().model
     };
     try {
       const res = await fetch(SYNC_BASE + '/log', {
