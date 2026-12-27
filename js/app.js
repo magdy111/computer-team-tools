@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.204';
+  const APP_VERSION = 'v10.205';
 
   const state = {
     devices: [],
@@ -10993,9 +10993,28 @@
     }
   }
 
+  /* v10.205: أي حالة من السيرفر ليها رسالة واضحة — ممنوع «حصل خطأ على السيرفر» */
+  function entryStatusMsg(d) {
+    const st = String((d && (d.status || d.error)) || '').trim();
+    const left = d && Number(d.attemptsLeft);
+    if (st === 'pin_required') return (d && d.pinSet === false) ? T('pinNeedSet') : T('pinNeedEnter');
+    if (st === 'code_claimed') return T('codeClaimedMsg');
+    if (st === 'bad_pin') return T('pinLen');
+    if (st === 'blocked' || st === 'device_blocked') return T('pinDeviceBlocked');
+    if (st === 'member_suspended') return T('pinSuspended');
+    if (st === 'branch_disabled') return T('brUnavailable');
+    if (st === 'not_approved') return T('notApprovedMsg');
+    if (st === 'pin_invalid' || st === 'invalid_credentials' || st === 'unknown_code' || st === 'bad_team_code') {
+      return T('pinWrong') + (left > 0 ? ' · ' + T('pinLeft', { n: num(left) }) : '');
+    }
+    return '';
+  }
+
   function pinErrorMsg(status, d) {
     const code = (d && d.error) || '';
     const left = d && Number(d.attemptsLeft);
+    const byStatus = entryStatusMsg(d);
+    if (byStatus) return byStatus;
     if (code === 'pin_invalid' || code === 'unknown_code' || code === 'invalid_credentials' || status === 401) {
       /* عمرنا ما بنقول الكود غلط ولا الرقم السري غلط — رسالة واحدة */
       return T('pinWrong') + (left > 0 ? ' · ' + T('pinLeft', { n: num(left) }) : '');
@@ -11029,7 +11048,14 @@
         body: JSON.stringify({ employeeCode: (gateCtx && gateCtx.code) || '', pin: pin, deviceId: deviceId(), deviceToken: deviceToken(), deviceInfo: deviceInfo() })
       });
       let d = null; try { d = await res.json(); } catch (e) {}
-      if (res.ok && d && (d.pinRequired || d.status === 'pin_required')) { gateStatSay(T('pinWrong'), true); if (btn) btn.disabled = false; return; }
+      if (d && (d.pinRequired || d.status === 'pin_required')) {
+        const setting = d.pinSet === false;
+        if (setting !== !!(gateCtx && gateCtx.setting)) { renderGatePin(setting, gateCtx && gateCtx.info); return; }
+        gateStatSay(T('pinWrong'), true);
+        if (btn) btn.disabled = false;
+        return;
+      }
+      if (d && d.ok === false && d.status) { gateStatSay(entryStatusMsg(d), true); if (btn) btn.disabled = false; return; }
       if (!res.ok) { gateStatSay(pinErrorMsg(res.status, d), true); if (btn) btn.disabled = false; return; }
       applyServerSettings(d.settings);
       setMember({ memberId: d.memberId, name: d.name || '', role: d.role || '', branchName: d.branchName || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
@@ -11056,11 +11082,13 @@
       });
       let d = null;
       try { d = await res.json(); } catch (e) {}
-      if (res.ok && d && (d.pinRequired || d.status === 'pin_required')) {
+      /* v10.205: pin_required = شاشة PIN مهما كان كود الرد */
+      if (d && (d.pinRequired || d.status === 'pin_required')) {
         gateCtx = { code: code, setting: d.pinSet === false, info: { name: d.name || '', branchName: d.branchName || '', memberId: d.memberId || '' } };
         renderGatePin(d.pinSet === false, gateCtx.info);
         return;
       }
+      if (d && d.ok === false && d.status) { gateStatSay(entryStatusMsg(d), true); return; }
       if (!res.ok) { gateStatSay(pinErrorMsg(res.status, d), true); return; }
       setMember({ memberId: d.memberId, name: d.name || '', role: d.role || '', branchName: d.branchName || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
       setJoinPending(false);
@@ -11338,6 +11366,7 @@
         const body = cur ? { pin: pin, currentPin: cur } : { pin: pin };
         const res = await fetch(SYNC_BASE + '/team/pin', { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(body) });
         let d = null; try { d = await res.json(); } catch (e) {}
+        if (d && (d.status === 'pin_required' || d.error === 'pin_required')) { say(T('pinCurNeeded'), true); return; }
         if (!res.ok) { say(pinErrorMsg(res.status, d), true); return; }
         say(T('pinSaved'));
         toast(T('pinSaved'));
