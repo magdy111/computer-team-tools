@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.86';
+  const APP_VERSION = 'v10.87';
 
   const state = {
     devices: [],
@@ -6906,15 +6906,43 @@
   }
 
   let netRetryTimer = 0;
+  let netOkAt = 0;                     /* آخر رد شبكة ناجح */
+  const NET_QUIET_MS = 30000;          /* لو فيه رد في آخر ٣٠ ثانية → مفيش بانر */
+
+  function netMark() {
+    netOkAt = Date.now();
+    if (state.netDown) netDown(false);
+  }
+
+  /* v10.87: أي fetch بيرجع رد (حتى 404) = الشبكة شغالة — مش محتاجين بروب */
+  (function hookFetch() {
+    if (typeof window === 'undefined' || !window.fetch || window.fetch.__dlHooked) return;
+    const of = window.fetch;
+    const w = function () {
+      return of.apply(this, arguments).then((res) => { try { netMark(); } catch (e) {} return res; });
+    };
+    w.__dlHooked = true;
+    try { window.fetch = w; } catch (e) {}
+  })();
 
   async function netProbe() {
-    try { const r = await fetchT('app-version.json?t=' + Date.now(), { cache: 'no-store' }, 5000); return !!r; }
+    try { const r = await fetchT('app-version.json?t=' + Date.now(), { cache: 'no-store' }, 12000); return !!r; }
     catch (e) { return false; }
   }
 
   function netDown(on) {
+    /* مش بنعلّم «مفيش نت» وفيه دليل إن النت شغال */
+    if (on && Date.now() - netOkAt < NET_QUIET_MS) return;
     state.netDown = !!on;
     try { paintOfflineBanner(); } catch (e) {}
+  }
+
+  async function probeAndMaybeBanner() {
+    if (navigator.onLine === false) { netDown(true); startNetRetry(); return; }
+    const ok = await netProbe();
+    if (ok) { netDown(false); return; }
+    netDown(true);
+    startNetRetry();
   }
 
   function startNetRetry() {
@@ -6923,6 +6951,7 @@
       const ok = await netProbe();
       if (!ok) return;
       clearInterval(netRetryTimer); netRetryTimer = 0;
+      netOkAt = Date.now();
       netDown(false);
       try { await withTimeout(loadCatalog(), 6000, 'catalog'); } catch (e) {}
       try { await withTimeout(restoreTeamCode(), 6000, 'team'); } catch (e) {}
@@ -6954,10 +6983,8 @@
       if (repeatOn()) { try { applyLastChoices(); } catch (e) {} }
     } catch (e) { bad = true; }
     try { paintConnChip(); } catch (e) {}
-    /* v10.86: البانر على حقيقة الاتصال — مش على onLine بس */
-    const online = navigator.onLine === false ? false : await netProbe();
-    netDown(!online);
-    if (!online) startNetRetry();
+    /* v10.87: البانر على حقيقة الاتصال — ومهلة البروب ١٢ ثانية في الخلفية */
+    probeAndMaybeBanner();
   }
 
   function paintOfflineBanner() {
