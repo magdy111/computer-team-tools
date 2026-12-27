@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.235';
+  const APP_VERSION = 'v10.238';
 
   const state = {
     devices: [],
@@ -11865,9 +11865,11 @@
     } catch (e) { return false; }
   }
 
-  function setRow(label, value) {
-    return '<div class="setrow"><span>' + esc(label) + '</span><b class="setval">' + esc(value) + '</b></div>';
+  function setRow(label, value, helpKey) {
+    return '<div class="setrow"><span>' + esc(label) + (helpKey ? helpIcon(helpKey) : '') + '</span><b class="setval">' + esc(value) + '</b></div>';
   }
+  /* v10.237: سطر شرح قصير تحت الأوبشن */
+  function setDesc(txt) { return '<div class="setdesc">' + esc(txt) + '</div>'; }
 
   function openPinForm(btn) {
     const old = document.getElementById('pinFormBox');
@@ -11915,8 +11917,8 @@
     });
   }
 
-  function setBtn(label, id, cls) {
-    return '<button class="setbtn' + (cls ? ' ' + cls : '') + '" id="' + id + '" type="button"><span>' + esc(label) + '</span>' +
+  function setBtn(label, id, cls, helpKey) {
+    return '<button class="setbtn' + (cls ? ' ' + cls : '') + '" id="' + id + '" type="button"><span>' + esc(label) + (helpKey ? helpIcon(helpKey) : '') + '</span>' +
       '<svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>';
   }
 
@@ -12043,33 +12045,33 @@
       '<div class="sethead plain"><h2>' + esc(T('settings')) + '</h2><button class="setx" id="btnCloseSettings" type="button" aria-label="' + esc(T('close')) + '">\u00d7</button></div>' +
       settingsGroup(T('setGroupApp'),
         '<div class="setrow"><span>' + esc(T('language')) + '</span><span class="setseg"><button type="button" class="' + (lang === 'ar' ? 'on' : '') + '" data-lang="ar">AR</button><button type="button" class="' + (lang === 'en' ? 'on' : '') + '" data-lang="en">EN</button></span></div>' +
-        setRow(T('version'), APP_VERSION) +
-        setRow(T('devicesSaved'), num(n)) +
-        setRow(T('learned'), num((learnedCache || []).length)) +
+        setRow(T('version'), APP_VERSION, 'version') + setDesc(T('dscVersion')) +
+        setRow(T('devicesSaved'), num(n), 'devices') + setDesc(T('dscDevices')) +
+        setRow(T('learned'), num((learnedCache || []).length), 'learned') +
         setRow(T('corrLearned'), num(corrCount())) +
         setRow(T('regionsLearned'), num(regionCount())) +
         setBtn(T('corrClear'), 'btnClearCorr')) +
       settingsGroup(T('setGroupData'),
-        (myMember() ? setBtn(T('pinRow'), 'btnPinSet') : '') +
+        (myMember() ? setBtn(T('pinRow'), 'btnPinSet', '', 'pin') + setDesc(T('dscPin')) : '') +
         setBtn(T('trashRow', { n: num(trashList().length) }), 'btnTrash') +
         '<div class="setdesc" id="trashBox" hidden></div>' +
-        setBtn(T('backup'), 'btnBackup') +
-        setBtn(T('restore'), 'btnRestore') +
+        setBtn(T('backup'), 'btnBackup', '', 'backup') + setDesc(T('dscBackup')) +
+        setBtn(T('restore'), 'btnRestore', '', 'restore') +
         '<input type="file" id="restoreIn" accept="application/json,.json" hidden>') +
       settingsGroup(T('setGroupLearn'),
         '<label class="setrow"><span>' + esc(T('learnMode')) + '</span><span class="sw' + (state.learnMode ? ' on' : '') + '"><input type="checkbox" id="swLearn"' + (state.learnMode ? ' checked' : '') + '><i></i></span></label>' +
         '<div class="setdesc">' + esc(T('learnModeDesc')) + '</div>') +
       settingsGroup(T('setGroupDiag'),
-        setRow(T('setPlatform'), platformLabel()) +
+        setRow(T('setPlatform'), platformLabel(), 'diag') +
         setRow(T('setOs'), (uaInfo().os || '—')) +
         setRow(T('setDevice'), devLabel()) +
-        '<div class="setrow"><span>' + esc(T('mlUsage')) + '</span><b class="setval" id="mlUseVal">' + esc(mlUsageLabel()) + '</b></div>' +
+        '<div class="setrow"><span>' + esc(T('mlUsage')) + helpIcon('samples') + '</span><b class="setval" id="mlUseVal">' + esc(mlUsageLabel()) + '</b></div>' + setDesc(T('dscSamples')) +
         (shellDiagReady() ? setBtn(T('diagApp'), 'btnDiagApp') : '') +
         setBtn(T('logNow'), 'btnLogNow') +
         setBtn(T('logDownload'), 'btnDlog')) +
       (shellReady() ? settingsGroup(T('setGroupDevice'), setBtn(T('setupRow'), 'btnSetup')) : '') +
       settingsGroup(T('setGroupUpdates'),
-        setBtn(T('checkUpdate'), 'btnCheck') +
+        setBtn(T('checkUpdate'), 'btnCheck', '', 'update') + setDesc(T('dscUpdate')) +
         '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>' +
         setBtn(T('statsRow'), 'btnReadStats') +
         '<label class="setrow"><span>' + esc(T('torchAssist')) + '</span><span class="sw' + (torchAssistOn() ? ' on' : '') + '"><input type="checkbox" id="swTorch"' + (torchAssistOn() ? ' checked' : '') + '><i></i></span></label>') +
@@ -14150,12 +14152,13 @@
 
   /* v10.235: لينك الدعوة — لو السيرفر رجّع الكود لوحده نبنيه، وممنوع نعرض لينك فاضي */
   function inviteLinkFrom(res) {
+    if (res && (res.hasInvite === false || res.active === false)) return '';
     let u = String((res && (res.url || res.link)) || '').trim();
     if (u && /[?&#]invite=$/.test(u)) u = '';
     if (u) return u;
-    const tok = String((res && (res.token || res.code || res.inviteCode || (res.invite && (res.invite.token || res.invite.code)))) || '').trim();
+    const tok = String((res && (res.code || res.token || res.inviteCode || (res.invite && (res.invite.code || res.invite.token)))) || '').trim();
     if (!tok) return '';
-    return location.origin + location.pathname + '#/join?t=' + encodeURIComponent(tok);
+    return location.origin + location.pathname + '?invite=' + encodeURIComponent(tok);
   }
 
   function inviteMetaText(info) {
@@ -14172,9 +14175,10 @@
       const res = await adminCall('/admin/branch/invite');
       state.brInvite = inviteLinkFrom(res);
       state.brInviteInfo = res || null;
+      state.brInviteNone = !!(res && (res.hasInvite === false || res.active === false));
     } catch (e) { state.brInvite = ''; state.brInviteInfo = null; }
     const el = $('#brInviteUrl');
-    if (el) el.textContent = state.brInvite || T('brInviteNotReady');
+    if (el) el.textContent = state.brInvite || (state.brInviteNone ? T('brInviteNoActive') : T('brInviteNotReady'));
     const meta = $('#brInviteMeta');
     if (meta) meta.textContent = inviteMetaText(state.brInviteInfo);
     return state.brInvite;
@@ -14197,7 +14201,8 @@
   async function brRevokeInvite() {
     if (!window.confirm(T('brInviteRevokeAsk'))) return;
     try {
-      await adminCall('/admin/branch/invite/revoke', {});
+      const brId = String((state.brInviteInfo && (state.brInviteInfo.branchId || state.brInviteInfo.branch)) || myBranchId() || '').trim();
+      await adminCall('/admin/branch/invite/revoke' + (brId ? '?branch=' + encodeURIComponent(brId) : ''), {});
       state.brInvite = '';
       state.brInviteInfo = null;
       const el = $('#brInviteUrl');
@@ -14853,5 +14858,57 @@
     };
   } catch (e) {}
 
-  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
+  /* ---------------- v10.237: شرح كل أوبشن ----------------
+     سطر رمادي صغير تحت كل أوبشن + «؟» تفتح شرح من سطرين في شيت صغير. */
+  const HELP = {
+    version: { t: 'نسخة التطبيق', b: 'رقم النسخة اللي شغالة عندك دلوقتي. لو فيه تحديث، التطبيق بيقولك لوحده.' },
+    devices: { t: 'الأجهزة المحفوظة', b: 'عدد الأجهزة اللي اتسجلت على الموبايل ده. بتتزامن مع الفريق لما النت يكون موجود.' },
+    learned: { t: 'اللي اتعلّم', b: 'أسماء وموديلات التطبيق اتعلمها من تصحيحاتك، فبيقراها أسرع بعد كده.' },
+    pin: { t: 'الرقم السري', b: 'رقم من ٤ لـ٦ أرقام بيقفل حسابك لو حد فتح الموبايل. بيتحفظ عند السيرفر.' },
+    backup: { t: 'نسخة احتياطية', b: 'بينزّل ملف فيه كل أجهزتك. احتفظ بيه لو غيّرت الموبايل.' },
+    restore: { t: 'استرجاع', b: 'بيرجّع الأجهزة من ملف النسخة الاحتياطية. بيضيف اللي مش موجود ومش بيمسح حاجة.' },
+    learnMode: { t: 'وضع التعلّم', b: 'لما تشغّله، التطبيق يسألك تأكيد الأرقام اللي مش متأكد منها ويتعلم من إجابتك.' },
+    samples: { t: 'رفع العينات', b: 'بيبعت صورة وصغيرة مع القراءة والتصحيح عشان القراءة تتحسن. بيشتغل على أي شبكة بسقف شهري، والواي فاي أولوية.' },
+    diag: { t: 'التشخيص', b: 'بيانات تقنية عن الموبايل والنسخة، وبتتبعت للسيرفر لما تحصل مشكلة عشان نتتبعها.' },
+    update: { t: 'تحديث التطبيق', b: 'بيدور على نسخة جديدة. لو لقى، بيوريك تنزّلها.' },
+    reread: { t: 'إعادة القراءة', b: 'يرجعك للكاميرا تصوّر التيكيت تاني. الأرقام اللي عدّلتها بإيدك بتفضل زي ما هي.' },
+    requests: { t: 'طلباتي', b: 'ابعت طلب أو شكوى أو استفسار، والرد بيوصلك هنا.' },
+    activity: { t: 'سجل النشاط', b: 'كل فعل في الفريق ومين عمله وإمتى. «نشاطي» لصاحب الحساب بس، و«نشاط الفريق» لكل الأعضاء.' },
+    invite: { t: 'لينك دعوة الفرع', b: 'اللينك ده بيدخل الأعضاء الجدد على فرعك. لو جدّدته، القديم بيقف.' },
+    team: { t: 'الفريق', b: 'الأعضاء والأجهزة اللي اتسجلت في الفرع، والطلبات اللي محتاجة موافقة.' }
+  };
+  function helpText(k) {
+    const h = HELP[k];
+    if (!h) return null;
+    const tt = T('help_' + k + '_t'); const bb = T('help_' + k + '_b');
+    return { t: (tt && tt.indexOf('help_') !== 0) ? tt : h.t, b: (bb && bb.indexOf('help_') !== 0) ? bb : h.b };
+  }
+  function helpIcon(k) {
+    return '<button class="hlp" type="button" data-help="' + esc(k) + '" aria-label="' + esc(T('help')) + '">؟</button>';
+  }
+  function openHelp(k) {
+    const h = helpText(k);
+    if (!h) return;
+    const old = document.getElementById('hlpModal');
+    if (old) old.remove();
+    const wrap = document.createElement('div');
+    wrap.id = 'hlpModal'; wrap.className = 'hlp-modal';
+    wrap.innerHTML = '<div class="hlp-card" role="dialog" aria-modal="true"><div class="hlp-t">' + esc(h.t) + '</div>' +
+      '<div class="hlp-b">' + esc(h.b) + '</div>' +
+      '<button class="btn primary" type="button" id="hlpOk"><span>' + esc(T('helpOk')) + '</span></button></div>';
+    document.body.appendChild(wrap);
+    const close = () => wrap.remove();
+    wrap.addEventListener('click', (ev) => { if (ev.target === wrap || ev.target.id === 'hlpOk') close(); });
+    dlog('help_open', { k: k });
+  }
+  try {
+    document.addEventListener('click', (ev) => {
+      const b = ev.target && ev.target.closest ? ev.target.closest('[data-help]') : null;
+      if (!b) return;
+      ev.preventDefault(); ev.stopPropagation();
+      openHelp(b.dataset.help);
+    }, true);
+  } catch (e) {}
+
+  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
 })();
