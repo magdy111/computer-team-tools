@@ -1616,3 +1616,16 @@ body.learn-mode .scanhero .btn.hero-scan span{white-space:nowrap;overflow:hidden
 /* v10.149b: عرض ثابت لزرار «من الصور» + حشو ثابت للزر الأساسي — نفس المقاسات بالظبط في الوضعين */
 .scanhero .hero-pick,body.learn-mode .scanhero .hero-pick{flex:0 0 108px;width:108px;padding:0 var(--s2);font-size:var(--fs-s)}
 .btn.hero-scan,body.learn-mode .scanhero .btn.hero-scan{padding:0 var(--s3);font-size:var(--fs-m)}
+/* ---------- v10.151: شاشة القص — شريط واحد بلا لف + شيبس عمودين ---------- */
+.crop-bar{flex-wrap:nowrap;gap:var(--s2);justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
+.crop-bar::-webkit-scrollbar{display:none}
+.crop-bar button{flex:0 0 auto;white-space:nowrap;height:40px;padding:0 var(--s3);border-radius:var(--r-sm);font-size:var(--fs-s)}
+#cropScan{background:var(--accent) !important;border-color:transparent !important;color:#04140A !important;font-weight:800;order:-1}
+#cropAuto.on{background:rgba(61,220,132,.16);border-color:rgba(61,220,132,.5);color:var(--accent)}
+.crop-zoom{display:flex;gap:4px;flex:0 0 auto}
+#cropChips{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+/* v10.151b: شريط القص صفين واضحين — كل حاجة ظاهرة بدون سحب */
+.crop-bar{flex-wrap:wrap !important;row-gap:var(--s2);overflow:visible !important;justify-content:space-between !important}
+#cropScan{flex:1 1 100% !important;order:9 !important}
+#cropAuto{order:2}
+.crop-zoom{order:1}
