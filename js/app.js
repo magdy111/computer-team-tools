@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.49';
+  const APP_VERSION = 'v10.50';
 
   const state = {
     devices: [],
@@ -1363,6 +1363,21 @@
     $('#progBar').style.width = Math.round((done / 3) * 100) + '%';
     $$('#progDots i').forEach((el, i) => el.classList.toggle('on', i < done));
 
+    /* v10.50: رسالة واضحة تحت الحقل نفسه */
+    const fieldHint = (id, msg) => { const el = $(id); if (!el) return; el.hidden = !msg; el.textContent = msg || ''; };
+    const clean1 = String(d.imei1 || '').replace(/\D/g, '');
+    const clean2 = String(d.imei2 || '').replace(/\D/g, '');
+    if (!clean1) fieldHint('#hImei1', '');
+    else if (clean1.length !== 15) fieldHint('#hImei1', T('hintImeiLen', { n: num(clean1.length) }));
+    else if (!luhn(clean1)) fieldHint('#hImei1', T('hintImeiBad'));
+    else fieldHint('#hImei1', '');
+    if (!clean2) fieldHint('#hImei2', '');
+    else if (clean1 && clean2 === clean1) fieldHint('#hImei2', T('hintSameImei'));
+    else if (clean2.length !== 15) fieldHint('#hImei2', T('hintImeiLen', { n: num(clean2.length) }));
+    else if (!luhn(clean2)) fieldHint('#hImei2', T('hintImeiBad'));
+    else fieldHint('#hImei2', '');
+    fieldHint('#hName', modelHint(d.name));
+
     const hasImei = !!d.imei1 && luhn(d.imei1);
     const serialOnly = !d.imei1 && !d.imei2 && !!d.serial;
     const canSave = !!(d.code || d.name || d.serial) && (hasImei || serialOnly) && (!d.imei2 || luhn(d.imei2));
@@ -1556,6 +1571,58 @@
     }) || null;
   }
 
+  let modelsCache = null;
+  async function loadModels() {
+    if (modelsCache) return modelsCache;
+    try {
+      const res = await fetch(SYNC_BASE + '/models', { headers: authHeaders() });
+      if (!res.ok) return (modelsCache = { list: [], names: [] });
+      const d = await res.json();
+      const list = (d && (d.models || d.items)) || [];
+      const names = [];
+      list.forEach((m) => {
+        if (typeof m === 'string') { names.push(m); return; }
+        if (m && (m.name || m.model)) names.push(String(m.name || m.model));
+        ((m && (m.aliases || m.synonyms)) || []).forEach((a) => names.push(String(a)));
+      });
+      modelsCache = { list: list, names: names.filter(Boolean) };
+    } catch (e) { modelsCache = { list: [], names: [] }; }
+    return modelsCache;
+  }
+
+  /* «غير معتمد»: الموديل مش في قايمة السيرفر المعتمدة (النص الحر مقبول بس متعلّم) */
+  function modelHint(name) {
+    const n = String(name || '').trim();
+    if (!n || !modelsCache) return '';
+    if (!modelsCache.names.length) return '';
+    const norm = (x) => String(x || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const hit = modelsCache.names.some((m) => norm(m) === norm(n));
+    return hit ? '' : T('modelUnverified');
+  }
+
+  async function serverImeiLookup(imei) {
+    if (navigator.onLine === false || !notifReady()) return null;
+    const clean = String(imei || '').replace(/\D/g, '');
+    if (clean.length !== 15) return null;
+    try {
+      const res = await fetch(SYNC_BASE + '/admin/imei?imei=' + encodeURIComponent(clean), { headers: notifHeaders() });
+      if (!res.ok) return null;
+      const d = await res.json();
+      return d && d.found ? d : null;
+    } catch (e) { return null; }
+  }
+
+  function showServerDupWarn(found) {
+    const box = $('#dupWarn');
+    if (!box) return;
+    const who = [found.savedBy || '', found.branchName || ''].filter(Boolean).join(' · ');
+    const when = found.savedAt ? fmtDMY(new Date(Number(found.savedAt)).toISOString()) : (found.date || '');
+    $('#dupTxt').textContent = T('dupServer', { who: who || '—', when: when || '—' });
+    box.hidden = false;
+    state.dupId = '';
+    try { state.dupDraft = JSON.parse(JSON.stringify(state.draft)); } catch (e) { state.dupDraft = null; }
+  }
+
   function showDupWarn(rec) {
     const box = $('#dupWarn');
     if (!box) return;
@@ -1736,14 +1803,18 @@
   async function saveDevice() {
     const d = state.draft;
     const errEl = $('#scanErr');
-    const fail = (msg) => { errEl.textContent = msg; errEl.hidden = false; };
+    const fail = (msg, sel) => {
+      errEl.textContent = msg; errEl.hidden = false;
+      if (sel) { const f = $(sel); if (f) { try { f.scrollIntoView({ block: 'center' }); f.focus(); } catch (e) {} } }
+      try { toast(msg, true); } catch (e) {}
+    };
 
     const serialOnly = !d.imei1 && !d.imei2 && !!d.serial;
-    if (!d.code && !d.name && !d.serial) return fail(T('errModel'));
+    if (!d.code && !d.name && !d.serial) return fail(T('errModel'), '#fName');
     if (!serialOnly) {
-      if (!d.imei1 || !luhn(d.imei1)) return fail(T('errImei1'));
-      if (d.imei2 && !luhn(d.imei2)) return fail(T('errImei2'));
-      if (d.imei2 && d.imei2 === d.imei1) return fail(T('errSame'));
+      if (!d.imei1 || !luhn(d.imei1)) return fail(T('errImei1'), '#fImei1');
+      if (d.imei2 && !luhn(d.imei2)) return fail(T('errImei2'), '#fImei2');
+      if (d.imei2 && d.imei2 === d.imei1) return fail(T('errSame'), '#fImei2');
     }
     const conf = nameConfidence();
     if (conf.level === 'conflict' && !state.forceName) {
@@ -1756,6 +1827,11 @@
     if (dup && !state.forceDup) {
       showDupWarn(dup);
       return;
+    }
+    /* v10.50: السيرفر عنده نفس الجهاز؟ بنسأله قبل الحفظ وبنوريه التفاصيل */
+    if (!state.forceDup && !state.editId && d.imei1) {
+      const srv = await serverImeiLookup(d.imei1);
+      if (srv && srv.found) { showServerDupWarn(srv); return; }
     }
     hideDupWarn();
 
@@ -7532,6 +7608,7 @@
     syncCatalog();
     setInterval(syncCatalog, 24 * 60 * 60 * 1000);
     setInterval(() => { autoSync(); sendDailyLog().catch(() => {}); retryPendingLog(); }, 60000);
+    setTimeout(() => { loadModels().then(() => { try { refreshFields(); } catch (e) {} }).catch(() => {}); }, 2500);
     window.addEventListener('online', () => { autoSync(); sendDailyLog(); retryPendingLog(); });
     setTimeout(() => sendDailyLog(), 8000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) autoSync(); });
