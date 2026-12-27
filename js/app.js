@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.211';
+  const APP_VERSION = 'v10.212';
 
   const state = {
     devices: [],
@@ -5989,9 +5989,7 @@
     const el = $('#tkFrame');
     if (!el) return;
     el.hidden = !on;
-    /* إطار واحد بس على الشاشة: المستطيل المرسوم القديم بيتشال طول ما إطار المقابض ظاهر */
-    const old = $('#camLabelBox');
-    if (on && old) old.hidden = true;
+    /* v10.211: المربع للعرض وصندوق الكشف بيترسم معاه — مش بنخفي التاني */
     if (on) tkApply();
   }
 
@@ -6852,10 +6850,11 @@
       const cut = !!(g && label && label.touch && borderDark(g));
       // «ملصق» بيغطي الفريم كله = مفيش ملصق متعرف عليه فعلاً
       if (label && (label.frac >= 0.95 || (label.vw >= g.vis.cw * 0.97 && label.vh >= g.vis.ch * 0.97))) label = null;
-      if (label && cut) label = null;
+      /* v10.211: الملصق المقطوع بنعرضه كإطار أحمر بدل ما نخفيه — المستخدم يشوف التطبيق شايف إيه */
+      const labelCut = !!(label && cut);
       /* v10.154: الإطار يتحدد حوالين التيكت لايف، وكل اللي برّه معتّم */
       try { tkLiveFollow(label, g); } catch (e) {}
-      if (label) showLabelBox(label);
+      if (label) showLabelBox(label, !labelCut);
       else if ($('#camLabelBox')) $('#camLabelBox').hidden = true;
       let rows = (g && label) ? grayRows(g, label) : [];
       // الملصق المتعرف عليه مفيهوش سطور؟ يبقى الكشف غلط — نجرّب مركز الفريم
@@ -6868,7 +6867,7 @@
       // مربع واحد: أخضر «جاهز» لما الجودة تسمح، وأصفر بتلميح لما لأ
       // الجاهزية: ملصق جوه الإطار + سطور مقروءة + حدة معقولة. مفيش تحذير انعكاس كاذب
       const sharp = !!(g && g.edge >= 4.5);
-      const ready = !!(label && !cut && rows.length >= 2 && sharp);
+      const ready = !!(label && !labelCut && rows.length >= 2 && sharp);
       if (label) showLabelBox(label, ready);
       /* v10.162: الصندوق «اتقفل» = جاهز ٣ تكات ورا بعض → يظهر زرار إعادة القراءة */
       guideSawReady = ready;
@@ -6890,7 +6889,7 @@
         if (el2 && pct) { el2.className = 'chip live'; el2.textContent = T('camReady') + ' · ' + pct + '٪'; }
         else liveHint(T('camReady'), true);
       }
-      else if (cut) liveHint(T('qCut'));
+      else if (labelCut) liveHint(T('qCut'));
       else if (!label) liveHint(T('camAim'));
       else if (!sharp) liveHint(T('qBlur'));
       else liveHint(T('qCloser'));
