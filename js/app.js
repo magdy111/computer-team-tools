@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.65';
+  const APP_VERSION = 'v10.66';
 
   const state = {
     devices: [],
@@ -4768,6 +4768,7 @@
       bad_code_format: 'admBadFormat', bad_permission: 'admBadPerm', rate_limited: 'syncBusy',
       cannot_modify_owner: 'admOwnerLocked', admin_code_changed: 'admCodeChanged',
       claimed: 'admClaimed', already_claimed: 'admClaimed', device_claimed: 'admClaimed', not_allowed: 'noAddPerm', preview_only: 'pvReadOnly',
+      branch_not_empty: 'brNotEmptyShort',
       duplicate_name: 'admDupName', employee_code_taken: 'joinEmpTaken',
       invite_used: 'admInvUsed', invite_revoked: 'admInvRevoked', invite_expired: 'admInvExpired',
       invite_invalid: 'admInvInvalid', employee_code_mismatch: 'admEmpMismatch',
@@ -5233,6 +5234,9 @@
       ev.stopPropagation();
       const id = b.dataset.brToggle;
       const on = b.dataset.brActive === '1';
+      const br = (state.branches || []).find(x => x.branchId === id) || {};
+      /* v10.66: فرع فيه أعضاء مايتقفلش — انقلهم الأول */
+      if (on && Number(br.members || 0) > 0) { toast(T('brNotEmpty', { n: num(br.members) }), true); return; }
       if (!window.confirm(on ? T('brDisableAsk') : T('brEnableAsk'))) return;
       try { await adminCall('/admin/branches/update', { branchId: id, active: !on }); toast(on ? T('brDisabled') : T('brEnabled')); await brLoadBranches(); }
       catch (e) { toast(adminErrMsg(e), true); }
@@ -5811,7 +5815,15 @@
       if (b.dataset.act) needOpenAct(b.dataset.act, b.dataset.target, b.dataset.need);
       else needOpen(b.dataset.need);
     }));
-      const ab = $('#ownAddBranch'); if (ab) ab.addEventListener('click', () => { state.ownerTab = 'branches'; renderAdmin(); });
+      const ab = $('#ownAddBranch'); if (ab) ab.addEventListener('click', () => {
+        state.ownerTab = 'branches';
+        try { localStorage.setItem('dl.ownerTab', 'branches'); } catch (e) {}
+        renderAdmin();
+        setTimeout(() => {
+          const inp = $('#brNewName');
+          if (inp) { try { inp.scrollIntoView({ block: 'center' }); inp.focus(); } catch (e) {} }
+        }, 220);
+      });
       const ex = $('#ownExport'); if (ex) ex.addEventListener('click', serverExport);
       const bk = $('#ownBackup'); if (bk) bk.addEventListener('click', serverBackup);
     }
