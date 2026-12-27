@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.214';
+  const APP_VERSION = 'v10.215';
 
   const state = {
     devices: [],
@@ -8201,6 +8201,7 @@
       if (document.hidden) return;
       try {
         const st = await teamStatus();
+        if (pinGateRequired(st)) { enforcePinGate(st); return; }
         if (st.status === 'approved') {
           const hadLocal = (state.devices || []).length > 0;
           setMember({ memberId: st.memberId, name: st.name || '', role: st.role || '', permissions: st.permissions || null, at: Date.now() });
@@ -8365,6 +8366,7 @@
           return;
         }
       } catch (e) {
+        if (e && e.data && pinGateRequired(e.data)) { enforcePinGate(e.data); return; }
         if (statusEl) statusEl.textContent = syncErr(e);
         return;
       }
@@ -8398,6 +8400,7 @@
       else if (state.teamTab === 'admin' && $('#adminBody')) { try { renderAdmin(); } catch (e) {} }
       if (!silent) toast(T('syncDoneShort'));
     } catch (e) {
+      if (e && e.data && pinGateRequired(e.data)) { enforcePinGate(e.data); state.syncing = false; return; }
       const code403 = syncErrState(e);
       if ((code403 === 'not_approved' || code403 === 'blocked') && adminCode()) {
         state.syncing = false;
@@ -11315,6 +11318,32 @@
       renderTeamScreen();
       syncNow(null, null, true);
     } catch (e) { gateStatSay(T('admErrGeneric'), true); }
+  }
+
+  /* v10.215: إلزام الـPIN — أي رد من السيرفر فيه pinRequired يفتح شاشة PIN مقفولة (مفيش تخطي) */
+  function pinGateRequired(d) {
+    try {
+      if (!d) return false;
+      if (d.pinRequired || d.pin_required) return true;
+      if (d.status === 'pin_required' || d.error === 'pin_required') return true;
+      if (d.pinEnforced === true && d.pinSet === false) return true;
+      return false;
+    } catch (e) { return false; }
+  }
+  function enforcePinGate(d) {
+    try {
+      const setting = !!(d && d.pinSet === false);
+      const info = { name: (d && d.name) || (myMember() && myMember().name) || '', branchName: (d && d.branchName) || (myMember() && myMember().branchName) || '', memberId: (d && d.memberId) || (myMember() && myMember().memberId) || '' };
+      const code = (d && (d.employeeCode || d.code)) || (myMember() && myMember().employeeCode) || '';
+      gateCtx = { code: code, setting: setting, info: info };
+      state.teamTab = 'team';
+      try { localStorage.setItem('dl.teamTab', 'team'); } catch (e) {}
+      const t = document.querySelector('.tab[data-tab="team"]');
+      if (t) t.click();
+      renderGatePin(setting, info);
+      dlog('pin_gate_forced', { setting: setting });
+      return true;
+    } catch (e) { return false; }
   }
 
   function teamSectionHtml() {
