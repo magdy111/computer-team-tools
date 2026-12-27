@@ -1,10 +1,10 @@
 {
   "modelVersion": "app-default",
-  "uploadCapMB": 50,
+  "uploadCapMB": 200,
   "retentionDays": 90,
   "uploadOnCellular": true,
   "flushOnWifi": true,
   "ocrMaxWidth": 1200,
   "blurThresholdAndroid": 600,
-  "updatedAt": 1798389315060
+  "updatedAt": 1798389428397
 }
