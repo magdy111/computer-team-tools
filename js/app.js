@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.183';
+  const APP_VERSION = 'v10.184';
 
   const state = {
     devices: [],
@@ -2809,6 +2809,22 @@
     setCamCollapsed(false);
     try { tkLoad(); tkWire(); tkShow(true); } catch (e) {}
     if (!Scanner.isActive()) { const b = $('#btnStart'); if (b) b.click(); }
+    /* v10.184: الشاشة تفضل مفتوحة حتى لو الإذن مرفوض — رسالة واضحة مش ضغطة ضايعة */
+    setTimeout(() => {
+      if (Scanner.isActive()) return;
+      try {
+        setCamCollapsed(false);
+        const st = $('#btnStart');
+        if (st) { st.hidden = false; const sp = st.querySelector('span'); if (sp) sp.textContent = T('camRetry'); }
+        showCamFallback();
+        if (!state.camFailShown) {
+          state.camFailShown = true;
+          const el = $('#camState');
+          if (el && !Scanner.isActive()) { el.className = 'chip'; el.textContent = T('camDeniedShort'); }
+          showHint(T('camDenied'), 'warn');
+        }
+      } catch (e) {}
+    }, 900);
   }
 
   function closeCamScreen() {
