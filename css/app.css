@@ -1004,4 +1004,6 @@ body.modal-open .toast{top:calc(var(--topH,56px) + 12px);bottom:auto}
 #previewBar{position:fixed;top:0;left:0;right:0;z-index:9999;display:flex;align-items:center;gap:10px;justify-content:space-between;
   padding:8px 12px;background:rgba(255,196,0,.16);border-bottom:1px solid rgba(255,196,0,.35);color:#FFD79A;font-size:12px;font-weight:800;backdrop-filter:blur(6px)}
 #previewBar button{border:1px solid rgba(255,196,0,.5);background:transparent;color:#FFD79A;border-radius:10px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:800}
-body:has(#previewBar) .app,body:has(#previewBar) header{padding-top:34px}
+body:has(#previewBar){padding-top:46px}
+body:has(#previewBar) .topbar,body:has(#previewBar) header{top:46px}
+#previewBar{min-height:46px}
