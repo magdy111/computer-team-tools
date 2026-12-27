@@ -363,10 +363,9 @@
   /* المعاينة بتبدأ ٧٢٠p (أثبت حاجة على كل الأجهزة)، وأعلى دقة بتتاخد في اللقطة من ImageCapture.
      لو ٧٢٠p فشل ننزل، ولو كله فشل نجرّب ١٠٨٠p كآخر محاولة. */
   const RES_LADDER = [
+    { width: { ideal: 1920 }, height: { ideal: 1080 } },
     { width: { ideal: 1280 }, height: { ideal: 720 } },
-    { width: { ideal: 640 }, height: { ideal: 480 } },
-    { width: { ideal: 320 }, height: { ideal: 240 } },
-    { width: { ideal: 1920 }, height: { ideal: 1080 } }
+    { width: { ideal: 640 }, height: { ideal: 480 } }
   ];
   const WIDE_RE = /ultra.?wide|ultrawide|macro|tele|telephoto|depth|aux|0\.5x|ماكرو|وايد/i;
 
