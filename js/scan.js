@@ -18,6 +18,8 @@
   let detector = null;
   let reader = null;
   let torchOn = false;
+  /* v10.261: الفلاش المطلوب من المستخدم — أي applyConstraints بيصفّره على iOS/الأغلفة، فبنرجّعه */
+  let torchWanted = false;
   let torchSupported = false;
   let frameNo = 0;
 
@@ -485,7 +487,7 @@
       stream = null;
     }
     imageCapture = null;
-    torchOn = false;
+    torchOn = false;   /* الجهاز بيطفي النور لما الستريم يقفل — الرغبة (torchWanted) بتفضل */
     if (videoEl) { try { videoEl.srcObject = null; } catch (e) {} }
   }
 
@@ -668,6 +670,9 @@
       if (!t || !prev || !t.applyConstraints) return;
       await withTimeout(t.applyConstraints({ width: { ideal: prev.width || 1280 }, height: { ideal: prev.height || 720 }, frameRate: { ideal: 15, max: 20 } }), 600, 'restore-timeout');
     } catch (e) {}
+    torchLog('after-restore');
+    await reapplyTorch('restore');
+    torchLog('after-reapply');
   }
 
   async function captureStill(el) {
@@ -703,7 +708,11 @@
   }
 
   /* v10.169: مسار سريع — تمريرة واحدة على نسخة ١٢٨٠ رمادي (بدون خطة مناطق متعددة) */
-  async function decodeFast(source, w, h) {
+  async function decodeFast(source, w, h, budgetMs) {
+    /* v10.261: التمريرة المبكرة ليها ميزانية صارمة (٢.٥ ثانية) وبمحرّك الـworker بس.
+       قبل كده كانت بتجرّب worker → wasm → native → zxing-js، ولما الفريم يطلع مش واضح
+       كانت بتاخد ١٣–١٥ ثانية وترجع صفر وتأخّر التحليل الأساسي. التحليل الأساسي
+       (decodeFastStill/decodeSource) لسه بيجرّب كل المحرّكات — التغطية الكاملة هناك. */
     try {
       const maxW = 1280;
       const k = Math.min(1, maxW / (w || 1));
@@ -713,7 +722,14 @@
       const ctx = c.getContext('2d');
       if (!ctx) return [];
       ctx.drawImage(source, 0, 0, w, h, 0, 0, W, H);
-      return await readCanvas(c);
+      /* budget 0 = السلسلة الكاملة (worker → wasm → native → zxing) زي الأول */
+      if (Number(budgetMs) === 0) return await readCanvas(c);
+      const budget = Math.max(600, Math.min(4000, Number(budgetMs) || 2500));
+      const t0 = Date.now();
+      let out = [];
+      try { out = await withTimeout(workerReadCanvas(c), budget, 'fast-budget'); } catch (e) { out = []; }
+      debug.fast = { ms: Date.now() - t0, n: (out || []).length, budget: budget };
+      return out || [];
     } catch (e) { return []; }
   }
 
@@ -863,6 +879,8 @@
         if (s3.iso != null) adv.iso = s3.iso;
         try { await withTimeout(t.applyConstraints({ advanced: [adv] }), 400, 'exp-lock'); out.exposure = 'manual'; } catch (e) {}
       }
+      /* v10.261: الفلاش بيترجع بعد آخر constraints في prepareShot — مش جوه فرع الإكسبوجر بس */
+      await reapplyTorch('prepare');
       out.locked = true;
     } catch (e) { out.err = (e && e.name) || 'focus-failed'; }
     try { debug.focus = out; } catch (e) {}
@@ -882,16 +900,49 @@
       if (wm.indexOf('continuous') >= 0) adv.push({ whiteBalanceMode: 'continuous' });
       if (adv.length) await withTimeout(t.applyConstraints({ advanced: adv }), 500, 'unlock');
     } catch (e) {}
+    await reapplyTorch('unlock');
+  }
+
+  /* v10.261: تسجيل حالة الفلاش الحقيقية من getSettings بعد كل تغيير constraints */
+  function torchLog(ev, extra) {
+    try {
+      const t = stream && stream.getVideoTracks()[0];
+      const st = (t && t.getSettings) ? (t.getSettings() || {}) : {};
+      const d = { ev: ev, want: torchWanted, flag: torchOn, real: st.torch === true ? true : (st.torch === false ? false : 'n/a') };
+      if (extra) Object.assign(d, extra);
+      if (window.dlog) window.dlog('torch_state', d);
+      debug.torchState = d;
+    } catch (e) {}
   }
 
   async function setTorch(v) {
-    if (!stream) return false;
+    torchWanted = !!v;
+    if (!stream) return torchOn;
     const track = stream.getVideoTracks()[0];
     try {
       await track.applyConstraints({ advanced: [{ torch: !!v }] });
       torchOn = !!v;
+      torchLog('set');
       return torchOn;
     } catch (e) { return torchOn; }
+  }
+
+  /* v10.261: أي applyConstraints (فوكس/مقاس/تعريض) بيطفي الفلاش على iOS وأغلفة أندرويد.
+     بنرجّعه بعد كل تغيير constraints لو المستخدم طالبه. */
+  async function reapplyTorch(reason) {
+    try {
+      if (!torchWanted) return false;
+      if (!stream) return false;
+      const track = stream.getVideoTracks()[0];
+      if (!track || !track.applyConstraints) return false;
+      const st = (track.getSettings && track.getSettings()) || {};
+      if (st.torch === true) { torchOn = true; return true; }
+      await withTimeout(track.applyConstraints({ advanced: [{ torch: true }] }), 400, 'torch-reapply');
+      torchOn = true;
+      debug.torchReapply = String(reason || '');
+      try { torchLog('reapply', { why: String(reason || '') }); } catch (e) {}
+      return true;
+    } catch (e) { return false; }
   }
 
   /* لقطة أوضح واحدة من ٣–٥ لقطات متتالية */
@@ -956,6 +1007,8 @@
     try {
       await track.applyConstraints({ advanced: [{ torch: !torchOn }] });
       torchOn = !torchOn;
+      torchWanted = torchOn;
+      torchLog('toggle');
       return torchOn;
     } catch (e) {
       return false;
@@ -977,6 +1030,8 @@
     isActive: () => active,
     torchAvailable: () => torchSupported,
     isTorchOn: () => torchOn,
+    isTorchWanted: () => torchWanted,
+    reapplyTorch,
     debug: () => Object.assign({}, debug, { active, torchOn, js: !!window.ZXing })
   };
 })();
