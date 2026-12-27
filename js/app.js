@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.195';
+  const APP_VERSION = 'v10.196';
 
   const state = {
     devices: [],
@@ -2461,10 +2461,11 @@
       const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
       const frac = (bw * bh) / (w * h);
       if (frac < 0.03 || frac > 0.98) return null;
+      const bw2 = x1 - x0 + 1, bh2 = y1 - y0 + 1;
       const sx = still.w / w, sy = still.h / h;
       return {
-        vx: x0 * sx, vy: y0 * sy, vw: bw * sx, vh: bh * sy,
-        frac: +frac.toFixed(3), aspect: +(bw / bh).toFixed(2),
+        vx: x0 * sx, vy: y0 * sy, vw: bw2 * sx, vh: bh2 * sy,
+        frac: +((bw2 * bh2) / (w * h)).toFixed(3), aspect: +(bw2 / bh2).toFixed(2),
         bands: tall.length, center: false, src: 'sticker'
       };
     } catch (e) { return null; }
@@ -4719,7 +4720,14 @@
       try { box = detectSticker(still); } catch (e) { box = null; }
       if (!box || !box.vw || !box.vh) { try { box = detectLabelAdaptive(still); } catch (e) { box = null; } }
       if (!box || !box.vw || !box.vh) { try { box = labelBoxStill(still); } catch (e) { box = null; } }
-      if (!box || !box.vw || !box.vh) return false;
+      if (!box || !box.vw || !box.vh) {
+        /* v10.196: مفيش ملصق؟ نقول السبب بدل ما نسكت */
+        try {
+          const h = $('#cropHint');
+          if (h) h.textContent = T('noLabelHint');
+        } catch (e) {}
+        return false;
+      }
       const nw = box.vw / c.width, nh = box.vh / c.height;
       if (nw * nh < 0.03 || nw * nh > 0.98 || nw < 0.15 || nh < 0.05) return false;
       cropState.sel = clampRect({ x: (box.vx / c.width) * W, y: (box.vy / c.height) * H, w: nw * W, h: nh * H }, img);
@@ -4775,7 +4783,9 @@
     $('#cropSel').hidden = true;
     const img = $('#cropImg');
     cropState.loadFailed = false;
+    try { setCropBusy(true); } catch (e) {}
     img.onload = () => {
+      try { setCropBusy(false); } catch (e) {}
       if (!img.naturalWidth) { cropImgFail(); return; }
       if (!cropState.srcImg || cropState.srcIsRotated) {
         /* نحتفظ بالصورة الأصلية عشان التدوير يشتغل من غير فقدان جودة */
@@ -4801,6 +4811,7 @@
       const pk = $('#cropFailPick'); if (pk) pk.hidden = true;
     } catch (e) {}
     $('#cropHint').textContent = T('cropHint');
+    try { const cs2 = $('#cropScan'); if (cs2) cs2.disabled = false; } catch (e) {}
     $('#cropCancel').textContent = T('cropCancel');
     $('#cropScan').textContent = T('cropScan');
     $('#cropWhole').textContent = T('cropWhole');
