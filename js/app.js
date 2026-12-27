@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.111';
+  const APP_VERSION = 'v10.112';
 
   const state = {
     devices: [],
@@ -304,6 +304,9 @@
     setAria('#btnShot', T('ariaShot'));
     setAria('#btnPick', T('ariaPhotos'));
     setAria('#btnPickMain', T('ariaPhotos'));
+    setTxt('#btnAutoLbl', T('tkAuto'));
+    setTxt('#tkLbl', T('tkFrameLbl'));
+    setAria('#btnAuto', T('tkAuto'));
     $('#cropFailWhole').textContent = T('cropFailWhole');
     $('#cropFailManual').textContent = T('cropFailManual');
 
@@ -1573,6 +1576,7 @@
 
   function openCamScreen() {
     setCamCollapsed(false);
+    try { tkLoad(); tkWire(); tkShow(true); } catch (e) {}
     if (!Scanner.isActive()) { const b = $('#btnStart'); if (b) b.click(); }
   }
 
@@ -3429,6 +3433,140 @@
   function insideFrame(box, fr) {
     const cx = box.vx + box.vw / 2, cy = box.vy + box.vh / 2;
     return cx > fr.vx && cx < fr.vx + fr.vw && cy > fr.vy && cy < fr.vy + fr.vh;
+  }
+
+  /* ---------------- إطار التيكت (يتسحب/يتكبّر) ---------------- */
+  const TK_KEY = 'dl.ticketFrame';
+  const TK_DEFAULT = { x: 0.06, y: 0.26, w: 0.88, h: 0.46, auto: false };
+  let tkState = null;
+
+  function tkLoad() {
+    let v = null;
+    try { v = JSON.parse(localStorage.getItem(TK_KEY) || 'null'); } catch (e) { v = null; }
+    if (!v || typeof v !== 'object') v = Object.assign({}, TK_DEFAULT);
+    const num = (x, d) => (typeof x === 'number' && isFinite(x) ? x : d);
+    const o = {
+      x: Math.min(0.95, Math.max(0, num(v.x, TK_DEFAULT.x))),
+      y: Math.min(0.95, Math.max(0, num(v.y, TK_DEFAULT.y))),
+      w: Math.min(1, Math.max(0.12, num(v.w, TK_DEFAULT.w))),
+      h: Math.min(1, Math.max(0.1, num(v.h, TK_DEFAULT.h))),
+      auto: v.auto === true
+    };
+    if (o.x + o.w > 1) o.w = 1 - o.x;
+    if (o.y + o.h > 1) o.h = 1 - o.y;
+    tkState = o;
+    return o;
+  }
+
+  function tkSave(push) {
+    if (!tkState) return;
+    try { localStorage.setItem(TK_KEY, JSON.stringify(tkState)); } catch (e) {}
+    if (push !== false) { try { pushSettings(); } catch (e) {} }
+  }
+
+  function tkApply() {
+    const el = $('#tkFrame');
+    if (!el) return;
+    const f = tkState || tkLoad();
+    el.style.insetInlineStart = (f.x * 100) + '%';
+    el.style.top = (f.y * 100) + '%';
+    el.style.width = (f.w * 100) + '%';
+    el.style.height = (f.h * 100) + '%';
+    const ab = $('#btnAuto');
+    if (ab) { ab.classList.toggle('on', !!f.auto); ab.setAttribute('aria-pressed', f.auto ? 'true' : 'false'); }
+  }
+
+  function tkShow(on) {
+    const el = $('#tkFrame');
+    if (!el) return;
+    el.hidden = !on;
+    if (on) tkApply();
+  }
+
+  /* الإطار بإحداثيات نسبية (0..1) على الفيديو/الصورة */
+  function tkWire() {
+    const wrap = $('#camWrap');
+    const frame = $('#tkFrame');
+    const body = $('#tkBody');
+    if (!wrap || !frame || !body || frame.dataset.wired === '1') return;
+    frame.dataset.wired = '1';
+    let mode = '', start = null, orig = null;
+    const rel = (e) => {
+      const r = wrap.getBoundingClientRect();
+      return { x: (e.clientX - r.left) / Math.max(1, r.width), y: (e.clientY - r.top) / Math.max(1, r.height) };
+    };
+    const clamp = () => {
+      const f = tkState;
+      f.w = Math.min(1, Math.max(0.12, f.w));
+      f.h = Math.min(1, Math.max(0.1, f.h));
+      f.x = Math.min(1 - f.w, Math.max(0, f.x));
+      f.y = Math.min(1 - f.h, Math.max(0, f.y));
+    };
+    const down = (m) => (e) => {
+      e.preventDefault();
+      mode = m; start = rel(e); orig = Object.assign({}, tkState);
+      try { frame.setPointerCapture(e.pointerId); } catch (err) {}
+      haptic('tap');
+    };
+    const move = (e) => {
+      if (!mode) return;
+      e.preventDefault();
+      const p = rel(e);
+      const dx = p.x - start.x, dy = p.y - start.y;
+      const f = tkState;
+      if (mode === 'move') { f.x = orig.x + dx; f.y = orig.y + dy; }
+      else if (mode === 'se') { f.w = orig.w + dx; f.h = orig.h + dy; }
+      else if (mode === 'sw') { f.w = orig.w - dx; f.h = orig.h + dy; f.x = orig.x + dx; }
+      else if (mode === 'ne') { f.w = orig.w + dx; f.h = orig.h - dy; f.y = orig.y + dy; }
+      else if (mode === 'nw') { f.w = orig.w - dx; f.h = orig.h - dy; f.x = orig.x + dx; f.y = orig.y + dy; }
+      clamp();
+      tkApply();
+    };
+    const up = () => {
+      if (!mode) return;
+      mode = '';
+      tkSave();
+    };
+    body.addEventListener('pointerdown', down('move'));
+    frame.querySelectorAll('.tkh').forEach((h) => h.addEventListener('pointerdown', down(h.dataset.h)));
+    window.addEventListener('pointermove', move, { passive: false });
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  }
+
+  /* قص الصورة الملتقطة على الإطار بس */
+  function tkCropStill(still) {
+    const f = tkState || tkLoad();
+    if (!still || !still.src) return still;
+    const sx = Math.max(0, Math.round(f.x * still.w));
+    const sy = Math.max(0, Math.round(f.y * still.h));
+    const sw = Math.max(16, Math.min(still.w - sx, Math.round(f.w * still.w)));
+    const sh = Math.max(16, Math.min(still.h - sy, Math.round(f.h * still.h)));
+    if (sw >= still.w - 2 && sh >= still.h - 2) return still;
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = sw; cv.height = sh;
+      cv.getContext('2d').drawImage(still.src, sx, sy, sw, sh, 0, 0, sw, sh);
+      return { src: cv, w: sw, h: sh, kind: still.kind || 'still', cropped: true };
+    } catch (e) { return still; }
+  }
+
+  /* الوضع التلقائي: يكشف التيكت في الصورة ويظبط الإطار عليه */
+  function tkAutoFit(still) {
+    if (!still || !tkState || !tkState.auto) return false;
+    try {
+      const r = labelBoxStill(still);
+      if (!r || !r.vw || !r.vh) return false;
+      const pad = 0.02;
+      const x = Math.max(0, (r.cx || 0) / still.w - pad);
+      const y = Math.max(0, (r.cy || 0) / still.h - pad);
+      const w = Math.min(1 - x, (r.vw / still.w) + pad * 2);
+      const h = Math.min(1 - y, (r.vh / still.h) + pad * 2);
+      if (w < 0.12 || h < 0.1) return false;
+      tkState.x = x; tkState.y = y; tkState.w = w; tkState.h = h;
+      tkApply(); tkSave(false);
+      return true;
+    } catch (e) { return false; }
   }
 
   async function analyzeStill(still, onStep) {
@@ -8467,6 +8605,15 @@
       renderSend();
     });
 
+    $('#btnAuto').addEventListener('click', () => {
+      tkLoad();
+      tkState.auto = !tkState.auto;
+      tkSave();
+      tkApply();
+      haptic('tap');
+      toast(tkState.auto ? T('tkAutoOn') : T('tkAutoOff'));
+    });
+
     $('#btnTorch').addEventListener('click', async () => {
       const on = await Scanner.toggleTorch();
       const b = $('#btnTorch');
@@ -8538,6 +8685,8 @@
       const el = $('#fImei1');
       if (el) { el.scrollIntoView({ block: 'center' }); }
     });
+    try { tkLoad(); tkWire(); tkApply(); } catch (e) {}
+
     $('#btnShot').addEventListener('click', async () => {
       if (!Scanner.isActive()) { const st = $('#btnStart'); if (st) st.click(); return; }
       haptic('shot');
@@ -8555,15 +8704,18 @@
       const setStep = (k) => { try { el.textContent = T(k); } catch (e) {} };
       try {
         // ١) صورة ثابتة بأقصى دقة متاحة
-        const still = await Scanner.captureStill($('#cam'));
-        if (!still) {
+        const shot0 = await Scanner.captureStill($('#cam'));
+        if (!shot0) {
           haptic('error');
           el.className = 'chip';
           el.textContent = T('camNoPhotoShort');
           showHint(T('camNoPhoto'), 'warn');
           return;
         }
-        dlog('shot_captured', { kind: still.kind, w: still.w, h: still.h });
+        /* الوضع التلقائي: نظبط الإطار على التيكت المكتشف، وبعدها نقص على الإطار بس */
+        try { tkAutoFit(shot0); } catch (e) {}
+        const still = tkCropStill(shot0);
+        dlog('shot_captured', { kind: still.kind, w: still.w, h: still.h, frame: tkState ? { w: +tkState.w.toFixed(3), h: +tkState.h.toFixed(3), auto: !!tkState.auto } : null });
         // نقفل الكاميرا فورًا ونعرض الصورة الملتقطة — كل التحليل من الصورة دي
         try {
           Scanner.stop();
@@ -8576,7 +8728,8 @@
             img.src = cv.toDataURL('image/jpeg', 0.9);
             img.hidden = false;
           }
-          if ($('#btnRetake')) $('#btnRetake').hidden = false;
+          tkShow(false);
+      if ($('#btnRetake')) $('#btnRetake').hidden = false;
           if ($('#btnStart')) $('#btnStart').hidden = true;
         } catch (e) {}
         showShotProgress(true, 14, T('stepAnalyze'));
@@ -9296,6 +9449,7 @@
       try {
         I18N.set(localStorage.getItem('imeilog.lang') || I18N.lang);
         applyStatic(); refreshFields(); renderList(); renderSend();
+        tkLoad(); tkApply();
       } catch (e) {}
     }
     return n;
