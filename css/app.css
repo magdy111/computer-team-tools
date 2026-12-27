@@ -988,3 +988,12 @@ body.modal-open .toast{top:calc(var(--topH,56px) + 12px);bottom:auto}
 /* v10.50: تنبيه تحت الحقل (IMEI/الموديل) */
 .field .fhint{display:block;margin:4px 2px 0;font-size:11.5px;line-height:1.5;color:#f0a35e}
 .field .fhint[hidden]{display:none}
+
+/* v10.51: سطور «محتاج تصرف» */
+.needrow{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;padding:11px 2px;text-align:right;color:inherit;font:inherit;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer}
+.needrow:last-child{border-bottom:0}
+.needrow .nicon{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:rgba(61,200,100,.12);color:#3DC864;flex:0 0 auto}
+.needrow .ntext{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.needrow .ntext b{font-size:13.5px;font-weight:600}
+.needrow .nbody{font-size:11.5px;opacity:.72;line-height:1.45}
+.needrow .chev{flex:0 0 auto;opacity:.5}
