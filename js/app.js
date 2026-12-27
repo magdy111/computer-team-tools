@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.92';
+  const APP_VERSION = 'v10.93';
 
   const state = {
     devices: [],
@@ -4764,7 +4764,21 @@
     return !!(m && m.canEnterAdminCode === true);
   }
 
+  /* v10.93: الوضع الوهمي بياخد صلاحيات الدور المعروض بالحرف — مش كود المالك الحقيقي */
+  function previewPerms() {
+    if (!previewOn()) return null;
+    const m = previewMember() || {};
+    const p = m.permissions || {};
+    const adm = !!p.admin;
+    return {
+      owner: false, admin: adm,
+      export: !!(p.export || adm), addMembers: !!(p.addMembers || adm),
+      changeCode: !!(p.changeCode || adm), viewTeam: !!(p.viewTeam || adm), edit: !!(p.edit || adm)
+    };
+  }
+
   function canAdmin() {
+    const pp = previewPerms(); if (pp) return pp.admin;
     if (adminCode()) return true;
     const m = myMember();
     if (m && m.permissions && (m.permissions.admin || m.ownerMember)) return true;
@@ -4773,6 +4787,7 @@
   }
   /* «يضيف أعضاء» = إضافة عضو + دعوات + الموافقة على الطلبات، من غير أي تحكم في عضو موجود */
   function canExport() {
+    const pp = previewPerms(); if (pp) return pp.export;
     if (canAdmin()) return true;
     const m = myMember();
     if (m && m.permissions && m.permissions.export) return true;
@@ -4781,6 +4796,7 @@
   }
 
   function canAddMembers() {
+    const pp = previewPerms(); if (pp) return pp.addMembers;
     if (canAdmin()) return true;
     const m = myMember();
     if (m && m.permissions && m.permissions.addMembers) return true;
@@ -4789,6 +4805,7 @@
   }
 
   function canManage() {
+    const pp = previewPerms(); if (pp) return pp.addMembers || pp.changeCode;
     if (adminCode()) return true;
     const m = myMember();
     if (m && m.permissions && (m.permissions.addMembers || m.permissions.changeCode)) return true;
@@ -4797,6 +4814,7 @@
   }
 
   function canRotate() {
+    const pp = previewPerms(); if (pp) return pp.changeCode;
     if (adminCode()) return true;
     const m = myMember();
     if (m && m.permissions && m.permissions.changeCode) return true;
