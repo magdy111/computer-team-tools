@@ -1217,12 +1217,26 @@ body:not(.has-draft) #screen-scan{padding-bottom:6px}
   box-shadow:0 0 0 1px rgba(0,0,0,.35) inset;touch-action:none;z-index:6}
 .tkframe[hidden]{display:none}
 .tkbody{position:absolute;inset:0;cursor:move;touch-action:none}
-.tklbl{position:absolute;top:-22px;inset-inline-start:0;font-size:10.5px;font-weight:700;
+.tklbl{position:absolute;top:6px;inset-inline-start:34px;font-size:10.5px;font-weight:700;
   color:var(--accent);background:rgba(9,14,18,.72);padding:2px 7px;border-radius:7px;white-space:nowrap}
 .tkh{position:absolute;width:20px;height:20px;border-radius:50%;background:var(--accent);
   border:2px solid rgba(9,14,18,.85);touch-action:none}
-.tkh-nw{top:-11px;inset-inline-start:-11px;cursor:nwse-resize}
-.tkh-ne{top:-11px;inset-inline-end:-11px;cursor:nesw-resize}
-.tkh-sw{bottom:-11px;inset-inline-start:-11px;cursor:nesw-resize}
-.tkh-se{bottom:-11px;inset-inline-end:-11px;cursor:nwse-resize}
+/* المقابض جوه حدود الإطار عشان ماتتقصش لو الإطار لازق في حرف الشاشة */
+.tkh{width:22px;height:22px;box-sizing:border-box}
+.tkh-nw{top:3px;inset-inline-start:3px;cursor:nwse-resize}
+.tkh-ne{top:3px;inset-inline-end:3px;cursor:nesw-resize}
+.tkh-sw{bottom:3px;inset-inline-start:3px;cursor:nesw-resize}
+.tkh-se{bottom:3px;inset-inline-end:3px;cursor:nwse-resize}
 .camhead-btn.cam-auto.on{background:var(--accent-dim);border-color:rgba(61,220,132,.55);color:var(--accent)}
+
+/* صف شيبس الحقول فوق الكارت: حالة كل حقل + ضغطة توديك للحقل */
+.fchips-top{display:flex;flex-wrap:wrap;gap:6px;padding:0 2px 2px}
+.fchips-top .fchip{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text-2);
+  font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;cursor:pointer}
+.fchips-top .fchip.ok{background:rgba(61,220,132,.14);border-color:rgba(61,220,132,.45);color:#9BE9B8}
+.fchips-top .fchip.unsure{background:rgba(245,197,66,.14);border-color:rgba(245,197,66,.45);color:#F5C542}
+.fchips-top .fchip.soft{background:rgba(245,197,66,.08);border-color:rgba(245,197,66,.3);color:#E7C97A}
+.fchips-top .fchip.empty{opacity:.5}
+
+/* إطار المقابض هو الوحيد: المستطيل المرسوم القديم (.frame) بيتشال */
+.camfull-open .frame{display:none !important}
