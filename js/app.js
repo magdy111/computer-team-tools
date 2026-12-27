@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.113';
+  const APP_VERSION = 'v10.115';
 
   const state = {
     devices: [],
@@ -829,12 +829,16 @@
     const key = normName(name);
     if (!key) return null;
     const ms = (typeof catalog !== 'undefined' && catalog && Array.isArray(catalog.models)) ? catalog.models : [];
-    const hits = ms.filter((m) => normName(m.name) === key);
+    /* نفس مطابقة الكتالوج: بالاسم أو بالماركة + الاسم أو بالاسم من غير الماركة */
+    const hit = catalogFind(name);
+    const hits = hit ? [hit] : ms.filter((m) => normName(m.name) === key);
     if (!hits.length) return null;
     const st = [], rm = [];
+    const push = (arr, out) => arr.forEach((x) => { const v = String(sizeNum(x)); if (v && out.indexOf(v) < 0) out.push(v); });
     hits.forEach((m) => {
-      (m.storage || []).forEach((x) => { const v = String(x); if (st.indexOf(v) < 0) st.push(v); });
-      (m.ram || []).forEach((x) => { const v = String(x); if (rm.indexOf(v) < 0) rm.push(v); });
+      /* storages/rams هي القايمة الكاملة، storage/ram ممكن تكون قيمة واحدة */
+      push((m.storages && m.storages.length) ? m.storages : (m.storage || []), st);
+      push((m.rams && m.rams.length) ? m.rams : (m.ram || []), rm);
     });
     if (!st.length && !rm.length) return null;
     return { storage: st, ram: rm };
@@ -846,14 +850,18 @@
     if (!sp) return null;
     const st = String(d.storage || '').trim();
     const rm = String(d.ram || '').trim();
-    const stL = (sp.storage || []).map(String);
-    const rmL = (sp.ram || []).map(String);
-    const stOk = !st || !stL.length || stL.indexOf(st) >= 0;
-    const rmOk = !rm || !rmL.length || rmL.indexOf(rm) >= 0;
+    /* الفئات بتتكتب بأشكال مختلفة (256 / 256GB / 1TB) — بنقارن بالأرقام مش بالنص */
+    const norm = (v) => String(sizeNum(v));
+    const stL = (sp.storage || []).map(norm);
+    const rmL = (sp.ram || []).map(norm);
+    const stN = st ? norm(st) : '';
+    const rmN = rm ? norm(rm) : '';
+    const stOk = !st || !stL.length || stL.indexOf(stN) >= 0;
+    const rmOk = !rm || !rmL.length || rmL.indexOf(rmN) >= 0;
     if (stOk && rmOk) return { ok: true };
     const near = (v, list) => {
       if (!list.length) return '';
-      const n = Number(v) || 0;
+      const n = Number(norm(v)) || 0;
       return list.slice().sort((a, b) => Math.abs(Number(a) - n) - Math.abs(Number(b) - n))[0];
     };
     return { ok: false, fixSt: stOk ? st : near(st, stL), fixRm: rmOk ? rm : near(rm, rmL), stL: stL, rmL: rmL };
@@ -1652,6 +1660,15 @@
     el.classList.add('rvfocus');
     setTimeout(() => el.classList.remove('rvfocus'), 1500);
   }
+  /* ارتفاع الفوتر الحقيقي → بادينج سفلي لمنطقة السكرول، عشان «تفاصيل» وآخر عنصر يوصلوا كاملين */
+  function rvSyncFootPad() {
+    const card = $('#rvCard');
+    const foot = $('#rvFoot');
+    if (!card || !foot) return;
+    const h = Math.max(0, Math.round(foot.getBoundingClientRect().height));
+    if (h) card.style.setProperty('--rvfoot-h', h + 'px');
+  }
+
   function openReviewSheet() {
     const sheet = $('#reviewSheet');
     if (!sheet) return;
@@ -1666,6 +1683,7 @@
     sheet.hidden = false;
     sheetIsOpen = true;
     document.body.classList.add('rv-open');
+    rvSyncFootPad();
     updateCounts();
     setTimeout(focusFirstMissing, 280);
   }
@@ -8593,17 +8611,28 @@
     /* شيت المراجعة: خلفية أو سحب لتحت = رجوع للكاميرا */
     if ($('#rvBd')) $('#rvBd').addEventListener('click', () => { closeReviewSheet(); retakePhoto(); });
     if ($('#rvGrip')) {
-      let y0 = 0, dy = 0;
+      /* سحب الهاندل: pointer events (بتشتغل للمس والماوس) — فوق ٧٠ بكسل يقفل الشيت */
+      let y0 = 0, dy = 0, dragging = false;
       const card = $('#rvCard');
-      $('#rvGrip').addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; dy = 0; if (card) card.style.transition = 'none'; }, { passive: true });
-      $('#rvGrip').addEventListener('touchmove', (e) => {
-        dy = Math.max(0, e.touches[0].clientY - y0);
+      const grip = $('#rvGrip');
+      grip.addEventListener('pointerdown', (e) => {
+        dragging = true; y0 = e.clientY; dy = 0;
+        try { grip.setPointerCapture(e.pointerId); } catch (err) {}
+        if (card) card.style.transition = 'none';
+      });
+      grip.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        dy = Math.max(0, e.clientY - y0);
         if (card) card.style.transform = 'translateY(' + dy + 'px)';
-      }, { passive: true });
-      $('#rvGrip').addEventListener('touchend', () => {
+      });
+      const endDrag = () => {
+        if (!dragging) return;
+        dragging = false;
         if (card) { card.style.transition = ''; card.style.transform = ''; }
         if (dy > 70) { closeReviewSheet(); retakePhoto(); }
-      });
+      };
+      grip.addEventListener('pointerup', endDrag);
+      grip.addEventListener('pointercancel', endDrag);
     }
     /* تفاصيل: الباقي مستخبي تحت زرار واحد */
     if ($('#btnDetails')) $('#btnDetails').addEventListener('click', () => {
@@ -8612,6 +8641,8 @@
       const open = b.hidden;
       b.hidden = !open;
       if (t) t.setAttribute('aria-expanded', open ? 'true' : 'false');
+      rvSyncFootPad();
+      if (open) setTimeout(() => { try { b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 120);
     });
 
     const openBtn = $('#btnOpenCam');
