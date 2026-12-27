@@ -1669,3 +1669,22 @@ body.camfull-open .cam{min-height:0 !important;flex:1 1 auto !important}
 /* v10.161b: المقابض مخفية في شاشة الكاميرا الجديدة (السحب من الجسم لسه شغال) */
 .camfull .tkframe .tkh{opacity:0;width:34px;height:34px}
 @media (min-height:660px){ body.camfull-open .cam{min-height:calc(100vw - 24px) !important} }
+
+/* v10.161: متجاوب على كل المقاسات — الفيو فايندر بيفضل قريب من المربع (مش عمالق)،
+   والقوايم + الشاتر بيتلزقوا تحت، والقوايم متمددش على الشاشات العريضة */
+body.camfull-open .cam{
+  max-height:calc((100vw - 24px) * 1.2) !important;
+  min-height:0 !important;
+}
+.camfull #camChips{margin-top:auto}
+.camfull .camchips{max-width:520px;margin-inline:auto;width:100%}
+.camfull .camctl{max-width:520px;margin-inline:auto;width:100%}
+@media (min-width:600px){
+  body.camfull-open .cam{max-width:520px !important;margin:0 auto !important;max-height:520px !important}
+  .camfull .camhead{max-width:520px;margin-inline:auto;width:100%}
+}
+@media (min-width:900px){
+  body.camfull-open .cam{max-width:560px !important;max-height:560px !important}
+  .camfull .camhead{max-width:560px}
+  .camfull .camchips,.camfull .camctl{max-width:560px}
+}
