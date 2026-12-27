@@ -1,32 +1,32 @@
 {
- "version": "1.7.28",
- "versionCode": 59,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.28.apk",
- "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.28.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.28.apk",
- "size": 7222381,
- "sha256": "3cf297c44ee31516d840afbfb4192bf5f2dbd9a8731d99c3fdb3ef6285791bd4",
- "minVersion": 57,
+ "version": "1.7.30",
+ "versionCode": 61,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.30.apk",
+ "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.30.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.30.apk",
+ "size": 7226477,
+ "sha256": "6e56d6f7a7018c8c8fc5733c6e9d67e07fe4139069730a6db9820ae506232921",
+ "minVersion": 60,
  "assetsVersion": "v10.206",
  "patchFrom": 44,
- "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.28.patch",
- "patchSize": 2080051,
- "patchSha256": "55a5bce1847a726de49a12be422b8fa5db4d5e9a846fc47e3000b74e7376fb0d",
- "notes": "مسار تقارير مستقل: الطابور على الجهاز، إعادة محاولة بفواصل 1/2/5/15/30 دقيقة، ومسار احتياطي مستقل عن تسجيل الدخول. سجل أحداث موحّد + زرار بعت لوج.",
- "notes_en": "An independent report path: an on-device queue, retries at 1/2/5/15/30 minutes, and a stand-by endpoint that needs no sign-in. Plus the unified event log and the send-log button.",
+ "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.30.patch",
+ "patchSize": 2078963,
+ "patchSha256": "e3689f1b68a66ffa97287d563dc09e777af90732c6bd27e4c9553b19604e86da",
+ "notes": "تحديث بضغطة: إذن التثبيت مرة واحدة + إرشاد حسب الماركة + إكمال تلقائي عند الرجوع. هوية الجهاز من Build مباشرة للويب. تقرير يومي تلقائي كل 24 ساعة + طابور ومسار احتياطي.",
+ "notes_en": "One-tap updates: the install permission once, brand-specific guidance, automatic continuation on return. Device identity comes from Build straight to the web. Plus a daily report every 24 hours with an on-device queue and a stand-by endpoint.",
  "published": "2026-12-27",
  "patches": [
   {
-   "from": "1.7.27",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.27-to-1.7.28.patch",
-   "size": 1658584,
-   "sha256": "346249baecbf5d9ca61b3cfd1b97c6d8611ae6d6cb5ca28a41a6a439608a315f"
+   "from": "1.7.29",
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.29-to-1.7.30.patch",
+   "size": 1822047,
+   "sha256": "2179c4571582e37a22dacbfe1a58b035803a7d0e59900e700441468a7acf614f"
   },
   {
    "from": "1.7.13",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.28.patch",
-   "size": 2080051,
-   "sha256": "55a5bce1847a726de49a12be422b8fa5db4d5e9a846fc47e3000b74e7376fb0d"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.30.patch",
+   "size": 2078963,
+   "sha256": "e3689f1b68a66ffa97287d563dc09e777af90732c6bd27e4c9553b19604e86da"
   }
  ]
 }
