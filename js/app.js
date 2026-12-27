@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.213';
+  const APP_VERSION = 'v10.214';
 
   const state = {
     devices: [],
@@ -6255,6 +6255,11 @@
       out.threshold = bn >= 2 ? 'voted' : (bn === 1 ? 'single' : '');
     } catch (e) {}
     out.ms = Date.now() - t0;
+    try {
+      const got = Object.keys(out.fields || {}).filter((k) => out.fields[k] && k !== 'imeiUnsure' && k !== 'labeled');
+      const missing = ['imei1', 'imei2', 'model', 'serial', 'storage', 'colour'].filter((k) => !out.fields[k]);
+      logEvent('read_done', { ms: out.ms, got: got.length, missing: missing.join(',') || '-', label: out.noLabelInside ? 'none' : 'ok' });
+    } catch (e) {}
     try { dlog('imei2_ocr', { tried: out.tried, ms: out.ms, best: out.best, votes: out.votes }); } catch (e) {}
     return out;
   }
@@ -6264,6 +6269,8 @@
     const t0 = Date.now();
     const step = (k, p) => { try { if (onStep) onStep(k, p); } catch (e) {} };
     step('prepare', 12);
+    /* v10.214: تفاصيل القراءة — الأبعاد وتوقيت كل مرحلة */
+    logEvent('read_start', { w: still && still.w, h: still && still.h, kind: still && still.kind });
     /* v10.211: المربع البصري للعرض بس — التحليل بيمشي على صندوق الكشف فين ما كان.
        لو مفيش صندوق، نقرا الفريم كامل (مش منطقة المربع). */
     const fr = guideFrame(still);
@@ -6290,6 +6297,7 @@
     out.altCount = box && box.count ? box.count : 1;
     dlog('label_pick', { x: Math.round(box.vx), y: Math.round(box.vy), w: Math.round(box.vw), h: Math.round(box.vh), inside: insideFrame(box, fr), alts: out.altCount, center: !!box.center });
     step('label', 30);
+    logEvent('read_stage', { stage: 'label', box: [Math.round(box.vx), Math.round(box.vy), Math.round(box.vw), Math.round(box.vh)], area: +(((box.vw * box.vh) / Math.max(1, still.w * still.h))).toFixed(2), ms: Date.now() - t0 });
     // ٢) سطور النص جوه الملصق
     let rows = labelRows(still, box);
     if (!rows.length) rows = [{ x0: box.vx, x1: box.vx + box.vw, y0: box.vy, y1: box.vy + box.vh }];
@@ -6297,6 +6305,7 @@
     out.rows = pick;
     dlog('rows', { n: rows.length, read: pick.length });
     step('rows', 45);
+    logEvent('read_stage', { stage: 'rows', n: rows.length, read: pick.length, ms: Date.now() - t0 });
     out.serialVotes = {};
     const voteSerial = (v) => {
       const k = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -13120,6 +13129,73 @@
       try { localStorage.setItem(DLOG_KEY, JSON.stringify(dlogBuf)); } catch (e) {}
     } catch (e) {}
   }
+  /* ---------------- v10.214: سجل موحّد لكل تصرف + توقيتاته ----------------
+     logEvent(type, data) بيضيف زمن نسبي (performance.now) ومدة من آخر مرحلة،
+     وبيبعت للغلاف لو موجود، وبيخزّن في نفس مخزن dlog اللي التقرير بيقرا منه. */
+  let logT0 = (window.performance && performance.now) ? performance.now() : Date.now();
+  let stageMark = logT0;
+  let logSent = {};
+  const SLOW_MS = 1500;
+  function nowMs() { try { return (window.performance && performance.now) ? performance.now() : Date.now(); } catch (e) { return Date.now(); } }
+  function logEvent(type, data) {
+    try {
+      const t = nowMs();
+      const d = Object.assign({ p: Math.round(t - logT0), dt: Math.round(t - stageMark) }, data || {});
+      stageMark = t;
+      if (d.dt > SLOW_MS) d.slow = true;
+      dlog(type, d);
+      try {
+        if (window.DeviceLogNative && typeof window.DeviceLogNative.log === 'function') window.DeviceLogNative.log(type, JSON.stringify(d));
+      } catch (e) {}
+      /* v10.214: أي استثناء/فشل/خطوة بطيئة يتبعت فورًا — بمنع تكرار ٦٠ ثانية لنفس النوع */
+      try {
+        const urgent = (type === 'exception' || type === 'slow' || type === 'stall' || /fail|error/.test(String(type)));
+        if (urgent) {
+          const key = String(type) + '|' + String(d.stage || d.msg || '');
+          const now = Date.now();
+          logSent = logSent || {};
+          if (!logSent[key] || now - logSent[key] > 60000) {
+            logSent[key] = now;
+            try { sendDailyLogSoon(); } catch (e) {}
+          }
+        }
+      } catch (e) {}
+      return d;
+    } catch (e) { return {}; }
+  }
+  /* مرحلة موقّتة: const end = stage('ocr'); ... ; end({fields: 3}) */
+  function stage(name) {
+    const t0 = nowMs();
+    return function (extra) {
+      const ms = Math.round(nowMs() - t0);
+      const d = Object.assign({ stage: name, ms: ms }, extra || {});
+      logEvent(ms > SLOW_MS ? 'slow' : 'stage', d);
+      return ms;
+    };
+  }
+  try {
+    window.__logEvent = logEvent;
+    window.addEventListener('error', (ev) => {
+      try {
+        logEvent('exception', {
+          msg: String((ev && ev.message) || 'error').slice(0, 200),
+          src: String((ev && ev.filename) || '').slice(0, 120) + ':' + ((ev && ev.lineno) || 0),
+          stack: String((ev && ev.error && ev.error.stack) || '').slice(0, 600)
+        });
+      } catch (e) {}
+    });
+    window.addEventListener('unhandledrejection', (ev) => {
+      try {
+        const r = ev && ev.reason;
+        logEvent('exception', {
+          msg: String((r && r.message) || r || 'rejection').slice(0, 200),
+          stack: String((r && r.stack) || '').slice(0, 600),
+          kind: 'promise'
+        });
+      } catch (e) {}
+    });
+  } catch (e) {}
+
   /* إرسال تقرير بالأخطاء فورًا: اللوج الكامل + ملخص الأخطاء + النسخة + الجهاز */
   async function sendErrorReport() {
     const team = (localStorage.getItem('dl.teamCode') || '').trim();
