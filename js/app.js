@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.48';
+  const APP_VERSION = 'v10.49';
 
   const state = {
     devices: [],
@@ -4495,7 +4495,7 @@
       bad_admin_code: 'admBadCode', bad_team_code: 'syncBadCode', device_blocked: 'admBlocked',
       last_admin: 'admLastAdmin', unknown_device: 'admUnknown', nothing_to_change: 'admNothing',
       bad_code_format: 'admBadFormat', bad_permission: 'admBadPerm', rate_limited: 'syncBusy',
-      cannot_modify_owner: 'admOwnerLocked',
+      cannot_modify_owner: 'admOwnerLocked', admin_code_changed: 'admCodeChanged',
       claimed: 'admClaimed', already_claimed: 'admClaimed', device_claimed: 'admClaimed',
       duplicate_name: 'admDupName', employee_code_taken: 'joinEmpTaken',
       invite_used: 'admInvUsed', invite_revoked: 'admInvRevoked', invite_expired: 'admInvExpired',
@@ -5520,6 +5520,7 @@
     if (m.claimed && m.deviceId && !(m.ownerMember && !adminCode())) acts.push('<button class="btn ghost" id="mmUnclaim" type="button"><span>' + esc(T('unclaim')) + '</span></button>');
     if (isOwnerNow() && (state.branches || []).length && !m.ownerMember) acts.push('<button class="btn ghost" id="mmMove" type="button"><span>' + esc(T('brMove')) + '</span></button>');
     if (isOwnerNow() && m.isHead && m.deviceId) acts.push('<button class="btn ghost" id="mmResetClaim" type="button"><span>' + esc(T('brResetClaim')) + '</span></button>');
+    if (canAdmin() && m.memberId && !(myMember() && m.memberId === myMember().memberId)) acts.push('<button class="btn ghost" id="mmResetPin" type="button"><span>' + esc(T('pinReset')) + '</span></button>');
     if (isOwnerNow() && m.deviceId) acts.push('<button class="btn ghost danger" id="mmDevDel" type="button"><span>' + esc(T('admDevDelete')) + '</span></button>');
     if (!(m.ownerMember && !adminCode()) && m.deviceId !== deviceId() && !isLastManager(m)) acts.push('<button class="btn ghost danger" id="mmDelete" type="button"><span>' + esc(T('admDelete')) + '</span></button>');
     $('#mmActions').innerHTML = acts.join('');
@@ -5529,6 +5530,12 @@
     $('#mmOpen').addEventListener('click', () => { closeMemberMenu(); openProfile(memberId); });
     const un = $('#mmUnclaim');
     if (un) un.addEventListener('click', () => { closeMemberMenu(); unclaimMember(m.memberId); });
+    const rp = $('#mmResetPin');
+    if (rp) rp.addEventListener('click', async () => {
+      closeMemberMenu();
+      try { await adminCall('/admin/members/reset-pin', { memberId: m.memberId }); toast(T('pinResetDone', { n: m.name || m.owner || '' })); }
+      catch (e) { toast(adminErrMsg(e), true); }
+    });
     const mv = $('#mmMove');
     if (mv) mv.addEventListener('click', async () => {
       closeMemberMenu();
@@ -6362,13 +6369,102 @@
       '</div>';
   }
 
+  /* v10.49: الدخول بكود الموظف + رقم سري (عقد السيرفر v7) */
+  let gateCtx = null;
+
+  function gateStatSay(msg, bad) {
+    const st = $('#gateStat');
+    if (!st) return;
+    st.hidden = false; st.className = 'admstat' + (bad ? ' bad' : ''); st.textContent = msg;
+  }
+
+  function gatePinHtml(setting, info) {
+    const who = info && (info.name || info.branchName)
+      ? '<div class="lockedname" style="margin-bottom:8px"><b>' + esc(info.name || '') + '</b><span>' + esc(info.branchName || '') + '</span></div>'
+      : '';
+    return '<div class="card" id="teamGate"><div class="card-title">' + esc(setting ? T('pinCreateTitle') : T('pinEnterTitle')) + '</div>' +
+      '<div class="soon">' + esc(setting ? T('pinCreateNote') : T('pinEnterNote')) + '</div>' + who +
+      '<div class="mfield" style="margin-top:10px"><label>' + esc(setting ? T('pinNew') : T('pinLabel')) + '</label>' +
+      '<input id="gatePin" type="tel" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="6" placeholder="••••"></div>' +
+      (setting ? '<div class="mfield"><label>' + esc(T('pinConfirm')) + '</label>' +
+        '<input id="gatePin2" type="tel" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="6" placeholder="••••"></div>' : '') +
+      '<div class="admstat" id="gateStat" hidden></div>' +
+      '<button class="btn primary" id="gatePinGo" type="button"><span>' + esc(setting ? T('pinSave') : T('pinEnterGo')) + '</span></button>' +
+      '<button class="btn ghost" id="gateBack" type="button"><span>' + esc(T('pinBack')) + '</span></button>' +
+      (setting ? '' : '<div class="soon" style="margin-top:8px">' + esc(T('pinForgot')) + '</div>') +
+      '</div>';
+  }
+
+  function renderGatePin(setting, info) {
+    const box = $('#teamScreenBody');
+    if (!box) return;
+    gateCtx = Object.assign({}, gateCtx, { setting: !!setting, info: info || null });
+    box.innerHTML = gatePinHtml(!!setting, info);
+    const go = $('#gatePinGo');
+    if (go) go.addEventListener('click', gatePinSubmit);
+    const bk = $('#gateBack');
+    if (bk) bk.addEventListener('click', () => { gateCtx = null; renderTeamScreen(); });
+    const pin = $('#gatePin');
+    if (pin) {
+      pin.focus();
+      [pin, $('#gatePin2')].forEach((el) => { if (el) el.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') gatePinSubmit(); }); });
+    }
+  }
+
+  function pinErrorMsg(status, d) {
+    const code = (d && d.error) || '';
+    const left = d && Number(d.attemptsLeft);
+    if (code === 'pin_invalid' || code === 'unknown_code' || status === 401) {
+      /* عمرنا ما بنقول الكود غلط ولا الرقم السري غلط — رسالة واحدة */
+      return T('pinWrong') + (left > 0 ? ' · ' + T('pinLeft', { n: num(left) }) : '');
+    }
+    if (code === 'too_many_attempts' || status === 429) {
+      const mins = d && Number(d.retryAfter) ? Math.max(1, Math.round(Number(d.retryAfter) / 60)) : 0;
+      return T('pinTooMany') + (mins ? ' · ' + T('pinTryAfter', { n: num(mins) }) : '');
+    }
+    if (code === 'bad_pin') return T('pinLen');
+    if (code === 'member_suspended') return T('pinSuspended');
+    if (code === 'device_blocked') return T('pinDeviceBlocked');
+    if (code === 'invite_expired') return T('brInviteExpired');
+    if (code === 'invite_exhausted') return T('brInviteExhausted');
+    if (code === 'invite_revoked') return T('brInviteRevokedMsg');
+    return T('admErrGeneric');
+  }
+
+  async function gatePinSubmit() {
+    const pinEl = $('#gatePin');
+    const pin2El = $('#gatePin2');
+    const pin = ((pinEl && pinEl.value) || '').replace(/\D/g, '');
+    const pin2 = ((pin2El && pin2El.value) || '').replace(/\D/g, '');
+    if (!/^\d{4,6}$/.test(pin)) { gateStatSay(T('pinLen'), true); if (pinEl) pinEl.focus(); return; }
+    if (gateCtx && gateCtx.setting && pin !== pin2) { gateStatSay(T('pinMismatch'), true); if (pin2El) pin2El.focus(); return; }
+    gateStatSay(T('admSaving'));
+    const btn = $('#gatePinGo'); if (btn) btn.disabled = true;
+    try {
+      const res = await fetch(SYNC_BASE + '/team/enter', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ employeeCode: (gateCtx && gateCtx.code) || '', pin: pin, deviceId: deviceId(), deviceToken: deviceToken(), deviceInfo: deviceInfo() })
+      });
+      let d = null; try { d = await res.json(); } catch (e) {}
+      if (res.ok && d && (d.pinRequired || d.status === 'pin_required')) { gateStatSay(T('pinWrong'), true); if (btn) btn.disabled = false; return; }
+      if (!res.ok) { gateStatSay(pinErrorMsg(res.status, d), true); if (btn) btn.disabled = false; return; }
+      setMember({ memberId: d.memberId, name: d.name || '', role: d.role || '', branchName: d.branchName || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
+      setJoinPending(false);
+      gateCtx = null;
+      state.teamTab = isHeadMember(myMember()) ? 'admin' : 'team';
+      try { localStorage.setItem('dl.teamTab', state.teamTab); } catch (e) {}
+      toast(T('brWelcome', { n: d.name || '' }));
+      renderTeamScreen();
+      syncNow(null, null, true);
+    } catch (e) { gateStatSay(T('admErrGeneric'), true); if (btn) btn.disabled = false; }
+  }
+
   async function gateEnter() {
     const inp = $('#gateCode');
-    const st = $('#gateStat');
     const code = ((inp && inp.value) || '').trim().toUpperCase().replace(/\s+/g, '');
-    const say = (msg, bad) => { if (st) { st.hidden = false; st.className = 'admstat' + (bad ? ' bad' : ''); st.textContent = msg; } };
-    if (!code) { say(T('brCodeRequired'), true); if (inp) inp.focus(); return; }
-    say(T('admSaving'));
+    if (!code) { gateStatSay(T('brCodeRequired'), true); if (inp) inp.focus(); return; }
+    gateStatSay(T('admSaving'));
     try {
       const res = await fetch(SYNC_BASE + '/team/enter', {
         method: 'POST',
@@ -6377,7 +6473,12 @@
       });
       let d = null;
       try { d = await res.json(); } catch (e) {}
-      if (!res.ok) { say(brErrMsg(res.status, d), true); return; }
+      if (res.ok && d && (d.pinRequired || d.status === 'pin_required')) {
+        gateCtx = { code: code, setting: d.pinSet === false, info: { name: d.name || '', branchName: d.branchName || '', memberId: d.memberId || '' } };
+        renderGatePin(d.pinSet === false, gateCtx.info);
+        return;
+      }
+      if (!res.ok) { gateStatSay(pinErrorMsg(res.status, d), true); return; }
       setMember({ memberId: d.memberId, name: d.name || '', role: d.role || '', branchName: d.branchName || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
       setJoinPending(false);
       state.teamTab = isHeadMember(myMember()) ? 'admin' : 'team';
@@ -6385,7 +6486,7 @@
       toast(T('brWelcome', { n: d.name || '' }));
       renderTeamScreen();
       syncNow(null, null, true);
-    } catch (e) { say(T('admErrGeneric'), true); }
+    } catch (e) { gateStatSay(T('admErrGeneric'), true); }
   }
 
   function teamSectionHtml() {
@@ -6595,6 +6696,39 @@
     return '<div class="setrow"><span>' + esc(label) + '</span><b class="setval">' + esc(value) + '</b></div>';
   }
 
+  function openPinForm(btn) {
+    const old = document.getElementById('pinFormBox');
+    if (old) { old.remove(); return; }
+    const box = document.createElement('div');
+    box.id = 'pinFormBox'; box.className = 'card'; box.style.marginTop = '10px';
+    box.innerHTML = '<div class="card-title">' + esc(T('pinRow')) + '</div>' +
+      '<div class="mfield"><label>' + esc(T('pinCurrent')) + '</label><input id="pinCur" type="tel" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="off" placeholder="••••"></div>' +
+      '<div class="mfield"><label>' + esc(T('pinNew')) + '</label><input id="pinNew" type="tel" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="off" placeholder="••••"></div>' +
+      '<div class="mfield"><label>' + esc(T('pinConfirm')) + '</label><input id="pinNew2" type="tel" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="off" placeholder="••••"></div>' +
+      '<div class="admstat" id="pinStat" hidden></div>' +
+      '<button class="btn primary" id="pinSaveBtn" type="button"><span>' + esc(T('pinSave')) + '</span></button>';
+    btn.parentElement.insertBefore(box, btn.nextSibling);
+    const say = (m, bad) => { const st = $('#pinStat'); if (st) { st.hidden = false; st.className = 'admstat' + (bad ? ' bad' : ''); st.textContent = m; } };
+    const save = $('#pinSaveBtn');
+    if (save) save.addEventListener('click', async () => {
+      const cur = ($('#pinCur') && $('#pinCur').value || '').replace(/\D/g, '');
+      const pin = ($('#pinNew') && $('#pinNew').value || '').replace(/\D/g, '');
+      const pin2 = ($('#pinNew2') && $('#pinNew2').value || '').replace(/\D/g, '');
+      if (!/^\d{4,6}$/.test(pin)) { say(T('pinLen'), true); return; }
+      if (pin !== pin2) { say(T('pinMismatch'), true); return; }
+      say(T('admSaving'));
+      try {
+        const body = cur ? { pin: pin, currentPin: cur } : { pin: pin };
+        const res = await fetch(SYNC_BASE + '/team/pin', { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(body) });
+        let d = null; try { d = await res.json(); } catch (e) {}
+        if (!res.ok) { say(pinErrorMsg(res.status, d), true); return; }
+        say(T('pinSaved'));
+        toast(T('pinSaved'));
+        $('#pinCur') && ($('#pinCur').value = ''); $('#pinNew') && ($('#pinNew').value = ''); $('#pinNew2') && ($('#pinNew2').value = '');
+      } catch (e) { say(navigator.onLine === false ? T('syncOffline') : T('admErrGeneric'), true); }
+    });
+  }
+
   function setBtn(label, id, cls) {
     return '<button class="setbtn' + (cls ? ' ' + cls : '') + '" id="' + id + '" type="button"><span>' + esc(label) + '</span>' +
       '<svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>';
@@ -6729,6 +6863,7 @@
         setRow(T('corrLearned'), num(corrCount())) +
         setBtn(T('corrClear'), 'btnClearCorr')) +
       settingsGroup(T('setGroupData'),
+        (myMember() ? setBtn(T('pinRow'), 'btnPinSet') : '') +
         setBtn(T('backup'), 'btnBackup') +
         setBtn(T('restore'), 'btnRestore') +
         '<input type="file" id="restoreIn" accept="application/json,.json" hidden>') +
@@ -6753,6 +6888,8 @@
       openSettings();
     });
     $('#btnCloseSettings').addEventListener('click', closeSettings);
+    const pinBtn = $('#btnPinSet');
+    if (pinBtn) pinBtn.addEventListener('click', () => openPinForm(pinBtn));
     const lnBtn = $('#btnLogNow');
     if (lnBtn) lnBtn.addEventListener('click', () => { sendLogNow(lnBtn); });
     const dlBtn = $('#btnDlog');
