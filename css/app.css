@@ -913,7 +913,7 @@ body.camfull-open{overflow:hidden}
 .crop-labels .chip.lab{font-weight:700}
 .crop-labels .chip.lab.on{background:rgba(61,200,100,.18);border-color:#3DC864;color:#3DC864}
 .reqbadge{display:inline-block;min-width:18px;text-align:center;margin-inline-start:6px;padding:1px 6px;border-radius:999px;background:#3DC864;color:#08130c;font-size:11px;font-weight:800}
-.reqrow{border-top:1px solid rgba(255,255,255,.07);padding:8px 0;font-size:13px}
+.reqrow{display:block;border-top:1px solid rgba(255,255,255,.07);padding:8px 0;font-size:13px}
 .reqrow:first-of-type{border-top:0}
 .reqtop{display:flex;justify-content:space-between;gap:8px;align-items:center}
 .reqst{font-size:11px;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--text-3)}
@@ -921,8 +921,8 @@ body.camfull-open{overflow:hidden}
 .reqst.closed,.reqst.rejected{background:rgba(255,120,120,.16);color:#FF8A8A}
 .reqtxt{margin-top:4px;color:var(--text-2);line-height:1.6;white-space:pre-wrap}
 .reqreply{margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(61,200,100,.10);color:var(--text-1)}
-.reqform2{margin-top:6px;display:flex;gap:6px;align-items:flex-start}
-.reqform2 textarea{flex:1;min-height:38px}
+.reqform2{margin-top:8px;display:block}
+.reqform2 textarea{width:100%;min-height:56px;margin-bottom:6px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-2);color:var(--text);font-family:inherit;font-size:14px;resize:vertical}
 .trashrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.06);font-size:12.5px}
 .trashrow:first-child{border-top:0}
 .trashundo{background:rgba(61,200,100,.16);color:#3DC864;border:1px solid rgba(61,200,100,.4);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700}
