@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.109';
+  const APP_VERSION = 'v10.110';
 
   const state = {
     devices: [],
@@ -286,6 +286,23 @@
     setTxt('#suggestUse', T('suggestUse'));
     setTxt('#cropFailT', T('cropFailTitle'));
     setTxt('#cropFailB', T('cropFailBody'));
+
+    /* كل نص ثابت بيتبع اللغة: الـplaceholder وعناوين الأزرار المخفية */
+    const setPh = (sel, val) => { const el = $(sel); if (el) el.setAttribute('placeholder', val); };
+    const setAria = (sel, val) => { const el = $(sel); if (el) el.setAttribute('aria-label', val); };
+    ['#fName', '#fImei1', '#fImei2', '#fSerial', '#fColour', '#fCode', '#fBarcode'].forEach((sel) => setPh(sel, T('phNotRead')));
+    setPh('#fStorage', T('phStorage'));
+    setPh('#fRam', T('phRam'));
+    setAria('#fStorage', T('phStorage'));
+    setAria('#fRam', T('phRam'));
+    setPh('#search', T('phSearchList'));
+    setPh('#nsSearch', T('phSearchName'));
+    setPh('#searchIn', T('phSearchTeam'));
+    setPh('#invEmp', T('phEmpCode'));
+    setAria('#namePick', T('ariaPick'));
+    setAria('#btnShot', T('ariaShot'));
+    setAria('#btnPick', T('ariaPhotos'));
+    setAria('#btnPickMain', T('ariaPhotos'));
     $('#cropFailWhole').textContent = T('cropFailWhole');
     $('#cropFailManual').textContent = T('cropFailManual');
 
