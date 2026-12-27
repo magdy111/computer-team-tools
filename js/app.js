@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.82';
+  const APP_VERSION = 'v10.83';
 
   const state = {
     devices: [],
@@ -51,7 +51,7 @@
   function monthKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
 
   function longDay(d) {
-    const lang = I18N.lang === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn';
+    const lang = I18N.lang === 'en' ? 'en-GB' : 'ar-EG';
     try {
       return new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
     } catch (e) {
@@ -66,10 +66,15 @@
     catch (e) { return String(v); }
   }
 
+  /* v10.83: تواريخ وأحجام الواجهة كلها بنفس أرقام num() */
+  function uiNumStr(v) { return I18N.lang === 'en' ? String(v) : arDigits(String(v)); }
+  function uiDate(iso) { return uiNumStr(fmtDMY(iso)); }
+  function uiClock(d) { return uiNumStr(pad(d.getHours()) + ':' + pad(d.getMinutes())); }
+
   function fmtSize(bytes) {
-    if (bytes < 1024) return bytes + ' B';
-    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(0) + ' KB';
-    return (bytes / 1024 / 1024).toFixed(1) + ' MB';
+    if (bytes < 1024) return num(bytes) + ' B';
+    if (bytes < 1024 * 1024) return num(Number((bytes / 1024).toFixed(0))) + ' KB';
+    return num(Number((bytes / 1024 / 1024).toFixed(1))) + ' MB';
   }
 
   /* ---------------- haptics ---------------- */
@@ -1466,7 +1471,7 @@
       if (ok) ok.hidden = !filled || serialUnsure;
     });
     const done = [d.code || d.name, d.imei1 && luhn(d.imei1) ? d.imei1 : '', d.imei2 && luhn(d.imei2) ? d.imei2 : ''].filter(Boolean).length;
-    $('#progTxt').textContent = T('progress', { n: done });
+    $('#progTxt').textContent = T('progress', { n: num(done) });
     $('#progBar').style.width = Math.round((done / 3) * 100) + '%';
     $$('#progDots i').forEach((el, i) => el.classList.toggle('on', i < done));
 
@@ -1723,7 +1728,7 @@
     const box = $('#dupWarn');
     if (!box) return;
     const who = [found.savedBy || '', found.branchName || ''].filter(Boolean).join(' · ');
-    const when = found.savedAt ? fmtDMY(new Date(Number(found.savedAt)).toISOString()) : (found.date || '');
+    const when = found.savedAt ? uiDate(new Date(Number(found.savedAt)).toISOString()) : (found.date || '');
     $('#dupTxt').textContent = T('dupServer', { who: who || '—', when: when || '—' });
     box.hidden = false;
     state.dupId = '';
@@ -1733,7 +1738,7 @@
   function showDupWarn(rec) {
     const box = $('#dupWarn');
     if (!box) return;
-    const when = rec.createdAt ? fmtDMY(rec.createdAt) : '';
+    const when = rec.createdAt ? uiDate(rec.createdAt) : '';
     $('#dupTxt').textContent = T('dupWarn') + ' — ' + (rec.name || rec.code || '') + ' · ' + T('dupSavedOn') + ' ' + when;
     box.hidden = false;
     state.dupId = rec.id || '';
@@ -2107,7 +2112,7 @@
     const sr = srText(d);
     const dot = colourDot(d.colour);
     const time = new Date(d.createdAt);
-    const timeTxt = (withDate ? fmtDMY(d.createdAt).slice(0, 5) + ' · ' : '') + pad(time.getHours()) + ':' + pad(time.getMinutes());
+    const timeTxt = (withDate ? uiNumStr(fmtDMY(d.createdAt).slice(0, 5)) + ' · ' : '') + uiClock(time);
     return '' +
       '<div class="dev" data-id="' + d.id + '">' +
       '<div class="dev-top">' +
@@ -2262,7 +2267,7 @@
       [T('colSerial'), d.serial || T('dNone'), true],
       [T('dCode'), d.code || T('dNone'), true],
       [T('colBarcode'), d.barcode || T('dNone'), true],
-      [T('dAdded'), fmtDMY(d.createdAt) + ' · ' + new Date(d.createdAt).toTimeString().slice(0, 5), false]
+      [T('dAdded'), uiDate(d.createdAt) + ' · ' + uiClock(new Date(d.createdAt)), false]
     ];
     $('#detailCard').innerHTML =
       '<h3>' + esc(d.name || d.code || T('dTitle')) + '</h3>' +
@@ -2376,29 +2381,39 @@
     });
   }
 
+  /* v10.83: مشاركة الأول، ولو فشلت (ديسكتوب/متصفح مش بيدعم) ننزّل عادي — ومفيش catch فاضي */
+  async function shareOrDownload(blob, name, okKey) {
+    const file = new File([blob], name, { type: blob.type });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: name });
+        if (okKey) toast(T(okKey, { name: name }));
+        return true;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return true;
+        /* فشل المشاركة: بنكمل للتحميل العادي */
+      }
+    }
+    try {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => { try { URL.revokeObjectURL(url); } catch (e) {} }, 8000);
+    } catch (e) { toast(T('expFail'), true); return false; }
+    if (okKey) toast(T(okKey, { name: name }));
+    return true;
+  }
+
   async function doExport() {
     const rows = rangeRows();
     if (!rows.length) { toast(T('emptyRange'), true); return; }
     haptic('export');
     const blob = buildBlob(rows);
     const name = fileName();
-    const file = new File([blob], name, { type: blob.type });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({ files: [file], title: name });
-        return;
-      } catch (e) {
-        if (e && e.name === 'AbortError') return;
-      }
-    }
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = name;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 8000);
-    toast(T('exported', { name: name }));
+    await shareOrDownload(blob, name, 'exported');
   }
 
   function openPreview() {
@@ -2413,7 +2428,7 @@
     } else {
       rows.slice(0, 200).forEach((d, i) => {
         const r = sheetRows([d])[0];
-        html += '<tr><td class="rn">' + (i + 1) + '</td>' +
+        html += '<tr><td class="rn">' + num(i + 1) + '</td>' +
           '<td class="model">' + esc(r[0]) + '</td>' +
           '<td class="mono">' + esc(r[1]) + '</td>' +
           '<td>' + esc(r[2]) + '</td>' +
@@ -4793,6 +4808,10 @@
     if (code === 'rate_limited') return T('admBusyRetry', { s: (data && data.retryAfter) || 5 });
     if (code === 'admin_permission_owner_only') return T('admAdminOwnerOnly');
     if (code === 'owner_only') return T('admOwnerOnly');
+    if (code === 'branch_not_empty') {
+      const n = Number(data.members || 0);
+      return n > 0 ? T('brNotEmpty', { n: num(n) }) : T('brNotEmptyShort');
+    }
     if (code === 'cannot_modify_owner') return T('admCantModifyOwner');
     const map = {
       bad_admin_code: 'admBadCode', bad_team_code: 'syncBadCode', device_blocked: 'admBlocked',
@@ -4826,10 +4845,15 @@
     return res.text();
   }
 
+  /* v10.83: مفتاح «مع البيانات الشخصية» — مقفول افتراضيًا، والتصدير الشخصي فعل صريح */
+  function exportPersonalHtml() {
+    return '<label class="sw xpchk"><input type="checkbox" id="expPersonal"><i></i><span>' + esc(T('admExportPersonal')) + '</span></label>';
+  }
+
   async function serverExport() {
-    /* v10.73: التصدير بدون بيانات شخصية افتراضيًا — الشخصية باختيار صريح */
+    /* الافتراضي الآمن: بدون بيانات شخصية إلا لو المفتاح مفتوح */
     let personal = false;
-    try { personal = window.confirm(T('admExportPersonalAsk')); } catch (e) { personal = false; }
+    try { const cb = $('#expPersonal'); personal = !!(cb && cb.checked); } catch (e) { personal = false; }
     adminStatus(T('admSaving'));
     try {
       const csv = await adminRaw('/admin/export?format=csv' + (personal ? '&personal=1' : ''));
@@ -4845,8 +4869,8 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(() => { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) {} }, 1500);
-      adminStatus(T(usedPersonal ? 'admExportDonePersonal' : 'admExportDonePlain'));
-    } catch (e) { adminStatus(adminErrMsg(e), true); }
+      adminStatusOrToast(T(usedPersonal ? 'admExportDonePersonal' : 'admExportDonePlain'));
+    } catch (e) { adminStatusOrToast(adminErrMsg(e), true); }
   }
 
   function genericListHtml(kind) {
@@ -5035,7 +5059,7 @@
         })(),
         r.platform ? esc(String(r.platform)) : ''
       ].filter(Boolean);
-      return '<div class="brow"><span class="btxt"><b>' + esc(String(r.day || '—')) + ' · ' + esc(String(r.ver || '')) + '</b><span>' +
+      return '<div class="brow"><span class="btxt"><b>' + esc(uiNumStr(String(r.day || '—'))) + ' · ' + esc(String(r.ver || '')) + '</b><span>' +
         bits.join(' · ') + '</span></span><span class="rtime">' + esc(when ? ago(when) : '') + '</span></div>';
     }
     const name = r.memberName || r.name || r.savedBy || r.owner || r.requestedName || T('memberNoName');
@@ -5060,6 +5084,18 @@
     return '';
   }
 
+  /* v10.83: قايمة الفروع في التقارير تتعبّى أول ما توصل، مش بعد خروج ودخول */
+  function fillRepBranch() {
+    const sel = $('#repBranch');
+    if (!sel || !isOwnerNow()) return;
+    const cur = state.repBranch || sel.value || '';
+    const opts = ['<option value="">' + esc(T('brAll')) + '</option>'].concat(
+      (state.branches || []).map(b => '<option value="' + esc(b.branchId) + '"' + (cur === b.branchId ? ' selected' : '') + '>' + esc(b.name || b.branchId) + '</option>'));
+    if (sel.options.length >= (state.branches || []).length + 1 && !cur) return;
+    sel.innerHTML = opts.join('');
+    sel.value = cur;
+  }
+
   async function loadReports(arg) {
     const st = $('#repStat'), box = $('#repList'), sum = $('#repSum');
     const month = ($('#repMonthIn') || {}).value || state.repMonth || repMonthValue();
@@ -5072,6 +5108,7 @@
       if (!(state.branches || []).length) {
         try { const bs = await adminCall('/admin/branches'); state.branches = (bs && bs.branches) || []; } catch (e) {}
       }
+      fillRepBranch();
       let url = '/reports?month=' + encodeURIComponent(month);
       if (branch) url += '&branch=' + encodeURIComponent(branch);
       const txt = await adminRaw(url);
@@ -5112,7 +5149,12 @@
   }
 
   function repXlsx() {
-    const rows = (state.repRows || []).map(r => [String(r.day || ''), String(r.branchId || ''), String(r.ver || ''), String(r.platform || ''),
+    const brName = (id) => {
+      if (!id) return '';
+      const b = (state.branches || []).find(x => x.branchId === id);
+      return (b && b.name) || id;
+    };
+    const rows = (state.repRows || []).map(r => [String(r.day || ''), brName(r.branchId), String(r.ver || ''), String(r.platform || ''),
       Number(r.shots) || 0, Number(r.readOk) || 0, Number(r.readPartial) || 0, Number(r.readFail) || 0, Number(r.saves) || 0, Number(r.avgMs) || 0]);
     if (!rows.length) { toast(T('admReportsEmpty'), true); return; }
     const blob = IMEIXlsx.build({
@@ -5120,15 +5162,7 @@
       rows: rows, widths: [12, 18, 10, 10, 9, 9, 10, 9, 9, 9], monoCols: [0, 2], sheetName: 'Reports'
     });
     const name = 'DeviceLog-reports-' + (state.repMonth || repMonthValue()) + '.xlsx';
-    const file = new File([blob], name, { type: blob.type });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: name }).catch(() => {});
-      return;
-    }
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = name;
-    document.body.appendChild(a); a.click();
-    setTimeout(() => { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) {} }, 1500);
+    shareOrDownload(blob, name, 'exported');
   }
 
   function wireReports() {
@@ -5165,6 +5199,7 @@
     if (!res.ok) {
       const err = new Error((data && data.error) || String(res.status));
       err.status = res.status;
+      err.code = (data && data.error) || String(res.status);
       err.data = data;
       if (res.ok && adminCode()) {
         setAdminOk(true);
@@ -5189,6 +5224,13 @@
       throw err;
     }
     return data || {};
+  }
+
+  /* لو شاشة الإدارة مش ظاهرة (كارت المالك) الرسالة تطلع توست */
+  function adminStatusOrToast(msg, bad) {
+    const el = $('#admStat');
+    if (el && el.offsetParent !== null) { adminStatus(msg, bad); return; }
+    toast(msg, bad);
   }
 
   function adminStatus(msg, bad) {
@@ -5274,8 +5316,8 @@
     if (v === 0 && zeroKey) return T(zeroKey);
     if (v === 1) return forms[0];
     if (v === 2) return forms[1];
-    if (v >= 3 && v <= 10) return forms[2].replace('{n}', String(v));
-    return forms[3].replace('{n}', String(v));
+    if (v >= 3 && v <= 10) return forms[2].replace('{n}', num(v));
+    return forms[3].replace('{n}', num(v));
   }
   function brStatsText(b) {
     const m = arCount(b.members, ['عضو واحد', 'عضوان', '{n} أعضاء', '{n} عضوًا'], 'member', 'members', 'zeroMembers');
@@ -5398,7 +5440,7 @@
   /* فرع فيه أعضاء: رسالة برقم السيرفر + طريق النقل على طول */
   function brNotEmptyGo(branchId, members) {
     const n = Number(members || 0);
-    toast(T('brNotEmpty', { n: num(n) }), true);
+    toast(n > 0 ? T('brNotEmpty', { n: num(n) }) : T('brNotEmptyShort'), true);
     state.ownerTab = 'members';
     state.ownerInner = 'list';
     state.admBranch = branchId;
@@ -5497,7 +5539,7 @@
       '<div class="recentbox"><div class="admrow"><span class="admcount">' + esc(T('recentTitle')) + '</span></div>' +
       ((state.devices || []).filter(d => !d.deleted).slice(0, 5).map(d =>
         '<div class="recentrow"><div><b>' + esc(d.name || d.code || '\u2014') + '</b><span>' + esc(d.savedBy || T('memberNoName')) + '</span></div>' +
-        '<span class="rtime">' + esc(fmtDMY(d.createdAt).slice(0, 5)) + '</span></div>').join('') || '<div class="soon">' + esc(T('recentEmpty')) + '</div>') +
+        '<span class="rtime">' + esc(uiNumStr(fmtDMY(d.createdAt).slice(0, 5))) + '</span></div>').join('') || '<div class="soon">' + esc(T('recentEmpty')) + '</div>') +
       '</div>' +
       brOwnerCardHtml() +
 
@@ -5514,6 +5556,7 @@
 
       '<button class="btn ghost" id="btnActivity" type="button"><span>' + esc(T('admActivity')) + '</span></button>' +
       (canExport() ? '<button class="btn ghost" id="btnAdmReports" type="button"><span>' + esc(T('admReports')) + '</span></button>' : '') +
+      (canExport() ? exportPersonalHtml() : '') +
       (canExport() ? '<button class="btn ghost" id="btnAdmExport" type="button"><span>' + esc(T('admExport')) + '</span></button>' : '') +
       (isOwnerNow() ? '<button class="btn ghost" id="btnAdmBackup" type="button"><span>' + esc(T('admBackup')) + '</span></button>' : '') +
       (isOwnerNow() ? '<button class="btn ghost" id="btnAdmErrors" type="button"><span>' + esc(T('admErrors')) + '</span></button>' : '') +
@@ -5741,7 +5784,8 @@
       '<h4 class="osec">' + esc(T('ownQuick')) + '</h4>' +
       '<div class="oacts"><button class="btn primary" id="ownAddBranch" type="button"><span>' + esc(T('brNewGo')) + '</span></button>' +
       '<button class="btn ghost" id="ownExport" type="button"><span>' + esc(T('admExport')) + '</span></button>' +
-      '<button class="btn ghost" id="ownBackup" type="button"><span>' + esc(T('admBackup')) + '</span></button></div>';
+      '<button class="btn ghost" id="ownBackup" type="button"><span>' + esc(T('admBackup')) + '</span></button></div>' +
+      exportPersonalHtml();
   }
 
   function ownerMembersHtml() {
@@ -8607,7 +8651,7 @@
     const bits = [];
     if (info.maxUses === undefined || info.maxUses === null || Number(info.maxUses) <= 0) bits.push(T('invUsesFree'));
     else bits.push(T('invUses', { u: num(info.uses || 0), m: num(info.maxUses) }));
-    if (info.expiresAt) bits.push(T('invExpires', { d: fmtDMY(info.expiresAt) }));
+    if (info.expiresAt) bits.push(T('invExpires', { d: uiDate(info.expiresAt) }));
     return bits.join(' · ');
   }
 
