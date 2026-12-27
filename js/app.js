@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.154';
+  const APP_VERSION = 'v10.155';
 
   const state = {
     devices: [],
@@ -4745,6 +4745,89 @@
     return { canvas: c, gray, w: c.width, h: c.height, vis: v, mean: sum / n, glare: glare / n, edge: edge / n };
   }
 
+  /* v10.155: كشف الملصق كمستطيل واضح — رمادي + عتبة (أوتسو، ولو فشلت عتبة تكيفية) + إغلاق/توسيع
+     + أكبر مكوّن + شروط شكل (مساحة / نسبة أبعاد 0.3–3 / رفض الشرايط الرفيعة). مفيش مستطيل = null */
+  function quadMorph(src, w, h) {
+    const N = w * h;
+    const dil = (a) => { const o = new Uint8Array(N); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = 0; for (let dy = -1; dy <= 1 && !v; dy++) { const yy = y + dy; if (yy < 0 || yy >= h) continue; for (let dx = -1; dx <= 1; dx++) { const xx = x + dx; if (xx < 0 || xx >= w) continue; if (a[yy * w + xx]) { v = 1; break; } } } o[y * w + x] = v; } return o; };
+    const ero = (a) => { const o = new Uint8Array(N); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let v = 1; for (let dy = -1; dy <= 1 && v; dy++) { const yy = y + dy; if (yy < 0 || yy >= h) { v = 0; break; } for (let dx = -1; dx <= 1; dx++) { const xx = x + dx; if (xx < 0 || xx >= w) { v = 0; break; } if (!a[yy * w + xx]) { v = 0; break; } } } o[y * w + x] = v; } return o; };
+    let m = dil(src); m = ero(m); m = ero(m); m = dil(m);
+    return m;
+  }
+  function quadBestBox(mask, w, h) {
+    const N = w * h;
+    const seen = new Uint8Array(N), stack = new Int32Array(N);
+    let best = null;
+    for (let st = 0; st < N; st++) {
+      if (!mask[st] || seen[st]) continue;
+      let sp = 0; stack[sp++] = st; seen[st] = 1;
+      let minX = w, maxX = 0, minY = h, maxY = 0, area = 0;
+      while (sp) {
+        const idx = stack[--sp], x = idx % w, y = (idx - x) / w;
+        area++;
+        if (x < minX) minX = x; if (x > maxX) maxX = x;
+        if (y < minY) minY = y; if (y > maxY) maxY = y;
+        if (x > 0 && mask[idx - 1] && !seen[idx - 1]) { seen[idx - 1] = 1; stack[sp++] = idx - 1; }
+        if (x < w - 1 && mask[idx + 1] && !seen[idx + 1]) { seen[idx + 1] = 1; stack[sp++] = idx + 1; }
+        if (y > 0 && mask[idx - w] && !seen[idx - w]) { seen[idx - w] = 1; stack[sp++] = idx - w; }
+        if (y < h - 1 && mask[idx + w] && !seen[idx + w]) { seen[idx + w] = 1; stack[sp++] = idx + w; }
+      }
+      const bw = maxX - minX + 1, bh = maxY - minY + 1;
+      const fill = area / (bw * bh), asp = bw / bh, frac = (bw * bh) / N;
+      if (fill < 0.55) continue;                       /* مستطيل مصمت، مش حلقة ولا شريط */
+      if (asp < 0.3 || asp > 3) continue;              /* نسبة أبعاد معقولة */
+      if (bw < w * 0.18 || bh < h * 0.18) continue;    /* الشرايط الرفيعة مرفوضة */
+      if (frac < 0.06 || frac > 0.95) continue;
+      if (!best || bw * bh > best.w * best.h) best = { x: minX, y: minY, w: bw, h: bh, frac: frac, fill: fill };
+    }
+    return best;
+  }
+  function detectLabelQuad(g) {
+    if (!g || !g.gray || !g.w || !g.h) return null;
+    const w = g.w, h = g.h, gray = g.gray, N = w * h;
+    /* ١) عتبة أوتسو على الفريم كله: المستطيل الفاتح على خلفية غامقة */
+    const hist = new Uint32Array(256);
+    for (let i = 0; i < N; i++) hist[gray[i]]++;
+    let total = N, sumAll = 0;
+    for (let v = 0; v < 256; v++) sumAll += v * hist[v];
+    let wB = 0, sumB = 0, bestVar = -1, thr = 128;
+    for (let v = 0; v < 256; v++) {
+      wB += hist[v]; if (!wB) continue;
+      const wF = total - wB; if (!wF) break;
+      sumB += v * hist[v];
+      const mB = sumB / wB, mF = (sumAll - sumB) / wF;
+      const bt = wB * wF * (mB - mF) * (mB - mF);
+      if (bt > bestVar) { bestVar = bt; thr = v; }
+    }
+    let mask = new Uint8Array(N);
+    for (let i = 0; i < N; i++) mask[i] = gray[i] > thr ? 1 : 0;
+    let best = quadBestBox(quadMorph(mask, w, h), w, h);
+    /* ٢) لو الإضاءة متفاوتة: عتبة تكيفية بمتوسط محلي (integral image) */
+    if (!best) {
+      const integ = new Float64Array((w + 1) * (h + 1));
+      for (let y = 0; y < h; y++) { let row = 0; for (let x = 0; x < w; x++) { row += gray[y * w + x]; integ[(y + 1) * (w + 1) + (x + 1)] = integ[y * (w + 1) + (x + 1)] + row; } }
+      const R = Math.max(6, Math.round(Math.min(w, h) / 10));
+      const m2 = new Uint8Array(N);
+      for (let y = 0; y < h; y++) {
+        const y0 = Math.max(0, y - R), y1 = Math.min(h - 1, y + R);
+        for (let x = 0; x < w; x++) {
+          const x0 = Math.max(0, x - R), x1 = Math.min(w - 1, x + R);
+          const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+          const sum = integ[(y1 + 1) * (w + 1) + (x1 + 1)] - integ[y0 * (w + 1) + (x1 + 1)] - integ[(y1 + 1) * (w + 1) + x0] + integ[y0 * (w + 1) + x0];
+          m2[y * w + x] = gray[y * w + x] > (sum / area) + 10 ? 1 : 0;
+        }
+      }
+      best = quadBestBox(quadMorph(m2, w, h), w, h);
+    }
+    if (!best) return null;
+    const touch = best.x <= 1 || best.y <= 1 || best.x + best.w >= w - 1 || best.y + best.h >= h - 1;
+    const mx = best.w * 0.04, my = best.h * 0.04;
+    const x0 = Math.max(0, best.x - mx), y0 = Math.max(0, best.y - my);
+    const x1 = Math.min(w, best.x + best.w + mx), y1 = Math.min(h, best.y + best.h + my);
+    const v = g.vis, kx = v.cw / w, ky = v.ch / h;
+    return { vx: v.cx + x0 * kx, vy: v.cy + y0 * ky, vw: (x1 - x0) * kx, vh: (y1 - y0) * ky, frac: best.frac, fill: best.fill, touch: touch, quad: true };
+  }
+
   function detectLabel(g) {
     if (!g) return null;
     const gray = g.gray, w = g.w, h = g.h;
@@ -4850,6 +4933,7 @@
      عشان ما يرفرفش. لو الكشف اختفى ٣ دورات متتالية، الإطار يرجع لمكانه المحفوظ. */
   let tkFollowLast = null, tkFollowMiss = 0, tkFollowStable = 0;
   function tkFollowReset() { tkFollowLast = null; tkFollowMiss = 0; tkFollowStable = 0; }
+  let tkFollowJump = 0;
   function tkLiveFollow(label, g) {
     if (!tkState || tkState.auto !== true || tkState.manual === true) return false;
     const cam = $('#cam');
@@ -4867,7 +4951,8 @@
     const VW = cam.videoWidth || 1, VH = cam.videoHeight || 1;
     const nx = label.vx / VW, ny = label.vy / VH;
     const nw = label.vw / VW, nh = label.vh / VH;
-    if (!(nw > 0.1 && nh > 0.06 && nw < 0.99 && nh < 0.99)) return false;
+    /* v10.155: تيكت بيغطي الطول كله مسموح — الرفض بس لو الصندوق الفريم كله */
+    if (!(nw > 0.1 && nh > 0.06 && nw <= 0.995 && nh <= 0.995 && nw * nh <= 0.97)) return false;
     const pad = 0.015;
     const next = {
       x: Math.max(0, nx - pad), y: Math.max(0, ny - pad),
@@ -4875,14 +4960,13 @@
     };
     const prev = tkFollowLast;
     if (prev) {
-      const d = Math.abs(prev.x - next.x) + Math.abs(prev.y - next.y) + Math.abs(prev.w - next.w) + Math.abs(prev.h - next.h);
-      if (d < 0.03) { tkFollowStable++; if (tkFollowStable > 2) return false; }
-      else { tkFollowStable = 0; }
-      /* تمهيد خفيف: مناخدش النقلة كاملة في دورة واحدة */
-      next.x = prev.x + (next.x - prev.x) * 0.6;
-      next.y = prev.y + (next.y - prev.y) * 0.6;
-      next.w = prev.w + (next.w - prev.w) * 0.6;
-      next.h = prev.h + (next.h - prev.h) * 0.6;
+      const d = Math.max(Math.abs(prev.x - next.x), Math.abs(prev.y - next.y), Math.abs(prev.w - next.w), Math.abs(prev.h - next.h));
+      /* v10.155: الإطار ميتغيّرش غير لو الفرق أكبر من ٨٪ وثابت ٣ إطارات ورا بعض */
+      if (d <= 0.08) { tkFollowStable++; tkFollowJump = 0; return false; }
+      tkFollowStable = 0;
+      tkFollowJump = (tkFollowJump || 0) + 1;
+      if (tkFollowJump < 3) return false;
+      tkFollowJump = 0;
     }
     tkFollowLast = Object.assign({}, next);
     tkState.x = Math.min(0.95, Math.max(0, next.x));
@@ -5040,7 +5124,8 @@
     guideBusy = true;
     try {
       const g = grabGray(cam, 220);
-      let label = g ? detectLabel(g) : null;
+      /* v10.155: المستطيل الأكبر الواضح بس — مفيش رجوع للكشف الرخو (الشرايط الرفيعة مرفوضة) */
+      let label = g ? detectLabelQuad(g) : null;
       // «مقطوع» = الملصق فعلاً كمل برّه الفريم (حواف الصورة غامقة)، مش مجرد إنه قريب من الحافة
       const cut = !!(g && label && label.touch && borderDark(g));
       // «ملصق» بيغطي الفريم كله = مفيش ملصق متعرف عليه فعلاً
@@ -5065,7 +5150,7 @@
       if (label) showLabelBox(label, ready);
       if (ready) liveHint(T('camReady'), true);
       else if (cut) liveHint(T('qCut'));
-      else if (!label) liveHint(T('qNoLabel'));
+      else if (!label) liveHint(T('camAim'));
       else if (!sharp) liveHint(T('qBlur'));
       else liveHint(T('qCloser'));
     } catch (e) { /* الإرشاد مش بيوقف الكاميرا */ }
@@ -11303,5 +11388,5 @@
   document.addEventListener('DOMContentLoaded', () => setTimeout(ensureSheetCloseHook, 500));
   document.addEventListener('DOMContentLoaded', boot);
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
-  window.__app = { state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
