@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.28';
+  const APP_VERSION = 'v10.30';
 
   const state = {
     devices: [],
@@ -4276,7 +4276,7 @@
       paintConnChip();
       const msg = syncErr(e);
       if (statusEl) statusEl.textContent = msg;
-      else if (!silent) toast(msg, true);
+      if (!silent || !statusEl) toast(msg, true);
       const box = document.querySelector('.syncbox');
       if (box && !document.querySelector('.syncnote')) {
         box.insertAdjacentHTML('afterbegin', syncNoteHtml());
@@ -4592,7 +4592,7 @@
     const iso = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
     return '<button class="admback" id="repBack" type="button">' + esc(T('admBack')) + '</button>' +
       '<div class="admlabel">' + esc(T('admReports')) + '</div>' +
-      '<div class="mfield"><label>' + esc(T('admReportDay')) + '</label><input id="repDay" type="date" dir="ltr" value="' + esc(iso) + '"></div>' +
+      '<div class="mfield"><label>' + esc(T('admReportDay')) + '</label><input id="repDay" type="text" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="' + esc(T('dayPh')) + '" value="' + esc(iso.split('-').reverse().join('/')) + '"></div>' +
       '<button class="btn ghost" id="repGo" type="button"><span>' + esc(T('admRefreshReports')) + '</span></button>' +
       '<div class="admstat" id="repStat" hidden></div>' +
       '<div id="repList"><div class="soon">' + esc(T('admReportsHint')) + '</div></div>';
@@ -4624,7 +4624,18 @@
       esc(bits.join(' · ') || (when ? ago(when) : '—')) + (text ? ' · ' + esc(String(text).slice(0, 90)) : '') + '</span></span></div>';
   }
 
+  /* يقبل 27/12/2026 أو 2026-12-27 */
+  function parseDayInput(v) {
+    const t = String(v || '').trim();
+    let m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);
+    if (m) return m[3] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[1]).padStart(2, '0');
+    m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t);
+    if (m) return m[1] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0');
+    return '';
+  }
+
   async function loadReports(day) {
+    day = parseDayInput(day) || day;
     const st = $('#repStat'), box = $('#repList');
     if (st) { st.hidden = false; st.className = 'admstat'; st.textContent = T('admSaving'); }
     if (box) box.innerHTML = '';
@@ -4764,18 +4775,22 @@
   }
 
   /* جمع عربي مبسّط للأعداد: 1 / 2 / 3-10 / 11+ */
-  function arCount(n, forms) {
+  function arCount(n, forms, enOne, enMany, zeroKey) {
     const v = Number(n) || 0;
-    if (I18N.lang === 'en') return forms[3].replace('{n}', String(v));
+    if (I18N.lang === 'en') {
+      if (v === 0 && zeroKey) return T(zeroKey);
+      return v === 1 ? ('1 ' + (enOne || '')) : (v + ' ' + (enMany || enOne || ''));
+    }
+    if (v === 0 && zeroKey) return T(zeroKey);
     if (v === 1) return forms[0];
     if (v === 2) return forms[1];
     if (v >= 3 && v <= 10) return forms[2].replace('{n}', String(v));
     return forms[3].replace('{n}', String(v));
   }
   function brStatsText(b) {
-    const m = arCount(b.members, ['عضو واحد', 'عضوان', '{n} أعضاء', '{n} عضوًا']);
-    const d = arCount(b.devices, ['جهاز واحد', 'جهازان', '{n} أجهزة', '{n} جهازًا']);
-    const r = arCount(b.records, ['سجل واحد', 'سجلان', '{n} سجلات', '{n} سجلًا']);
+    const m = arCount(b.members, ['عضو واحد', 'عضوان', '{n} أعضاء', '{n} عضوًا'], 'member', 'members', 'zeroMembers');
+    const d = arCount(b.devices, ['جهاز واحد', 'جهازان', '{n} أجهزة', '{n} جهازًا'], 'device', 'devices', 'zeroDevices');
+    const r = arCount(b.records, ['سجل واحد', 'سجلان', '{n} سجلات', '{n} سجلًا'], 'record', 'records', 'zeroRecords');
     return m + ' · ' + d + ' · ' + r;
   }
 
@@ -4897,10 +4912,18 @@
     if ($('#brOwnerCard')) brLoadBranches();
   }
 
+  function headProfileHtml() {
+    const m = myMember();
+    if (!m || isOwnerNow() || !isHeadMember(m)) return '';
+    return '<div class="card" id="headProfile"><div class="card-title">' + esc(m.name || '') + '</div>' +
+      '<div class="brow"><span class="btxt"><b>' + esc(m.branchName || T('myBranch')) + '</b><span>' + esc(T('roleAdmin')) + '</span></span></div>' +
+      '</div>';
+  }
+
   function membersListHtml() {
     const list = (state.admin.members || []).slice().sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
     const rows = list.length ? list.map(memberRowHtml).join('') : '<div class="soon">' + esc(T('membersEmpty')) + '</div>';
-    return (isOwnerNow()
+    return headProfileHtml() + (isOwnerNow()
         ? '<div class="admrow brfilter"><span class="admcount">' + esc(T('brFilter')) + '</span><select id="admBranchFilter">' +
           '<option value="">' + esc(T('brAll')) + '</option>' +
           (state.branches || []).map(b => '<option value="' + esc(b.branchId) + '"' + (state.admBranch === b.branchId ? ' selected' : '') + '>' + esc(b.name || b.branchId) + '</option>').join('') +
@@ -5685,7 +5708,7 @@
   async function addMember() {
     const inp = $('#newMemberName');
     const name = ((inp && inp.value) || '').trim();
-    if (!name) return;
+    if (!name) { adminStatus(T('addNameRequired'), true); if (inp) inp.focus(); return; }
     adminStatus(T('admSaving'));
     try {
       await adminCall('/admin/members/precreate', { name: name });
@@ -5867,6 +5890,28 @@
     }
   }
 
+  function paintOfflineBanner() {
+    let el = document.getElementById('offlineBar');
+    const off = navigator.onLine === false;
+    if (off && !el) {
+      el = document.createElement('div');
+      el.id = 'offlineBar';
+      el.className = 'offbar';
+      document.body.appendChild(el);
+    }
+    if (el) {
+      el.textContent = T('offlineBanner');
+      el.hidden = !off;
+    }
+    if (off) syncStateSet('fail');
+  }
+
+  function wireOffline() {
+    window.addEventListener('online', () => { paintOfflineBanner(); try { paintConnChip(); } catch (e) {} });
+    window.addEventListener('offline', () => { paintOfflineBanner(); try { paintConnChip(); } catch (e) {} });
+    paintOfflineBanner();
+  }
+
   function paintConnChip() {
     const el = document.querySelector('#teamHead .conn');
     if (!el) return;
@@ -5917,7 +5962,7 @@
 
   function teamChipHtml(cfg) {
     cfg = cfg || syncCfg();
-    if (!cfg.code) return '<i class="conn off">' + esc(T('teamOffline')) + '</i>';
+    if (!cfg.code && !(myMember() || deviceToken())) return '<i class="conn off">' + esc(T('teamOffline')) + '</i>';
     const st = syncStateGet();
     const t = cfg.last ? cfg.last.slice(11, 16) : '';
     if (!myMember() && localStorage.getItem('dl.joinState') === 'pending') return '<i class="conn warn">' + esc(T('syncPendingChip')) + '</i>';
@@ -6044,14 +6089,58 @@
       '<div class="memlist">' + rows + '</div>';
   }
 
+  function isHeadMember(m) {
+    if (!m) return false;
+    return !!(m.isHead || (m.permissions && m.permissions.admin) || /رئيس قسم|head/i.test(String(m.role || '')));
+  }
+
+  /* تاب الفريق مقفول ورا كود الموظف لحد ما الجهاز يدخل */
+  function teamGateNeeded() { return !myMember() && !adminCode(); }
+
+  function teamGateHtml() {
+    return '<div class="card" id="teamGate"><div class="card-title">' + esc(T('gateTitle')) + '</div>' +
+      '<div class="soon">' + esc(T('gateNote')) + '</div>' +
+      '<div class="mfield" style="margin-top:10px"><label>' + esc(T('joinEmpShort')) + '</label><input id="gateCode" type="text" autocomplete="off" dir="ltr" placeholder="EMP-0000"></div>' +
+      '<div class="admstat" id="gateStat" hidden></div>' +
+      '<button class="btn primary" id="gateGo" type="button"><span>' + esc(T('gateGo')) + '</span></button>' +
+      '</div>';
+  }
+
+  async function gateEnter() {
+    const inp = $('#gateCode');
+    const st = $('#gateStat');
+    const code = ((inp && inp.value) || '').trim().toUpperCase().replace(/\s+/g, '');
+    const say = (msg, bad) => { if (st) { st.hidden = false; st.className = 'admstat' + (bad ? ' bad' : ''); st.textContent = msg; } };
+    if (!code) { say(T('brCodeRequired'), true); if (inp) inp.focus(); return; }
+    say(T('admSaving'));
+    try {
+      const res = await fetch(SYNC_BASE + '/team/enter', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ employeeCode: code, deviceId: deviceId(), deviceToken: deviceToken(), deviceInfo: deviceInfo() })
+      });
+      let d = null;
+      try { d = await res.json(); } catch (e) {}
+      if (!res.ok) { say(brErrMsg(res.status, d), true); return; }
+      setMember({ memberId: d.memberId, name: d.name || '', role: d.role || '', branchName: d.branchName || '', permissions: d.permissions || null, at: Date.now() });
+      setJoinPending(false);
+      state.teamTab = isHeadMember(myMember()) ? 'admin' : 'team';
+      try { localStorage.setItem('dl.teamTab', state.teamTab); } catch (e) {}
+      toast(T('brWelcome', { n: d.name || '' }));
+      renderTeamScreen();
+      syncNow(null, null, true);
+    } catch (e) { say(T('admErrGeneric'), true); }
+  }
+
   function teamSectionHtml() {
     const cfg = syncCfg();
     const linked = !!myMember();
     const teamOpen = localStorage.getItem('dl.teamOpen') === '1' || !linked;
     const adminOpen = localStorage.getItem('dl.adminOpen') === '1';
     const chip = teamChipHtml(cfg);
-    const tab = state.teamTab === 'admin' ? 'admin' : 'team';
     const isAdm = canAdmin();
+    if (state.teamTab === 'admin' && !isAdm) state.teamTab = 'team';
+    const tab = state.teamTab === 'admin' ? 'admin' : 'team';
     const tabsHtml = '<div class="teamtabs">' +
       '<button type="button" data-ttab="team" class="' + (tab === 'team' ? 'on' : '') + '">' + esc(T('tabTeam')) + '</button>' +
       (isAdm ? '<button type="button" data-ttab="admin" class="' + (tab === 'admin' ? 'on' : '') + '">' + esc(T(isOwnerNow() ? 'tabAdmins' : 'tabBranchAdmin')) + '</button>' : '') +
@@ -6088,6 +6177,14 @@
   function renderTeamScreen() {
     const box = $('#teamScreenBody');
     if (!box) return;
+    if (teamGateNeeded()) {
+      box.innerHTML = teamGateHtml();
+      const g = $('#gateGo');
+      if (g) g.addEventListener('click', gateEnter);
+      const gi = $('#gateCode');
+      if (gi) gi.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); gateEnter(); } });
+      return;
+    }
     box.innerHTML = teamSectionHtml();
     try { if (needCodeNow() && canAdmin()) { const ab = $('#adminBody'); if (ab && state.teamTab === 'admin') renderAdmin(); } } catch (e) {}
     $('#btnSync').addEventListener('click', () => syncNow($('#btnSync'), $('#syncStat')));
@@ -6127,6 +6224,7 @@
     accToggle('#teamHead', '#teamBody', 'dl.teamOpen');
     $$('#teamScreenBody [data-ttab]').forEach(b => b.addEventListener('click', () => {
       state.teamTab = b.dataset.ttab === 'admin' ? 'admin' : 'team';
+      try { localStorage.setItem('dl.teamTab', state.teamTab); } catch (e) {}
       renderTeamScreen();
     }));
     wireAddMembersBlock();
@@ -6205,9 +6303,24 @@
     I18N.set(lang);
     localStorage.setItem('imeilog.lang', lang);
     applyStatic();
+    applyStaticLabels();
     syncShellVars();
     renderList(); renderSend(); refreshFields();
     if (!$('#settings').hidden) openSettings();
+  }
+
+  /* نصوص ثابتة في index.html لازم تتغير مع اللغة */
+  function applyStaticLabels() {
+    const setTxt = (sel, key) => { const el = document.querySelector(sel); if (el) el.textContent = T(key); };
+    setTxt('#btnOpenCam span', 'camStart');
+    setTxt('#btnPickMain span', 'camPick');
+    setTxt('#btnStart span', 'camStart');
+    setTxt('#btnPick span', 'camPick');
+    const ph = T('notDetected');
+    ['#fCode', '#fName', '#fImei1', '#fImei2', '#fSerial', '#fStorage'].forEach(sel => {
+      const el = document.querySelector(sel);
+      if (el) el.placeholder = ph;
+    });
   }
 
   function closeSettings() {
@@ -7287,10 +7400,12 @@
       let d = null;
       try { d = await res.json(); } catch (e) {}
       if (!res.ok) { brStat('#brEnterStat', brErrMsg(res.status, d), true); return; }
-      setMember({ memberId: d.memberId, name: d.name || '', role: d.role || '', permissions: d.permissions || null, at: Date.now() });
+      setMember({ memberId: d.memberId, name: d.name || '', role: d.role || '', branchName: d.branchName || '', permissions: d.permissions || null, at: Date.now() });
       setJoinPending(false);
       brClose('#branchEnter');
       toast(T('brWelcome', { n: d.name || '' }));
+      /* رئيس القسم بيروح على بروفايله على طول */
+      if (isHeadMember(myMember())) { state.teamTab = 'admin'; localStorage.setItem('dl.teamTab', 'admin'); }
       renderTeamScreen();
       syncNow(null, null, true);
     } catch (e) {
@@ -7568,7 +7683,7 @@
     if (kind === 'app_update') { try { showUpdateBar(true); } catch (e) {} return; }
     if (kind === 'join_request' || kind === 'member_approved' || kind === 'permission_changed' || kind === 'sync_failed') {
       setTab('team');
-      if (canAdmin()) { state.teamTab = 'admin'; }
+      if (canAdmin() && (localStorage.getItem('dl.teamTab') === 'admin' || isHeadMember(myMember()))) { state.teamTab = 'admin'; }
       renderTeamScreen();
       return;
     }
