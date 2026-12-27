@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.230';
+  const APP_VERSION = 'v10.232';
 
   const state = {
     devices: [],
@@ -14617,34 +14617,34 @@
      بتظهر لما التثبيت يتوقف بسبب حماية الجهاز، ومحتواها مختلف لكل ماركة.
      الشاشة كلها في الأصول، فأي تعديل للنصوص أو الرسم بيتنشر من غير APK. */
   const GI_BRANDS = {
-    samsung: { name: 'سامسونج', why: 'حماية سامسونج «Auto Blocker» بتمنع تثبيت التطبيق.', steps: [
+    samsung: { name: 'سامسونج', why: 'حماية سامسونج «Auto Blocker» بتمنع تثبيت التطبيق.', note: 'الحماية دي بترجع لوحدها بعد نص ساعة تقريبًا على سامسونج — إحنا مش بنقفلها نهائي.', steps: [
       { t: 'افتح «الإعدادات»، وبعدها «الأمان والخصوصية».', art: { mode: 'list', label: 'الأمان والخصوصية' } },
       { t: 'ادخل على «الحماية التلقائية» (Auto Blocker).', art: { mode: 'list', label: 'الحماية التلقائية' } },
       { t: 'اقفل المفتاح. لو ظهرت رسالة تأكيد اضغط «إيقاف».', art: { mode: 'toggle', label: 'الحماية التلقائية' } },
       { t: 'ارجع للتطبيق وجرّب التثبيت تاني.', art: { mode: 'done' } }
     ] },
-    xiaomi: { name: 'شاومي', why: 'شاومي بتمنع التثبيت من برّه المتجر لحد ما تسمح بيه.', steps: [
+    xiaomi: { name: 'شاومي', why: 'شاومي بتمنع التثبيت من برّه المتجر لحد ما تسمح بيه.', note: 'الحماية هتفضل مقفولة لحد ما ترجّعها بنفسك.', steps: [
       { t: 'افتح «الإعدادات»، وبعدها «الخصوصية».', art: { mode: 'list', label: 'الخصوصية' } },
       { t: 'ادخل على «التثبيت عبر USB» وفعّل «السماح».', art: { mode: 'toggle', label: 'التثبيت عبر USB' } },
       { t: 'ارجع للإعدادات وافتح «فحص تطبيقات MIUI» واقفله.', art: { mode: 'toggle', label: 'فحص تطبيقات MIUI' } },
       { t: 'ارجع للتطبيق وجرّب التثبيت تاني.', art: { mode: 'done' } }
     ] },
-    oppo: { name: 'أوبو / ريلمي', why: 'فحص التثبيت بيمنع التطبيقات اللي مش من المتجر.', steps: [
+    oppo: { name: 'أوبو / ريلمي', why: 'فحص التثبيت بيمنع التطبيقات اللي مش من المتجر.', note: 'الحماية هتفضل مقفولة لحد ما ترجّعها بنفسك.', steps: [
       { t: 'افتح «الإعدادات»، وبعدها «الأمان».', art: { mode: 'list', label: 'الأمان' } },
       { t: 'ادخل على «فحص التثبيت» واقفله.', art: { mode: 'toggle', label: 'فحص التثبيت' } },
       { t: 'ارجع للتطبيق وجرّب التثبيت تاني.', art: { mode: 'done' } }
     ] },
-    vivo: { name: 'فيفو', why: 'فيفو بتسأل إذن لكل مصدر تثبيت.', steps: [
+    vivo: { name: 'فيفو', why: 'فيفو بتسأل إذن لكل مصدر تثبيت.', note: 'الحماية هتفضل مقفولة لحد ما ترجّعها بنفسك.', steps: [
       { t: 'افتح «الإعدادات»، وبعدها «الأمان».', art: { mode: 'list', label: 'الأمان' } },
       { t: 'ادخل على «تثبيت التطبيقات» واختار المتصفح أو «الملفات» واسمح.', art: { mode: 'allow', label: 'السماح' } },
       { t: 'ارجع للتطبيق وجرّب التثبيت تاني.', art: { mode: 'done' } }
     ] },
-    huawei: { name: 'هواوي', why: '«الوضع النقي» بيمنع تثبيت أي تطبيق مش من متجر هواوي.', steps: [
+    huawei: { name: 'هواوي', why: '«الوضع النقي» بيمنع تثبيت أي تطبيق مش من متجر هواوي.', note: 'الحماية هتفضل مقفولة لحد ما ترجّعها بنفسك.', steps: [
       { t: 'افتح «الإعدادات»، وبعدها «الأمان».', art: { mode: 'list', label: 'الأمان' } },
       { t: 'ادخل على «الوضع النقي» واقفله.', art: { mode: 'toggle', label: 'الوضع النقي' } },
       { t: 'ارجع للتطبيق وجرّب التثبيت تاني.', art: { mode: 'done' } }
     ] },
-    stock: { name: 'أندرويد', why: 'التطبيق محتاج إذن «تثبيت تطبيقات غير معروفة».', steps: [
+    stock: { name: 'أندرويد', why: 'التطبيق محتاج إذن «تثبيت تطبيقات غير معروفة».', note: 'الحماية هتفضل مقفولة لحد ما ترجّعها بنفسك.', steps: [
       { t: 'افتح «الإعدادات»، وبعدها «التطبيقات».', art: { mode: 'list', label: 'التطبيقات' } },
       { t: 'ادخل على «الوصول الخاص» ثم «تثبيت تطبيقات غير معروفة».', art: { mode: 'list', label: 'تثبيت تطبيقات غير معروفة' } },
       { t: 'اختار المتصفح أو «الملفات» وفعّل «السماح من هذا المصدر».', art: { mode: 'toggle', label: 'السماح من هذا المصدر' } },
@@ -14734,6 +14734,7 @@
       '<button type="button" class="gi-x" id="giX" aria-label="' + esc(T('close')) + '">\u00d7</button></div>' +
       '<div class="gi-body">' +
       '<div class="gi-why">' + esc(reason || g.why) + '</div>' +
+      '<div class="gi-note">' + esc(g.note || '') + '</div>' +
       g.steps.map((st, i) => '<div class="gi-step"><div class="gi-num">' + num(i + 1) + '</div>' +
         '<div class="gi-step-main"><div class="gi-step-t">' + esc(st.t) + '</div>' +
         '<div class="gi-artwrap"><div class="gi-art">' + giArt(st.art) + '</div></div></div></div>').join('') +
@@ -14763,6 +14764,37 @@
       const p = payload || {};
       try { dlog('install_blocked', { brand: String(p.brand || '').slice(0, 20), reason: String(p.reason || '').slice(0, 40) }); } catch (e) {}
       return !!openInstallGuide(p.brand, p.reason);
+    };
+  } catch (e) {}
+
+  /* v10.232: ملخص اليوم للغلاف — الغلاف هو اللي بيبعته، إحنا بس بنجهّزه */
+  try {
+    window.__dlDailyReport = function () {
+      try {
+        const o = logRead();
+        const d = (dlogBuf || []);
+        const cnt = (ev) => d.filter((x) => x && x.ev === ev).length;
+        return {
+          kind: 'daily_report',
+          day: o.day,
+          appVersion: APP_VERSION,
+          assetsVersion: (function () { try { return String(window.__assetsVersion || localStorage.getItem('dl.assets') || ''); } catch (e) { return ''; } })(),
+          deviceId: (function () { try { return deviceId(); } catch (e) { return ''; } })(),
+          platform: platName(),
+          shots: o.shots || 0,
+          readOk: o.readOk || 0,
+          readPartial: o.readPartial || 0,
+          readFail: o.readFail || 0,
+          saves: o.saves || 0,
+          avgMs: o.msN ? Math.round(o.msSum / o.msN) : 0,
+          errors: logTop(o.errors),
+          slow: cnt('slow'),
+          stall: cnt('stall'),
+          netFail: cnt('net_fail'),
+          mlSent: cnt('ml_sent'),
+          log: d.slice(-500)
+        };
+      } catch (e) { return null; }
     };
   } catch (e) {}
 
