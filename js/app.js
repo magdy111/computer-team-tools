@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.184';
+  const APP_VERSION = 'v10.185';
 
   const state = {
     devices: [],
@@ -2183,11 +2183,27 @@
       profile: DEV_CLASS[cls] || DEV_CLASS.mid
     };
   }
+  const DEV_NAME_AR = {
+    'iPhone': 'آيفون',
+    'iPhone SE 2/3': 'آيفون SE 2/3',
+    'iPhone 12/13 mini': 'آيفون 12/13 mini',
+    'iPhone 12/13': 'آيفون 12/13',
+    'iPhone 14/15': 'آيفون 14/15',
+    'iPhone 14 Pro': 'آيفون 14 Pro',
+    'iPhone 14 Pro Max': 'آيفون 14 Pro Max',
+    'iPhone 15 Pro': 'آيفون 15 Pro',
+    'iPhone 15 Pro Max': 'آيفون 15 Pro Max',
+    'iPhone 16': 'آيفون 16',
+    'iPhone 16 Pro': 'آيفون 16 Pro',
+    'iPhone 16 Pro Max': 'آيفون 16 Pro Max'
+  };
   function devLabel() {
     const d = devCache || devDetect();
-    /* v10.181: أرقام عربي-هندي جوه نص عربي */
-    const w = num(d.w), h = num(d.h), dpr = num(d.dpr);
-    return d.name + ' · ' + w + '×' + h + (d.dpr && d.dpr !== 1 ? ' · ' + dpr + '×' : '');
+    /* v10.185: كل السطر بلغة الواجهة — أسماء أجهزة عربية وأرقام عربي-هندي */
+    const ar = (I18N && I18N.lang === 'ar');
+    const name = ar ? (DEV_NAME_AR[d.name] || d.name) : d.name;
+    const w = ar ? num(d.w) : String(d.w), h = ar ? num(d.h) : String(d.h), dpr = ar ? num(d.dpr) : String(d.dpr);
+    return name + ' · ' + w + '×' + h + (d.dpr && d.dpr !== 1 ? ' · ' + dpr + '×' : '');
   }
   /* v10.173: كاشف ستيكر عام — باركود-مرتكز (مش معتمد على اللون ولا اتجاه الطباعة).
      كل ملصق فيه باركودات (خطوط رأسية كثيفة). بنلاقي صفوف الباركودات بإسقاط التبديلات
@@ -10995,11 +11011,11 @@
       }
       const ok = await Scanner.start($('#cam'), handleCode, (st) => {
         const el = $('#camState');
-        if (st === 'live') { el.className = 'chip live'; el.textContent = T('camLive'); showHint(T('camHintLive'), 'info'); const fb = $('#btnCamFallback'); if (fb) fb.hidden = true; }
+        if (st === 'live') { $('#btnShot').disabled = false; el.className = 'chip live'; el.textContent = T('camLive'); showHint(T('camHintLive'), 'info'); const fb = $('#btnCamFallback'); if (fb) fb.hidden = true; }
         else if (st === 'starting') { el.className = 'chip'; el.textContent = T('camStarting'); }
-        else if (st === 'denied') { el.className = 'chip'; el.textContent = T('camDeniedShort'); showHint(T('camDenied')); showCamFallback(); }
-        else if (st === 'unsupported') { el.className = 'chip'; el.textContent = T('camUnsupportedShort'); showHint(T('camUnsupported')); showCamFallback(); }
-        else if (st === 'error') { el.className = 'chip'; el.textContent = T('camErrorShort'); showHint(T('camError')); showCamFallback(); }
+        else if (st === 'denied') { $('#btnShot').disabled = true; el.className = 'chip'; el.textContent = T('camDeniedShort'); showHint(T('camDenied'), 'warn'); showCamFallback(); }
+        else if (st === 'unsupported') { $('#btnShot').disabled = true; el.className = 'chip'; el.textContent = T('camUnsupportedShort'); showHint(T('camUnsupported'), 'warn'); showCamFallback(); }
+        else if (st === 'error') { $('#btnShot').disabled = true; el.className = 'chip'; el.textContent = T('camErrorShort'); showHint(T('camError'), 'warn'); showCamFallback(); }
         else { el.className = 'chip'; el.textContent = T('camIdle'); }
       });
       dlog('cam_start', ok ? 'ok' : 'fail');
