@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.45';
+  const APP_VERSION = 'v10.46';
 
   const state = {
     devices: [],
@@ -8005,7 +8005,15 @@
     paintPushState();
     await notifLoad();
     const unread = notifItems.filter(x => !x.read).length;
-    if (unread) { await notifRead({ all: true }); notifUnreadN = 0; paintBell(); }
+    if (unread) {
+      const ok = await notifRead({ all: true });
+      if (ok) {
+        notifItems = notifItems.map(x => Object.assign({}, x, { read: true }));
+        const list0 = $('#notifList');
+        if (list0) list0.querySelectorAll('.notifrow.unread').forEach(r => { r.classList.remove('unread'); const d = r.querySelector('.ndot'); if (d) d.remove(); });
+      }
+      notifUnreadN = 0; paintBell();
+    }
   }
 
   function closeNotifSheet() {
