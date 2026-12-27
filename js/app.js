@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.187';
+  const APP_VERSION = 'v10.188';
 
   const state = {
     devices: [],
@@ -5425,12 +5425,17 @@
   function tkCropStill(still) {
     const f = tkState || tkLoad();
     if (!still || !still.src) return still;
+    /* v10.188: مفيش إطار يدوي ومفيش كشف تلقائي؟ الفريم كامل هو اللي بيتحلل.
+       الإطار الافتراضي (شريط ٤٦٪) كان بيقص منطقة فاضية والنتیجه كل الحقول فاضية. */
+    if (!f.manual && !f.autoFound) return capStill(still);
     const vis = coverSourceRect(still);
     const sx = Math.max(0, Math.round(vis.sx + f.x * vis.sw));
     const sy = Math.max(0, Math.round(vis.sy + f.y * vis.sh));
     const sw = Math.max(16, Math.min(still.w - sx, Math.round(f.w * vis.sw)));
     const sh = Math.max(16, Math.min(still.h - sy, Math.round(f.h * vis.sh)));
     if (sw >= still.w - 2 && sh >= still.h - 2) return capStill(still);
+    /* قص صغير أوي بالنسبة للفريم = غالبًا منطقة فاضية → الفريم كامل */
+    if (sw * sh < still.w * still.h * 0.15) return capStill(still);
     try {
       const cv = document.createElement('canvas');
       cv.width = sw; cv.height = sh;
@@ -5471,6 +5476,7 @@
       const h = Math.min(1 - y, (r.vh / still.h) + pad * 2);
       if (w < 0.12 || h < 0.1) return false;
       tkState.x = x; tkState.y = y; tkState.w = w; tkState.h = h;
+      tkState.autoFound = true;
       tkApply(); tkSave(false);
       return true;
     } catch (e) { return false; }
@@ -11334,7 +11340,15 @@
         }
         /* الوضع التلقائي: نظبط الإطار على التيكت المكتشف، وبعدها نقص على الإطار بس */
         try { tkAutoFit(shot0); } catch (e) {}
-        const still = tkCropStill(shot0);
+        let still = tkCropStill(shot0);
+        /* v10.188: القص فاضي (مفيش حواف)؟ نرجع للفريم كامل قبل أي قراءة */
+        try {
+          const st0 = Scanner.sharpStats(still.src, still.w, still.h, 320);
+          if (st0 && st0.score < 60 && still.w < shot0.w) {
+            still = capStill(shot0);
+            dlog('crop_empty_fallback', { crop: [still.w, still.h], score: st0.score });
+          }
+        } catch (e) {}
         try { liveReadReset(false); } catch (e) {}
         try { lastStill = still; readPasses = []; } catch (e) {}
         dlog('shot_captured', { kind: still.kind, w: still.w, h: still.h, frame: tkState ? { w: +tkState.w.toFixed(3), h: +tkState.h.toFixed(3), auto: !!tkState.auto } : null });
@@ -11560,8 +11574,10 @@
           logWrite(o);
         } catch (e) {}
         sendDailyLog();
-        el.className = 'chip live';
-        el.textContent = T('stepDone');
+        if (state.draft.imei1 || state.draft.name || state.draft.serial) {
+          el.className = 'chip live';
+          el.textContent = T('stepDone');
+        }
         setTimeout(() => showShotProgress(false), 350);
         jobSet('done', 100, T('jobDone'));
         openReviewSheet();
