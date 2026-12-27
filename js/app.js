@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.233';
+  const APP_VERSION = 'v10.235';
 
   const state = {
     devices: [],
@@ -5272,6 +5272,28 @@
     });
     return { fields: fields, conf: conf, stat: stat, passes: (passes || []).length };
   }
+  /* v10.234: «إعادة القراءة» بقت في شاشة المراجعة بس.
+     بتقفل المراجعة وترجع للكاميرا، والقيم اللي عدّلها المستخدم بتفضل زي ما هي
+     حتى لو رجع من غير تصوير، ولو صوّر تاني القراءة مش بتلمس اللي عدّله بإيده. */
+  function rereadManualSnapshot() {
+    const d = state.draft || {};
+    const rf = state.readFields || {};
+    const keep = {};
+    ['imei1', 'imei2', 'serial', 'name', 'code', 'storage', 'ram', 'colour'].forEach((k) => {
+      const cur = String(d[k] || '').trim();
+      if (!cur) return;
+      const read = String(rf[k] || '').trim();
+      if (cur !== read) keep[k] = cur;
+    });
+    state.rereadManual = keep;
+    return keep;
+  }
+  function rereadFromReview() {
+    try { rereadManualSnapshot(); } catch (e) { state.rereadManual = null; }
+    try { dlog('reread_open', { keep: Object.keys(state.rereadManual || {}).length }); } catch (e) {}
+    closeReviewSheet();
+    try { retakePhoto(); } catch (e) {}
+  }
   async function reReadStill(where) {
     if (!lastStill) return null;
     const t0 = Date.now();
@@ -5404,6 +5426,24 @@
   function applyOcrFields(f, conf, silent) {
     const filled = [];
     const d = state.draft;
+    /* v10.234: بعد «إعادة القراءة» أي حقل عدّله المستخدم بإيده ما يتغيّرش بالقراءة الجديدة */
+    try {
+      const keep = state.rereadManual;
+      if (keep && f) {
+        const unsure = [];
+        Object.keys(keep).forEach((k) => {
+          const nv = String((f[k === 'code' ? 'model' : k]) || '');
+          if (nv && nv !== keep[k]) unsure.push(k);
+          delete f[k];
+          if (k === 'code') delete f.model;
+        });
+        state.rereadManual = null;
+        if (unsure.length) {
+          state.unsure = state.unsure || {};
+          unsure.forEach((k) => { if (k === 'imei1' || k === 'imei2' || k === 'serial') state.unsure[k] = true; });
+        }
+      }
+    } catch (e) {}
     /* v10.133: نحفظ القيم زي ما اتقرت بالظبط (قبل أي تصحيح) عشان شاشة التعلّم تفرّق بين القراءة والتصحيح */
     try {
       if (f && (f.name || f.model || f.colour || f.storage || f.ram || f.serial || f.imei1 || f.imei2)) {
@@ -10544,11 +10584,10 @@
       say(T('admSaving'));
       try {
         const res = await adminCall('/admin/invites', { memberId: m.memberId });
-        const url = (res && (res.url || (res.invite && res.invite.url))) || '';
         const tok = (res && (res.token || (res.invite && res.invite.token))) || '';
         state.inviteId = (res && (res.inviteId || (res.invite && res.invite.inviteId))) || '';
-        if (!url && !tok) { say(T('syncFail'), true); return; }
-        const full = url || (location.origin + location.pathname + '#/join?t=' + tok);
+        const full = inviteLinkFrom(res);
+        if (!full) { say(T('brInviteNotReady'), true); return; }
         if (box) {
           box.hidden = false;
           box.className = 'admstat';
@@ -11843,6 +11882,18 @@
       '<button class="btn primary" id="pinSaveBtn" type="button"><span>' + esc(T('pinSave')) + '</span></button>';
     btn.parentElement.insertBefore(box, btn.nextSibling);
     const say = (m, bad) => { const st = $('#pinStat'); if (st) { st.hidden = false; st.className = 'admstat' + (bad ? ' bad' : ''); st.textContent = m; } };
+    /* v10.235: تحقق أثناء الكتابة — الطول والتطابق باينين قبل الحفظ */
+    const pinLive = () => {
+      const pin = (($('#pinNew') || {}).value || '').replace(/\D/g, '');
+      const pin2 = (($('#pinNew2') || {}).value || '').replace(/\D/g, '');
+      const saveBtn = $('#pinSaveBtn');
+      if (!pin && !pin2) { const st = $('#pinStat'); if (st) { st.hidden = true; st.textContent = ''; } if (saveBtn) saveBtn.disabled = false; return; }
+      if (pin.length < 4) { say(T('pinLiveShort'), true); if (saveBtn) saveBtn.disabled = true; return; }
+      if (pin2 && pin !== pin2) { say(T('pinLiveMismatch'), true); if (saveBtn) saveBtn.disabled = true; return; }
+      if (pin2 && pin === pin2) { say(T('pinLiveOk')); if (saveBtn) saveBtn.disabled = false; return; }
+      say(T('pinLiveOk')); if (saveBtn) saveBtn.disabled = false;
+    };
+    ['pinNew', 'pinNew2'].forEach((id) => { const el = $('#' + id); if (el) el.addEventListener('input', pinLive); });
     const save = $('#pinSaveBtn');
     if (save) save.addEventListener('click', async () => {
       const cur = ($('#pinCur') && $('#pinCur').value || '').replace(/\D/g, '');
@@ -12368,13 +12419,7 @@
       try { haptic('tap'); } catch (e) {}
       try { await liveReadPass(); } catch (e) {}
     });
-    if ($('#btnReread')) $('#btnReread').addEventListener('click', async () => {
-      const btn = $('#btnReread');
-      if (btn) btn.disabled = true;
-      haptic('tap');
-      try { await reReadStill('review'); } catch (e) {}
-      if (btn) btn.disabled = false;
-    });
+    if ($('#btnReread')) $('#btnReread').addEventListener('click', () => { rereadFromReview(); });
     $('#jobBtn').addEventListener('click', () => {
       if (state.job && state.job.state === 'failed') { retakePhoto(); return; }
       openReviewSheet();
@@ -12641,7 +12686,6 @@
           bcStopLive();
           tkShow(false);
       if ($('#btnRetake')) $('#btnRetake').hidden = false;
-      if ($('#btnReread')) $('#btnReread').hidden = false;
           if ($('#btnStart')) $('#btnStart').hidden = true;
         } catch (e) {}
         showShotProgress(true, 14, T('stepAnalyze'));
@@ -14104,6 +14148,16 @@
     }
   }
 
+  /* v10.235: لينك الدعوة — لو السيرفر رجّع الكود لوحده نبنيه، وممنوع نعرض لينك فاضي */
+  function inviteLinkFrom(res) {
+    let u = String((res && (res.url || res.link)) || '').trim();
+    if (u && /[?&#]invite=$/.test(u)) u = '';
+    if (u) return u;
+    const tok = String((res && (res.token || res.code || res.inviteCode || (res.invite && (res.invite.token || res.invite.code)))) || '').trim();
+    if (!tok) return '';
+    return location.origin + location.pathname + '#/join?t=' + encodeURIComponent(tok);
+  }
+
   function inviteMetaText(info) {
     if (!info || !info.url) return '';
     const bits = [];
@@ -14116,11 +14170,11 @@
   async function brLoadInvite() {
     try {
       const res = await adminCall('/admin/branch/invite');
-      state.brInvite = (res && res.url) || '';
+      state.brInvite = inviteLinkFrom(res);
       state.brInviteInfo = res || null;
     } catch (e) { state.brInvite = ''; state.brInviteInfo = null; }
     const el = $('#brInviteUrl');
-    if (el) el.textContent = state.brInvite || T('brInviteNone');
+    if (el) el.textContent = state.brInvite || T('brInviteNotReady');
     const meta = $('#brInviteMeta');
     if (meta) meta.textContent = inviteMetaText(state.brInviteInfo);
     return state.brInvite;
@@ -14130,10 +14184,10 @@
     if (!window.confirm(T('brInviteRotateAsk'))) return;
     try {
       const res = await adminCall('/admin/branch/invite', {});
-      state.brInvite = (res && res.url) || '';
+      state.brInvite = inviteLinkFrom(res);
       state.brInviteInfo = res || null;
       const el = $('#brInviteUrl');
-      if (el) el.textContent = state.brInvite || '';
+      if (el) el.textContent = state.brInvite || T('brInviteNotReady');
       const meta = $('#brInviteMeta');
       if (meta) meta.textContent = inviteMetaText(state.brInviteInfo);
       toast(T('brInviteRotated'));
@@ -14799,5 +14853,5 @@
     };
   } catch (e) {}
 
-  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
+  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
 })();
