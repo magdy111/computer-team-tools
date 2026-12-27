@@ -46,6 +46,7 @@
     </div>
     <button id="btnLang" type="button" hidden aria-hidden="true">EN</button>
   </div>
+  <button class="learnpill" id="learnPill" type="button" hidden aria-pressed="false"><i class="lpdot"></i><span id="learnPillTxt">تعلّم شغال</span><b id="learnPillCnt" hidden>٠</b></button>
   <div class="topactions">
     <button class="langbtn iconbtn" id="btnSearch" type="button" aria-label="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button>
     <button class="langbtn iconbtn bellbtn" id="btnBell" type="button" aria-label="Notifications" hidden><svg width="18" height="18"><use href="#i-bell"/></svg><i class="bellbadge" id="bellBadge" hidden></i></button>
@@ -67,6 +68,7 @@
     <div class="scanhero" id="scanHero">
       <button class="btn hero-scan" id="btnOpenCam" type="button"><svg width="20" height="20"><use href="#i-cam"/></svg><span>امسح التيكيت</span></button>
       <label class="hero-pick" id="btnPickMain" aria-label="من الصور"><svg width="17" height="17"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileInMain" accept="image/*" hidden></label>
+      <button class="hero-learn" id="btnLearnOpen" type="button" aria-pressed="false"><svg width="16" height="16"><use href="#i-pen"/></svg><span>تعلّم</span><b class="learncnt" id="learnCnt" hidden>٠</b></button>
       <button class="btn camopen" id="btnCamFallback" type="button" hidden><svg width="18" height="18"><use href="#i-cam"/></svg><span>التقاط بالكاميرا</span></button>
       <input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
     </div>
@@ -234,6 +236,33 @@
     </div>
     <div class="err" id="sendErr" hidden></div>
   </section>
+  <!-- ===== LEARNING ===== -->
+  <section class="screen" id="screen-learn" hidden>
+    <div class="lhead">
+      <button class="lback" id="learnBack" type="button">رجوع</button>
+      <b id="learnTitle">وضع التعلّم</b>
+      <label class="lswitch"><input type="checkbox" id="learnToggle"><i></i><span id="learnSwitchTxt">مقفول</span></label>
+    </div>
+    <div class="lnote" id="learnNote">—</div>
+    <div class="lacts">
+      <button class="btn primary" id="learnCam" type="button"><svg width="18" height="18"><use href="#i-cam"/></svg><span id="learnCamLbl">صوّر تيكت للتدريب</span></button>
+      <label class="btn ghost lpick" id="learnPick"><svg width="17" height="17"><use href="#i-image"/></svg><span id="learnPickLbl">من الصور</span><input type="file" id="learnFile" accept="image/*" hidden></label>
+    </div>
+    <div class="lsec"><div class="lsech" id="learnSumT">الملخص لكل موديل</div><div class="lsum" id="learnSum"></div></div>
+    <div class="lsec"><div class="lsech" id="learnLogT">سجل العينات</div><div class="llog" id="learnLog"></div></div>
+  </section>
+
+  <!-- شيت تأكيد العينة قبل الحفظ -->
+  <div class="lmodal" id="learnConfirm" hidden>
+    <div class="lcard">
+      <div class="lcardh"><b id="learnConfirmT">تأكيد العينة</b><button class="lx" id="lcClose" type="button" aria-label="إغلاق"><svg width="16" height="16"><use href="#i-x"/></svg></button></div>
+      <div class="lcbody" id="lcBody"></div>
+      <div class="lcfoot">
+        <button class="btn primary" id="lcOk" type="button"><svg width="18" height="18"><use href="#i-check"/></svg><span id="lcOkLbl">تأكيد وحفظ العينة</span></button>
+        <button class="btn ghost" id="lcBack" type="button"><span id="lcBackLbl">رجوع للتعديل</span></button>
+      </div>
+    </div>
+  </div>
 </main>
 
 <nav class="tabbar">
@@ -446,7 +475,6 @@
           <span class="camhead-t" id="camHeadTxt">الكاميرا</span>
           <div class="camhead-b">
             <button class="camhead-btn cam-auto" id="btnAuto" type="button" aria-pressed="false"><span id="btnAutoLbl">تلقائي</span></button>
-            <button class="camhead-btn cam-learn" id="btnLearn" type="button" aria-pressed="false"><span id="btnLearnLbl">تعلّم</span><b class="learncnt" id="learnCnt" hidden>٠</b></button>
             <label class="camhead-btn cam-pick" id="btnPick"><svg width="15" height="15"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileIn" accept="image/*" hidden></label>
             <button class="camhead-btn" id="btnTorch" type="button" hidden><span>فلاش</span></button>
           </div>
