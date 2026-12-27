@@ -39,6 +39,7 @@
 
 <header class="topbar">
   <div class="brand">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" fill="none" stroke="#0A0E12" stroke-width="2.2" stroke-linecap="round"/><path d="M8.5 11.6v1M11.2 9.8v4.4M14 10.9v1.9M16.7 10v3" stroke="#0A0E12" stroke-width="1.7" stroke-linecap="round"/></svg></span>
     <div class="brand-text">
       <h1 id="appTitle">DeviceLog</h1>
       <p id="appSub">—</p>
@@ -70,6 +71,10 @@
       <button class="hero-learn" id="btnLearnOpen" type="button" aria-pressed="false"><svg width="16" height="16"><use href="#i-pen"/></svg><span>تعلّم</span><b class="learncnt" id="learnCnt" hidden>٠</b></button>
       <button class="btn camopen" id="btnCamFallback" type="button" hidden><svg width="18" height="18"><use href="#i-cam"/></svg><span>التقاط بالكاميرا</span></button>
       <input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
+    </div>
+    <div class="learnhint" id="learnHint" hidden>
+      <span id="learnHintTxt">وضع التعلّم شغّال — أي حفظ بيتحفظ عينة مش سجل.</span>
+      <button type="button" id="learnOpenLog">السجل والملخص</button>
     </div>
 
     <div id="scanFormHolder">
