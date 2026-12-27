@@ -454,6 +454,21 @@
     return null;
   }
 
+  /* v10.169: مسار سريع — تمريرة واحدة على نسخة ١٢٨٠ رمادي (بدون خطة مناطق متعددة) */
+  async function decodeFast(source, w, h) {
+    try {
+      const maxW = 1280;
+      const k = Math.min(1, maxW / (w || 1));
+      const W = Math.max(1, Math.round((w || 1) * k)), H = Math.max(1, Math.round((h || 1) * k));
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+      if (!ctx) return [];
+      ctx.drawImage(source, 0, 0, w, h, 0, 0, W, H);
+      return await readCanvas(c);
+    } catch (e) { return []; }
+  }
+
   /* فك الباركود من صورة ثابتة: بنصغّرها الأول (الباركود بيتقرا عادي بمقاس أصغر) عشان السرعة */
   async function decodeSource(source, w, h, onProgress) {
     if (!w || !h) return [];
@@ -523,7 +538,7 @@
         return { w: st.width || 0, h: st.height || 0, aspect: st.width && st.height ? st.width / st.height : 0, facing: st.facingMode || '' };
       } catch (e) { return { w: 0, h: 0, aspect: 0, facing: '' }; }
     },
-    captureStill, decodeSource,
+    captureStill, decodeSource, decodeFast,
     loadZXing, loadWasm, toggleTorch, capture,
     isActive: () => active,
     torchAvailable: () => torchSupported,
