@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.72';
+  const APP_VERSION = 'v10.73';
 
   const state = {
     devices: [],
@@ -4809,9 +4809,12 @@
   }
 
   async function serverExport() {
+    /* v10.73: التصدير بدون بيانات شخصية افتراضيًا — الشخصية باختيار صريح */
+    let personal = false;
+    try { personal = window.confirm(T('admExportPersonalAsk')); } catch (e) { personal = false; }
     adminStatus(T('admSaving'));
     try {
-      const csv = await adminRaw('/admin/export?format=csv');
+      const csv = await adminRaw('/admin/export?format=csv' + (personal ? '&personal=1' : ''));
       const d = new Date();
       const name = 'DeviceLog-team-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.csv';
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
