@@ -1016,3 +1016,12 @@ body.pv-on .topbar{top:52px}
 .screen.dl-in-next{animation:dlInNext 240ms cubic-bezier(.22,.61,.36,1)}
 .screen.dl-in-prev{animation:dlInPrev 240ms cubic-bezier(.22,.61,.36,1)}
 #main{will-change:transform}
+
+/* v10.63: مجموعات الأعضاء بالفروع */
+.memgroup{margin-bottom:12px}
+.grph{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 7px}
+.grph b{font-size:12.5px;font-weight:800;color:var(--text)}
+.grph.none b{color:var(--muted)}
+.grph .cnt2{font-size:10.5px;font-weight:800;color:var(--accent);background:var(--accent-dim);border-radius:9px;padding:2px 8px}
+.msearch{margin:2px 0 10px}
+.msearch input{width:100%;padding:9px 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font:inherit;font-size:12.5px}
