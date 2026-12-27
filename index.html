@@ -74,12 +74,11 @@
     </div>
     <div class="learnhint" id="learnHint" hidden>
       <span id="learnHintTxt">وضع التعلّم شغّال — أي حفظ بيتحفظ عينة مش سجل.</span>
-      <button type="button" id="learnOpenLog">السجل والملخص</button>
     </div>
 
-    <div id="scanFormHolder">
     <div class="learnstamp" id="learnStamp" hidden>عينة تدريب</div>
     <div class="learnnote" id="learnNoteTop" hidden></div>
+    <div id="scanFormHolder">
     <div class="scanform" id="scanForm">
     <div class="editbar" id="editBar" hidden><span id="editBarTxt">تعديل جهاز محفوظ</span><button type="button" id="btnCancelEdit">إلغاء التعديل</button></div>
     <pre class="camdebug" id="camDebug" hidden></pre>
@@ -179,6 +178,28 @@
       <button class="btn ghost" id="btnClear" type="button"><svg width="17" height="17"><use href="#i-x"/></svg><span>إلغاء</span></button>
     </div>
     </div><!-- /scanFormHolder -->
+
+    <!-- v10.140: الملخص والسجل في نفس الصفحة (وضع التعلّم بس) -->
+    <div class="learninline" id="learnInline" hidden>
+      <div class="lsecwrap">
+        <button class="lsecbtn" id="learnSumToggle" type="button" aria-expanded="true"><span id="learnSumInlineT">إيه اللي التطبيق اتعلمه</span><b id="learnSumCnt"></b><i class="lchev">▾</i></button>
+        <div class="lsub">ملخص لكل موديل: كام عينة، وأنهي ألوان وسعات، ومقاس التيكت اللي اتعلمه.</div>
+        <div class="lsum" id="learnSumInline"></div>
+      </div>
+      <div class="lsecwrap">
+        <button class="lsecbtn closed" id="learnLogToggle" type="button" aria-expanded="false"><span id="learnLogInlineT">العينات السابقة</span><b id="learnLogCnt"></b><i class="lchev">▾</i></button>
+        <div class="lsub">كل عينة بتاريخها: اللي التطبيق قراه، واللي انت صحّحته.</div>
+        <div class="llog" id="learnLogInline" hidden></div>
+      </div>
+      <div class="lsecwrap">
+        <button class="lsecbtn closed" id="learnSetToggle" type="button" aria-expanded="false"><span>إعدادات التعلّم</span><i class="lchev">▾</i></button>
+        <div class="lsub">تشوف عينات الموبايل ده لوحده، أو عينات كل الأجهزة اللي بتستخدمها.</div>
+        <div class="ldevrow" id="learnDevRow" hidden>
+          <button class="ldev on" id="learnDevMine" type="button" data-dev="mine">عينات الموبايل ده</button>
+          <button class="ldev" id="learnDevAll" type="button" data-dev="all">كل الأجهزة</button>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- ===== LIST ===== -->
