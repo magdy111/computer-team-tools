@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.208';
+  const APP_VERSION = 'v10.209';
 
   const state = {
     devices: [],
@@ -4001,10 +4001,12 @@
   let saveBusy = false;
   /* v10.207: عدد لقطات البيرست حسب سرعة الجهاز (فريم > ٦٠ مللي = جهاز بطيء) */
   function burstN(base) {
-    let ms = 0;
+    let ms = 0, android = false;
     try { ms = (window.Scanner && Scanner.perf) ? Scanner.perf() : 0; } catch (e) { ms = 0; }
+    try { android = !!(window.Scanner && Scanner.isAndroid && Scanner.isAndroid()); } catch (e) { android = false; }
+    /* v10.209: أندرويد ٣ لقطات دايمًا — أبطأ في الفريمات ومفيش داعي للتهنيج */
     const slow = ms > 60;
-    const want = slow ? Math.min(base, 3) : base;
+    const want = android ? Math.min(base, 3) : (slow ? Math.min(base, 3) : base);
     try { if (slow) dlog('burst_slow', { ms: ms, n: want }); } catch (e) {}
     return want;
   }
@@ -9286,6 +9288,7 @@
       (isOwnerNow() ? '<div class="admnamebox"><input id="teamNameIn" type="text" autocomplete="off" maxlength="60" value="' + esc(teamName()) + '" placeholder="' + esc(T('teamNamePh')) + '"><button class="btn ghost" id="btnTeamName" type="button"><span>' + esc(T('teamNameSave')) + '</span></button></div>' : '') +
 
       '<button class="btn ghost" id="btnActivity" type="button"><span>' + esc(T('admActivity')) + '</span></button>' +
+      '<button class="btn ghost" id="btnAdminReqs" type="button"><span>' + esc(T('reqAdminTitle')) + '</span><span class="reqbadge" id="reqAdminBadge" hidden></span></button>' +
       (canExport() ? '<button class="btn ghost" id="btnAdmReports" type="button"><span>' + esc(T('admReports')) + '</span></button>' : '') +
       (canExport() && isOwnerNow() ? exportPersonalHtml() : '') +
       (canExport() ? '<button class="btn ghost" id="btnAdmExport" type="button"><span>' + esc(T('admExport')) + '</span></button>' : '') +
@@ -9834,6 +9837,7 @@
       wireMemberEditor();
       return;
     }
+    if (state.admin.view === 'reqs') { renderAdminReqs(); return; }
     if (state.admin.view === 'activity') {
       box.innerHTML = activityHtml();
       wireActivity();
@@ -10093,6 +10097,8 @@
     }));
     const addBtn = $('#btnAddMember');
     if (addBtn) addBtn.addEventListener('click', addMember);
+    const btnReqs = $('#btnAdminReqs');
+    if (btnReqs) btnReqs.addEventListener('click', () => { state.admin.view = 'reqs'; renderAdmin(); });
     const btnAct = $('#btnActivity');
     if (btnAct) btnAct.addEventListener('click', () => { state.admin.view = 'activity'; renderAdmin(); });
     const btnRep = $('#btnAdmReports');
@@ -11233,11 +11239,164 @@
       '<div class="syncstat" id="syncStat">' + esc(cfg.last ? T('syncLast', { t: cfg.last.slice(11, 16) }) : T('syncNever')) + '</div>' +
       '</div>' +
       (!linked && joinState === 'pending' ? brPendingHtml() : '') +
+      reqCardHtml() +
       membersReadonlyHtml() +
       brInviteCardHtml() +
       addMembersBlockHtml() +
       '</div>' +
       '</div>' + '</div>' + adminTabHtml;
+  }
+
+  /* ---------------- v10.209: طلبات الأعضاء (تعديل / استفسار) ---------------- */
+  const REQ_TYPES = [['edit', 'reqTypeEdit'], ['inquiry', 'reqTypeAsk'], ['other', 'reqTypeOther']];
+  const REQ_SEEN_KEY = 'dl.reqSeen';
+
+  async function reqCall(path, body) {
+    const headers = authHeaders(body ? { 'content-type': 'application/json' } : {});
+    const res = await fetch(SYNC_BASE + path, { method: body ? 'POST' : 'GET', headers: headers, body: body ? JSON.stringify(body) : undefined });
+    let d = null;
+    try { d = await res.json(); } catch (e) {}
+    if (res.status === 404 && d && d.error === 'not_found') { const e = new Error('not_enabled'); e.code = 'not_enabled'; throw e; }
+    if (!res.ok) { const e = new Error((d && (d.error || d.status)) || String(res.status)); e.status = res.status; e.data = d; throw e; }
+    return d || {};
+  }
+
+  function reqStatusLabel(st) {
+    const k = String(st || 'open');
+    if (k === 'answered' || k === 'done') return T('reqStAnswered');
+    if (k === 'closed') return T('reqStClosed');
+    if (k === 'rejected') return T('reqStRejected');
+    return T('reqStOpen');
+  }
+
+  function reqCardHtml() {
+    if (!myMember()) return '';
+    return '<div class="card" id="reqCard" style="margin-top:10px">' +
+      '<div class="card-title">' + esc(T('reqMine')) + '<span class="reqbadge" id="reqBadge" hidden></span></div>' +
+      '<div class="soon">' + esc(T('reqNote')) + '</div>' +
+      '<button class="btn ghost" id="btnReqNew" type="button"><span>' + esc(T('reqNewBtn')) + '</span></button>' +
+      '<div id="reqForm" hidden></div>' +
+      '<div id="reqList"><div class="adm-loading">' + esc(T('admSaving')) + '</div></div>' +
+      '<button class="btn ghost" id="btnReqRefresh" type="button"><span>' + esc(T('reqRefresh')) + '</span></button>' +
+      '</div>';
+  }
+
+  function reqFormHtml() {
+    const opts = REQ_TYPES.map(([k, l]) => '<option value="' + k + '">' + esc(T(l)) + '</option>').join('');
+    const devs = (state.devices || []).slice(0, 20).map((d) => '<option value="' + esc(d.id) + '">' + esc((d.name || d.code || '—') + ' · ' + (d.imei1 || '')) + '</option>').join('');
+    return '<div class="mfield" style="margin-top:8px"><label>' + esc(T('reqType')) + '</label><select id="reqType">' + opts + '</select></div>' +
+      '<div class="mfield"><label>' + esc(T('reqText')) + '</label><textarea id="reqText" maxlength="1000" rows="4" placeholder="' + esc(T('reqTextPh')) + '"></textarea>' +
+      '<div class="soon" id="reqCount">٠ / ١٠٠٠</div></div>' +
+      (devs ? '<div class="mfield"><label>' + esc(T('reqLink')) + '</label><select id="reqDev"><option value="">' + esc(T('reqLinkNone')) + '</option>' + devs + '</select></div>' : '') +
+      '<button class="btn primary" id="btnReqSend" type="button"><span>' + esc(T('reqSend')) + '</span></button>';
+  }
+
+  function wireReqCard() {
+    const card = $('#reqCard');
+    if (!card) return;
+    const nb = $('#btnReqNew');
+    if (nb) nb.addEventListener('click', () => {
+      const f = $('#reqForm');
+      if (!f) return;
+      if (f.hidden) {
+        f.innerHTML = reqFormHtml();
+        f.hidden = false;
+        const tx = $('#reqText');
+        if (tx) {
+          tx.addEventListener('input', () => { const c = $('#reqCount'); if (c) c.textContent = num(String(tx.value || '').length) + ' / ' + num(1000); });
+          tx.focus();
+        }
+        const sb = $('#btnReqSend');
+        if (sb) sb.addEventListener('click', sendReq);
+      } else { f.hidden = true; f.innerHTML = ''; }
+    });
+    const rb = $('#btnReqRefresh');
+    if (rb) rb.addEventListener('click', () => loadMyReqs());
+    loadMyReqs();
+  }
+
+  async function sendReq() {
+    const type = (($('#reqType') || {}).value) || 'inquiry';
+    const text = String((($('#reqText') || {}).value) || '').trim();
+    const rid = (($('#reqDev') || {}).value) || '';
+    if (!text) { toast(T('reqTextEmpty'), true); return; }
+    if (text.length > 1000) { toast(T('reqTextLong'), true); return; }
+    const btn = $('#btnReqSend');
+    if (btn) btn.disabled = true;
+    try {
+      const body = { type: type, text: text };
+      if (rid) body.recordId = rid;
+      await reqCall('/requests', body);
+      toast(T('reqSent'));
+      const f = $('#reqForm'); if (f) { f.hidden = true; f.innerHTML = ''; }
+      loadMyReqs();
+    } catch (e) {
+      toast(e && e.code === 'not_enabled' ? T('reqNotEnabled') : (navigator.onLine === false ? T('syncOffline') : T('admErrGeneric')), true);
+    } finally { if (btn) btn.disabled = false; }
+  }
+
+  async function loadMyReqs() {
+    const box = $('#reqList');
+    if (!box) return;
+    try {
+      const d = await reqCall('/requests/mine');
+      const list = (d && (d.requests || d.items)) || [];
+      state.myReqs = list;
+      const unseen = list.filter((r) => (r.status === 'answered' || r.status === 'done') && Number(r.repliedAt || 0) > Number(localStorage.getItem(REQ_SEEN_KEY) || 0)).length;
+      const badge = $('#reqBadge');
+      if (badge) { badge.hidden = !unseen; badge.textContent = num(unseen); }
+      if (!list.length) { box.innerHTML = '<div class="soon">' + esc(T('reqNone')) + '</div>'; return; }
+      box.innerHTML = list.map((r) => '<div class="reqrow"><div class="reqtop"><b>' + esc(T((REQ_TYPES.find(([k]) => k === r.type) || [0, 'reqTypeOther'])[1])) + '</b>' +
+        '<span class="reqst ' + esc(String(r.status || 'open')) + '">' + esc(reqStatusLabel(r.status)) + '</span></div>' +
+        '<div class="reqtxt">' + esc(String(r.text || '').slice(0, 300)) + '</div>' +
+        (r.reply ? '<div class="reqreply"><b>' + esc(T('reqOwnerReply')) + '</b> ' + esc(String(r.reply).slice(0, 400)) + '</div>' : '') +
+        '</div>').join('');
+      try { localStorage.setItem(REQ_SEEN_KEY, String(Date.now())); } catch (e) {}
+    } catch (e) {
+      box.innerHTML = '<div class="soon">' + esc(e && e.code === 'not_enabled' ? T('reqNotEnabled') : T('reqLoadFail')) + '</div>';
+    }
+  }
+
+  /* لوحة المالك: قايمة الطلبات + الرد */
+  async function renderAdminReqs() {
+    const box = $('#adminBody');
+    if (!box) return;
+    box.innerHTML = '<div class="adm-loading">' + esc(T('admSaving')) + '</div>';
+    let list = [];
+    try {
+      const d = await reqCall('/requests');
+      list = (d && (d.requests || d.items)) || [];
+    } catch (e) {
+      box.innerHTML = '<div class="soon">' + esc(e && e.code === 'not_enabled' ? T('reqNotEnabled') : T('reqLoadFail')) + '</div>';
+      return;
+    }
+    const open = list.filter((r) => !r.status || r.status === 'open').length;
+    box.innerHTML = '<div class="card-title">' + esc(T('reqAdminTitle')) + (open ? '<span class="reqbadge">' + num(open) + '</span>' : '') + '</div>' +
+      (list.length ? list.map((r) => '<div class="reqrow" data-rid="' + esc(r.requestId || r.id || '') + '">' +
+        '<div class="reqtop"><b>' + esc(r.memberName || r.name || '—') + '</b><span class="reqst ' + esc(String(r.status || 'open')) + '">' + esc(reqStatusLabel(r.status)) + '</span></div>' +
+        '<div class="reqtxt">' + esc(String(r.text || '').slice(0, 300)) + '</div>' +
+        (r.reply ? '<div class="reqreply"><b>' + esc(T('reqOwnerReply')) + '</b> ' + esc(String(r.reply).slice(0, 300)) + '</div>' : '') +
+        '<div class="reqform2"><textarea class="reqReplyIn" rows="2" placeholder="' + esc(T('reqReplyPh')) + '"></textarea>' +
+        '<button class="btn primary reqSendReply" type="button"><span>' + esc(T('reqReplySend')) + '</span></button></div>' +
+        '</div>').join('') : '<div class="soon">' + esc(T('reqNone')) + '</div>');
+    box.querySelectorAll('.reqrow').forEach((row) => {
+      const b = row.querySelector('.reqSendReply');
+      if (!b) return;
+      b.addEventListener('click', async () => {
+        const ta = row.querySelector('.reqReplyIn');
+        const reply = String((ta && ta.value) || '').trim();
+        if (!reply) { toast(T('reqReplyEmpty'), true); return; }
+        b.disabled = true;
+        try {
+          await reqCall('/requests/reply', { requestId: row.dataset.rid, reply: reply, status: 'answered' });
+          toast(T('reqReplySent'));
+          renderAdminReqs();
+        } catch (e) {
+          toast(e && e.code === 'not_enabled' ? T('reqNotEnabled') : T('admErrGeneric'), true);
+          b.disabled = false;
+        }
+      });
+    });
   }
 
   function renderTeamScreen() {
@@ -11252,6 +11411,7 @@
       return;
     }
     box.innerHTML = teamSectionHtml();
+    try { wireReqCard(); } catch (e) {}
     try { if (needCodeNow() && canAdmin()) { const ab = $('#adminBody'); if (ab && state.teamTab === 'admin') renderAdmin(); } } catch (e) {}
     $('#btnSync').addEventListener('click', () => syncNow($('#btnSync'), $('#syncStat')));
     const cp = $('#btnCopyCode');
@@ -11941,7 +12101,13 @@
         const el = $('#camState');
         if (st === 'live') { $('#btnShot').disabled = false; el.className = 'chip live'; el.textContent = T('camLive'); showHint(T('camHintLive'), 'info'); const fb = $('#btnCamFallback'); if (fb) fb.hidden = true; }
         else if (st === 'starting') { el.className = 'chip'; el.textContent = T('camStarting'); }
-        else if (st === 'denied') { $('#btnShot').disabled = true; el.className = 'chip'; el.textContent = T('camDeniedShort'); showHint(T('camDenied'), 'warn'); showCamFallback(); }
+        else if (st === 'denied') {
+          $('#btnShot').disabled = true; el.className = 'chip'; el.textContent = T('camDeniedShort');
+          /* v10.209: WebView على أندرويد بيرفض الكاميرا لو الغلاف مش ضابط onPermissionRequest */
+          let wv = false; try { wv = !!(window.Scanner && Scanner.isWebView && Scanner.isWebView()); } catch (e) {}
+          showHint(wv ? T('camWebView') : T('camDenied'), 'warn');
+          showCamFallback();
+        }
         else if (st === 'unsupported') { $('#btnShot').disabled = true; el.className = 'chip'; el.textContent = T('camUnsupportedShort'); showHint(T('camUnsupported'), 'warn'); showCamFallback(); }
         else if (st === 'error') { $('#btnShot').disabled = true; el.className = 'chip'; el.textContent = T('camErrorShort'); showHint(T('camError'), 'warn'); showCamFallback(); }
         else { el.className = 'chip'; el.textContent = T('camIdle'); }
