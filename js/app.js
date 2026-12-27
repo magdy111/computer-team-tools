@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.177';
+  const APP_VERSION = 'v10.178';
 
   const state = {
     devices: [],
@@ -10588,6 +10588,7 @@
       settingsGroup(T('setGroupUpdates'),
         setBtn(T('checkUpdate'), 'btnCheck') +
         '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>' +
+        setBtn(T('statsRow'), 'btnReadStats') +
         '<label class="setrow"><span>' + esc(T('torchAssist')) + '</span><span class="sw' + (torchAssistOn() ? ' on' : '') + '"><input type="checkbox" id="swTorch"' + (torchAssistOn() ? ' checked' : '') + '><i></i></span></label>') +
       '';
 
@@ -10638,6 +10639,8 @@
       if (sw) sw.classList.toggle('on', e.target.checked);
       try { toast(e.target.checked ? T('learnOnToast') : T('learnOffToast')); } catch (err) {}
     });
+    const stBtn = $('#btnReadStats');
+    if (stBtn) stBtn.addEventListener('click', () => { closeSettings(); openReadStats(); });
     const swT = $('#swTorch');
     if (swT) swT.addEventListener('change', (e) => {
       localStorage.setItem('dl.torchAssist', e.target.checked ? '1' : '0');
@@ -11291,6 +11294,25 @@
         const readState = (state.draft.imei1 && state.draft.imei2 && state.draft.name) ? 'readOk'
           : ((state.draft.imei1 || state.draft.serial || state.draft.name) ? 'readPartial' : 'readFail');
         logBump(readState);
+        /* v10.178: إحصاء لكل موديل — إجمالي الأول وبعدين تفصيل لكل موديل */
+        try {
+          const o2 = logRead();
+          o2.models = o2.models || {};
+          const mk = String(state.draft.name || state.draft.code || T('statsUnknown')).slice(0, 40);
+          const mm = o2.models[mk] || { n: 0, ok: 0, part: 0, fail: 0, reasons: {} };
+          mm.n++;
+          if (readState === 'readOk') mm.ok++;
+          else if (readState === 'readPartial') mm.part++;
+          else mm.fail++;
+          const miss = [];
+          if (!state.draft.imei1) miss.push('no_imei1');
+          if (!state.draft.imei2) miss.push('no_imei2');
+          if (!state.draft.name) miss.push('no_name');
+          if (!state.draft.serial) miss.push('no_serial');
+          if (miss.length) mm.reasons[miss.join('+')] = (mm.reasons[miss.join('+')] || 0) + 1;
+          o2.models[mk] = mm;
+          logWrite(o2);
+        } catch (e) {}
         try {
           const o = logRead();
           if (res && res.ms) { o.msSum += res.ms; o.msN++; }
@@ -11635,6 +11657,57 @@
     }
   }
 
+  /* v10.178: إحصاءات القراءة — الإجمالي الأول، وتحته تفصيل لكل موديل */
+  function openReadStats() {
+    const o = logRead();
+    const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
+    const total = o.shots || 0;
+    const avg = o.msN ? Math.round(o.msSum / o.msN) : 0;
+    let html = '<div class="stats-wrap">';
+    html += '<div class="stats-grid">' +
+      '<div class="stat"><b>' + num(total) + '</b><span>' + esc(T('statsShots')) + '</span></div>' +
+      '<div class="stat ok"><b>' + pct(o.readOk || 0, total) + '</b><span>' + esc(T('statsOk')) + '</span></div>' +
+      '<div class="stat mid"><b>' + pct(o.readPartial || 0, total) + '</b><span>' + esc(T('statsPartial')) + '</span></div>' +
+      '<div class="stat bad"><b>' + pct(o.readFail || 0, total) + '</b><span>' + esc(T('statsFail')) + '</span></div>' +
+      '</div>';
+    if (avg) html += '<div class="stats-line">' + esc(T('statsAvg')) + ': <b>' + num(avg) + ' ms</b></div>';
+    const reasons = logTop(o.reasons);
+    if (reasons.length) {
+      html += '<div class="stats-sub">' + esc(T('statsReasons')) + '</div><ul class="stats-list">';
+      reasons.forEach((r) => { html += '<li><span>' + esc(T('reason_' + r.k) || r.k) + '</span><b>' + num(r.n) + '</b></li>'; });
+      html += '</ul>';
+    }
+    const models = Object.keys(o.models || {});
+    if (models.length) {
+      models.sort((a, b) => (o.models[b].n || 0) - (o.models[a].n || 0));
+      html += '<div class="stats-sub">' + esc(T('statsModels')) + '</div>';
+      models.slice(0, 30).forEach((k) => {
+        const m = o.models[k] || {};
+        html += '<details class="stats-model"><summary><span>' + esc(k) + '</span><b>' +
+          num(m.n || 0) + ' · ' + pct(m.ok || 0, m.n || 0) + '</b></summary><div class="stats-mbody">' +
+          esc(T('statsOk')) + ': ' + num(m.ok || 0) + ' · ' + esc(T('statsPartial')) + ': ' + num(m.part || 0) +
+          ' · ' + esc(T('statsFail')) + ': ' + num(m.fail || 0);
+        const rs = Object.keys(m.reasons || {});
+        if (rs.length) {
+          html += '<ul class="stats-list">';
+          rs.sort((a, b) => m.reasons[b] - m.reasons[a]).slice(0, 5).forEach((r) => {
+            html += '<li><span>' + esc(T('reason_' + r) || r) + '</span><b>' + num(m.reasons[r]) + '</b></li>';
+          });
+          html += '</ul>';
+        }
+        html += '</div></details>';
+      });
+    } else {
+      html += '<div class="stats-line">' + esc(T('statsNone')) + '</div>';
+    }
+    html += '</div>';
+    const st = $('#sheetTitle');
+    if (st) st.textContent = T('statsTitle');
+    $('#sheetScroll').innerHTML = html;
+    $('#modal').hidden = false;
+    try { history.pushState({ dlStats: 1 }, ''); } catch (e) {}
+  }
+
   function dlogExport() {
     const head = {
       app: 'DeviceLog', version: APP_VERSION,
@@ -11729,10 +11802,11 @@
         raw.reasons = raw.reasons || {};
         raw.brands = raw.brands || {};
         raw.errors = raw.errors || {};
+        raw.models = raw.models || {};
         return raw;
       }
     } catch (e) {}
-    return { day: logToday(), shots: 0, readOk: 0, readPartial: 0, readFail: 0, saves: 0, sentAt: 0, msSum: 0, msN: 0, reasons: {}, brands: {}, errors: {} };
+    return { day: logToday(), shots: 0, readOk: 0, readPartial: 0, readFail: 0, saves: 0, sentAt: 0, msSum: 0, msN: 0, reasons: {}, brands: {}, errors: {}, models: {} };
   }
   function logCount(map, k) {
     if (!k) return;
