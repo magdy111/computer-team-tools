@@ -984,3 +984,7 @@ body.offline{padding-top:32px}
 .brcard .mfield{margin-bottom:12px}
 /* التوست وهو فيه شيت مفتوح: فوق الشيت تحت الهيدر، مش فوق عنوانه */
 body.modal-open .toast{top:calc(var(--topH,56px) + 12px);bottom:auto}
+
+/* v10.50: تنبيه تحت الحقل (IMEI/الموديل) */
+.field .fhint{display:block;margin:4px 2px 0;font-size:11.5px;line-height:1.5;color:#f0a35e}
+.field .fhint[hidden]{display:none}
