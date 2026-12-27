@@ -19724,6 +19724,900 @@
    "code": "A3296",
    "spec_source": "https://support.apple.com/en-us/121032",
    "official_source": "https://support.apple.com/en-us/121032"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A55 5G",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Mar 2024",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-A556B",
+    "SM-A556B/DS",
+    "SM-A556E",
+    "SM-A556E/DS",
+    "SM-A556U",
+    "SM-A556U1",
+    "SM-A556W",
+    "SM-A5560"
+   ],
+   "code": "SM-A556B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A56 5G",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Mar 2025",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "SM-A566B",
+    "SM-A566B/DS",
+    "SM-A566E",
+    "SM-A566E/DS",
+    "SM-A566U",
+    "SM-A566U1",
+    "SM-A566W",
+    "SM-A5660"
+   ],
+   "code": "SM-A566B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A36 5G",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Mar 2025",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-A366B",
+    "SM-A366B/DS",
+    "SM-A366E",
+    "SM-A366E/DS",
+    "SM-A366U",
+    "SM-A366U1",
+    "SM-A366W",
+    "SM-A3660"
+   ],
+   "code": "SM-A366B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A26 5G",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Mar 2025",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-A266B",
+    "SM-A266B/DS",
+    "SM-A266E",
+    "SM-A266E/DS",
+    "SM-A266U",
+    "SM-A266U1",
+    "SM-A266W",
+    "SM-A2660"
+   ],
+   "code": "SM-A266B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A16 5G",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Oct 2024",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-A166B",
+    "SM-A166B/DS",
+    "SM-A166E",
+    "SM-A166E/DS",
+    "SM-A166U",
+    "SM-A166U1",
+    "SM-A166W",
+    "SM-A1660"
+   ],
+   "code": "SM-A166B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A16 4G",
+   "network": "4G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Oct 2024",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-A165F",
+    "SM-A165F/DS",
+    "SM-A165M",
+    "SM-A165M/DS"
+   ],
+   "code": "SM-A165F",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A25 5G",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Dec 2023",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-A256B",
+    "SM-A256B/DS",
+    "SM-A256E",
+    "SM-A256E/DS",
+    "SM-A256U",
+    "SM-A256U1",
+    "SM-A2560"
+   ],
+   "code": "SM-A256B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A15 5G",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Dec 2023",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-A156B",
+    "SM-A156B/DS",
+    "SM-A156E",
+    "SM-A156E/DS",
+    "SM-A156U",
+    "SM-A156U1",
+    "SM-A156M",
+    "SM-A156M/DS"
+   ],
+   "code": "SM-A156B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A15 4G",
+   "network": "4G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Dec 2023",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-A155F",
+    "SM-A155F/DS",
+    "SM-A155M",
+    "SM-A155M/DS"
+   ],
+   "code": "SM-A155F",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A35 5G",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Mar 2024",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-A356B",
+    "SM-A356B/DS",
+    "SM-A356E",
+    "SM-A356E/DS",
+    "SM-A356U",
+    "SM-A356U1",
+    "SM-A356W",
+    "SM-A3560"
+   ],
+   "code": "SM-A356B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A54 5G",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Mar 2023",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-A546B",
+    "SM-A546B/DS",
+    "SM-A546E",
+    "SM-A546E/DS",
+    "SM-A546U",
+    "SM-A546U1",
+    "SM-A546W",
+    "SM-A5460"
+   ],
+   "code": "SM-A546B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A34 5G",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Mar 2023",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-A346B",
+    "SM-A346B/DS",
+    "SM-A346E",
+    "SM-A346E/DS",
+    "SM-A346M",
+    "SM-A346M/DS",
+    "SM-A3460"
+   ],
+   "code": "SM-A346B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A24",
+   "network": "4G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Apr 2023",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-A245F",
+    "SM-A245F/DS",
+    "SM-A245M",
+    "SM-A245M/DS"
+   ],
+   "code": "SM-A245F",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A14 5G",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Jan 2023",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "SM-A146B",
+    "SM-A146B/DS",
+    "SM-A146P",
+    "SM-A146P/DS",
+    "SM-A146U",
+    "SM-A146U1",
+    "SM-A146W"
+   ],
+   "code": "SM-A146B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A14 4G",
+   "network": "4G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Feb 2023",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "SM-A145F",
+    "SM-A145F/DS",
+    "SM-A145M",
+    "SM-A145M/DS",
+    "SM-A145P",
+    "SM-A145P/DS"
+   ],
+   "code": "SM-A145F",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A05s",
+   "network": "4G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Sep 2023",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "SM-A057F",
+    "SM-A057F/DS",
+    "SM-A057M",
+    "SM-A057M/DS",
+    "SM-A057G",
+    "SM-A057G/DS"
+   ],
+   "code": "SM-A057F",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A05",
+   "network": "4G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Sep 2023",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "SM-A055F",
+    "SM-A055F/DS",
+    "SM-A055M",
+    "SM-A055M/DS"
+   ],
+   "code": "SM-A055F",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy S24",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Jan 2024",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-S921B",
+    "SM-S921B/DS",
+    "SM-S921U",
+    "SM-S921U1",
+    "SM-S921W",
+    "SM-S921N",
+    "SM-S9210",
+    "SM-S921E",
+    "SM-S921E/DS"
+   ],
+   "code": "SM-S921B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy S24+",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Jan 2024",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "SM-S926B",
+    "SM-S926B/DS",
+    "SM-S926U",
+    "SM-S926U1",
+    "SM-S926W",
+    "SM-S926N",
+    "SM-S9260",
+    "SM-S926E",
+    "SM-S926E/DS"
+   ],
+   "code": "SM-S926B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy S24 Ultra",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Jan 2024",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "SM-S928B",
+    "SM-S928B/DS",
+    "SM-S928U",
+    "SM-S928U1",
+    "SM-S928W",
+    "SM-S928N",
+    "SM-S9280",
+    "SM-S928E",
+    "SM-S928E/DS"
+   ],
+   "code": "SM-S928B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy S23",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Feb 2023",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-S911B",
+    "SM-S911B/DS",
+    "SM-S911U",
+    "SM-S911U1",
+    "SM-S911W",
+    "SM-S911N",
+    "SM-S9110",
+    "SM-S911E",
+    "SM-S911E/DS"
+   ],
+   "code": "SM-S911B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy S23+",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Feb 2023",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-S916B",
+    "SM-S916B/DS",
+    "SM-S916U",
+    "SM-S916U1",
+    "SM-S916W",
+    "SM-S916N",
+    "SM-S9160",
+    "SM-S916E",
+    "SM-S916E/DS"
+   ],
+   "code": "SM-S916B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy S23 Ultra",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Feb 2023",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "SM-S918B",
+    "SM-S918B/DS",
+    "SM-S918U",
+    "SM-S918U1",
+    "SM-S918W",
+    "SM-S918N",
+    "SM-S9180",
+    "SM-S918E",
+    "SM-S918E/DS"
+   ],
+   "code": "SM-S918B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy Z Flip5",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Aug 2023",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-F731B",
+    "SM-F731B/DS",
+    "SM-F731U",
+    "SM-F731U1",
+    "SM-F731W",
+    "SM-F731N",
+    "SM-F7310"
+   ],
+   "code": "SM-F731B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy Z Fold5",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Aug 2023",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "SM-F946B",
+    "SM-F946B/DS",
+    "SM-F946U",
+    "SM-F946U1",
+    "SM-F946W",
+    "SM-F946N",
+    "SM-F9460"
+   ],
+   "code": "SM-F946B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy M15 5G",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Mar 2024",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-M156B",
+    "SM-M156B/DS",
+    "SM-M156E",
+    "SM-M156E/DS"
+   ],
+   "code": "SM-M156B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy M35 5G",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Apr 2024",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-M356B",
+    "SM-M356B/DS",
+    "SM-M356E",
+    "SM-M356E/DS"
+   ],
+   "code": "SM-M356B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy M55 5G",
+   "network": "5G",
+   "storage": "",
+   "ram": "",
+   "variant_flags": [],
+   "announced": "Apr 2024",
+   "source": "samsung-official-model-numbers",
+   "colors": [],
+   "colorsAr": [],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "SM-M556B",
+    "SM-M556B/DS",
+    "SM-M556E",
+    "SM-M556E/DS"
+   ],
+   "code": "SM-M556B",
+   "spec_source": "Samsung model numbers (SM- prefix) per region"
   }
  ]
 }
