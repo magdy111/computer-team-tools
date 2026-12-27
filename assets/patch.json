@@ -1,17 +1,17 @@
 {
- "assetsVersion": 10243,
- "minAssetsVersion": 10243,
- "appVersion": "v10.243",
- "generatedAt": "2026-12-27T17:27:08Z",
+ "assetsVersion": 10248,
+ "minAssetsVersion": 10248,
+ "appVersion": "v10.248",
+ "generatedAt": "2026-12-27T17:34:28Z",
  "patch": {
-  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10243.zip",
-  "size": 459433,
-  "sha256": "25d29da29b1494cdb90c07d4a2fa15cd3e1ec4595d299299b83a0386398bf7cc"
+  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10248.zip",
+  "size": 460898,
+  "sha256": "c509d9760702ea02fbfbc798e05f2169af1d67610959a27e081a734e7ab74ec5"
  },
  "files": [
   {
    "path": "app-version.json",
-   "sha256": "1ccb867290411c34fc734dc9e06558cd725d4b9f52d06da9650497f56e5b8298",
+   "sha256": "582fb9d143a15fafa6b06a26bf83cc3df2d82af77270b44b15a4f30b15457e77",
    "size": 49
   },
   {
@@ -26,8 +26,8 @@
   },
   {
    "path": "css/app.css",
-   "sha256": "ec75e77e707247ade829fa923e25e62dc35a59be398a8b14f93778a0dacb5e70",
-   "size": 138572
+   "sha256": "9e3cc3b51306a25e2b0d62b16cfe964c08ca56767a24f748188c35c4ad6f7382",
+   "size": 138908
   },
   {
    "path": "css/fonts.css",
@@ -36,8 +36,8 @@
   },
   {
    "path": "index.html",
-   "sha256": "bdb918acd718106c08796888529d5fe3dc5f8c444fe67522b8308e944cbed84a",
-   "size": 37411
+   "sha256": "4ee3cdd7aee90f14291f6570bb00dacadb33b64b237fa4c0cab6a95e9f66e35f",
+   "size": 37465
   },
   {
    "path": "ml-config.json",
@@ -46,8 +46,8 @@
   },
   {
    "path": "js/app.js",
-   "sha256": "21c19121f69063b0532c27cfc00e7c01fbb6a738a11878b5536482b0bd0099cc",
-   "size": 740185
+   "sha256": "75bbb746b37f4d174e1d988d0f7d7d2ed1b9c598f344cda5c8d138f7f576e1d1",
+   "size": 743717
   },
   {
    "path": "js/bcworker.js",
@@ -66,8 +66,8 @@
   },
   {
    "path": "js/i18n.js",
-   "sha256": "8e3e7e8fbab594a8db272ef992d1fc1b0030395924d6f26a59305e89e50fb099",
-   "size": 109407
+   "sha256": "f33a0d2ee2945f18f6a71bce7a5bcdad0938816369177fc64fd670076f5b5c9e",
+   "size": 110382
   },
   {
    "path": "js/label.js",
@@ -91,7 +91,7 @@
   },
   {
    "path": "sw.js",
-   "sha256": "838cd4ceb64fc36a1634eda9a15996da962e9f9c469875fba6a930197985d5cb",
+   "sha256": "162286101df302def3f89acb80109e64e76266df23963217e6aba95b797dbdbd",
    "size": 4871
   },
   {
