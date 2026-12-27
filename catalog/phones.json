@@ -19740,8 +19740,18 @@
    "variant_flags": [],
    "announced": "Mar 2024",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Iceblue",
+    "Lilac",
+    "Navy",
+    "Lemon"
+   ],
+   "colorsAr": [
+    "أزرق ثلجي",
+    "ليلكي",
+    "كحلي",
+    "ليموني"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -19760,7 +19770,7 @@
     "SM-A5560"
    ],
    "code": "SM-A556B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -19817,8 +19827,18 @@
    "variant_flags": [],
    "announced": "Mar 2025",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Lavender",
+    "Black",
+    "White",
+    "Lime"
+   ],
+   "colorsAr": [
+    "لافندر",
+    "أسود",
+    "أبيض",
+    "ليموني"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -19838,7 +19858,7 @@
     "SM-A3660"
    ],
    "code": "SM-A366B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -19855,8 +19875,18 @@
    "variant_flags": [],
    "announced": "Mar 2025",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Black",
+    "White",
+    "Mint",
+    "Peach Pink"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "نعناعي",
+    "خوخي وردي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -19875,7 +19905,7 @@
     "SM-A2660"
    ],
    "code": "SM-A266B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -19935,8 +19965,16 @@
    "variant_flags": [],
    "announced": "Oct 2024",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Gray",
+    "Water Green",
+    "Midnight Blue"
+   ],
+   "colorsAr": [
+    "رمادي",
+    "أخضر مائي",
+    "أزرق منتصف الليل"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -19953,7 +19991,7 @@
     "SM-A165M/DS"
    ],
    "code": "SM-A165F",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -20051,8 +20089,18 @@
    "variant_flags": [],
    "announced": "Dec 2023",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Brave Black",
+    "Optimistic Blue",
+    "Magical Blue",
+    "Personality Yellow"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أزرق",
+    "أزرق",
+    "أصفر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -20069,7 +20117,7 @@
     "SM-A155M/DS"
    ],
    "code": "SM-A155F",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -20087,8 +20135,18 @@
    "variant_flags": [],
    "announced": "Mar 2024",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Iceblue",
+    "Lilac",
+    "Navy",
+    "Lemon"
+   ],
+   "colorsAr": [
+    "أزرق ثلجي",
+    "ليلكي",
+    "كحلي",
+    "ليموني"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -20108,7 +20166,7 @@
     "SM-A3560"
    ],
    "code": "SM-A356B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -20126,8 +20184,18 @@
    "variant_flags": [],
    "announced": "Mar 2023",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Awesome Lime",
+    "Graphite",
+    "Awesome Violet",
+    "Awesome White"
+   ],
+   "colorsAr": [
+    "ليموني",
+    "جرافيت",
+    "بنفسجي",
+    "أبيض"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -20147,7 +20215,7 @@
     "SM-A5460"
    ],
    "code": "SM-A546B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -20203,8 +20271,18 @@
    "variant_flags": [],
    "announced": "Apr 2023",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Black",
+    "Lime Green",
+    "Blue Gradient",
+    "Dark Red"
+   ],
+   "colorsAr": [
+    "أسود",
+    "ليموني أخضر",
+    "أزرق متدرج",
+    "أحمر غامق"
+   ],
    "storages": [
     "128GB"
    ],
@@ -20220,7 +20298,7 @@
     "SM-A245M/DS"
    ],
    "code": "SM-A245F",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -20276,8 +20354,18 @@
    "variant_flags": [],
    "announced": "Feb 2023",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Black",
+    "Dark Red",
+    "Silver",
+    "Green"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أحمر غامق",
+    "فضي",
+    "أخضر"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -20295,7 +20383,7 @@
     "SM-A145P/DS"
    ],
    "code": "SM-A145F",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -20350,8 +20438,16 @@
    "variant_flags": [],
    "announced": "Sep 2023",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Black",
+    "Silver",
+    "Light Green"
+   ],
+   "colorsAr": [
+    "أسود",
+    "فضي",
+    "أخضر فاتح"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -20367,7 +20463,7 @@
     "SM-A055M/DS"
    ],
    "code": "SM-A055F",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -20385,8 +20481,24 @@
    "variant_flags": [],
    "announced": "Jan 2024",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Onyx Black",
+    "Marble Grey",
+    "Cobalt Violet",
+    "Amber Yellow",
+    "Jade Green",
+    "Sandstone Orange",
+    "Sapphire Blue"
+   ],
+   "colorsAr": [
+    "أسود أونيكس",
+    "رمادي رخامي",
+    "كوبالت بنفسجي",
+    "عنبري أصفر",
+    "يشمي أخضر",
+    "برتقالي",
+    "أزرق أزرق ياقوتي"
+   ],
    "storages": [
     "128GB",
     "256GB",
@@ -20407,7 +20519,7 @@
     "SM-S921E/DS"
    ],
    "code": "SM-S921B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -20424,8 +20536,24 @@
    "variant_flags": [],
    "announced": "Jan 2024",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Onyx Black",
+    "Marble Grey",
+    "Cobalt Violet",
+    "Amber Yellow",
+    "Jade Green",
+    "Sandstone Orange",
+    "Sapphire Blue"
+   ],
+   "colorsAr": [
+    "أسود أونيكس",
+    "رمادي رخامي",
+    "كوبالت بنفسجي",
+    "عنبري أصفر",
+    "يشمي أخضر",
+    "برتقالي",
+    "أزرق أزرق ياقوتي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -20445,7 +20573,7 @@
     "SM-S926E/DS"
    ],
    "code": "SM-S926B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -20463,8 +20591,24 @@
    "variant_flags": [],
    "announced": "Jan 2024",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Titanium Black",
+    "Titanium Gray",
+    "Titanium Violet",
+    "Titanium Yellow",
+    "Titanium Blue",
+    "Titanium Green",
+    "Titanium Orange"
+   ],
+   "colorsAr": [
+    "أسود تيتانيوم",
+    "رمادي تيتانيوم",
+    "بنفسجي تيتانيوم",
+    "أصفر تيتانيوم",
+    "أزرق تيتانيوم",
+    "أخضر تيتانيوم",
+    "برتقالي تيتانيوم"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -20485,7 +20629,7 @@
     "SM-S928E/DS"
    ],
    "code": "SM-S928B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -20503,8 +20647,22 @@
    "variant_flags": [],
    "announced": "Feb 2023",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Phantom Black",
+    "Cream",
+    "Green",
+    "Lavender",
+    "Graphite",
+    "Lime"
+   ],
+   "colorsAr": [
+    "أسود شبحي",
+    "كريمي",
+    "أخضر",
+    "لافندر",
+    "جرافيت",
+    "ليموني"
+   ],
    "storages": [
     "128GB",
     "256GB",
@@ -20525,7 +20683,7 @@
     "SM-S911E/DS"
    ],
    "code": "SM-S911B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -20542,8 +20700,22 @@
    "variant_flags": [],
    "announced": "Feb 2023",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Phantom Black",
+    "Cream",
+    "Green",
+    "Lavender",
+    "Graphite",
+    "Lime"
+   ],
+   "colorsAr": [
+    "أسود شبحي",
+    "كريمي",
+    "أخضر",
+    "لافندر",
+    "جرافيت",
+    "ليموني"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -20563,7 +20735,7 @@
     "SM-S916E/DS"
    ],
    "code": "SM-S916B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -20582,8 +20754,26 @@
    "variant_flags": [],
    "announced": "Feb 2023",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Phantom Black",
+    "Green",
+    "Cream",
+    "Lavender",
+    "Graphite",
+    "Sky Blue",
+    "Lime",
+    "Red"
+   ],
+   "colorsAr": [
+    "أسود شبحي",
+    "أخضر",
+    "كريمي",
+    "لافندر",
+    "جرافيت",
+    "أزرق سماوي",
+    "ليموني",
+    "أحمر"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -20605,7 +20795,7 @@
     "SM-S918E/DS"
    ],
    "code": "SM-S918B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -20622,8 +20812,26 @@
    "variant_flags": [],
    "announced": "Aug 2023",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Mint",
+    "Graphite",
+    "Cream",
+    "Lavender",
+    "Gray",
+    "Blue",
+    "Green",
+    "Yellow"
+   ],
+   "colorsAr": [
+    "نعناعي",
+    "جرافيت",
+    "كريمي",
+    "لافندر",
+    "رمادي",
+    "أزرق",
+    "أخضر",
+    "أصفر"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -20641,7 +20849,7 @@
     "SM-F7310"
    ],
    "code": "SM-F731B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -20659,8 +20867,20 @@
    "variant_flags": [],
    "announced": "Aug 2023",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Icy Blue",
+    "Phantom Black",
+    "Cream",
+    "Gray",
+    "Blue"
+   ],
+   "colorsAr": [
+    "أزرق",
+    "أسود شبحي",
+    "كريمي",
+    "رمادي",
+    "أزرق"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -20679,7 +20899,7 @@
     "SM-F9460"
    ],
    "code": "SM-F946B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -20698,8 +20918,16 @@
    "variant_flags": [],
    "announced": "Mar 2024",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Light Blue",
+    "Dark Blue",
+    "Gray"
+   ],
+   "colorsAr": [
+    "أزرق فاتح",
+    "أزرق غامق",
+    "رمادي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -20716,7 +20944,7 @@
     "SM-M156E/DS"
    ],
    "code": "SM-M156B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -20734,8 +20962,16 @@
    "variant_flags": [],
    "announced": "Apr 2024",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Dark Blue",
+    "Light Blue",
+    "Gray"
+   ],
+   "colorsAr": [
+    "أزرق غامق",
+    "أزرق فاتح",
+    "رمادي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -20751,7 +20987,7 @@
     "SM-M356E/DS"
    ],
    "code": "SM-M356B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   },
   {
    "brand": "Samsung",
@@ -20769,8 +21005,14 @@
    "variant_flags": [],
    "announced": "Apr 2024",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Dark Blue",
+    "Light Green"
+   ],
+   "colorsAr": [
+    "أزرق غامق",
+    "أخضر فاتح"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -20786,7 +21028,7 @@
     "SM-M556E/DS"
    ],
    "code": "SM-M556B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
   }
  ]
 }
