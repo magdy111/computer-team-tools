@@ -1,7 +1,7 @@
 {
- "version": "v10.77",
- "sha256": "9aca9cb186bcef63ead953a05860628d09022ec492ee221139d7ee269c9b9e8b",
- "size": 151715,
+ "version": "v10.78",
+ "sha256": "0ba1816e26a57cdd18e67b08f6857fc4585ca03bd3989d3a7f3566dd44fca91d",
+ "size": 151719,
  "files": [
   "index.html",
   "css/app.css",
