@@ -730,7 +730,7 @@
   }
 
   /* لقطة أوضح واحدة من ٣–٥ لقطات متتالية */
-  async function captureSharpest(el, n) {
+  async function captureSharpest(el, n, onFirst) {
     n = Math.max(1, Math.min(5, n || 4));
     const video = el || videoEl;
     const tAll = Date.now();
@@ -748,6 +748,8 @@
           try { fr.close && fr.close(); } catch (e) {}
           const s = sharpStats(c, c.width, c.height);
           cands.push({ c, w: c.width, h: c.height, s: s ? s.score : 0, mean: s ? s.mean : 0, kind: 'grab' });
+          /* v10.176: أول إطار بيبدأ عليه فك الباركود على طول — بالتوازي مع باقي اللقطات */
+          if (i === 0 && typeof onFirst === 'function') { try { onFirst(cands[0]); } catch (e) {} }
           if (i < n - 1) await new Promise((r) => setTimeout(r, 55));
         }
       }
