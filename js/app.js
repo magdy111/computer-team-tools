@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.30';
+  const APP_VERSION = 'v10.31';
 
   const state = {
     devices: [],
@@ -5497,7 +5497,7 @@
     let tok = '';
     try {
       const q = new URLSearchParams(location.search || '');
-      tok = (q.get('invite') || q.get('t') || '').trim();
+      tok = (q.get('invite') || '').trim();
     } catch (e) {}
     if (!tok) {
       const m = /#\/join\?t=([A-Za-z0-9._-]+)/.exec(location.hash || '');
@@ -5903,6 +5903,7 @@
       el.textContent = T('offlineBanner');
       el.hidden = !off;
     }
+    document.body.classList.toggle('offline', off);
     if (off) syncStateSet('fail');
   }
 
@@ -7102,6 +7103,7 @@
     wireNotifs();
     wireBranchSheets();
   wireBrRenameSheet();
+  wireOffline();
     notifUnread().catch(() => {});
     notifPollStart();
     document.addEventListener('visibilitychange', () => { if (!document.hidden) notifUnread().catch(() => {}); });
@@ -7366,7 +7368,7 @@
     let t = '';
     try {
       const q = new URLSearchParams(location.search || '');
-      t = (q.get('invite') || q.get('t') || '').trim();
+      t = (q.get('invite') || '').trim();
     } catch (e) {}
     if (!t) {
       const m = /#\/join\?t=([A-Za-z0-9._-]+)/.exec(location.hash || '');
