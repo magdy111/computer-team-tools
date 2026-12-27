@@ -19934,8 +19934,18 @@
    "variant_flags": [],
    "announced": "Oct 2024",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Blue Black",
+    "Light Gray",
+    "Gold",
+    "Light Green"
+   ],
+   "colorsAr": [
+    "أسود مزرق",
+    "رمادي فاتح",
+    "ذهبي",
+    "أخضر فاتح"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -19946,17 +19956,19 @@
     "8GB"
    ],
    "model_codes": [
+    "SM-A1660",
     "SM-A166B",
     "SM-A166B/DS",
     "SM-A166E",
     "SM-A166E/DS",
+    "SM-A166P",
+    "SM-A166P/DS",
     "SM-A166U",
     "SM-A166U1",
-    "SM-A166W",
-    "SM-A1660"
+    "SM-A166W"
    ],
    "code": "SM-A166B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "https://www.gsmarena.com/model-13346.php"
   },
   {
    "brand": "Samsung",
@@ -20068,8 +20080,18 @@
    "variant_flags": [],
    "announced": "Dec 2023",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Brave Black",
+    "Personality Yellow",
+    "Magical Blue",
+    "Optimistic Blue"
+   ],
+   "colorsAr": [
+    "أسود جسور",
+    "أصفر مميز",
+    "أزرق ساحر",
+    "أزرق متفائل"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -20084,13 +20106,21 @@
     "SM-A156B/DS",
     "SM-A156E",
     "SM-A156E/DS",
+    "SM-A156E/DSN",
+    "SM-A156M",
+    "SM-A156M/DS",
+    "SM-A156P",
+    "SM-A156P/DS",
+    "SM-A156P/DSN",
+    "SM-A156P/N",
     "SM-A156U",
     "SM-A156U1",
-    "SM-A156M",
-    "SM-A156M/DS"
+    "SM-A156U1/DS",
+    "SM-A156W",
+    "SM-S156VL"
    ],
    "code": "SM-A156B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "https://www.gsmarena.com/model-12638.php"
   },
   {
    "brand": "Samsung",
@@ -20346,8 +20376,18 @@
    "variant_flags": [],
    "announced": "Jan 2023",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Black",
+    "Light Green",
+    "Dark Red",
+    "Silver"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أخضر فاتح",
+    "أحمر غامق",
+    "فضي"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -20359,14 +20399,19 @@
    "model_codes": [
     "SM-A146B",
     "SM-A146B/DS",
+    "SM-A146M",
     "SM-A146P",
     "SM-A146P/DS",
+    "SM-A146P/DSN",
+    "SM-A146P/N",
     "SM-A146U",
     "SM-A146U1",
-    "SM-A146W"
+    "SM-A146U1/DS",
+    "SM-A146W",
+    "SM-S146VL"
    ],
    "code": "SM-A146B",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "https://www.gsmarena.com/model-12004.php"
   },
   {
    "brand": "Samsung",
@@ -20431,8 +20476,18 @@
    "variant_flags": [],
    "announced": "Sep 2023",
    "source": "samsung-official-model-numbers",
-   "colors": [],
-   "colorsAr": [],
+   "colors": [
+    "Black",
+    "Silver",
+    "Light Green",
+    "Violet"
+   ],
+   "colorsAr": [
+    "أسود",
+    "فضي",
+    "أخضر فاتح",
+    "بنفسجي"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -20444,13 +20499,14 @@
    "model_codes": [
     "SM-A057F",
     "SM-A057F/DS",
-    "SM-A057M",
-    "SM-A057M/DS",
     "SM-A057G",
-    "SM-A057G/DS"
+    "SM-A057G/DS",
+    "SM-A057G/DSN",
+    "SM-A057M",
+    "SM-A057M/DS"
    ],
    "code": "SM-A057F",
-   "spec_source": "Samsung model numbers (SM- prefix) per region"
+   "spec_source": "https://www.gsmarena.com/model-12584.php"
   },
   {
    "brand": "Samsung",
@@ -21270,6 +21326,86 @@
     "ذهبي",
     "أبيض"
    ]
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A06 5G",
+   "network": "5G",
+   "storage": [
+    "64",
+    "128"
+   ],
+   "ram": [
+    "4",
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Feb 2025",
+   "colors": [
+    "Black",
+    "Gray",
+    "Light Green"
+   ],
+   "colorsAr": [
+    "أسود",
+    "رمادي",
+    "أخضر فاتح"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "SM-A066B",
+    "SM-A066B/DS"
+   ],
+   "code": "SM-A066B",
+   "source": "gsmarena",
+   "spec_source": "https://www.gsmarena.com/model-13662.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy M16",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6",
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Feb 2025",
+   "colors": [
+    "Thunder Black",
+    "MInt Green",
+    "Blush Pink"
+   ],
+   "colorsAr": [
+    "أسود رعدي",
+    "أخضر نعناعي",
+    "وردي خجل"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-M166P",
+    "SM-M166P/DS"
+   ],
+   "code": "SM-M166P",
+   "source": "gsmarena",
+   "spec_source": "https://www.gsmarena.com/model-13680.php"
   }
  ]
 }
