@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.147';
+  const APP_VERSION = 'v10.148';
 
   const state = {
     devices: [],
@@ -1474,7 +1474,7 @@
   }
   function learnFrameText(fr) {
     if (!fr) return '';
-    const pct = (v) => num(Math.round(v * 100)) + '٪';
+    const pct = (v) => num(Math.round(v * 100)) + ((document.documentElement.lang === 'en') ? '%' : '٪');
     return pct(fr.w) + ' × ' + pct(fr.h);
   }
 
@@ -3308,8 +3308,14 @@
     const shown = rows.slice(0, limit);
     const body = $('#listBody');
     if (!rows.length) {
-      body.innerHTML = '<div class="empty-state"><svg width="40" height="40"><use href="#i-list"/></svg>' +
-        (state.devices.length ? T('noResults') : T('emptyList')) + '</div>';
+      /* v10.148: رسالة الفراغ حسب الفلتر الشغّال — مش «مفيش نتائج بحث» على طول */
+      let msg = T('noResults');
+      if (!state.devices.length) msg = T('emptyList');
+      else if (state.reviewFilter === true) msg = T('emptyReview');
+      else if (state.newOnly) msg = T('emptyNew');
+      else if (state.needsSet) msg = T('emptyNeeds');
+      else if (!state.search.trim() && state.brand !== '*') msg = T('emptyBrand');
+      body.innerHTML = '<div class="empty-state"><svg width="40" height="40"><use href="#i-list"/></svg>' + msg + '</div>';
       return;
     }
 
@@ -9161,12 +9167,22 @@
     applyStaticLabels();
     syncShellVars();
     renderList(); renderSend(); refreshFields();
+    try { learnPaint(); learnRender(); } catch (e) {}
     if (!$('#settings').hidden) openSettings();
   }
 
   /* نصوص ثابتة في index.html لازم تتغير مع اللغة */
   function applyStaticLabels() {
     const setTxt = (sel, key) => { const el = document.querySelector(sel); if (el) el.textContent = T(key); };
+    /* v10.148: كل نصوص وضع التعلّم الثابتة بقت مربوطة بمفاتيح ترجمة */
+    ['#learnSumInlineT:learnSumT', '#learnLogInlineT:learnLogT', '#learnSumT:learnSumT', '#learnLogT:learnLogT',
+     '#learnSumSub:learnSumSub', '#learnLogSub:learnLogSub', '#learnSetT:learnSetT', '#learnSetSub:learnSetSub',
+     '#learnDevMineT:learnDevMine', '#learnDevAllT:learnDevAll', '#learnStampTxt:learnStampTxt',
+     '#learnConfirmT:learnConfirmT', '#lcOkLbl:learnOk', '#lcBackLbl:learnBackEdit',
+     '#learnHintTxt:learnHintTxt', '#learnNote:learnNote', '#learnTitle:learnTitle',
+     '#learnCamLbl:learnCam', '#learnPickLbl:learnPick', '#camHeadTxt:camHead',
+     '#cropScan:learnCropBtn', '#learnSwitchTxt:learnSwitchOn'
+    ].forEach((p) => { const i = p.indexOf(':'); setTxt(p.slice(0, i), p.slice(i + 1)); });
     setTxt('#btnOpenCam span', 'camStart');
     setTxt('#btnPickMain span', 'camPick');
     setTxt('#btnStart span', 'camStart');
@@ -9590,9 +9606,11 @@
     $('#btnLang').addEventListener('click', () => {
       I18N.set(I18N.lang === 'ar' ? 'en' : 'ar');
       applyStatic();
+      applyStaticLabels();
       refreshFields();
       renderList();
       renderSend();
+      try { learnPaint(); learnRender(); } catch (e) {}
     });
 
     const legacyLearn = $('#btnLearn');
