@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.221';
+  const APP_VERSION = 'v10.223';
 
   const state = {
     devices: [],
@@ -11947,7 +11947,7 @@
         setRow(T('setPlatform'), platformLabel()) +
         setRow(T('setOs'), (uaInfo().os || '—')) +
         setRow(T('setDevice'), devLabel()) +
-        setRow(T('mlUsage'), mlUsageLabel()) +
+        '<div class="setrow"><span>' + esc(T('mlUsage')) + '</span><b class="setval" id="mlUseVal">' + esc(mlUsageLabel()) + '</b></div>' +
         (shellDiagReady() ? setBtn(T('diagApp'), 'btnDiagApp') : '') +
         setBtn(T('logNow'), 'btnLogNow') +
         setBtn(T('logDownload'), 'btnDlog')) +
@@ -13210,9 +13210,13 @@
         const r = await fetch(u, { cache: 'no-store' });
         if (!r.ok) continue;
         const d = await r.json();
-        if (d && typeof d === 'object') {
+        /* لازم يكون إعداد حقيقي — أي رد تاني (زي {"ok":true} من مسار مش موجود) بيتجاهل */
+        const okCfg = d && typeof d === 'object' && !Array.isArray(d) &&
+          ('enabled' in d || 'monthlyCapMB' in d || 'uploadUrl' in d || 'wifiOnly' in d || 'modelVersion' in d);
+        if (okCfg) {
           try { localStorage.setItem(MLCFG_KEY, JSON.stringify(d)); } catch (e) {}
           dlog('ml_config', { enabled: d.enabled !== false, model: String(d.modelVersion || '').slice(0, 20), src: i ? 'site' : 'server' });
+          mlPaintRow();
           return mlCfg();
         }
       } catch (e) {}
@@ -13326,6 +13330,7 @@
     const u = mlUsage();
     u.b = (Number(u.b) || 0) + Math.max(0, Number(bytes) || 0);
     try { localStorage.setItem(MLUSE_KEY, JSON.stringify(u)); } catch (e) {}
+    mlPaintRow();
   }
   function mlCapLeft() {
     if (mlNet() === 'wifi') return Infinity;
@@ -13347,6 +13352,9 @@
   function mlUsageLabel() {
     const used = Math.round((Number(mlUsage().b) || 0) / 104857.6) / 10;
     return num(used) + ' / ' + num(mlCapMB()) + ' ' + T('mlMB') + ' · ' + mlNetLabel() + (mlCapHit() ? ' · ' + T('mlCapReached') : '');
+  }
+  function mlPaintRow() {
+    try { const el = document.getElementById('mlUseVal'); if (el) el.textContent = mlUsageLabel(); } catch (e) {}
   }
   let mlCapLogged = '';
   function mlCapLog() {
