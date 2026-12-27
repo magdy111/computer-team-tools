@@ -1246,3 +1246,6 @@ body:not(.has-draft) #screen-scan{padding-bottom:6px}
 
 /* إطار المقابض هو الوحيد: المستطيل المرسوم القديم (.frame) بيتشال */
 .camfull-open .frame{display:none !important}
+
+/* حقول الاختيار: مش قابلة للكتابة، وبتفتح المنتقي */
+input.pickslot{cursor:pointer;caret-color:transparent}
