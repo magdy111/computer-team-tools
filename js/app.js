@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.99';
+  const APP_VERSION = 'v10.100';
 
   const state = {
     devices: [],
@@ -234,7 +234,7 @@
     $('#lImei2').innerHTML = T('lImei2') + ' <small>' + T('lImei2Opt') + '</small>';
     $('#lSerial').textContent = T('lSerial');
     $('#lStorage').textContent = T('lStorage');
-    $('#lRam').textContent = T('lRam');
+    if ($('#lRam')) $('#lRam').textContent = T('lRam');
     $('#lColour').textContent = T('lColour');
     $('#lBarcode').textContent = T('lBarcode');
 
@@ -754,6 +754,42 @@
     return k3 ? SPECS[k3] : null;
   }
 
+  /* فئات المساحة/الرام من نسخ الموديل كلها (الكتالوج) */
+  /* كل نسخ الموديل من الكتالوج: مساحات ورامات مجمّعة من كل النسخ */
+  function srVariants(name) {
+    const key = normName(name);
+    if (!key) return null;
+    const ms = (typeof catalog !== 'undefined' && catalog && Array.isArray(catalog.models)) ? catalog.models : [];
+    const hits = ms.filter((m) => normName(m.name) === key);
+    if (!hits.length) return null;
+    const st = [], rm = [];
+    hits.forEach((m) => {
+      (m.storage || []).forEach((x) => { const v = String(x); if (st.indexOf(v) < 0) st.push(v); });
+      (m.ram || []).forEach((x) => { const v = String(x); if (rm.indexOf(v) < 0) rm.push(v); });
+    });
+    if (!st.length && !rm.length) return null;
+    return { storage: st, ram: rm };
+  }
+
+  function srCheck(d) {
+    const name = (d.name || '').trim() || (d.code ? (modelFromCode(d.code) || '') : '');
+    const sp = srVariants(name) || specFor(name);
+    if (!sp) return null;
+    const st = String(d.storage || '').trim();
+    const rm = String(d.ram || '').trim();
+    const stL = (sp.storage || []).map(String);
+    const rmL = (sp.ram || []).map(String);
+    const stOk = !st || !stL.length || stL.indexOf(st) >= 0;
+    const rmOk = !rm || !rmL.length || rmL.indexOf(rm) >= 0;
+    if (stOk && rmOk) return { ok: true };
+    const near = (v, list) => {
+      if (!list.length) return '';
+      const n = Number(v) || 0;
+      return list.slice().sort((a, b) => Math.abs(Number(a) - n) - Math.abs(Number(b) - n))[0];
+    };
+    return { ok: false, fixSt: stOk ? st : near(st, stL), fixRm: rmOk ? rm : near(rm, rmL), stL: stL, rmL: rmL };
+  }
+
   function brandOfName(name) {
     const t = String(name || '').toLowerCase();
     if (!t) return '';
@@ -1089,7 +1125,7 @@
       { k: 'imei1', label: 'IMEI 1' },
       { k: 'imei2', label: 'IMEI 2' },
       { k: 'serial', label: lab('#lSerial', T('lSerial')) },
-      { k: 'storage', label: lab('#lStorage', T('lStorage')) }
+      { k: 'storage', label: T('lSR') }
     ];
     el.innerHTML = rows.map(r => {
       const conf = r.k === 'name' ? nameConfidence() : null;
@@ -1458,11 +1494,11 @@
       d.imei1 && luhn(d.imei1) ? d.imei1 : '',
       d.imei2 && luhn(d.imei2) ? d.imei2 : '',
       d.serial || '',
-      d.storage || '',
+      (d.storage || d.ram) ? (d.storage || '?') + '/' + (d.ram || '?') : '',
       d.colour || ''
     ];
     const done = vals.filter(Boolean).length;
-    const txt = num(done) + ' ' + T('rvOf') + ' ' + num(6);
+    const txt = num(done) + ' ' + T('rvOf') + ' ' + num(5);
     const b = $('#progBadge');
     if (b) { b.textContent = txt; b.classList.toggle('full', done === 6); }
     const rc = $('#rvCount');
@@ -1533,7 +1569,14 @@
     d.sr = [d.storage, d.ram].filter(Boolean).join('|');
     const ramF = $('#ramField'), ramC = $('#ramChips');
     if (ramF) ramF.hidden = isIphone();
-    if (ramC) ramC.hidden = isIphone();
+    if (ramC) ramC.hidden = true;
+    const iph = isIphone();
+    const ramIn = $('#fRam');
+    if (ramIn) ramIn.hidden = iph;
+    const srSlash = document.querySelector('.srslash');
+    if (srSlash) srSlash.hidden = iph;
+    const lSR = $('#lSR');
+    if (lSR) lSR.textContent = iph ? T('lStorage') : T('lSR');
     renderSizeChips();
     renderColourChips();
     const nb = brandOfName(d.name);
@@ -1547,11 +1590,37 @@
       if (k === 'imei1' && d[k] && !luhn(d[k])) filled = false;
       if (k === 'imei2' && d[k] && !luhn(d[k])) filled = false;
       const serialUnsure = k === 'serial' && !!d[k] && serialAmbiguous(d[k]);
+      if (k === 'storage' || k === 'ram') return;   /* صف واحد للاتنين — بيتحسب تحت */
       wrap.classList.toggle('filled', !!d[k]);
       wrap.classList.toggle('bad', k.indexOf('imei') === 0 && !!d[k] && !luhn(d[k]));
       wrap.classList.toggle('unsure', serialUnsure);
       if (ok) ok.hidden = !filled || serialUnsure;
     });
+    /* صف المساحة والرام: حالة واحدة، والتحقق على نسخ الموديل */
+    const srF = $('#srField');
+    if (srF) {
+      const hasSR = !!(d.storage || d.ram);
+      const chk = srCheck(d);
+      const badSR = !!(hasSR && chk && !chk.ok);
+      srF.classList.toggle('filled', hasSR);
+      srF.classList.toggle('unsure', badSR);
+      const srOk = srF.querySelector('[data-ok]');
+      if (srOk) srOk.hidden = !hasSR || badSR;
+      const hint = $('#srHint');
+      if (hint) {
+        hint.hidden = !badSR;
+        if (badSR) {
+          const want = [chk.fixSt, chk.fixRm].filter(Boolean).map((x) => num(x)).join(' / ');
+          hint.innerHTML = esc(T('srWrong')) + ' <b id="srFix" role="button" tabindex="0">' + esc(want) + '</b>';
+          const fx = $('#srFix');
+          if (fx) fx.addEventListener('click', () => {
+            if (chk.fixSt) setDraftField('storage', chk.fixSt);
+            if (chk.fixRm) setDraftField('ram', chk.fixRm);
+            refreshFields();
+          });
+        }
+      }
+    }
     const done = [d.code || d.name, d.imei1 && luhn(d.imei1) ? d.imei1 : '', d.imei2 && luhn(d.imei2) ? d.imei2 : ''].filter(Boolean).length;
     $('#progTxt').textContent = T('progress', { n: num(done) });
     $('#progBar').style.width = Math.round((done / 3) * 100) + '%';
