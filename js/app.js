@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.60';
+  const APP_VERSION = 'v10.61';
 
   const state = {
     devices: [],
@@ -1187,6 +1187,107 @@
     if (name === 'team') renderTeamScreen();
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
   }
+
+  /* ---------- v10.61: تنقل زي الآيفون — سحب للرجوع + سحب بين التابات (٣٧٥ بس) ---------- */
+  (function dlGestures() {
+    if (window.__dlGestures) return;
+    window.__dlGestures = 1;
+    const TABS = ['scan', 'list', 'team', 'send'];
+    const narrow = () => window.innerWidth < 800;
+    const rtl = () => (document.documentElement.getAttribute('dir') || 'rtl') === 'rtl';
+    const host = () => document.querySelector('#main') || document.body;
+    const openSheet = () => {
+      const list = Array.from(document.querySelectorAll('.detail-modal, .sheet-modal')).filter(m => !m.hidden);
+      return list.length ? list[list.length - 1] : null;
+    };
+    const horizBlock = (t) => {
+      for (let n = t; n && n !== document.body; n = n.parentElement) {
+        if (n.matches && n.matches('input,textarea,select,[data-nodrag]')) return true;
+        const cs = n.nodeType === 1 ? getComputedStyle(n) : null;
+        if (cs && /(auto|scroll)/.test(cs.overflowX) && n.scrollWidth > n.clientWidth + 4) return true;
+      }
+      return false;
+    };
+    let sx = 0, sy = 0, dx = 0, dy = 0, mode = '', el = null, live = false;
+    const reset = () => { if (el) { el.style.transition = 'transform 180ms cubic-bezier(.22,.61,.36,1)'; el.style.transform = ''; el.style.opacity = ''; setTimeout(() => { if (el) { el.style.transition = ''; } }, 200); } el = null; mode = ''; live = false; };
+
+    document.addEventListener('touchstart', (e) => {
+      if (!narrow() || e.touches.length !== 1) { mode = ''; return; }
+      const t = e.touches[0];
+      sx = t.clientX; sy = t.clientY; dx = 0; dy = 0; live = false; el = null; mode = '';
+      if (horizBlock(e.target)) return;
+      const sheet = openSheet();
+      const edge = rtl() ? (window.innerWidth - sx) : sx;
+      if (sheet) { mode = 'sheet'; el = sheet; return; }
+      if (edge < 26) { mode = 'back'; el = host(); return; }
+      mode = 'tab'; el = host();
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+      if (!mode || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      dx = t.clientX - sx; dy = t.clientY - sy;
+      if (!live) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        if (Math.abs(dy) > Math.abs(dx) * 1.3) { mode = ''; return; }   /* سكرول رأسي — مش جيست */
+        live = true;
+        if (el) el.style.transition = 'none';
+      }
+      if (!el) return;
+      const shift = mode === 'sheet' ? Math.max(0, dy) : dx;
+      if (mode === 'sheet') { el.style.transform = 'translate3d(0,' + shift + 'px,0)'; return; }
+      const w = window.innerWidth || 375;
+      const damp = 1 - Math.min(Math.abs(shift) / (w * 2.4), 0.35);
+      el.style.transform = 'translate3d(' + (shift * damp) + 'px,0,0)';
+      if (mode === 'back') el.style.opacity = String(1 - Math.min(Math.abs(shift) / (w * 2), 0.25));
+    }, { passive: true });
+
+    document.addEventListener('touchend', () => {
+      if (!mode) return;
+      const w = window.innerWidth || 375;
+      const done = Math.abs(mode === 'sheet' ? dy : dx) > Math.min(90, w * 0.28);
+      const m = mode, d = dx;
+      if (m === 'sheet') {
+        if (done && el) {
+          el.style.transition = 'transform 200ms ease-out';
+          el.style.transform = 'translate3d(0,' + (el.getBoundingClientRect().height + 40) + 'px,0)';
+          setTimeout(() => { const s = el; s.style.transition = ''; s.style.transform = ''; s.hidden = true; try { lockBody(false); } catch (e) {} }, 200);
+          mode = ''; el = null; return;
+        }
+        reset(); return;
+      }
+      if (!live) { reset(); return; }
+      if (!done) { reset(); return; }
+      if (m === 'back') {
+        if (el) { el.style.transition = 'transform 180ms ease-out'; el.style.transform = 'translate3d(' + (rtl() ? w : -w) + 'px,0,0)'; el.style.opacity = '0.6'; }
+        setTimeout(() => {
+          if (el) { el.style.transition = ''; el.style.transform = ''; el.style.opacity = ''; }
+          el = null;
+          let blocked = false;
+          try { blocked = (typeof hasUnsaved === 'function') && hasUnsaved(); } catch (e) {}
+          if (blocked && !window.confirm(T('pvUnsaved'))) return;
+          if (history.state && history.length > 1) history.back();
+          else setTab('scan');
+        }, 180);
+        mode = ''; live = false;
+        return;
+      }
+      /* تبديل تاب */
+      const i = TABS.indexOf(state.tab);
+      const nextIdx = d < 0 ? i + 1 : i - 1;
+      reset();
+      if (nextIdx < 0 || nextIdx >= TABS.length) return;
+      const target = TABS[nextIdx];
+      setTab(target);
+      const scr = document.getElementById('screen-' + target);
+      if (scr) {
+        const cls = d < 0 ? 'dl-in-next' : 'dl-in-prev';
+        scr.classList.add(cls);
+        setTimeout(() => scr.classList.remove(cls), 260);
+      }
+      mode = ''; live = false;
+    }, { passive: true });
+  })();
 
   /* ---------------- scan / draft ---------------- */
   let hintTimer = 0, darkTimer = 0, chipTaps = 0, chipTapTimer = 0, debugOpen = false;
