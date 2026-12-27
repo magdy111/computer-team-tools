@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.131';
+  const APP_VERSION = 'v10.132';
 
   const state = {
     devices: [],
@@ -3913,7 +3913,8 @@
       y: Math.min(0.95, Math.max(0, num(v.y, TK_DEFAULT.y))),
       w: Math.min(1, Math.max(0.12, num(v.w, TK_DEFAULT.w))),
       h: Math.min(1, Math.max(0.1, num(v.h, TK_DEFAULT.h))),
-      auto: v.auto === true
+      auto: v.auto === true,
+      manual: v.manual === true
     };
     if (o.x + o.w > 1) o.w = 1 - o.x;
     if (o.y + o.h > 1) o.h = 1 - o.y;
@@ -3931,7 +3932,10 @@
     const el = $('#tkFrame');
     if (!el) return;
     const f = tkState || tkLoad();
-    el.style.insetInlineStart = (f.x * 100) + '%';
+    /* v10.131: x/y إحداثيات فيزيائية من الشمال — نفس فضاء القص (كان insetInlineStart وده معكوس في RTL) */
+    el.style.left = (f.x * 100) + '%';
+    el.style.right = 'auto';
+    el.style.insetInlineStart = 'auto';
     el.style.top = (f.y * 100) + '%';
     el.style.width = (f.w * 100) + '%';
     el.style.height = (f.h * 100) + '%';
@@ -3972,6 +3976,8 @@
     const down = (m) => (e) => {
       e.preventDefault();
       mode = m; start = rel(e); orig = Object.assign({}, tkState);
+      /* المستخدم لمس الإطار: التلقائي ميعيدش يظبطه عليه تاني */
+      tkState.manual = true;
       try { frame.setPointerCapture(e.pointerId); } catch (err) {}
       haptic('tap');
     };
@@ -3986,6 +3992,10 @@
       else if (mode === 'sw') { f.w = orig.w - dx; f.h = orig.h + dy; f.x = orig.x + dx; }
       else if (mode === 'ne') { f.w = orig.w + dx; f.h = orig.h - dy; f.y = orig.y + dy; }
       else if (mode === 'nw') { f.w = orig.w - dx; f.h = orig.h - dy; f.x = orig.x + dx; f.y = orig.y + dy; }
+      else if (mode === 'n') { f.h = orig.h - dy; f.y = orig.y + dy; }
+      else if (mode === 's') { f.h = orig.h + dy; }
+      else if (mode === 'e') { f.w = orig.w + dx; }
+      else if (mode === 'w') { f.w = orig.w - dx; f.x = orig.x + dx; }
       clamp();
       tkApply();
     };
@@ -4035,6 +4045,8 @@
   /* الوضع التلقائي: يكشف التيكت في الصورة ويظبط الإطار عليه */
   function tkAutoFit(still) {
     if (!still || !tkState || !tkState.auto) return false;
+    /* الإطار اتظبط بالإيد؟ التلقائي ميمسحش شغله — التلقائي بيحدد أول مرة بس */
+    if (tkState.manual) return false;
     try {
       const r = labelBoxStill(still);
       if (!r || !r.vw || !r.vh) return false;
@@ -9139,6 +9151,7 @@
     $('#btnAuto').addEventListener('click', () => {
       tkLoad();
       tkState.auto = !tkState.auto;
+      tkState.manual = false;
       tkSave();
       tkApply();
       haptic('tap');
