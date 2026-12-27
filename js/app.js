@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.176';
+  const APP_VERSION = 'v10.177';
 
   const state = {
     devices: [],
@@ -670,27 +670,38 @@
     return (k && codeIndex && codeIndex[k]) || '';
   }
 
-  /* v10.174: تطبيع كود سامسونج الكامل — SM-A576BZAVMEA = SM-A576B + لون ZAV + سوق MEA */
-  function samsungSplit(code) {
+  /* v10.174: تطبيع كود سامسونج الكامل — SM-A576BZAVMEA = SM-A576B + ZAV + MEA
+     كود اللون ممكن ٢ أو ٣ حروف (SM-A276B + LV + MEA)، فبنجرّب الاتنين */
+  function samsungCandidates(code) {
     const c = String(code || '').toUpperCase().replace(/\s+/g, '').replace(/\/.*$/, '');
-    if (!/^SM-/.test(c)) return null;
-    const m = c.match(/^(SM-[A-Z]\d{3,4}[A-Z]{0,2})([A-Z0-9]{3})([A-Z]{3})$/);
-    if (!m) return null;
-    return { base: m[1], colour: m[2], market: m[3] };
+    if (!/^SM-/.test(c)) return [];
+    const out = [];
+    [3, 2].forEach((cl) => {
+      const re = new RegExp('^(SM-[A-Z]\\d{3,4}[A-Z]{0,2})([A-Z0-9]{' + cl + '})([A-Z]{3})$');
+      const m = c.match(re);
+      if (m) out.push({ base: m[1], colour: m[2], market: m[3] });
+    });
+    return out;
+  }
+  function samsungSplit(code) {
+    const cands = samsungCandidates(code);
+    if (!cands.length) return null;
+    for (let i = 0; i < cands.length; i++) if (modelFromCode(cands[i].base)) return cands[i];
+    return cands[0];
   }
   /* الكود اللي بيتطابق مع الكتالوج — الكود الكامل الأول، وبعده الجزء الأساسي */
   function baseModelCode(code) {
     const c = String(code || '').toUpperCase().replace(/\s+/g, '');
     if (!c) return '';
     if (modelFromCode(c)) return c;
-    const sp = samsungSplit(c);
-    if (sp && modelFromCode(sp.base)) return sp.base;
+    const cands = samsungCandidates(c);
+    for (let i = 0; i < cands.length; i++) if (modelFromCode(cands[i].base)) return cands[i].base;
     const nod = c.replace(/\/.*$/, '');
     if (modelFromCode(nod)) return nod;
     return '';
   }
   /* أكواد ألوان سامسونج المؤكدة بس — أي كود مش هنا يفضل فاضي (مفيش تخمين) */
-  const SAMSUNG_COLOUR_CODES = { ZAV: 'رمادي' };
+  const SAMSUNG_COLOUR_CODES = { ZAV: 'رمادي', LV: 'وردي فاتح' };
   const SAMSUNG_MARKETS = { MEA: 'الشرق الأوسط وأفريقيا' };
   function colourFromCode(code) {
     const sp = samsungSplit(code);
@@ -1087,7 +1098,45 @@
     return idx && Number(idx.v) ? { version: Number(idx.v) } : v;
   }
 
+  /* v10.177: تحديث الكتالوج بالفروق من السيرفر (GET /catalog/models?since=) */
+  async function syncCatalogDelta() {
+    try {
+      const since = Number(localStorage.getItem('dl.catWV') || 0) || 0;
+      const r = await fetchT(SYNC_BASE + '/catalog/models?since=' + since, { cache: 'no-store' }, 6000);
+      if (!r.ok) return false;
+      const d = await r.json();
+      if (!d || !d.ok) return false;
+      const ver = Number(d.catalogVersion || 0);
+      const rows = Array.isArray(d.models) ? d.models : [];
+      const del = Array.isArray(d.deleted) ? d.deleted : [];
+      if (!rows.length && !del.length) { localStorage.setItem('dl.catWV', String(ver)); return false; }
+      const idx = await catalogIndexGet();
+      const base = idx && Array.isArray(idx.models) ? idx : null;
+      if (!base) return false;   /* مفيش كتالوج مخزّن ندمج عليه */
+      const key = (m) => String((m.n || '') + '|' + (m.c || '')).toLowerCase();
+      const map = {};
+      base.models.forEach((m) => { map[key(m)] = m; });
+      rows.forEach((m) => {
+        const one = buildCatalogIndex({ models: [m] }, null).models[0];
+        if (!one || !one.n) return;
+        map[key(one)] = one;
+      });
+      del.forEach((code) => {
+        Object.keys(map).forEach((k) => { if (map[k].c === code || (map[k].mc || []).indexOf(code) >= 0) delete map[k]; });
+      });
+      base.models = Object.keys(map).map((k) => map[k]);
+      base.v = ver;
+      const stored = await catalogIndexPut(base);
+      if (!stored) return false;
+      localStorage.setItem('dl.catWV', String(ver));
+      catalog = expandCatalogIndex(base);
+      try { buildCodeIndex(); } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
+
   async function syncCatalog() {
+    try { await syncCatalogDelta(); } catch (e) {}
     try {
       const vr = await fetchT(CATALOG_VER_URL + '?t=' + Date.now(), { cache: 'no-store' }, 5000);
       if (!vr.ok) return;
@@ -2126,7 +2175,10 @@
     /* محاولتين بمقاسين: ٦٤٠ (سريع) وبعدين ١١٠٠ (للباركودات الصغيرة زي علب آيفون) */
     const r1 = detectStickerAt(still, 640);
     if (r1) return r1;
-    return detectStickerAt(still, 1100);
+    const r2 = detectStickerAt(still, 1100);
+    if (r2) return r2;
+    /* v10.177: مفيش شرايط باركود؟ نجرب كثافة الحواف (علب آيفون البيضاء) */
+    return detectStickerEdges(still, 560);
   }
   function detectStickerAt(still, maxW) {
     try {
@@ -2204,6 +2256,61 @@
         vx: x0 * sx, vy: y0 * sy, vw: bw * sx, vh: bh * sy,
         frac: +frac.toFixed(3), aspect: +(bw / bh).toFixed(2),
         bands: tall.length, center: false, src: 'sticker'
+      };
+    } catch (e) { return null; }
+  }
+
+  /* v10.177: ملصق أبيض على علبة بيضاء (آيفون) — بنعتمد على كثافة الحواف مش اللون */
+  function detectStickerEdges(still, maxW) {
+    try {
+      if (!still || !still.src) return null;
+      const k = Math.min(1, (maxW || 480) / still.w);
+      const w = Math.max(80, Math.round(still.w * k)), h = Math.max(80, Math.round(still.h * k));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      if (!ctx) return null;
+      ctx.drawImage(still.src, 0, 0, still.w, still.h, 0, 0, w, h);
+      let d;
+      try { d = ctx.getImageData(0, 0, w, h).data; } catch (e) { return null; }
+      const g = new Float32Array(w * h);
+      for (let i = 0, j = 0; i < d.length; i += 4, j++) g[j] = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+      const rowE = new Float32Array(h), colE = new Float32Array(w);
+      for (let y = 1; y < h - 1; y++) {
+        const off = y * w;
+        for (let x = 1; x < w - 1; x++) {
+          const i = off + x;
+          const gx = Math.abs(g[i + 1] - g[i - 1]);
+          const gy = Math.abs(g[i + w] - g[i - w]);
+          const e = gx + gy;
+          if (e > 40) { rowE[y] += 1; colE[x] += 1; }
+        }
+      }
+      const pick = (arr, frac) => {
+        let mx = 0;
+        for (let i = 0; i < arr.length; i++) if (arr[i] > mx) mx = arr[i];
+        if (mx < 4) return null;
+        const th = mx * frac;
+        let a = -1, b = -1;
+        for (let i = 0; i < arr.length; i++) if (arr[i] >= th) { if (a < 0) a = i; b = i; }
+        return a < 0 ? null : { a, b };
+      };
+      const ry = pick(rowE, 0.18), rx = pick(colE, 0.18);
+      if (!ry || !rx) return null;
+      const bw = rx.b - rx.a + 1, bh = ry.b - ry.a + 1;
+      const frac = (bw * bh) / (w * h);
+      if (frac < 0.10 || frac > 0.97) return null;
+      const asp = bw / bh;
+      if (asp < 0.6 || asp > 3.2) return null;
+      const padX = Math.round(bw * 0.02), padY = Math.round(bh * 0.04);
+      const x0 = Math.max(0, rx.a - padX), x1 = Math.min(w - 1, rx.b + padX);
+      const y0 = Math.max(0, ry.a - padY), y1 = Math.min(h - 1, ry.b + padY);
+      const sx = still.w / w, sy = still.h / h;
+      return {
+        vx: x0 * sx, vy: y0 * sy, vw: (x1 - x0 + 1) * sx, vh: (y1 - y0 + 1) * sy,
+        frac: +((x1 - x0 + 1) * (y1 - y0 + 1) / (w * h)).toFixed(3),
+        aspect: +((x1 - x0 + 1) / (y1 - y0 + 1)).toFixed(2),
+        bands: 0, center: false, src: 'edges'
       };
     } catch (e) { return null; }
   }
