@@ -1,10 +1,20 @@
 /* سجل الأجهزة — منطق التطبيق */
 (function () {
+  const bootAt = Date.now();
+  /* v10.248: إرسال الطلب مربوط مرة واحدة على مستوى الصفحة — ما بيضيعش لو الكارت اترسم تاني */
+  try {
+    document.addEventListener('click', (ev) => {
+      const b = ev.target && ev.target.closest ? ev.target.closest('#btnReqSend') : null;
+      if (!b || b.disabled) return;
+      ev.preventDefault();
+      try { sendReq(); } catch (e) {}
+    }, true);
+  } catch (e) {}
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.243';
+  const APP_VERSION = 'v10.248';
 
   const state = {
     devices: [],
@@ -41,6 +51,8 @@
   function pad(n) { return String(n).padStart(2, '0'); }
   function fmtDMY(iso) {
     const d = new Date(iso);
+    /* v10.244: الإنجليزي شهر/يوم/سنة، والعربي يوم/شهر/سنة */
+    if (I18N && I18N.lang === 'en') return pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + '/' + d.getFullYear();
     return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
   }
   function dayKey(d) {
@@ -3069,7 +3081,15 @@
         if (el) el.value = d[k];
       });
       refreshFields();
-      try { toast(T('draftBack')); } catch (e) {}
+      /* v10.245: التنبيه مرة واحدة وبس، وفي أول ثواني الفتح — مش وقت الحفظ أو الإرسال */
+      try {
+        const firstMs = Number(sessionStorage.getItem('dl.draftToastAt') || 0);
+        const fresh = !firstMs || (Date.now() - firstMs) > 6 * 60 * 60 * 1000;
+        if (fresh && !saveBusy && !state.editId && (Date.now() - bootAt) < 12000) {
+          sessionStorage.setItem('dl.draftToastAt', String(Date.now()));
+          toast(T('draftBack'));
+        }
+      } catch (e) {}
       return true;
     } catch (e) { return false; }
   }
@@ -3387,6 +3407,24 @@
     const canSave = !!(d.code || d.name || d.serial) && (hasImei || serialOnly) && (!d.imei2 || luhn(d.imei2));
     const anyInput = !!(d.code || d.name || d.serial || d.imei1 || d.imei2 || d.barcode);
     $('#btnSave').disabled = !anyInput;
+    /* v10.245: سطر بيقول الناقص قبل ما يدوس حفظ — الزرار المقفول مش بيقول حاجة لوحده */
+    try {
+      const sh = $('#saveHint');
+      if (sh) {
+        let msg = '';
+        if (!anyInput) msg = T('needEmpty');
+        else {
+          const miss = [];
+          if (!d.code && !d.name && !d.serial) miss.push(T('needName'));
+          if (!serialOnly && !hasImei) miss.push(T('needImei'));
+          if (miss.length) msg = T('needPrefix') + ' ' + miss.join(' · ');
+          else if (!String(d.colour || '').trim()) msg = T('needColour');
+        }
+        sh.hidden = !msg;
+        sh.textContent = msg;
+        sh.className = 'savehint' + (msg && anyInput && !canSave ? ' bad' : '');
+      }
+    } catch (e) {}
     paintImei();
     maybeTacFill();
     maybeCodeFill();
@@ -7782,7 +7820,9 @@
       return T('updateNeeded');
     }
     if (code === 'missing_permission') return T('syncNoPerm');
-    return T('syncFail') + ' (' + m + ')';
+    /* v10.246: ممنوع نص تقني للمستخدم — التفاصيل تروح اللوج بس */
+    try { dlog('sync_fail_raw', { msg: String(m).slice(0, 80), code: String(code).slice(0, 30) }); } catch (e2) {}
+    return T('syncFailFriendly');
   }
 
   function syncErrState(e) {
@@ -8310,7 +8350,7 @@
     } catch (e) {
       joinState = 'none';
       renderJoin();
-      joinStatus(e.status === 401 ? T('syncBadCode') : (T('syncFail') + ' (' + e.message + ')'), true);
+      joinStatus(e.status === 401 ? T('syncBadCode') : T('syncFailFriendly'), true);
     }
   }
 
@@ -8364,14 +8404,14 @@
         await refreshJoin();
         return;
       }
-      if (!res.ok) { joinStatus(T('syncFail') + ' (' + ((data && data.error) || res.status) + ')', true); return; }
+      if (!res.ok) { try { dlog('join_fail', { status: res.status, code: String((data && data.error) || '').slice(0, 30) }); } catch (e2) {} joinStatus(T('syncFailFriendly'), true); return; }
       joinState = 'pending';
       setJoinPending(true);
       joinStatus('');
       renderJoin();
       startJoinPoll();
     } catch (e) {
-      joinStatus(T('syncFail') + ' (' + (e.message || 'error') + ')', true);
+      joinStatus(T('syncFailFriendly'), true);
     }
   }
 
@@ -8414,7 +8454,7 @@
       }
         if (code === 'device_claimed') return joinStatus(T('joinDeviceTaken'), true);
         if (code === 'unknown_member') { loadNameList(); return joinStatus(T('joinRefreshNeeded'), true); }
-        return joinStatus(T('syncFail') + ' (' + code + ')', true);
+        return joinStatus(T('syncFailFriendly'), true);
       }
       setMember({ memberId: data.memberId || memberId, name: data.name || '', permissions: data.permissions || null, at: Date.now() });
       await adoptLocalRecords(myMember());
@@ -8852,7 +8892,7 @@
     }
     if (r.action) {
       return '<div class="brow"><span class="btxt"><b>' + esc(actLabel(r.action)) + '</b><span>' +
-        esc([r.actorName || r.memberName || '', r.branchName || r.branchId || '', r.ts ? ago(r.ts) : ''].filter(Boolean).join(' · ')) +
+        esc([r.actorName || r.memberName || '', brName(r) || r.branchId || '', r.ts ? ago(r.ts) : ''].filter(Boolean).join(' · ')) +
         '</span></span></div>';
     }
     const title = pick('name') || pick('message') || pick('msg') || pick('error') || pick('action') || kindLabel(pick('kind')) || pick('title') || pick('device') || pick('deviceId') || pick('memberId') || '—';
@@ -8960,7 +9000,7 @@
   function myBranchName() {
     const id = myBranchId();
     const b = (state.branches || []).find(x => String(x.branchId) === id);
-    return (b && b.name) || (myMember() || {}).branchName || (previewOn() ? T('pvDemoBranch') : id);
+    return (b && ((I18N && I18N.lang === 'en' && b.nameEn) || b.name)) || brName(myMember()) || (previewOn() ? T('pvDemoBranch') : id);
   }
 
   function reportsHtml() {
@@ -8999,7 +9039,7 @@
       const bits = [
         T('admRepLine', { s: num(r.shots || 0), a: num(r.readOk || 0), b: num(r.readPartial || 0), c: num(r.readFail || 0), d: num(r.saves || 0), m: num(Math.round(Number(r.avgMs) || 0)) }),
         (function () {
-          const b = r.branchName || ((state.branches || []).find(x => x.branchId === r.branchId) || {}).name || (previewOn() ? T('pvDemoBranch') : (r.branchId || ''));
+          const b = brName(r) || ((state.branches || []).find(x => x.branchId === r.branchId) || {}).name || (previewOn() ? T('pvDemoBranch') : (r.branchId || ''));
           return b ? esc(String(b)) : '';
         })(),
         r.platform ? esc(String(r.platform)) : ''
@@ -9008,7 +9048,7 @@
         bits.join(' · ') + '</span></span><span class="rtime">' + esc(when ? ago(when) : '') + '</span></div>';
     }
     const name = r.memberName || r.name || r.savedBy || r.owner || r.requestedName || T('memberNoName');
-    const br = r.branchName || r.branch || r.branchId || '';
+    const br = brName(r) || r.branchId || '';
     const when = r.ts || r.at || r.createdAt || 0;
     const bits = [];
     if (typeof r.records === 'number') bits.push(num(r.records) + ' ' + T('admRecs'));
@@ -9457,7 +9497,7 @@
     const m = myMember();
     if (!m || isOwnerNow() || !isHeadMember(m)) return '';
     return '<div class="card" id="headProfile"><div class="card-title">' + esc(m.name || '') + '</div>' +
-      '<div class="brow"><span class="btxt"><b>' + esc(m.branchName || T('myBranch')) + '</b><span>' + esc(T('roleAdmin')) + '</span></span></div>' +
+      '<div class="brow"><span class="btxt"><b>' + esc(brName(m) || T('myBranch')) + '</b><span>' + esc(T('roleAdmin')) + '</span></span></div>' +
       '</div>';
   }
 
@@ -9796,7 +9836,7 @@
     const rep = state.todayReport;
     const repBad = rep && ((rep.readFail || 0) + (rep.readPartial || 0)) > 0;
     const needs = reqs.map(r => '<div class="row"><span class="pill warn">' + esc(T('ownReqPill')) + '</span><div class="txt"><b>' +
-        esc(r.requestedName || r.employeeCode || T('memberNoName')) + '</b><span>' + esc([r.branchName || r.branchId || '', ago(r.createdAt)].filter(Boolean).join(' · ')) + '</span></div></div>').join('') +
+        esc(r.requestedName || r.employeeCode || T('memberNoName')) + '</b><span>' + esc([brName(r) || r.branchId || '', ago(r.createdAt)].filter(Boolean).join(' · ')) + '</span></div></div>').join('') +
       (Number(state.modelsNew || 0) > 0 ? '<div class="row"><span class="pill newm">' + esc(T('mdlNew')) + '</span><div class="txt"><b>' + esc(T('mdlNewCount', { n: num(state.modelsNew) })) + '</b><span>' + esc(T('mdlNewHint')) + '</span></div></div>' : '') +
       (repBad ? '<div class="row"><span class="pill">' + esc(T('ownRepPill')) + '</span><div class="txt"><b>' + esc(T('ownRepToday')) + '</b><span>' +
         esc(T('admRepLine', { s: num(rep.shots || 0), a: num(rep.readOk || 0), b: num(rep.readPartial || 0), c: num(rep.readFail || 0), d: num(rep.saves || 0), m: num(Math.round(Number(rep.avgMs) || 0)) })) + '</span></div></div>' : '');
@@ -9824,7 +9864,7 @@
     if (inner === 'req') {
       const rows = (state.admin.requests || []).length
         ? (state.admin.requests || []).map(r => '<div class="reqrow"><div><b>' + esc(r.requestedName || r.employeeCode || T('memberNoName')) + '</b><span>' +
-            esc([r.branchName || r.branchId || '', r.employeeCode ? T('joinEmpShort') + ': ' + r.employeeCode : '', ago(r.createdAt)].filter(Boolean).join(' · ')) + '</span></div>' +
+            esc([brName(r) || r.branchId || '', r.employeeCode ? T('joinEmpShort') + ': ' + r.employeeCode : '', ago(r.createdAt)].filter(Boolean).join(' · ')) + '</span></div>' +
             '<div class="reqbtns"><button type="button" class="okbtn" data-approve="' + esc(r.requestId) + '">' + esc(T('approve')) + '</button>' +
             '<button type="button" class="nobtn" data-reject="' + esc(r.requestId) + '">' + esc(T('reject')) + '</button></div></div>').join('')
         : '<div class="soon">' + esc(T('noRequests')) + '</div>';
@@ -10191,7 +10231,7 @@
   }
 
   async function loadMembers(silent) {
-    if (!canAdmin()) return;
+    if (!canAdmin() && !canAddMembers()) return;
     try {
       const scope = isOwnerNow() && state.admBranch ? String(state.admBranch) : '';
       const out = await adminCall('/admin/members' + (scope ? '?branch=' + encodeURIComponent(scope) : ''));
@@ -10232,10 +10272,33 @@
       await adminCall('/admin/members/delete', { memberId: memberId });
     } catch (e) {
       const c = (e && (e.message || '')) || '';
+      if (/claimed|already_claimed/.test(c)) {
+        /* v10.246: الجهاز لسه مربوط — الرسالة فيها زرار فصل الجهاز */
+        const el = $('#admStat');
+        if (el) {
+          el.hidden = false;
+          el.className = 'admstat bad';
+          el.innerHTML = '<div>' + esc(T('admDeleteClaimed')) + '</div>' +
+            '<button class="btn ghost" type="button" id="admUnlinkNow" style="margin-top:8px"><span>' + esc(T('admUnlinkDevice')) + '</span></button>';
+          const ub = $('#admUnlinkNow');
+          if (ub) ub.addEventListener('click', async () => {
+            ub.disabled = true;
+            try {
+              await adminCall('/admin/member/unclaim', { memberId: memberId });
+              toast(T('admUnlinked'));
+              await adminCall('/admin/members/delete', { memberId: memberId });
+              await loadMembers(true);
+            } catch (e2) { adminStatus(adminErrMsg(e2), true); }
+            finally { if (ub) ub.disabled = false; }
+          });
+        }
+        return;
+      }
       if (!/unknown_member|404/.test(c)) { adminStatus(adminErrMsg(e), true); return; }
     }
     state.admin.members = (state.admin.members || []).filter(x => x.memberId !== memberId);
     setMembersCache(state.admin.members.map(x => ({ deviceId: x.deviceId, memberId: x.memberId, owner: x.owner, name: x.owner, claimed: !!x.deviceId })));
+    try { await loadMembers(true); } catch (e2) {}
     renderAdmin();
     adminStatus(T('admDeleted'));
   }
@@ -10577,8 +10640,8 @@
         else if (err === 'invite_invalid' || err === 'bad_invite') say(T('inviteInvalid'), true);
         else if (err === 'employee_code_mismatch') say(T('inviteCodeMismatch'), true);
         else if (err === 'bad_employee_code') say(T('joinEmpBad'), true);
-        else say(T('syncFail') + ' (' + (err || res.status) + ')', true);
-      } catch (e) { say(T('syncFail') + (e && e.name === 'AbortError' ? ' (انتهت المهلة)' : ''), true); }
+        else say(T('syncFailFriendly'), true);
+      } catch (e) { try { dlog('inv_fail', { msg: String((e && e.message) || e).slice(0, 60) }); } catch (e2) {} say(T('syncFailFriendly'), true); }
     });
     return true;
   }
@@ -11229,15 +11292,22 @@
     return teamMembersCache().length;
   }
 
-  function memberBranchText(m) {
-    const nm = (m && (m.branchName || m.branch)) || '';
-    if (nm) return String(nm);
-    const id = (m && (m.branchId || m.branch)) || '';
+  /* v10.244: اسم الفرع بلغة الواجهة — branchNameEn في الإنجليزي لو موجود */
+  function brName(o) {
+    const en = !!(I18N && I18N.lang === 'en');
+    if (!o) return '';
+    const a = String((en && (o.branchNameEn || o.nameEn)) || o.branchName || o.branch || o.name || '').trim();
+    if (a) return a;
+    const id = String(o.branchId || '').trim();
     if (id) {
       const b = (state.branches || []).find((x) => x && (x.branchId === id || x.id === id));
-      if (b && (b.name || b.branchName)) return String(b.name || b.branchName);
+      if (b) return String((en && (b.nameEn || b.branchNameEn)) || b.name || b.branchName || '').trim();
     }
-    return T('brNoBranch');
+    return '';
+  }
+
+  function memberBranchText(m) {
+    return brName(m) || T('brNoBranch');
   }
 
   function memberStateText(m) {
@@ -11624,7 +11694,7 @@
     const devs = (state.devices || []).slice(0, 20).map((d) => '<option value="' + esc(d.id) + '">' + esc((d.name || d.code || '—') + ' · ' + (d.imei1 || '')) + '</option>').join('');
     return '<div class="mfield" style="margin-top:8px"><label>' + esc(T('reqType')) + '</label><select id="reqType">' + opts + '</select></div>' +
       '<div class="mfield"><label>' + esc(T('reqText')) + '</label><textarea id="reqText" maxlength="1000" rows="4" placeholder="' + esc(T('reqTextPh')) + '"></textarea>' +
-      '<div class="soon" id="reqCount">٠ / ١٠٠٠</div></div>' +
+      '<div class="soon" id="reqCount">' + num(0) + ' / ' + num(1000) + '</div></div>' +
       (devs ? '<div class="mfield"><label>' + esc(T('reqLink')) + '</label><select id="reqDev"><option value="">' + esc(T('reqLinkNone')) + '</option>' + devs + '</select></div>' : '') +
       '<button class="btn primary" id="btnReqSend" type="button"><span>' + esc(T('reqSend')) + '</span></button>';
   }
@@ -11644,8 +11714,7 @@
           tx.addEventListener('input', () => { const c = $('#reqCount'); if (c) c.textContent = num(String(tx.value || '').length) + ' / ' + num(1000); });
           tx.focus();
         }
-        const sb = $('#btnReqSend');
-        if (sb) sb.addEventListener('click', sendReq);
+
       } else { f.hidden = true; f.innerHTML = ''; }
     });
     const rb = $('#btnReqRefresh');
@@ -12319,7 +12388,7 @@
     try {
       const res = await fetch(SYNC_BASE + '/team/status?deviceId=' + encodeURIComponent(deviceId()), { headers: { 'x-team-code': code } });
       if (res.status === 401) { bad(T('syncBadCode')); return; }
-      if (!res.ok) { bad(T('syncFail') + ' (' + res.status + ')'); return; }
+      if (!res.ok) { bad(T('syncFailFriendly')); return; }
       const localCount = (state.devices || []).filter(d => !d.deleted).length;
       await persistTeamCode(code);
       syncStateSet('');
