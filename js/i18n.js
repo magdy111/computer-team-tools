@@ -175,6 +175,7 @@
     connFailWhy: 'فشلت المزامنة ({w})',
     tabTeam: 'الفريق',
     tabAdmins: 'رؤساء الأقسام',
+    tabBranchAdmin: 'إدارة الفرع',
     joinRequests: 'طلبات الانضمام',
     admActivity: 'سجل النشاط',
     noExportPerm: 'مفيش صلاحية تصدير على حسابك — كلّم المسؤول',
@@ -625,6 +626,7 @@
     tabList: 'List',
     tabSend: 'Send',
     tabTeam: 'Team',
+    tabBranchAdmin: 'Branch admin',
 
     camIdle: 'Camera is off',
     camStart: 'Start camera',
