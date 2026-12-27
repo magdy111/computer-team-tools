@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.91';
+  const APP_VERSION = 'v10.92';
 
   const state = {
     devices: [],
@@ -1241,7 +1241,8 @@
       dx = t.clientX - sx; dy = t.clientY - sy;
       if (!live) {
         if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-        if (Math.abs(dy) > Math.abs(dx) * 1.3) { mode = ''; return; }   /* سكرول رأسي — مش جيست */
+        /* v10.92: الإيماءة الأفقية بس هي اللي تتحسب — لازم |dx| > |dy| * 1.5 */
+        if (Math.abs(dx) < Math.abs(dy) * 1.5) { mode = ''; return; }
         live = true;
         if (el) el.style.transition = 'none';
       }
