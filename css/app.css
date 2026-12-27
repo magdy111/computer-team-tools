@@ -1725,3 +1725,28 @@ body.camfull-open .cam{
 
 /* v10.166: وصف وضع التعلّم — سطور قصيرة تحت السويتش */
 .setdesc{white-space:pre-line;font:600 11.5px/1.75 var(--font,system-ui);color:var(--muted);padding:8px 12px 10px;border-top:1px solid var(--line);text-align:start}
+
+/* v10.167: الفيو فايندر مربع 1:1 بالظبط — بياخد أصغر (العرض المتاح، الارتفاع المتاح) */
+body.camfull-open .cam{
+  aspect-ratio:1 / 1 !important;
+  width:min(calc(100% - (var(--dev-pad,12px) * 2)), var(--cam-max, 9999px)) !important;
+  height:auto !important;
+  flex:0 0 auto !important;
+  align-self:center !important;
+  max-height:none !important;
+  margin-inline:auto !important;
+}
+@media (min-width:600px){
+  body.camfull-open .cam{
+    width:min(calc(100% - 48px), 520px, var(--cam-max, 9999px)) !important;
+    aspect-ratio:1 / 1 !important;
+    flex:0 0 auto !important;
+    align-self:center !important;
+    max-width:520px !important;
+    max-height:none !important;
+    margin:0 auto !important;
+  }
+}
+@media (min-width:900px){
+  body.camfull-open .cam{width:min(calc(100% - 48px), 560px, var(--cam-max, 9999px)) !important;max-width:560px !important}
+}
