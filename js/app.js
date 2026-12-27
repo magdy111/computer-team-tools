@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.182';
+  const APP_VERSION = 'v10.183';
 
   const state = {
     devices: [],
@@ -6356,6 +6356,21 @@
       } catch (e) { ocr = null; }
       try { await applyKnowledge(); } catch (e) {}
       if (ocr && ocr.fields) applyOcrFields(ocr.fields, ocr.confidence, true);
+      /* v10.183: القصاصة مجابتش حاجة؟ نجرّب الصورة كلها (مصغّرة) مرة واحدة — الباركود اختياري */
+      let gotAfterCrop = JSON.stringify(state.draft) !== before;
+      if (!gotAfterCrop && !(codes && codes.length) && cropStill !== still && !timedOut) {
+        try {
+          const ocr3 = await Promise.race([
+            window.OCR.recognize(still.src, null, { rotations: false, confirm: false }),
+            new Promise((res) => setTimeout(() => res('TIMEOUT'), 5000))
+          ]);
+          if (ocr3 && ocr3 !== 'TIMEOUT' && ocr3.fields) {
+            applyOcrFields(ocr3.fields, ocr3.confidence, true);
+            gotAfterCrop = JSON.stringify(state.draft) !== before;
+            dlog('whole_retry_full', { ok: gotAfterCrop });
+          } else if (ocr3 === 'TIMEOUT') { timedOut = true; }
+        } catch (e) {}
+      }
       /* ٥) النتيجة */
       const got = JSON.stringify(state.draft) !== before;
       if (!got && !(codes && codes.length)) {
