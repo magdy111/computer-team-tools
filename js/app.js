@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.85';
+  const APP_VERSION = 'v10.86';
 
   const state = {
     devices: [],
@@ -1124,10 +1124,10 @@
     const o = sizeOptions();
     const d = state.draft;
     const stEl = $('#storageChips'), rmEl = $('#ramChips');
-    if (stEl) stEl.innerHTML = o.st.map(v => '<button type="button" dir="ltr" class="' + (v === d.storage ? 'on' : '') + '" data-st="' + esc(v) + '">' + esc(fmtStorage(v)) + '</button>').join('');
+    if (stEl) stEl.innerHTML = o.st.map(v => '<button type="button" dir="ltr" class="' + (v === d.storage ? 'on' : '') + '" data-st="' + esc(v) + '">' + esc(uiNumStr(fmtStorage(v))) + '</button>').join('');
     const noRam = isIphone() || (o.spec && (o.spec.ram || []).length === 0);
     if (rmEl) {
-      rmEl.innerHTML = o.rm.map(v => '<button type="button" dir="ltr" class="' + (v === d.ram ? 'on' : '') + '" data-ram="' + esc(v) + '">' + esc(v) + '</button>').join('');
+      rmEl.innerHTML = o.rm.map(v => '<button type="button" dir="ltr" class="' + (v === d.ram ? 'on' : '') + '" data-ram="' + esc(v) + '">' + esc(uiNumStr(v)) + '</button>').join('');
       rmEl.hidden = noRam;
     }
     const ramF = $('#ramField');
@@ -5019,20 +5019,33 @@
     return out.join('');
   }
 
+  /* فرع رئيس القسم نفسه — التقارير مقفولة عليه */
+  function myBranchId() {
+    const m = myMember() || {};
+    return String(m.branchId || '');
+  }
+
+  function myBranchName() {
+    const id = myBranchId();
+    const b = (state.branches || []).find(x => String(x.branchId) === id);
+    return (b && b.name) || (myMember() || {}).branchName || id;
+  }
+
   function reportsHtml() {
     const m = state.repMonth || repMonthValue();
-    const branchSel = isOwnerNow()
+    const owner = isOwnerNow();
+    const branchSel = owner
       ? '<div class="mfield"><label>' + esc(T('brFilter')) + '</label><select id="repBranch">' +
         '<option value="">' + esc(T('brAll')) + '</option>' +
         (state.branches || []).map(b => '<option value="' + esc(b.branchId) + '"' + (state.repBranch === b.branchId ? ' selected' : '') + '>' + esc(b.name || b.branchId) + '</option>').join('') +
         '</select></div>'
-      : '';
+      : '<div class="mfield"><label>' + esc(T('brFilter')) + '</label><div class="admstat" id="repBranchLock" style="padding:10px 2px">' + esc(myBranchName() || T('memberNoName')) + '</div></div>';
     return '<button class="admback" id="repBack" type="button">' + esc(T('admBack')) + '</button>' +
       '<div class="admlabel">' + esc(T('admReports')) + '</div>' +
       '<div class="mfield"><label>' + esc(T('repMonth')) + '</label><select id="repMonthIn">' + monthOptionsHtml(m) + '</select></div>' +
       branchSel +
       '<div class="drow" style="gap:8px"><button class="btn ghost" id="repGo" type="button" style="flex:1"><span>' + esc(T('admRefreshReports')) + '</span></button>' +
-      '<button class="btn ghost" id="repCompare" type="button" style="flex:1"><span>' + esc(T('repCompare')) + '</span></button></div>' +
+      (owner ? '<button class="btn ghost" id="repCompare" type="button" style="flex:1"><span>' + esc(T('repCompare')) + '</span></button>' : '') + '</div>' +
       '<button class="btn ghost" id="repXlsx" type="button" style="width:100%;margin-top:8px"><span>' + esc(T('repXlsx')) + '</span></button>' +
       '<div class="admstat" id="repStat" hidden></div>' +
       '<div id="repSum"></div>' +
@@ -5099,7 +5112,7 @@
   async function loadReports(arg) {
     const st = $('#repStat'), box = $('#repList'), sum = $('#repSum');
     const month = ($('#repMonthIn') || {}).value || state.repMonth || repMonthValue();
-    const branch = isOwnerNow() ? (($('#repBranch') || {}).value || '') : '';
+    const branch = isOwnerNow() ? (($('#repBranch') || {}).value || '') : myBranchId();
     state.repMonth = month; state.repBranch = branch;
     if (st) { st.hidden = false; st.className = 'admstat'; st.textContent = T('admSaving'); }
     if (box) box.innerHTML = '';
@@ -5127,6 +5140,7 @@
   }
 
   async function loadCompare() {
+    if (!isOwnerNow()) return;
     const st = $('#repStat'), box = $('#repList'), sum = $('#repSum');
     const month = ($('#repMonthIn') || {}).value || state.repMonth || repMonthValue();
     state.repMonth = month;
@@ -5560,7 +5574,7 @@
 
       '<button class="btn ghost" id="btnActivity" type="button"><span>' + esc(T('admActivity')) + '</span></button>' +
       (canExport() ? '<button class="btn ghost" id="btnAdmReports" type="button"><span>' + esc(T('admReports')) + '</span></button>' : '') +
-      (canExport() ? exportPersonalHtml() : '') +
+      (canExport() && isOwnerNow() ? exportPersonalHtml() : '') +
       (canExport() ? '<button class="btn ghost" id="btnAdmExport" type="button"><span>' + esc(T('admExport')) + '</span></button>' : '') +
       (isOwnerNow() ? '<button class="btn ghost" id="btnAdmBackup" type="button"><span>' + esc(T('admBackup')) + '</span></button>' : '') +
       (isOwnerNow() ? '<button class="btn ghost" id="btnAdmErrors" type="button"><span>' + esc(T('admErrors')) + '</span></button>' : '') +
@@ -6883,9 +6897,72 @@
     }
   }
 
+  /* v10.86: البوت في الخلفية — الشبكة أو قاعدة البيانات مالهاش حق تعطّل زرار */
+  function withTimeout(p, ms, tag) {
+    return new Promise((resolve, reject) => {
+      const t = setTimeout(() => reject(new Error('timeout:' + (tag || ''))), ms || 6000);
+      Promise.resolve(p).then((v) => { clearTimeout(t); resolve(v); }, (e) => { clearTimeout(t); reject(e); });
+    });
+  }
+
+  let netRetryTimer = 0;
+
+  async function netProbe() {
+    try { const r = await fetchT('app-version.json?t=' + Date.now(), { cache: 'no-store' }, 5000); return !!r; }
+    catch (e) { return false; }
+  }
+
+  function netDown(on) {
+    state.netDown = !!on;
+    try { paintOfflineBanner(); } catch (e) {}
+  }
+
+  function startNetRetry() {
+    if (netRetryTimer) return;
+    netRetryTimer = setInterval(async () => {
+      const ok = await netProbe();
+      if (!ok) return;
+      clearInterval(netRetryTimer); netRetryTimer = 0;
+      netDown(false);
+      try { await withTimeout(loadCatalog(), 6000, 'catalog'); } catch (e) {}
+      try { await withTimeout(restoreTeamCode(), 6000, 'team'); } catch (e) {}
+      try { applyStatic(); renderFieldChips(); renderList(); renderSend(); refreshFields(); } catch (e) {}
+      try { syncCatalog(); } catch (e) {}
+      try { notifUnread(); } catch (e) {}
+      try { renderTeamScreen(); } catch (e) {}
+    }, 8000);
+  }
+
+  async function bgBoot() {
+    let bad = false;
+    try { await withTimeout(restoreTeamCode(), 6000, 'team'); } catch (e) { bad = true; }
+    try {
+      await withTimeout(loadCatalog(), 6000, 'catalog');
+      if (!catalog) { try { localStorage.removeItem('dl.catalogVer'); } catch (e) {} }
+    } catch (e) { bad = true; }
+    try {
+      const rows = await withTimeout(DB.all(), 8000, 'db');
+      state.devices = (rows || []).filter(d => !d.deleted);
+      for (const d of state.devices) {
+        if (!d.updatedAt) {
+          d.updatedAt = Date.parse(d.createdAt) || Date.now();
+          d.dirty = true;
+          try { await DB.update(d); } catch (e) {}
+        }
+      }
+      try { applyStatic(); renderFieldChips(); renderList(); renderSend(); refreshFields(); } catch (e) {}
+      if (repeatOn()) { try { applyLastChoices(); } catch (e) {} }
+    } catch (e) { bad = true; }
+    try { paintConnChip(); } catch (e) {}
+    /* v10.86: البانر على حقيقة الاتصال — مش على onLine بس */
+    const online = navigator.onLine === false ? false : await netProbe();
+    netDown(!online);
+    if (!online) startNetRetry();
+  }
+
   function paintOfflineBanner() {
     let el = document.getElementById('offlineBar');
-    const off = navigator.onLine === false;
+    const off = navigator.onLine === false || !!state.netDown;
     if (off && !el) {
       el = document.createElement('div');
       el.id = 'offlineBar';
@@ -6893,7 +6970,7 @@
       document.body.appendChild(el);
     }
     if (el) {
-      el.textContent = T('offlineBanner');
+      el.textContent = state.netDown ? T('offlineRetry') : T('offlineBanner');
       el.hidden = !off;
     }
     document.body.classList.toggle('offline', off);
@@ -6901,7 +6978,15 @@
   }
 
   function wireOffline() {
-    window.addEventListener('online', () => { paintOfflineBanner(); try { paintConnChip(); } catch (e) {} });
+    window.addEventListener('online', async () => {
+      const ok = await netProbe();
+      if (!ok) return;                 /* الحدث لوحده مش دليل — لازم الاتصال يرد فعلًا */
+      netDown(false);
+      paintOfflineBanner();
+      try { paintConnChip(); } catch (e) {}
+      try { syncCatalog(); } catch (e) {}
+      try { renderTeamScreen(); } catch (e) {}
+    });
     window.addEventListener('offline', () => { paintOfflineBanner(); try { paintConnChip(); } catch (e) {} });
     paintOfflineBanner();
   }
@@ -8217,11 +8302,8 @@
     if (/[?&]grid=1/.test(location.search)) document.documentElement.classList.add('grid-form');
     document.documentElement.classList.add('sections-form');
     buildSectionCards();
-    await restoreTeamCode();
-    await loadCatalog();
+    /* v10.86: مفيش await على شبكة أو قاعدة بيانات قبل توصيل الأزرار */
     loadTac().then(() => { setTimeout(loadTacStages, 1200); });
-    if (!catalog) localStorage.removeItem('dl.catalogVer');
-    state.devices = (await DB.all()).filter(d => !d.deleted);
     loadLearned();   /* تصحيحات البروفايل جاهزة قبل أول قراءة */
     if (!BRANCHES_ON) {
       setTimeout(openInviteJoin, 1200);
@@ -8286,6 +8368,7 @@
     if (myMember()) adoptLocalRecords(myMember());
     if (!state.devices.length && deviceLinked()) setTimeout(() => fullResync(true), 1200);
     setInterval(snapshot, 5 * 60 * 1000);
+    bgBoot();
     syncCatalog();
     setInterval(syncCatalog, 24 * 60 * 60 * 1000);
     setInterval(() => { autoSync(); sendDailyLog().catch(() => {}); retryPendingLog(); }, 60000);
