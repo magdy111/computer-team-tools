@@ -174,7 +174,7 @@
     </div><!-- /scanform -->
 
     <div class="actrow" id="reviewActions">
-      <button class="btn primary" id="btnSave" type="button" disabled><svg width="20" height="20"><use href="#i-check"/></svg><span>حفظ</span></button>
+      <button class="btn primary" id="btnSave" type="button" disabled><svg width="20" height="20"><use href="#i-check"/></svg><span id="btnSaveLbl">حفظ</span></button>
       <button class="btn ghost" id="btnClear" type="button"><svg width="17" height="17"><use href="#i-x"/></svg><span>إلغاء</span></button>
     </div>
     </div><!-- /scanFormHolder -->
@@ -387,7 +387,7 @@
     <div class="nsbrandlist" id="nsBrandList" hidden></div>
     <input type="search" id="nsSearch" autocomplete="off" placeholder="ابحث بالاسم أو الماركة">
     <div class="nslist" id="nsList"></div>
-    <button class="btn ghost" id="nsOwn" type="button"><span>اكتب بنفسك</span></button>
+    <button class="btn ghost" id="nsOwn" type="button"><span id="nsOwnLbl">اكتب بنفسك</span></button>
   </div>
 </div>
 
@@ -399,17 +399,17 @@
     <div class="soon" id="joinNote"></div>
     <div class="nslist" id="joinList"></div>
     <div class="admstat" id="joinStat" hidden></div>
-    <button class="btn ghost" id="joinRefresh" type="button"><span>تحديث القائمة</span></button>
+    <button class="btn ghost" id="joinRefresh" type="button"><span id="joinRefreshLbl">تحديث القائمة</span></button>
   </div>
 </div>
 
 <div class="detail-modal" id="inviteJoin" hidden>
   <div class="detail-card">
-    <div class="sethead plain"><h2>دعوة للانضمام</h2></div>
-    <div class="admlabel">كود الموظف</div>
+    <div class="sethead plain"><h2 id="invTitle">دعوة للانضمام</h2></div>
+    <div class="admlabel" id="invEmpLbl">كود الموظف</div>
     <input id="invEmp" type="text" autocomplete="off" placeholder="كود الموظف">
     <div class="admstat" id="invStat" hidden></div>
-    <button class="btn primary" id="invGo" type="button"><span>انضم</span></button>
+    <button class="btn primary" id="invGo" type="button"><span id="invGoLbl">انضم</span></button>
   </div>
 </div>
 <div class="detail-modal" id="searchSheet" hidden>
@@ -426,8 +426,8 @@
     <div class="nsgrip" aria-hidden="true"></div>
     <h3 id="notifTitle">التنبيهات</h3>
     <div class="notifacts">
-      <button class="btn ghost" id="btnPushOn" type="button"><span>شغّل الإشعارات</span></button>
-      <button class="btn ghost" id="btnNotifAll" type="button"><span>تحديد الكل كمقروء</span></button>
+      <button class="btn ghost" id="btnPushOn" type="button"><span id="btnPushOnLbl">شغّل الإشعارات</span></button>
+      <button class="btn ghost" id="btnNotifAll" type="button"><span id="btnNotifAllLbl">تحديد الكل كمقروء</span></button>
     </div>
     <div class="notifstate" id="notifState" hidden></div>
     <div class="notiflist" id="notifList"><div class="empty">—</div></div>
@@ -442,7 +442,7 @@
     <div class="soon" id="brEnterNote">اكتب كود الموظف اللي ادّاهولك مسؤول الفرع</div>
     <div class="mfield"><label id="brEnterLbl">كود الموظف</label><input id="brEnterCode" type="text" autocomplete="off" dir="ltr" placeholder="EMP-0000"></div>
     <div class="admstat" id="brEnterStat" hidden></div>
-    <button class="btn primary" id="brEnterGo" type="button"><span>دخول</span></button>
+    <button class="btn primary" id="brEnterGo" type="button"><span id="brEnterGoLbl">دخول</span></button>
   </div>
 </div>
 
@@ -455,7 +455,7 @@
     <div class="mfield"><label id="brJoinNameLbl">الاسم</label><input id="brJoinName" type="text" autocomplete="off"></div>
     <div class="mfield"><label id="brJoinCodeLbl">كود الموظف</label><input id="brJoinCode" type="text" autocomplete="off" dir="ltr"></div>
     <div class="admstat" id="brJoinStat" hidden></div>
-    <button class="btn primary" id="brJoinGo" type="button"><span>ابعت الطلب لرئيس القسم</span></button>
+    <button class="btn primary" id="brJoinGo" type="button"><span id="brJoinGoLbl">ابعت الطلب لرئيس القسم</span></button>
   </div>
 </div>
 
@@ -466,7 +466,7 @@
     <h3 id="brRenameTitle">تعديل الفرع</h3>
     <div class="mfield"><label id="brRenameLbl">اسم الفرع</label><input id="brRenameIn" type="text" autocomplete="off"></div>
     <div class="admstat" id="brRenameStat" hidden></div>
-    <button class="btn primary" id="brRenameOk" type="button"><span>حفظ</span></button>
+    <button class="btn primary" id="brRenameOk" type="button"><span id="brRenameOkLbl">حفظ</span></button>
   </div>
 </div>
 
@@ -478,10 +478,10 @@
 <div class="detail-modal" id="codeSheet" hidden>
   <div class="sheet-backdrop" data-close id="codeSheetCancel"></div>
   <div class="detail-card">
-    <h3>تغيير كود الفريق</h3>
+    <h3 id="codeSheetTitle">تغيير كود الفريق</h3>
     <input id="codeSheetIn" type="text" autocomplete="off" spellcheck="false" dir="ltr" placeholder="TEAM CODE">
     <div class="admstat" id="codeSheetStat" hidden></div>
-    <button class="btn primary" id="codeSheetOk" type="button"><span>حفظ الكود</span></button>
+    <button class="btn primary" id="codeSheetOk" type="button"><span id="codeSheetOkLbl">حفظ الكود</span></button>
   </div>
 </div>
 
@@ -557,7 +557,7 @@
         <button class="camshutter" id="btnShot" type="button" aria-label="التقاط صورة" disabled><span class="shut-in"></span></button>
         <div class="camshutter-lbl" id="shotLbl">صوّر التيكيت</div>
         <div class="camdevlbl" id="camDevLbl"></div>
-        <button class="btn ghost" id="btnRetake" type="button" hidden><span>إعادة التصوير</span></button>
+        <button class="btn ghost" id="btnRetake" type="button" hidden><span id="btnRetakeLbl">إعادة التصوير</span></button>
         <button class="btn ghost" id="btnStart" type="button" hidden><span>تشغيل الكاميرا</span></button>
       </div>
 
@@ -566,7 +566,7 @@
         <div class="rvbd" id="rvBd"></div>
         <div class="rvcard" id="rvCard">
           <div class="rvgrip" id="rvGrip"></div>
-          <div class="rvhead"><b id="rvTitle">مراجعة البيانات</b><button class="hlp" type="button" data-help="reread" aria-label="شرح">؟</button><button class="rvreread" id="btnReread" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span>إعادة القراءة</span></button><span class="rvbatch" id="rvBatch" hidden></span><span class="cnt-badge" id="rvCount">٠ من ٥</span></div>
+          <div class="rvhead"><b id="rvTitle">مراجعة البيانات</b><button class="hlp" type="button" data-help="reread" aria-label="شرح">؟</button><button class="rvreread" id="btnReread" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span id="rvRereadLbl">إعادة القراءة</span></button><span class="rvbatch" id="rvBatch" hidden></span><span class="cnt-badge" id="rvCount">٠ من ٥</span></div>
           <div class="rvbody" id="sheetBody"></div>
           <div class="rvfoot" id="rvFoot"></div>
         </div>
