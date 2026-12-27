@@ -12,5 +12,19 @@
  "patchSha256": "9dfb24bb949d02d11985af8094054b9d42d9232b2af5bc38d8f5959641526476",
  "notes": "نسخة الويب المدمجة اتحدّثت لـv10.167، وأول تشغيل بقى بيوري الواجهة الجديدة.",
  "notes_en": "Bundled web updated to v10.167, so the first launch shows the current interface.",
- "published": "2026-12-27"
+ "published": "2026-12-27",
+ "patches": [
+  {
+   "from": "1.7.11",
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.11-to-1.7.12.patch",
+   "size": 2016837,
+   "sha256": "2f61565c7a773062e3cb49b024e62dabd5b3079d699d9c7f0b3d9db774f2cc4a"
+  },
+  {
+   "from": "1.6.9",
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.9-to-1.7.12.patch",
+   "size": 6911680,
+   "sha256": "9dfb24bb949d02d11985af8094054b9d42d9232b2af5bc38d8f5959641526476"
+  }
+ ]
 }
