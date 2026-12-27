@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.153';
+  const APP_VERSION = 'v10.154';
 
   const state = {
     devices: [],
@@ -4846,6 +4846,53 @@
     };
   }
 
+  /* v10.154: الإطار اللايف يتبع التيكت — نفس صندوق الكشف اللي بيتعرض، مع ثبات (hysteresis)
+     عشان ما يرفرفش. لو الكشف اختفى ٣ دورات متتالية، الإطار يرجع لمكانه المحفوظ. */
+  let tkFollowLast = null, tkFollowMiss = 0, tkFollowStable = 0;
+  function tkFollowReset() { tkFollowLast = null; tkFollowMiss = 0; tkFollowStable = 0; }
+  function tkLiveFollow(label, g) {
+    if (!tkState || tkState.auto !== true || tkState.manual === true) return false;
+    const cam = $('#cam');
+    if (!cam || !g || !g.vis) return false;
+    if (!label || !label.vw || !label.vh) {
+      if (++tkFollowMiss >= 3 && tkFollowLast) {
+        tkFollowReset();
+        tkState = tkLoad();
+        try { tkApply(); } catch (e) {}
+      }
+      return false;
+    }
+    tkFollowMiss = 0;
+    /* إحداثيات detectLabel بترجع ببكسل الفيديو نفسه (زي videoToPane) */
+    const VW = cam.videoWidth || 1, VH = cam.videoHeight || 1;
+    const nx = label.vx / VW, ny = label.vy / VH;
+    const nw = label.vw / VW, nh = label.vh / VH;
+    if (!(nw > 0.1 && nh > 0.06 && nw < 0.99 && nh < 0.99)) return false;
+    const pad = 0.015;
+    const next = {
+      x: Math.max(0, nx - pad), y: Math.max(0, ny - pad),
+      w: Math.min(1, nw + pad * 2), h: Math.min(1, nh + pad * 2)
+    };
+    const prev = tkFollowLast;
+    if (prev) {
+      const d = Math.abs(prev.x - next.x) + Math.abs(prev.y - next.y) + Math.abs(prev.w - next.w) + Math.abs(prev.h - next.h);
+      if (d < 0.03) { tkFollowStable++; if (tkFollowStable > 2) return false; }
+      else { tkFollowStable = 0; }
+      /* تمهيد خفيف: مناخدش النقلة كاملة في دورة واحدة */
+      next.x = prev.x + (next.x - prev.x) * 0.6;
+      next.y = prev.y + (next.y - prev.y) * 0.6;
+      next.w = prev.w + (next.w - prev.w) * 0.6;
+      next.h = prev.h + (next.h - prev.h) * 0.6;
+    }
+    tkFollowLast = Object.assign({}, next);
+    tkState.x = Math.min(0.95, Math.max(0, next.x));
+    tkState.y = Math.min(0.95, Math.max(0, next.y));
+    tkState.w = Math.min(1 - tkState.x, Math.max(0.12, next.w));
+    tkState.h = Math.min(1 - tkState.y, Math.max(0.1, next.h));
+    try { tkApply(); } catch (e) {}
+    return true;
+  }
+
   function showLabelBox(rect, ready, hold) {
     /* الإطار الجديد (بمقابض) هو الوحيد اللي بيترسم — المستطيل القديم بيتشال */
     if ($('#tkFrame') && !$('#tkFrame').hidden) { const old = $('#camLabelBox'); if (old) old.hidden = true; return; }
@@ -4999,6 +5046,8 @@
       // «ملصق» بيغطي الفريم كله = مفيش ملصق متعرف عليه فعلاً
       if (label && (label.frac >= 0.95 || (label.vw >= g.vis.cw * 0.97 && label.vh >= g.vis.ch * 0.97))) label = null;
       if (label && cut) label = null;
+      /* v10.154: الإطار يتحدد حوالين التيكت لايف، وكل اللي برّه معتّم */
+      try { tkLiveFollow(label, g); } catch (e) {}
       if (label) showLabelBox(label);
       else if ($('#camLabelBox')) $('#camLabelBox').hidden = true;
       let rows = (g && label) ? grayRows(g, label) : [];
@@ -5031,6 +5080,7 @@
   function startGuide() {
     stopGuide();
     guideTries = 0;
+    try { tkFollowReset(); } catch (e) {}
     try {
       const v = $('#cam');
       if (v) { v.style.transform = ''; v.style.width = '100%'; v.style.height = '100%'; v.style.objectFit = 'cover'; }
