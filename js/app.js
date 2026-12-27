@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.95';
+  const APP_VERSION = 'v10.97';
 
   const state = {
     devices: [],
@@ -1775,6 +1775,89 @@
 
   /* تصحيحات البروفايل: كل تصحيح المستخدم بيتحفظ كمثال للماركة (br:<brand>:<field>:<raw>) */
   function corrKey(brand, field, raw) { return 'br:' + brand + ':' + field + ':' + codeKey(raw); }
+  function corrKeyGlobal(field, raw) { return 'gl:' + field + ':' + codeKey(raw); }
+
+  /* v10.97: تعلّم من كل حفظ — raw → القيمة اللي اتحفظت، وإرسال batches لـ/corrections */
+  const CORR_FIELDS = { name: 'market', code: 'model', colour: 'color', storage: 'storage', ram: 'ram', serial: 'serial' };
+  const CORR_Q_KEY = 'dl.corrQ', CORR_SINCE_KEY = 'dl.corrSince';
+  let corrQ = [];
+  try { corrQ = JSON.parse(localStorage.getItem(CORR_Q_KEY) || '[]') || []; } catch (e) { corrQ = []; }
+  let corrTimer = 0;
+
+  function corrQueueSave() { try { localStorage.setItem(CORR_Q_KEY, JSON.stringify(corrQ.slice(-300))); } catch (e) {} }
+
+  function corrBadValue(v) {
+    const t = String(v || '').trim();
+    if (!t) return true;
+    if (/^(غير معروف|مش معروف|غير محدد|unknown|n\/a|—|-|\?)$/i.test(t)) return true;
+    if (t.length < 2) return true;
+    return false;
+  }
+
+  function corrPush(field, raw, value) {
+    const f = CORR_FIELDS[field];
+    if (!f) return;
+    const r = String(raw || '').trim();
+    if (!r || corrBadValue(r) || corrBadValue(value)) return;
+    corrQ.push({ raw: r, field: f, value: String(value).trim() });
+    corrQueueSave();
+    if (corrQ.length >= 20) corrFlush();
+  }
+
+  /* كل حفظ: زوج تعلّم لكل حقل كان ليه نص خام من القراءة */
+  function learnPairs(rec) {
+    try {
+      const raw = state.ocrRaw || {};
+      const map = [['name', rec.name], ['code', rec.code], ['colour', rec.colour], ['storage', String((rec.sr || '').split('|')[0] || ''), ], ['ram', String((rec.sr || '').split('|')[1] || '')], ['serial', rec.serial]];
+      for (const [fld, val] of map) {
+        const r = raw[fld] || (fld === 'serial' ? raw.serial : '');
+        if (r && val) corrPush(fld, r, val);
+      }
+    } catch (e) {}
+  }
+
+  async function corrFlush() {
+    if (previewOn() || !corrQ.length) return;
+    const items = corrQ.slice(0, 100);
+    corrQ = corrQ.slice(items.length);
+    corrQueueSave();
+    try {
+      const res = await fetch(SYNC_BASE + '/corrections', {
+        method: 'POST',
+        headers: Object.assign({ 'content-type': 'application/json' }, authHeaders()),
+        body: JSON.stringify({ items: items })
+      });
+      if (!res.ok) throw new Error('bad');
+    } catch (e) {
+      corrQ = items.concat(corrQ);
+      corrQueueSave();
+    }
+  }
+
+  function corrSinceGet() { try { return Number(localStorage.getItem(CORR_SINCE_KEY) || 0) || 0; } catch (e) { return 0; } }
+  function corrSinceSet(v) { try { localStorage.setItem(CORR_SINCE_KEY, String(v || 0)); } catch (e) {} }
+
+  async function syncCorrections() {
+    if (previewOn() || !deviceLinked()) return 0;
+    try {
+      const res = await fetchT(SYNC_BASE + '/corrections?since=' + corrSinceGet(), { headers: authHeaders() }, 7000);
+      if (!res.ok) return 0;
+      const d = await res.json();
+      const list = (d && d.corrections) || [];
+      let last = corrSinceGet(), n = 0;
+      for (const c of list) {
+        if (!c || !c.raw || !c.field || !c.value) continue;
+        if (Number(c.lastAt) > last) last = Number(c.lastAt);
+        if (c.conflict) continue;
+        const key = corrKeyGlobal(c.field, c.raw);
+        await DB.putProfile({ key: key, field: c.field, raw: c.raw, value: c.value, count: Number(c.count) || 1, updatedAt: new Date().toISOString() });
+        n++;
+      }
+      if (last) corrSinceSet(last);
+      if (n) learnedCache = null;
+      return n;
+    } catch (e) { return 0; }
+  }
   function brandOfOcr(f) {
     try {
       const BP = window.BRAND_PROFILES;
@@ -1792,18 +1875,21 @@
     if (!b) return f;
     const get = (field, raw) => {
       if (!raw) return '';
-      const hit = list.find(x => x.key === corrKey(b, field, raw));
+      const hit = list.find(x => x.key === corrKey(b, field, raw)) || list.find(x => x.key === corrKeyGlobal(field, raw));
       return hit && hit.value ? hit.value : '';
     };
     const out = Object.assign({}, f);
     const n2 = get('name', f.name); if (n2) out.name = n2;
     const c2 = get('code', f.model); if (c2) out.model = c2;
     const k2 = get('colour', f.colour); if (k2) out.colour = k2;
+    const s2 = get('storage', f.storage); if (s2) out.storage = s2;
+    const r2 = get('ram', f.ram); if (r2) out.ram = r2;
+    const sr2 = get('serial', f.serial); if (sr2) out.serial = sr2;
     out.correctedBy = b;
     return out;
   }
   function corrCount() {
-    return (learnedCache || []).filter(x => String(x.key || '').indexOf('br:') === 0).length;
+    return (learnedCache || []).filter(x => /^(br|gl):/.test(String(x.key || ''))).length;
   }
   async function clearBrandFixes() {
     await loadLearned();
@@ -1985,6 +2071,7 @@
         const ix = state.devices.findIndex(x => x.id === upd.id);
         if (ix >= 0) state.devices[ix] = upd;
         snapshot();
+        learnPairs(upd);
         endEdit(false);
         state.forceDup = false;
         clearDraft();
@@ -2021,6 +2108,7 @@
     };
     await DB.add(rec);
     learnSignals(rec);
+    learnPairs(rec);
     await learnFromRecord(rec);
     state.forceDup = false;
     hideDupWarn();
@@ -2606,6 +2694,9 @@
         if (f.name) raw.name = f.name;
         if (f.model) raw.code = f.model;
         if (f.colour) raw.colour = f.colour;
+        if (f.storage) raw.storage = String(f.storage);
+        if (f.ram) raw.ram = String(f.ram);
+        if (f.serial) raw.serial = String(f.serial);
       }
       f = applyBrandFixes(f);
     } catch (e) {}
@@ -7019,6 +7110,7 @@
 
   /* تشخيص سريع من الكونسول */
   try { window.__netDbg = () => ({ down: !!state.netDown, okAt: netOkAt, online: navigator.onLine, retry: !!netRetryTimer }); } catch (e) {}
+  try { window.__corr = { q: () => corrQ.slice(), flush: () => corrFlush(), setRaw: (o) => { state.ocrRaw = Object.assign({}, o || {}); }, count: () => corrCount() }; } catch (e) {}
 
   async function probeAndMaybeBanner() {
     if (navigator.onLine === false) { netDown(true); startNetRetry(); return; }
@@ -7068,6 +7160,7 @@
       if (repeatOn()) { try { applyLastChoices(); } catch (e) {} }
     } catch (e) { bad = true; }
     try { paintConnChip(); } catch (e) {}
+    try { await syncCorrections(); } catch (e) {}
     if (isOwnerNow()) {
       try { const mo = await withTimeout(adminCall('/models'), 8000, 'models'); state.modelsNew = Number((mo && mo.newCount) || 0); } catch (e) {}
       try { renderAdmin(); } catch (e) {}
@@ -8483,6 +8576,8 @@
     if (!state.devices.length && deviceLinked()) setTimeout(() => fullResync(true), 1200);
     setInterval(snapshot, 5 * 60 * 1000);
     bgBoot();
+    setInterval(() => { try { corrFlush(); } catch (e) {} }, 60000);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { try { corrFlush(); } catch (e) {} } });
     syncCatalog();
     setInterval(syncCatalog, 24 * 60 * 60 * 1000);
     setInterval(() => { autoSync(); sendDailyLog().catch(() => {}); retryPendingLog(); }, 60000);
