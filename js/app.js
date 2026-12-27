@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.87';
+  const APP_VERSION = 'v10.88';
 
   const state = {
     devices: [],
@@ -6937,6 +6937,9 @@
     try { paintOfflineBanner(); } catch (e) {}
   }
 
+  /* تشخيص سريع من الكونسول */
+  try { window.__netDbg = () => ({ down: !!state.netDown, okAt: netOkAt, online: navigator.onLine, retry: !!netRetryTimer }); } catch (e) {}
+
   async function probeAndMaybeBanner() {
     if (navigator.onLine === false) { netDown(true); startNetRetry(); return; }
     const ok = await netProbe();
@@ -6963,6 +6966,8 @@
   }
 
   async function bgBoot() {
+    /* البانر أول حاجة — مش مستني قاعدة بيانات ولا كاتالوج */
+    probeAndMaybeBanner();
     let bad = false;
     try { await withTimeout(restoreTeamCode(), 6000, 'team'); } catch (e) { bad = true; }
     try {
@@ -6983,8 +6988,6 @@
       if (repeatOn()) { try { applyLastChoices(); } catch (e) {} }
     } catch (e) { bad = true; }
     try { paintConnChip(); } catch (e) {}
-    /* v10.87: البانر على حقيقة الاتصال — ومهلة البروب ١٢ ثانية في الخلفية */
-    probeAndMaybeBanner();
   }
 
   function paintOfflineBanner() {
