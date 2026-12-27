@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.205';
+  const APP_VERSION = 'v10.206';
 
   const state = {
     devices: [],
@@ -11000,6 +11000,14 @@
     if (st === 'pin_required') return (d && d.pinSet === false) ? T('pinNeedSet') : T('pinNeedEnter');
     if (st === 'code_claimed') return T('codeClaimedMsg');
     if (st === 'bad_pin') return T('pinLen');
+    if (st === 'weak_pin') {
+      const r = String((d && d.reason) || '');
+      if (r === 'repeated') return T('pinWeakRepeated');
+      if (r === 'sequence') return T('pinWeakSequence');
+      if (r === 'year_like') return T('pinWeakYear');
+      return T('pinWeak');
+    }
+    if (st === 'pin_exists') return T('pinExists');
     if (st === 'blocked' || st === 'device_blocked') return T('pinDeviceBlocked');
     if (st === 'member_suspended') return T('pinSuspended');
     if (st === 'branch_disabled') return T('brUnavailable');
@@ -11008,6 +11016,17 @@
       return T('pinWrong') + (left > 0 ? ' · ' + T('pinLeft', { n: num(left) }) : '');
     }
     return '';
+  }
+
+  /* v10.206: هل السيرفر مفعّل إلزام الـPIN؟ */
+  let pinEnforced = false;
+  async function loadPinPolicy() {
+    try {
+      const r = await fetch(SYNC_BASE + '/version?refresh=1', { cache: 'no-store' });
+      const d = await r.json();
+      pinEnforced = !!(d && d.pinEnforced);
+    } catch (e) {}
+    return pinEnforced;
   }
 
   function pinErrorMsg(status, d) {
@@ -11042,21 +11061,41 @@
     gateStatSay(T('admSaving'));
     const btn = $('#gatePinGo'); if (btn) btn.disabled = true;
     try {
+      /* v10.206: عضو من غير PIN → POST /team/pin {employeeCode, pin} الأول، وبعدها ندخل عادي */
+      if (gateCtx && gateCtx.setting) {
+        const r2 = await fetch(SYNC_BASE + '/team/pin', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ employeeCode: (gateCtx && gateCtx.code) || '', pin: pin })
+        });
+        let d2 = null; try { d2 = await r2.json(); } catch (e) {}
+        if (d2 && d2.ok === false) { gateStatSay(entryStatusMsg(d2), true); if (btn) btn.disabled = false; return; }
+        if (!r2.ok) { gateStatSay(pinErrorMsg(r2.status, d2), true); if (btn) btn.disabled = false; return; }
+        gateCtx.setting = false;
+        try { dlog('pin_created'); } catch (e) {}
+      }
       const res = await fetch(SYNC_BASE + '/team/enter', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ employeeCode: (gateCtx && gateCtx.code) || '', pin: pin, deviceId: deviceId(), deviceToken: deviceToken(), deviceInfo: deviceInfo() })
       });
       let d = null; try { d = await res.json(); } catch (e) {}
-      if (d && (d.pinRequired || d.status === 'pin_required')) {
+      if (d && (d.pinRequired || d.status === 'pin_required' || d.error === 'pin_required')) {
         const setting = d.pinSet === false;
         if (setting !== !!(gateCtx && gateCtx.setting)) { renderGatePin(setting, gateCtx && gateCtx.info); return; }
         gateStatSay(T('pinWrong'), true);
         if (btn) btn.disabled = false;
         return;
       }
-      if (d && d.ok === false && d.status) { gateStatSay(entryStatusMsg(d), true); if (btn) btn.disabled = false; return; }
+      if (d && d.ok === false) { gateStatSay(entryStatusMsg(d), true); if (btn) btn.disabled = false; return; }
       if (!res.ok) { gateStatSay(pinErrorMsg(res.status, d), true); if (btn) btn.disabled = false; return; }
+      finishEnter(d);
+    } catch (e) { gateStatSay(navigator.onLine === false ? T('syncOffline') : T('admErrGeneric'), true); if (btn) btn.disabled = false; }
+  }
+
+  /* v10.206: إتمام الدخول بعد ما الـPIN يبقى جاهز */
+  function finishEnter(d) {
+    try {
       applyServerSettings(d.settings);
       setMember({ memberId: d.memberId, name: d.name || '', role: d.role || '', branchName: d.branchName || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
       setJoinPending(false);
@@ -11066,7 +11105,7 @@
       toast(T('brWelcome', { n: d.name || '' }));
       renderTeamScreen();
       syncNow(null, null, true);
-    } catch (e) { gateStatSay(T('admErrGeneric'), true); if (btn) btn.disabled = false; }
+    } catch (e) {}
   }
 
   async function gateEnter() {
@@ -11082,14 +11121,20 @@
       });
       let d = null;
       try { d = await res.json(); } catch (e) {}
-      /* v10.205: pin_required = شاشة PIN مهما كان كود الرد */
-      if (d && (d.pinRequired || d.status === 'pin_required')) {
+      /* v10.205: pin_required = شاشة PIN مهما كان كود الرد أو مكان الحقل */
+      if (d && (d.pinRequired || d.status === 'pin_required' || d.error === 'pin_required')) {
         gateCtx = { code: code, setting: d.pinSet === false, info: { name: d.name || '', branchName: d.branchName || '', memberId: d.memberId || '' } };
         renderGatePin(d.pinSet === false, gateCtx.info);
         return;
       }
-      if (d && d.ok === false && d.status) { gateStatSay(entryStatusMsg(d), true); return; }
+      if (d && d.ok === false) { gateStatSay(entryStatusMsg(d), true); return; }
       if (!res.ok) { gateStatSay(pinErrorMsg(res.status, d), true); return; }
+      /* v10.206: دخل صح بس لسه ماعملش PIN → نعمله الأول */
+      if (d && d.pinSet === false) {
+        gateCtx = { code: code, setting: true, info: { name: d.name || '', branchName: d.branchName || '', memberId: d.memberId || '' } };
+        renderGatePin(true, gateCtx.info);
+        return;
+      }
       setMember({ memberId: d.memberId, name: d.name || '', role: d.role || '', branchName: d.branchName || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
       setJoinPending(false);
       state.teamTab = isHeadMember(myMember()) ? 'admin' : 'team';
