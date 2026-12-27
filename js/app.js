@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.100';
+  const APP_VERSION = 'v10.101';
 
   const state = {
     devices: [],
@@ -1494,8 +1494,7 @@
       d.imei1 && luhn(d.imei1) ? d.imei1 : '',
       d.imei2 && luhn(d.imei2) ? d.imei2 : '',
       d.serial || '',
-      (d.storage || d.ram) ? (d.storage || '?') + '/' + (d.ram || '?') : '',
-      d.colour || ''
+      (d.storage || d.ram) ? (d.storage || '?') + '/' + (d.ram || '?') : ''
     ];
     const done = vals.filter(Boolean).length;
     const txt = num(done) + ' ' + T('rvOf') + ' ' + num(5);
@@ -1520,7 +1519,13 @@
   function openReviewSheet() {
     const sheet = $('#reviewSheet');
     if (!sheet) return;
-    if (state.camCollapsed) setCamCollapsed(false);
+    /* الشيت جوه شاشة الكاميرا — لازم الشاشة تبان مهما كانت الحالة */
+    const scEl = $('#camScreen');
+    if (state.camCollapsed || (scEl && scEl.hidden)) {
+      state.camCollapsed = false;
+      if (scEl) scEl.hidden = false;
+      document.body.classList.add('camfull-open');
+    }
     if (!moveFormTo('#sheetBody')) return;
     sheet.hidden = false;
     sheetIsOpen = true;
