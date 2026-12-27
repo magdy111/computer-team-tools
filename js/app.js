@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.106';
+  const APP_VERSION = 'v10.107';
 
   const state = {
     devices: [],
@@ -936,10 +936,28 @@
     return String(Math.round(n));
   }
 
-  function catalogSpec(name) {
+  /* البحث في الكتالوج بثلاث طرق: الاسم زي ما هو، الاسم مع الماركة، والاسم من غير الماركة.
+     الكتالوج بيكتب اسم الماركة في خانة لوحدها، فبعض الموديلات اسمها من غير الماركة. */
+  function catalogFind(name) {
     if (!catalog) return null;
     const n = normName(name);
-    const hit = catalog.models.find(m => normName(m.name) === n);
+    if (!n) return null;
+    const ms = catalog.models;
+    let hit = ms.find(m => normName(m.name) === n);
+    if (hit) return hit;
+    hit = ms.find(m => normName((m.brand || '') + ' ' + (m.name || '')) === n);
+    if (hit) return hit;
+    const b = brandOfName(name);
+    if (b) {
+      const rest = normName(String(name).slice(String(name).toLowerCase().indexOf(b.toLowerCase()) + b.length));
+      if (rest) { hit = ms.find(m => normName(m.name) === rest); if (hit) return hit; }
+    }
+    return null;
+  }
+
+  function catalogSpec(name) {
+    if (!catalog) return null;
+    const hit = catalogFind(name);
     if (!hit) return null;
     const st = (hit.storages && hit.storages.length ? hit.storages : (hit.storage || [])).map(sizeNum);
     const rm = (hit.rams && hit.rams.length ? hit.rams : (hit.ram || [])).map(sizeNum);
