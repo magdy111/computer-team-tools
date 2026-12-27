@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.189';
+  const APP_VERSION = 'v10.191';
 
   const state = {
     devices: [],
@@ -1652,7 +1652,29 @@
   const LEARN_REF_KEY = 'dl.learnRef';
   const LEARN_REF_FIELDS = ['name', 'code', 'storage', 'ram', 'colour', 'barcode'];
 
-  function learnRefAll() { try { return JSON.parse(localStorage.getItem(LEARN_REF_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  const LEARN_SRV_KEY = 'dl.learnSrv';
+  function learnSrvAll() { try { return JSON.parse(localStorage.getItem(LEARN_SRV_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function learnSrvWrite(o) { try { localStorage.setItem(LEARN_SRV_KEY, JSON.stringify(o)); } catch (e) {} }
+  /* v10.191: مرجع التعلّم = اللي نزل من السيرفر + اللي محلي (المحلي بيكسب لأنه عينات المستخدم) */
+  function learnRefAll() {
+    let local = {}, srv = {};
+    try { local = JSON.parse(localStorage.getItem(LEARN_REF_KEY) || '{}') || {}; } catch (e) { local = {}; }
+    try { srv = JSON.parse(localStorage.getItem(LEARN_SRV_KEY) || '{}') || {}; } catch (e) { srv = {}; }
+    const out = {};
+    Object.keys(srv).forEach((k) => { out[k] = Object.assign({}, srv[k]); });
+    Object.keys(local).forEach((k) => {
+      const a = out[k] || {};
+      const b = local[k] || {};
+      const merged = Object.assign({}, a);
+      Object.keys(b).forEach((f) => {
+        if (b[f] === undefined || b[f] === '' || b[f] === null) return;
+        if (a.manual && !b.manual) return;      /* اليدوي بيكسب */
+        merged[f] = b[f];
+      });
+      out[k] = merged;
+    });
+    return out;
+  }
   function learnRefWrite(o) { try { localStorage.setItem(LEARN_REF_KEY, JSON.stringify(o)); } catch (e) {} }
 
   /* تجميع العينات: لكل موديل على كل جهاز، ولكل حقل: مين اللي كسب ولية */
@@ -1966,6 +1988,78 @@
       if (!r.ok) return { ok: false, status: r.status, res: d };
       return { ok: true, res: d, sent: items.length };
     } catch (e) { return { ok: false, reason: String((e && e.message) || e) }; }
+  }
+
+  /* v10.191: تنزيل التعلّم من السيرفر (GET /learning?since=) وتطبيقه محليًا */
+  const LEARN_VER_KEY = 'dl.learnVer';
+  async function learnPull(force) {
+    try {
+      if (!navigator.onLine) return { ok: false, reason: 'offline' };
+      const since = Number(localStorage.getItem(LEARN_VER_KEY) || 0) || 0;
+      const r = await fetch(SYNC_BASE + '/learning?since=' + since + '&limit=300', { headers: authHeaders(), cache: 'no-store' });
+      if (!r.ok) return { ok: false, status: r.status };
+      const d = await r.json();
+      if (!d || !d.ok) return { ok: false };
+      const ver = Number(d.learningVersion || 0);
+      const items = Array.isArray(d.items) ? d.items : [];
+      let applied = 0;
+      items.forEach((it) => {
+        try {
+          const kind = String(it.kind || '');
+          const spec = String(it.spec || '');
+          if (!spec) return;
+          let val = null;
+          try { val = typeof it.value === 'string' ? JSON.parse(it.value) : it.value; } catch (e) { val = null; }
+          if (kind === 'model' || kind === 'device') {
+            const model = String((val && (val.name || val.model)) || spec);
+            const rec = { model: model };
+            if (val) {
+              if (val.code) rec.code = String(val.code);
+              if (val.storage) rec.storage = String(val.storage);
+              if (val.ram) rec.ram = String(val.ram);
+              /* اللون بيتعلم بس لو العينة يدوية (المستخدم أكّدها) */
+              if (val.colour && it.manual === true) rec.colour = String(val.colour);
+            }
+            learnRefAddFromServer(rec, it.manual === true);
+            applied++;
+          } else if (kind === 'barcode') {
+            if (val && val.model) { try { bcCachePut(spec, val); } catch (e) {} applied++; }
+          }
+        } catch (e) {}
+      });
+      if (ver) localStorage.setItem(LEARN_VER_KEY, String(ver));
+      dlog('learn_pull', { since: since, ver: ver, n: items.length, applied: applied });
+      return { ok: true, ver: ver, n: items.length, applied: applied, hasMore: !!d.hasMore };
+    } catch (e) { return { ok: false, reason: String((e && e.message) || e) }; }
+  }
+
+  /* مرجع التعلّم من السيرفر: يدوي يكسب دايمًا */
+  function learnRefAddFromServer(rec, manual) {
+    try {
+      const map = learnSrvAll();
+      const k = normName(rec.model || '');
+      if (!k) return;
+      const cur = map[k] || {};
+      const next = Object.assign({}, cur);
+      ['code', 'storage', 'ram', 'colour'].forEach((f) => {
+        if (!rec[f]) return;
+        if (manual || !cur[f]) next[f] = rec[f];
+      });
+      next.manual = !!(manual || cur.manual);
+      next.fromServer = true;
+      map[k] = next;
+      learnSrvWrite(map);
+    } catch (e) {}
+  }
+
+  function learnPullStart() {
+    try {
+      if (state.learnPullTimer) return;
+      const tick = () => { learnPull().catch(() => {}); };
+      setTimeout(tick, 4000);
+      state.learnPullTimer = setInterval(tick, 10 * 60 * 1000);
+      window.addEventListener('online', tick);
+    } catch (e) {}
   }
 
   async function learnSaveNow() {
@@ -3757,7 +3851,12 @@
           deleted: false,
           dirty: true
         });
-        await DB.update(upd);
+        try { await DB.update(upd); } catch (e) {
+          dlog('save_fail_edit', { reason: String((e && e.message) || e).slice(0, 80) });
+          try { toast(T('saveFailed'), true); } catch (er) {}
+          const rb = $('#btnRetrySave'); if (rb) rb.hidden = false;
+          return;
+        }
         const ix = state.devices.findIndex(x => x.id === upd.id);
         if (ix >= 0) state.devices[ix] = upd;
         snapshot();
@@ -3797,7 +3896,24 @@
       savedBy: cfgSave.name || '',
       deviceId: cfgSave.deviceId
     };
-    await DB.add(rec);
+    /* v10.190: فشل التخزين ممنوع يعدّي في صمت */
+    let addOk = false;
+    try {
+      await DB.add(rec);
+      addOk = true;
+    } catch (e) {
+      const reason = String((e && (e.name + ' ' + e.message)) || e);
+      dlog('save_fail', { reason: reason.slice(0, 80) });
+      state.saveFailed = true;
+      const msg = T('saveFailed');
+      try { errEl.textContent = msg; errEl.hidden = false; } catch (er) {}
+      try { toast(msg, true); } catch (er) {}
+      const rb = $('#btnRetrySave');
+      if (rb) rb.hidden = false;
+      try { const o = logRead(); logCount(o.errors, 'save_storage'); logWrite(o); } catch (er) {}
+      return;
+    }
+    if (addOk) { try { const rb = $('#btnRetrySave'); if (rb) rb.hidden = true; } catch (e) {} }
     learnSignals(rec);
     learnPairs(rec);
     await learnFromRecord(rec);
@@ -11763,6 +11879,7 @@
   }
 
   async function boot() {
+    try { learnPullStart(); } catch (e) {}
     I18N.set(localStorage.getItem('imeilog.lang') || 'ar');
     const saved = localStorage.getItem('imeilog.lang');
     document.documentElement.lang = I18N.lang;
@@ -12820,5 +12937,5 @@
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
   try { devApply(); } catch (e) {}
   window.addEventListener('resize', () => { try { devApply(); } catch (e) {} try { layoutCamSquare(); } catch (e) {} });
-  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnPull, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
