@@ -19730,8 +19730,13 @@
    "sub_brand": "",
    "name": "Galaxy A55 5G",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "128",
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
    "variant_flags": [],
    "announced": "Mar 2024",
    "source": "samsung-official-model-numbers",
@@ -19762,8 +19767,14 @@
    "sub_brand": "",
    "name": "Galaxy A56 5G",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "128",
+    "256"
+   ],
+   "ram": [
+    "8",
+    "12"
+   ],
    "variant_flags": [],
    "announced": "Mar 2025",
    "source": "samsung-official-model-numbers",
@@ -19795,8 +19806,14 @@
    "sub_brand": "",
    "name": "Galaxy A36 5G",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "128",
+    "256"
+   ],
+   "ram": [
+    "6",
+    "8"
+   ],
    "variant_flags": [],
    "announced": "Mar 2025",
    "source": "samsung-official-model-numbers",
@@ -19828,8 +19845,13 @@
    "sub_brand": "",
    "name": "Galaxy A26 5G",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "128",
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
    "variant_flags": [],
    "announced": "Mar 2025",
    "source": "samsung-official-model-numbers",
@@ -19860,8 +19882,15 @@
    "sub_brand": "",
    "name": "Galaxy A16 5G",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "128",
+    "256"
+   ],
+   "ram": [
+    "4",
+    "6",
+    "8"
+   ],
    "variant_flags": [],
    "announced": "Oct 2024",
    "source": "samsung-official-model-numbers",
@@ -19894,8 +19923,15 @@
    "sub_brand": "",
    "name": "Galaxy A16 4G",
    "network": "4G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "128",
+    "256"
+   ],
+   "ram": [
+    "4",
+    "6",
+    "8"
+   ],
    "variant_flags": [],
    "announced": "Oct 2024",
    "source": "samsung-official-model-numbers",
@@ -19924,8 +19960,14 @@
    "sub_brand": "",
    "name": "Galaxy A25 5G",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "128",
+    "256"
+   ],
+   "ram": [
+    "6",
+    "8"
+   ],
    "variant_flags": [],
    "announced": "Dec 2023",
    "source": "samsung-official-model-numbers",
@@ -19956,8 +19998,15 @@
    "sub_brand": "",
    "name": "Galaxy A15 5G",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "128",
+    "256"
+   ],
+   "ram": [
+    "4",
+    "6",
+    "8"
+   ],
    "variant_flags": [],
    "announced": "Dec 2023",
    "source": "samsung-official-model-numbers",
@@ -19990,8 +20039,15 @@
    "sub_brand": "",
    "name": "Galaxy A15 4G",
    "network": "4G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "128",
+    "256"
+   ],
+   "ram": [
+    "4",
+    "6",
+    "8"
+   ],
    "variant_flags": [],
    "announced": "Dec 2023",
    "source": "samsung-official-model-numbers",
@@ -20020,8 +20076,14 @@
    "sub_brand": "",
    "name": "Galaxy A35 5G",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "128",
+    "256"
+   ],
+   "ram": [
+    "6",
+    "8"
+   ],
    "variant_flags": [],
    "announced": "Mar 2024",
    "source": "samsung-official-model-numbers",
@@ -20053,8 +20115,14 @@
    "sub_brand": "",
    "name": "Galaxy A54 5G",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "128",
+    "256"
+   ],
+   "ram": [
+    "6",
+    "8"
+   ],
    "variant_flags": [],
    "announced": "Mar 2023",
    "source": "samsung-official-model-numbers",
@@ -20086,8 +20154,14 @@
    "sub_brand": "",
    "name": "Galaxy A34 5G",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "128",
+    "256"
+   ],
+   "ram": [
+    "6",
+    "8"
+   ],
    "variant_flags": [],
    "announced": "Mar 2023",
    "source": "samsung-official-model-numbers",
@@ -20118,8 +20192,14 @@
    "sub_brand": "",
    "name": "Galaxy A24",
    "network": "4G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4",
+    "6",
+    "8"
+   ],
    "variant_flags": [],
    "announced": "Apr 2023",
    "source": "samsung-official-model-numbers",
@@ -20147,8 +20227,14 @@
    "sub_brand": "",
    "name": "Galaxy A14 5G",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "64",
+    "128"
+   ],
+   "ram": [
+    "4",
+    "6"
+   ],
    "variant_flags": [],
    "announced": "Jan 2023",
    "source": "samsung-official-model-numbers",
@@ -20179,8 +20265,14 @@
    "sub_brand": "",
    "name": "Galaxy A14 4G",
    "network": "4G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "64",
+    "128"
+   ],
+   "ram": [
+    "4",
+    "6"
+   ],
    "variant_flags": [],
    "announced": "Feb 2023",
    "source": "samsung-official-model-numbers",
@@ -20210,8 +20302,14 @@
    "sub_brand": "",
    "name": "Galaxy A05s",
    "network": "4G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "64",
+    "128"
+   ],
+   "ram": [
+    "4",
+    "6"
+   ],
    "variant_flags": [],
    "announced": "Sep 2023",
    "source": "samsung-official-model-numbers",
@@ -20241,8 +20339,14 @@
    "sub_brand": "",
    "name": "Galaxy A05",
    "network": "4G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "64",
+    "128"
+   ],
+   "ram": [
+    "4",
+    "6"
+   ],
    "variant_flags": [],
    "announced": "Sep 2023",
    "source": "samsung-official-model-numbers",
@@ -20270,8 +20374,14 @@
    "sub_brand": "",
    "name": "Galaxy S24",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "128",
+    "256",
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
    "variant_flags": [],
    "announced": "Jan 2024",
    "source": "samsung-official-model-numbers",
@@ -20304,8 +20414,13 @@
    "sub_brand": "",
    "name": "Galaxy S24+",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "256",
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
    "variant_flags": [],
    "announced": "Jan 2024",
    "source": "samsung-official-model-numbers",
@@ -20337,8 +20452,14 @@
    "sub_brand": "",
    "name": "Galaxy S24 Ultra",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "256",
+    "512",
+    "1TB"
+   ],
+   "ram": [
+    "12"
+   ],
    "variant_flags": [],
    "announced": "Jan 2024",
    "source": "samsung-official-model-numbers",
@@ -20371,8 +20492,14 @@
    "sub_brand": "",
    "name": "Galaxy S23",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "128",
+    "256",
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
    "variant_flags": [],
    "announced": "Feb 2023",
    "source": "samsung-official-model-numbers",
@@ -20405,8 +20532,13 @@
    "sub_brand": "",
    "name": "Galaxy S23+",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "256",
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
    "variant_flags": [],
    "announced": "Feb 2023",
    "source": "samsung-official-model-numbers",
@@ -20438,8 +20570,15 @@
    "sub_brand": "",
    "name": "Galaxy S23 Ultra",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "256",
+    "512",
+    "1TB"
+   ],
+   "ram": [
+    "8",
+    "12"
+   ],
    "variant_flags": [],
    "announced": "Feb 2023",
    "source": "samsung-official-model-numbers",
@@ -20473,8 +20612,13 @@
    "sub_brand": "",
    "name": "Galaxy Z Flip5",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "256",
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
    "variant_flags": [],
    "announced": "Aug 2023",
    "source": "samsung-official-model-numbers",
@@ -20504,8 +20648,14 @@
    "sub_brand": "",
    "name": "Galaxy Z Fold5",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "256",
+    "512",
+    "1TB"
+   ],
+   "ram": [
+    "12"
+   ],
    "variant_flags": [],
    "announced": "Aug 2023",
    "source": "samsung-official-model-numbers",
@@ -20536,8 +20686,15 @@
    "sub_brand": "",
    "name": "Galaxy M15 5G",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "128",
+    "256"
+   ],
+   "ram": [
+    "4",
+    "6",
+    "8"
+   ],
    "variant_flags": [],
    "announced": "Mar 2024",
    "source": "samsung-official-model-numbers",
@@ -20566,8 +20723,14 @@
    "sub_brand": "",
    "name": "Galaxy M35 5G",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "128",
+    "256"
+   ],
+   "ram": [
+    "6",
+    "8"
+   ],
    "variant_flags": [],
    "announced": "Apr 2024",
    "source": "samsung-official-model-numbers",
@@ -20595,8 +20758,14 @@
    "sub_brand": "",
    "name": "Galaxy M55 5G",
    "network": "5G",
-   "storage": "",
-   "ram": "",
+   "storage": [
+    "128",
+    "256"
+   ],
+   "ram": [
+    "8",
+    "12"
+   ],
    "variant_flags": [],
    "announced": "Apr 2024",
    "source": "samsung-official-model-numbers",
