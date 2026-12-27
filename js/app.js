@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.198';
+  const APP_VERSION = 'v10.199';
 
   const state = {
     devices: [],
@@ -6666,17 +6666,35 @@
       let ocr = null;
       try {
         btn.textContent = T('cropBusy');
-        const ocrCanvas = cropCanvas(img, sel.x, sel.y, sel.w, sel.h, 2.2);
+        /* v10.199: قصاصة صغيرة؟ نكبّرها لمقاس يقدر الـOCR يقراه (١٤٠٠–١٦٠٠ بكسل) */
+        const fAdapt = Math.max(1, Math.min(8, 1450 / Math.max(1, sel.w)));
+        const ocrCanvas = cropCanvas(img, sel.x, sel.y, sel.w, sel.h, fAdapt);
+        dlog('crop_ocr_scale', { sel: [Math.round(sel.w), Math.round(sel.h)], f: +fAdapt.toFixed(2), out: [ocrCanvas.width, ocrCanvas.height] });
         ocr = await window.OCR.recognize(ocrCanvas, (m) => {
           if (m.status === 'recognizing text') btn.textContent = T('cropBusy');
-        });
+        }, { target: Math.min(1700, Math.max(1200, ocrCanvas.width)) });
       } catch (e) { ocr = null; }
       if (ocr && ocr.fields) applyOcrFields(ocr.fields, ocr.confidence, true);
+      /* v10.199: تكبير كبير (قصاصة صغيرة) = قراءة أقل ثقة — الإيمي يبقى «؟» إلا لو الباركود أكده */
+      try {
+        const bigF = Math.max(1, Math.min(8, 1450 / Math.max(1, sel.w)));
+        if (bigF > 3 && (state.draft.imei1 || state.draft.imei2)) {
+          const bc = (codes || []).map((c) => String(c).replace(/\D/g, ''));
+          state.unsure = state.unsure || {};
+          ['imei1', 'imei2'].forEach((k) => {
+            const v = state.draft[k];
+            if (!v) return;
+            if (bc.indexOf(v) < 0) state.unsure[k] = true;
+          });
+          dlog('small_crop_unsure', { f: +bigF.toFixed(2), imei1: state.draft.imei1 });
+        }
+      } catch (e) {}
       // حقول ناقصة على المنطقة؟ محاولة تانية بتكبير أكبر
       const missF = () => !state.draft.storage || !state.draft.ram || !state.draft.name || !state.draft.serial || !state.draft.code;
       if (missF() && sel.w > 60) {
         try {
-          const big = cropCanvas(img, sel.x, sel.y, sel.w, sel.h, 3.4);
+          const f2 = Math.max(2, Math.min(9, 1700 / Math.max(1, sel.w)));
+          const big = cropCanvas(img, sel.x, sel.y, sel.w, sel.h, f2);
           const ocr2 = await window.OCR.recognize(big, null, { rotations: false, confirm: false, target: Math.min(1800, Math.max(1200, big.width)) });
           if (ocr2 && ocr2.fields) applyOcrFields(ocr2.fields, ocr2.confidence, true);
         } catch (e) {}
@@ -8975,7 +8993,14 @@
     owner_modify_denied: 'admActOwnerDenied',
     head_claim: 'admActHeadClaim', head_claim_denied: 'admActHeadDenied',
     head_claim_reset: 'admActHeadReset', code_entry_failed: 'admActCodeFailed',
-    member_move: 'admActMove', branch_create: 'admActBranchCreate', branch_update: 'admActBranchUpdate'
+    member_move: 'admActMove', branch_create: 'admActBranchCreate', branch_update: 'admActBranchUpdate',
+    /* v10.199: أنواع فعلية جاية من /admin/activity ومكانتش متغطية */
+    member_suspend: 'admActSuspend', pin_set: 'admActPinSet', entry_state_pin_required: 'admActPinReq',
+    login_ok: 'admActLoginOk', login_failed: 'admActLoginFail', device_auto_registered: 'admActAutoReg',
+    device_rebind: 'admActRebind', record_edit: 'admActRecordEdit', model_approve: 'admActModelApprove',
+    model_delete: 'admActModelDelete', catalog_models_put: 'admActCatalogPut', catalog_models_delete: 'admActCatalogDel',
+    learning_delete: 'admActLearnDel', notification: 'admActNotif', data_quality_clear: 'admActDataClear',
+    barcode_map_delete: 'admActMapDel', error_log_delete: 'admActErrDel', corrections_delete: 'admActCorrDel'
   };
   /* أي مفتاح جديد مالوش ترجمة يتعرض بنص مفهوم، مش خام */
   function actLabel(k) { const key = ACTIVITY_LABELS[k]; return key ? T(key) : T('admActOther'); }
@@ -8998,7 +9023,9 @@
   }
   /* فلتر «أضاف عضوًا» بيجمع الإضافة المباشرة والموافقة على طلب انضمام */
   const ACTIVITY_FILTERS = { member_add: ['member_add', 'request_approve'] };
-  const ACTIVITY_CHIPS = Object.keys(ACTIVITY_LABELS).filter(k => k !== 'request_approve');
+  /* الفلاتر الظاهرة = المهم للناس والأجهزة؛ أي نوع تاني بيظهر تحت «الكل» */
+  const ACTIVITY_CHIPS = ['member_add', 'member_update', 'member_delete', 'member_unclaim', 'member_suspend',
+    'device_delete', 'pin_set', 'login_failed', 'invite_create', 'branch_create', 'model_approve'];
   function actChanges(c) {
     if (!c) return '';
     const parts = [];
@@ -9032,20 +9059,27 @@
     return parts.join(' · ');
   }
   let activityCache = [];
+  let activityTotal = 0;
+  /* v10.199: السيرفر بيرجّع آخر N حدث بس؛ لو طلبنا ١٠٠ بس الأحداث الأقدم
+     (زي إضافة/حذف عضو) كانت بتختفي والفلتر يقول «مفيش نشاط» وهو موجود. */
   async function loadActivity(filter) {
     try {
-      const out = await adminCall('/admin/activity?limit=100');
+      const out = await adminCall('/admin/activity?limit=500');
       activityCache = (out && out.events) || [];
-    } catch (e) { activityCache = []; adminStatus(adminErrMsg(e), true); }
+      activityTotal = (out && typeof out.count === 'number') ? out.count : activityCache.length;
+    } catch (e) { activityCache = []; activityTotal = 0; adminStatus(adminErrMsg(e), true); }
     const want = filter ? (ACTIVITY_FILTERS[filter] || [filter]) : null;
     const list = want ? activityCache.filter(ev => want.indexOf(ev.action) >= 0) : activityCache;
     const box = $('#activityList');
     if (!box) return;
     box.innerHTML = list.length
-      ? list.map(ev => '<div class="actev"><div class="actevmain"><b>' + esc(ev.actorName || ev.actorMemberId || '—') + '</b> ' + esc(actLabel(ev.action)) +
+      ? list.map(ev => '<div class="actev"><div class="actevmain">' +
+          (ev.ownerActor ? '<span class="actown">' + esc(T('admActOwnerBadge')) + '</span>' : '') +
+          '<b>' + esc(ev.actorName || ev.actorMemberId || '—') + '</b> ' + esc(actLabel(ev.action)) +
           (ev.targetName || ev.targetMemberId ? ' · ' + esc(ev.targetName || ev.targetMemberId) : '') +
           '<span class="actevmeta">' + esc(ago(ev.ts)) + (ev.changes ? ' — ' + esc(actChanges(ev.changes)) : '') + '</span></div></div>').join('')
-      : '<div class="soon">' + esc(T('admActEmpty')) + '</div>';
+        + (activityTotal > activityCache.length ? '<div class="soon">' + esc(T('admActOld').replace('{n}', activityCache.length)) + '</div>' : '')
+      : '<div class="soon">' + esc(activityCache.length ? T('admActEmptyType') : T('admActEmpty')) + '</div>';
   }
   function activityHtml() {
     const actions = ACTIVITY_CHIPS;
@@ -11996,10 +12030,12 @@
     try { if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) showCamFallback(); } catch (e) {}
     const fileInMain = $('#fileInMain');
     if (fileInMain) fileInMain.addEventListener('change', (e) => {
-      const f = e.target.files && e.target.files[0];
-      if (!f) return;
+      const list = e.target.files ? Array.prototype.slice.call(e.target.files) : [];
+      if (!list.length) return;
       haptic('tap');
-      openCrop(f);
+      /* v10.199: الاختيار المتعدد من الشاشة الرئيسية زي الكاميرا */
+      if (list.length > 1) { batchStart(list); openCrop(list[0]); }
+      else { state.batch = null; batchPaint(); openCrop(list[0]); }
       e.target.value = '';
     });
 
