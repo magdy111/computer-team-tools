@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.81';
+  const APP_VERSION = 'v10.82';
 
   const state = {
     devices: [],
@@ -5238,7 +5238,7 @@
     const metaBits = [
       m.deviceId ? T('memberSeen', { t: ago(m.lastSeen) }) : '\u2014',
       num(m.records || 0) + ' ' + T('admRecs'),
-      T('admPermsShort') + ' ' + num(permCount) + '/' + num(permList.length),
+      T('admPermsShort') + ' \u2066' + num(permCount) + '/' + num(permList.length) + '\u2069',
       state
     ];
     return '<div class="mrow" role="button" tabindex="0" data-dev="' + esc(m.deviceId || '') + '" data-mid="' + esc(m.memberId || '') + '">' +
@@ -5374,16 +5374,25 @@
       const on = b.dataset.brActive === '1';
       const br = (state.branches || []).find(x => x.branchId === id) || {};
       /* v10.66: فرع فيه أعضاء مايتقفلش — انقلهم الأول */
-      if (on && Number(br.members || 0) > 0) { brNotEmptyGo(id, br.members); return; }
+      const cnt = branchMembersCount(id);
+      if (on && cnt > 0) { brNotEmptyGo(id, cnt); return; }
       if (!window.confirm(on ? T('brDisableAsk') : T('brEnableAsk'))) return;
       try { await adminCall('/admin/branches/update', { branchId: id, active: !on }); toast(on ? T('brDisabled') : T('brEnabled')); await brLoadBranches(); }
       catch (e) {
         /* v10.81: السيرفر بيرفض القفل ويقول عدد الأعضاء — بنستخدم رقمه وبنوديهم على النقل */
         const code = (e && e.code) || '';
-        if (code === 'branch_not_empty') { brNotEmptyGo(id, (e && e.data && e.data.members) || br.members); return; }
+        if (code === 'branch_not_empty') { brNotEmptyGo(id, (e && e.data && e.data.members) || branchMembersCount(id)); return; }
         toast(adminErrMsg(e), true);
       }
     }));
+  }
+
+  /* عدد أعضاء الفرع من نفس مصدر القايمة (أعضاء محمّلين، أو بيانات الفرع لو لسه) */
+  function branchMembersCount(branchId) {
+    const list = state.admin.members || [];
+    if (list.length) return list.filter(m => String(m.branchId || '') === String(branchId || '')).length;
+    const b = (state.branches || []).find(x => String(x.branchId || '') === String(branchId || ''));
+    return Number((b && b.members) || 0);
   }
 
   /* فرع فيه أعضاء: رسالة برقم السيرفر + طريق النقل على طول */
