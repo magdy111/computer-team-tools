@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.24';
+  const APP_VERSION = 'v10.25';
 
   const state = {
     devices: [],
@@ -4362,6 +4362,9 @@
   }
   function setYou(u) { try { localStorage.setItem('dl.you', JSON.stringify(u || null)); } catch (e) {} }
   function adminCode() { return localStorage.getItem('dl.adminCode') || ''; }
+  function needCodeNow() {
+    try { return state.admin.needCode || localStorage.getItem('dl.needCode') === '1'; } catch (e) { return !!state.admin.needCode; }
+  }
   function amOwner() {
     const m = myMember();
     if (m && m.ownerMember) return true;
@@ -4665,6 +4668,7 @@
       if (res.status === 401 && (data && data.error) === 'bad_admin_code') {
         localStorage.removeItem('dl.adminCode');
         state.admin.needCode = true;
+        try { localStorage.setItem('dl.needCode', '1'); } catch (e) {}
         state.admin.members = [];
         state.admin.requests = [];
         state.admin.view = 'list';
@@ -5078,7 +5082,8 @@
   function renderAdmin() {
     const box = $('#adminBody');
     if (!box) return;
-    if (!canAdmin() || state.admin.needCode) {
+    if (!canAdmin() || needCodeNow()) {
+      state.admin.needCode = needCodeNow();
       box.innerHTML = adminBodyHtml(state.admin.needCode);
       wireAdminLogin();
       if (state.admin.needCode) adminStatus(T('codeChangedAdmin'), true);
@@ -5122,8 +5127,10 @@
       try {
         const out = await adminCall('/admin/members');
         state.admin.needCode = false;
+        try { localStorage.removeItem('dl.needCode'); } catch (e) {}
         state.admin.members = out.members || [];
         renderAdmin();
+        try { await brLoadBranches(); } catch (e) {}
         await adminSelfProvision();
       } catch (e) {
         localStorage.removeItem('dl.adminCode');
@@ -5944,6 +5951,7 @@
     try {
       const out = await adminCall('/admin/members');
       state.admin.needCode = false;
+      try { localStorage.removeItem('dl.needCode'); } catch (e) {}
       state.admin.members = out.members || [];
       closeAdminCodeSheet();
       await adminSelfProvision();
@@ -6061,6 +6069,7 @@
     const box = $('#teamScreenBody');
     if (!box) return;
     box.innerHTML = teamSectionHtml();
+    try { if (needCodeNow() && canAdmin()) { const ab = $('#adminBody'); if (ab && state.teamTab === 'admin') renderAdmin(); } } catch (e) {}
     $('#btnSync').addEventListener('click', () => syncNow($('#btnSync'), $('#syncStat')));
     const cp = $('#btnCopyCode');
     if (cp) cp.addEventListener('click', async () => {
