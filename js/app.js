@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.181';
+  const APP_VERSION = 'v10.182';
 
   const state = {
     devices: [],
@@ -6306,58 +6306,63 @@
   }
 
   async function scanWholePhoto() {
+    /* v10.182: «قراءة الصورة كاملة» بقت: قص الملصق الأول → تصغير → OCR على القصاصة بس، بسقف زمني */
     const btn = $('#cropScan');
     resetReadState();
     const before = JSON.stringify(state.draft);
     showCropFail(false);
     setCropBusy(true);
     const __t0 = Date.now();
-    const __tick = setInterval(() => { const sec = Math.round((Date.now() - __t0) / 1000); if (sec >= 3) { const b2 = $('#cropScan'); if (b2) b2.textContent = T('cropBusyBig', { s: sec }); } }, 1000);
+    const __tick = setInterval(() => {
+      const sec = Math.round((Date.now() - __t0) / 1000);
+      if (sec >= 3) { const b2 = $('#cropScan'); if (b2) b2.textContent = T('cropBusyBig', { s: num(sec) }); }
+    }, 1000);
     btn.textContent = T('cropBusy');
+    let timedOut = false;
     try {
-      const r = await fetch(cropState.url);
-      const blob = await r.blob();
-      const codes = await Scanner.decodeFile(blob, (i, n) => { if (Date.now() - __t0 < 3000) btn.textContent = T('cropBusy') + ' ' + i + '/' + n; });
-      if (codes && codes.length) {
-        handleCodes(codes);
-        toast(T('codesFound', { n: codes.length }));
+      const im = $('#cropImg');
+      const nw = im.naturalWidth || 1, nh = im.naturalHeight || 1;
+      /* ١) نسخة تحليل مصغّرة (١٦٠٠ بكسل كفاية للنص) */
+      const sc = Math.min(1, 1600 / Math.max(nw, nh));
+      const base = cropCanvas(im, 0, 0, nw, nh, sc);
+      const still = { src: base, w: base.width, h: base.height };
+      /* ٢) كاشف الملصق على النسخة الصغيرة → نقص القصاصة */
+      let box = null;
+      try { box = detectSticker(still); } catch (e) { box = null; }
+      let cropStill = still;
+      if (box && box.vw > 60 && box.vh > 40) {
+        const pad = 0.02;
+        const sx = Math.max(0, box.vx - box.vw * pad), sy = Math.max(0, box.vy - box.vh * pad);
+        const sw = Math.min(still.w - sx, box.vw * (1 + 2 * pad)), sh = Math.min(still.h - sy, box.vh * (1 + 2 * pad));
+        const c2 = cropCanvas(still.src, sx, sy, sw, sh, Math.min(1.6, 1500 / Math.max(sw, sh)));
+        cropStill = { src: c2, w: c2.width, h: c2.height };
       }
-
-      // صورة صغيرة جدًا؟ ننبّه المستخدم إن دقتها مش كافية
-      try {
-        const im0 = $('#cropImg');
-        if (im0 && im0.naturalWidth && im0.naturalWidth < 320) toast(T('cropTooSmall'), true);
-      } catch (e) {}
-      // قراءة النص من نفس المنطقة
+      dlog('whole_read', { img: [nw, nh], base: [still.w, still.h], crop: [cropStill.w, cropStill.h], box: !!box });
+      /* ٣) الباركود على القصاصة (في الـworker) */
+      let codes = [];
+      try { codes = await Scanner.decodeFast(cropStill.src, cropStill.w, cropStill.h); } catch (e) { codes = []; }
+      if (codes && codes.length) { handleCodes(codes); }
+      /* ٤) OCR على القصاصة بس — بسقف ٥ ثواني */
+      btn.textContent = T('cropBusy');
       let ocr = null;
       try {
-        btn.textContent = T('cropBusy');
-        const im = $('#cropImg');
-        const nw = im.naturalWidth || 1, nh = im.naturalHeight || 1;
-        const sc = Math.min(1, 1600 / nw);
-        ocr = await window.OCR.recognize(cropCanvas(im, 0, 0, nw, nh, sc), (m) => {
-          if (m.status === 'recognizing text' && Date.now() - __t0 < 3000) btn.textContent = T('cropBusy');
-        });
-      } catch (e) {
-        ocr = null;
-      }
+        ocr = await Promise.race([
+          window.OCR.recognize(cropStill.src, (m) => {
+            if (m.status === 'recognizing text' && Date.now() - __t0 < 3000) btn.textContent = T('cropBusy');
+          }, { rotations: false }),
+          new Promise((res) => setTimeout(() => res('TIMEOUT'), 5000))
+        ]);
+        if (ocr === 'TIMEOUT') { timedOut = true; ocr = null; }
+      } catch (e) { ocr = null; }
       try { await applyKnowledge(); } catch (e) {}
       if (ocr && ocr.fields) applyOcrFields(ocr.fields, ocr.confidence, true);
-      // حقول ناقصة؟ محاولة تانية بتكبير أكبر على نفس الصورة
-      const missF = () => !state.draft.storage || !state.draft.ram || !state.draft.name || !state.draft.serial || !state.draft.code;
-      if (missF()) {
-        try {
-          const im2 = $('#cropImg');
-          const nw2 = im2.naturalWidth || 1, nh2 = im2.naturalHeight || 1;
-          const big = cropCanvas(im2, 0, 0, nw2, nh2, Math.min(2.2, 2400 / nw2));
-          const ocr2 = await window.OCR.recognize(big, null, { rotations: false, confirm: false });
-          if (ocr2 && ocr2.fields) applyOcrFields(ocr2.fields, ocr2.confidence, true);
-        } catch (e) {}
-      }
+      /* ٥) النتيجة */
       const got = JSON.stringify(state.draft) !== before;
-      if (!got && !(codes && codes.length)) showCropFail(true, 'whole');
+      if (!got && !(codes && codes.length)) {
+        if (timedOut) toast(T('readSlow'), true);
+        else showCropFail(true, 'whole');
+      }
       showAppliedChips();
-      // رسالة واحدة بعد التحقق: اللي اتكتب فعلًا بس
       try {
         const was = JSON.parse(before || '{}');
         const now = {};
@@ -6372,10 +6377,11 @@
         if (now.ram && now.ram !== was.ram) gotList.push(T('lRam'));
         if (now.colour && now.colour !== was.colour) gotList.push(T('lColour'));
         if (gotList.length) toast(T('ocrFound', { x: gotList.join(' · ') }));
-        else if (!(codes && codes.length)) toast(T('cropNoReadWhole'), true);
+        else if (!(codes && codes.length) && !timedOut) toast(T('cropNoReadWhole'), true);
+        dlog('whole_done', { ms: Date.now() - __t0, timedOut: timedOut, fields: gotList.length, codes: (codes || []).length });
       } catch (e) {}
     } catch (e) {
-      showCropFail(true);
+      showCropFail(true, 'whole');
     }
     setCropBusy(false);
     clearInterval(__tick);
