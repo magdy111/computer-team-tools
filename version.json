@@ -1,36 +1,30 @@
 {
- "version": "1.7.23",
- "versionCode": 54,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.23.apk",
- "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.23.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.23.apk",
+ "version": "1.7.25",
+ "versionCode": 56,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.25.apk",
+ "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.25.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.25.apk",
  "size": 7205997,
- "sha256": "2feedf4e42a8c2fc0eb9c061b0e9cd1f2d13e9b0e075f8c0f11d1779f8c6a2df",
+ "sha256": "fbc722658be3850d8492289181ee22bfdc42ceef2fe85a29849d3bba9c585d93",
  "patchFrom": 44,
- "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.23.patch",
- "patchSize": 2216188,
- "patchSha256": "e33a75309b8b88a93eb4e1d108223723124b9cf36a41718ec08ebff140d8f1ca",
- "notes": "النسخة النهائية: ويب v10.206 مدمجة بالكامل (65 ملف، فيها شاشات الـPIN ورسائل الأخطاء) + الكتالوج v28 (542 جهاز) جوّه، وسطر الجهاز اتشال من التقرير المنسوخ.",
- "notes_en": "Final build: bundled web v10.206 (65 files, includes the PIN screens and the new error messages) with catalog v28 (542 devices); the device name is removed from the copied report.",
+ "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.25.patch",
+ "patchSize": 2217414,
+ "patchSha256": "7a614889389147bbf56cd79593ab93737d4dd6ad8466795988ac5fea5ea7d538",
+ "notes": "كاميرا الموبايل بقت الافتراضية (دقة كاملة، أوتوفوكس من النظام، أسرع من البث جوه WebView) مع خيار «الكاميرا السريعة» للرجوع للبث. ويب v10.206 + كتالوج v28 + زرار واتساب في التشخيص.",
+ "notes_en": "The phone's own camera app is now the default (full resolution, system autofocus, faster than a WebView stream), with an option to switch the live preview back on. Bundled web v10.206, catalog v28, WhatsApp button in diagnostics.",
  "published": "2026-12-27",
  "patches": [
   {
+   "from": "1.7.23",
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.23-to-1.7.25.patch",
+   "size": 1639405,
+   "sha256": "3d7aa76834f4b654fab321c3d155a4fae571f83cd3b6e205779cba9b33b6578f"
+  },
+  {
    "from": "1.7.13",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.23.patch",
-   "size": 2216188,
-   "sha256": "e33a75309b8b88a93eb4e1d108223723124b9cf36a41718ec08ebff140d8f1ca"
-  },
-  {
-   "from": "1.7.20",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.20-to-1.7.23.patch",
-   "size": 1894791,
-   "sha256": "2bcc7f0be1cb0f7f7823a962a77a931ae6119cb465ecea0b4f13f8b7a3e63cb1"
-  },
-  {
-   "from": "1.6.9",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.9-to-1.7.23.patch",
-   "size": 7083952,
-   "sha256": "440a31126fa4a182ebd1c5cf9b5f4eb25b2827d4b861656df79a13886851b792"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.25.patch",
+   "size": 2217414,
+   "sha256": "7a614889389147bbf56cd79593ab93737d4dd6ad8466795988ac5fea5ea7d538"
   }
  ]
 }
