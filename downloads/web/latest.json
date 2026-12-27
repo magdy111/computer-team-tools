@@ -1,13 +1,13 @@
 {
- "version": "v10.108",
- "sha256": "e2a5aa3dc4661b99faf7fcd02df3387637452c4deeac6219bc93c869928c4221",
- "size": 5141151,
+ "version": "v10.109",
+ "sha256": "45356643d24278fdad10105afb0ae8f73bd44a928df92792490cd86a2bbf8fb4",
+ "size": 5147411,
  "count": 60,
  "files": [
   {
    "path": "app-version.json",
    "size": 48,
-   "sha256": "a6ab5b32269a711b321421b4eb566632c22ad3b0308c8db097d2c5885a5b7687"
+   "sha256": "7feed73a272a93da572faa46d142e8ee675eed5829ea272719fceee2e590a83e"
   },
   {
    "path": "brands/apple.json",
@@ -101,13 +101,13 @@
   },
   {
    "path": "catalog/phones.json",
-   "size": 291214,
-   "sha256": "b689bf8969e196bcd99cc8a488d709d8c6bcb18daa5a50ae8e107c350dbb438e"
+   "size": 336236,
+   "sha256": "3d528d4d57f3551be8c1ce2582830889432414a678a5748651c1870190a65003"
   },
   {
    "path": "catalog/version.json",
-   "size": 94,
-   "sha256": "76576a85e9db306928aeae36042c9d44736f04b2fbe2cfab9c2d4d52c0f336c8"
+   "size": 95,
+   "sha256": "6112bf306cdaaca591be6807486adba41e93b27c09673aeef894aaa6fd73980a"
   },
   {
    "path": "css/app.css",
@@ -166,8 +166,8 @@
   },
   {
    "path": "js/app.js",
-   "size": 468780,
-   "sha256": "000ad7e25e99ccecced5e1faf2dd00cd3c395f6fc344ae2b6249d3e036a3d75f"
+   "size": 468909,
+   "sha256": "a3cd7382d92fd9d8b9be41991a5f514a7b45475e15f98a77c12599369d490b4a"
   },
   {
    "path": "js/brands.js",
@@ -212,7 +212,7 @@
   {
    "path": "sw.js",
    "size": 4711,
-   "sha256": "ea2d3d76fa14196ab47bb7be6db74b981fe15a238784f6ee4933803eb26e53f9"
+   "sha256": "481ee16e2a869bd536c9bc6e036af13b33fee51e8332a41aedd36aa4641dcb02"
   },
   {
    "path": "tac/apple.json",
