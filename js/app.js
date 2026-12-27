@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.248';
+  const APP_VERSION = 'v10.249';
 
   const state = {
     devices: [],
@@ -9693,7 +9693,7 @@
     box.innerHTML = list.length
       ? list.map(ev => '<div class="actev"><div class="actevmain">' +
           (ev.ownerActor || ev.actorRole === 'owner' ? '<span class="actown">' + esc(T('admActOwnerBadge')) + '</span>' : '') +
-          '<b>' + esc(ev.actor || ev.actorName || ev.actorMemberId || '—') + '</b> ' + esc(actLabel(ev.action)) +
+          '<b>' + esc(personName({ name: ev.actor || ev.actorName, nameEn: ev.actorNameEn }) || ev.actorMemberId || '—') + '</b> ' + esc(actLabel(ev.action)) +
           (ev.targetName || ev.targetMemberId ? ' · ' + esc(ev.targetName || ev.targetMemberId) : '') +
           '<span class="actevmeta">' + esc(ago(ev.ts)) +
           (teamView && (ev.actorCode || ev.actorRole) ? ' · ' + esc([ev.actorRole, ev.actorCode].filter(Boolean).join(' ')) : '') +
@@ -9756,6 +9756,8 @@
     return '<button class="admback" id="admBack" type="button">' + esc(T('admBack')) + '</button>' +
       '<div class="admlabel">' + esc(T('admName')) + '</div>' +
       '<input id="admNameIn" type="text" autocomplete="off" value="' + esc(m.owner || m.name || '') + '" placeholder="' + esc(T('memberNoName')) + '">' +
+      '<div class="admlabel">' + esc(T('admNameEn')) + '</div>' +
+      '<input id="admNameEnIn" type="text" dir="ltr" autocomplete="off" value="' + esc(m.nameEn || translitName(m.owner || m.name || '')) + '" placeholder="' + esc(T('admNameEnPh')) + '">' +
       (BRANCHES_ON ? '' : '<button class="setbtn" id="btnInvite" type="button"><span>' + esc(T('inviteLink')) + '</span></button>') +
       '<div class="admstat" id="invBox" hidden></div>' +
       '<div class="admlabel">' + esc(T('admBadge')) + '</div>' +
@@ -9836,7 +9838,7 @@
     const rep = state.todayReport;
     const repBad = rep && ((rep.readFail || 0) + (rep.readPartial || 0)) > 0;
     const needs = reqs.map(r => '<div class="row"><span class="pill warn">' + esc(T('ownReqPill')) + '</span><div class="txt"><b>' +
-        esc(r.requestedName || r.employeeCode || T('memberNoName')) + '</b><span>' + esc([brName(r) || r.branchId || '', ago(r.createdAt)].filter(Boolean).join(' · ')) + '</span></div></div>').join('') +
+        esc(personName(r) || r.employeeCode || T('memberNoName')) + '</b><span>' + esc([brName(r) || r.branchId || '', ago(r.createdAt)].filter(Boolean).join(' · ')) + '</span></div></div>').join('') +
       (Number(state.modelsNew || 0) > 0 ? '<div class="row"><span class="pill newm">' + esc(T('mdlNew')) + '</span><div class="txt"><b>' + esc(T('mdlNewCount', { n: num(state.modelsNew) })) + '</b><span>' + esc(T('mdlNewHint')) + '</span></div></div>' : '') +
       (repBad ? '<div class="row"><span class="pill">' + esc(T('ownRepPill')) + '</span><div class="txt"><b>' + esc(T('ownRepToday')) + '</b><span>' +
         esc(T('admRepLine', { s: num(rep.shots || 0), a: num(rep.readOk || 0), b: num(rep.readPartial || 0), c: num(rep.readFail || 0), d: num(rep.saves || 0), m: num(Math.round(Number(rep.avgMs) || 0)) })) + '</span></div></div>' : '');
@@ -10910,6 +10912,16 @@
       };
       nameIn.addEventListener('blur', commit);
     }
+    const nameEnIn = $('#admNameEnIn');
+    if (nameEnIn) {
+      const commitEn = () => {
+        const v = (nameEnIn.value || '').trim();
+        if (v === String(state.admin.current.nameEn || '')) return;
+        patchMember({ nameEn: v });
+      };
+      nameEnIn.addEventListener('blur', commitEn);
+      nameEnIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); nameEnIn.blur(); } });
+    }
     const badgeIn = $('#admBadgeIn');
     if (badgeIn) {
       const commitBadge = () => {
@@ -11292,6 +11304,26 @@
     return teamMembersCache().length;
   }
 
+  /* v10.249: اسم الشخص بلغة الواجهة — nameEn في الإنجليزي، وتحويل محلي لو مش موجود */
+  const AR2LAT = { 'ء': "'", 'آ': 'a', 'أ': 'a', 'إ': 'i', 'ا': 'a', 'ب': 'b', 'ت': 't', 'ث': 'th', 'ج': 'j', 'ح': 'h', 'خ': 'kh', 'د': 'd', 'ذ': 'dh', 'ر': 'r', 'ز': 'z', 'س': 's', 'ش': 'sh', 'ص': 's', 'ض': 'd', 'ط': 't', 'ظ': 'z', 'ع': "'", 'غ': 'gh', 'ف': 'f', 'ق': 'q', 'ك': 'k', 'ل': 'l', 'م': 'm', 'ن': 'n', 'ه': 'h', 'و': 'w', 'ي': 'y', 'ى': 'a', 'ة': 'a', 'ئ': 'e', 'ؤ': 'o', 'ﻻ': 'la' };
+  function translitName(v) {
+    const src = String(v || '');
+    if (!/[\u0600-\u06FF]/.test(src)) return src;
+    let out = '';
+    for (let i = 0; i < src.length; i++) {
+      const ch = src[i];
+      out += (AR2LAT[ch] !== undefined ? AR2LAT[ch] : ch);
+    }
+    return out.replace(/\s+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()).trim();
+  }
+  function personName(o) {
+    if (!o) return '';
+    const ar = String(o.name || o.owner || o.memberName || o.actorName || o.requestedName || '').trim();
+    const en = String(o.nameEn || o.ownerEn || o.memberNameEn || o.actorNameEn || '').trim();
+    if (I18N && I18N.lang === 'en') return en || translitName(ar) || '';
+    return ar || en || '';
+  }
+
   /* v10.244: اسم الفرع بلغة الواجهة — branchNameEn في الإنجليزي لو موجود */
   function brName(o) {
     const en = !!(I18N && I18N.lang === 'en');
@@ -11342,7 +11374,7 @@
     const list = srv.length ? srv : membersCache();
     if (!list.length) return '';
     const rows = list.map(m => {
-      const nm = m.owner || m.name || T('memberNoName');
+      const nm = personName(m) || T('memberNoName');
       const emp = m.employeeCode || '';
       const st = memberStateText(m);
       return '<div class="member ro"><div class="mmain"><b>' + esc(nm) + '</b>' +
