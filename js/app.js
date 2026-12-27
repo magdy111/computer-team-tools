@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.252';
+  const APP_VERSION = 'v10.253';
 
   const state = {
     devices: [],
@@ -3259,6 +3259,7 @@
     if (!moveFormTo('#sheetBody')) return;
     sheet.hidden = false;
     sheetIsOpen = true;
+    try { batchPaint(); } catch (e) {}
     document.body.classList.add('rv-open');
     rvSyncFootPad();
     updateCounts();
@@ -5185,11 +5186,13 @@
 
   /* v10.194: اختيار متعدد للصور — صورة ورا صورة مع «٢ من ٥» */
   function batchPaint() {
-    const el = $('#cropBatch'), st = $('#cropBatchStop');
+    const el = $('#cropBatch'), st = $('#cropBatchStop'), rv = $('#rvBatch');
+    const txt = state.batch ? T('batchOf', { i: num(state.batch.i + 1), n: num(state.batch.files.length) }) : '';
+    if (rv) { rv.hidden = !state.batch; rv.textContent = txt; }
     if (!el) return;
     if (!state.batch) { el.hidden = true; if (st) st.hidden = true; return; }
     el.hidden = false;
-    el.textContent = T('batchOf', { i: num(state.batch.i + 1), n: num(state.batch.files.length) });
+    el.textContent = txt;
     if (st) st.hidden = false;
   }
   function batchStart(files) {
