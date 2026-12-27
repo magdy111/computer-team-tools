@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.225';
+  const APP_VERSION = 'v10.226';
 
   const state = {
     devices: [],
@@ -9457,7 +9457,10 @@
     device_rebind: 'admActRebind', record_edit: 'admActRecordEdit', model_approve: 'admActModelApprove',
     model_delete: 'admActModelDelete', catalog_models_put: 'admActCatalogPut', catalog_models_delete: 'admActCatalogDel',
     learning_delete: 'admActLearnDel', notification: 'admActNotif', data_quality_clear: 'admActDataClear',
-    barcode_map_delete: 'admActMapDel', error_log_delete: 'admActErrDel', corrections_delete: 'admActCorrDel'
+    barcode_map_delete: 'admActMapDel', error_log_delete: 'admActErrDel', corrections_delete: 'admActCorrDel',
+    /* v10.226: أحداث الطلبات والأجهزة والإشعارات */
+    member_request_create: 'admActReqCreate', member_request_update: 'admActReqUpdate',
+    member_request_seen: 'admActReqSeen', device_bind: 'admActDeviceBind', notifications_delete: 'admActNotifDel'
   };
   /* أي مفتاح جديد مالوش ترجمة يتعرض بنص مفهوم، مش خام */
   function actLabel(k) { const key = ACTIVITY_LABELS[k]; return key ? T(key) : T('admActOther'); }
@@ -9517,31 +9520,64 @@
   }
   let activityCache = [];
   let activityTotal = 0;
+  let actCounts = null;
+  let actScope = '';
+  let actFilter = '';
+  function actScopeDefault() { return isOwnerNow() ? 'owner' : 'team'; }
+  /* v10.226: تابين — «نشاطي» للمالك بس (وبيتقدم من غير ما يتبني أصلاً لو مش مالك)
+     و«نشاط الفريق». الفلترة على السيرفر بـ scope، والأرقام من counts. */
+  function actScopeLabel(sc) {
+    return T(sc === 'owner' ? 'actScopeMine' : 'actScopeTeam') +
+      (actCounts && typeof actCounts[sc] === 'number' ? ' · ' + num(actCounts[sc]) : '');
+  }
+  function actPaintScopeTabs() {
+    const o = document.querySelector('[data-scope="owner"]');
+    if (o) o.textContent = actScopeLabel('owner');
+    const t = document.querySelector('[data-scope="team"]');
+    if (t) t.textContent = actScopeLabel('team');
+  }
   /* v10.199: السيرفر بيرجّع آخر N حدث بس؛ لو طلبنا ١٠٠ بس الأحداث الأقدم
      (زي إضافة/حذف عضو) كانت بتختفي والفلتر يقول «مفيش نشاط» وهو موجود. */
-  async function loadActivity(filter) {
+  async function loadActivity(filter, scope) {
+    const sc = scope || actScope || actScopeDefault();
+    actScope = sc;
+    actFilter = filter || '';
     try {
-      const out = await adminCall('/admin/activity?limit=500');
+      const out = await adminCall('/admin/activity?scope=' + encodeURIComponent(sc) + '&limit=500');
       activityCache = (out && out.events) || [];
       activityTotal = (out && typeof out.count === 'number') ? out.count : activityCache.length;
-    } catch (e) { activityCache = []; activityTotal = 0; adminStatus(adminErrMsg(e), true); }
+      actCounts = (out && out.counts) || null;
+      if (out && out.scope && out.scope !== sc) actScope = out.scope;
+    } catch (e) { activityCache = []; activityTotal = 0; actCounts = null; adminStatus(adminErrMsg(e), true); }
+    actPaintScopeTabs();
     const want = filter ? (ACTIVITY_FILTERS[filter] || [filter]) : null;
     const list = want ? activityCache.filter(ev => want.indexOf(ev.action) >= 0) : activityCache;
     const box = $('#activityList');
     if (!box) return;
+    const teamView = actScope !== 'owner';
     box.innerHTML = list.length
       ? list.map(ev => '<div class="actev"><div class="actevmain">' +
-          (ev.ownerActor ? '<span class="actown">' + esc(T('admActOwnerBadge')) + '</span>' : '') +
-          '<b>' + esc(ev.actorName || ev.actorMemberId || '—') + '</b> ' + esc(actLabel(ev.action)) +
+          (ev.ownerActor || ev.actorRole === 'owner' ? '<span class="actown">' + esc(T('admActOwnerBadge')) + '</span>' : '') +
+          '<b>' + esc(ev.actor || ev.actorName || ev.actorMemberId || '—') + '</b> ' + esc(actLabel(ev.action)) +
           (ev.targetName || ev.targetMemberId ? ' · ' + esc(ev.targetName || ev.targetMemberId) : '') +
-          '<span class="actevmeta">' + esc(ago(ev.ts)) + (ev.changes ? ' — ' + esc(actChanges(ev.changes)) : '') + '</span></div></div>').join('')
+          '<span class="actevmeta">' + esc(ago(ev.ts)) +
+          (teamView && (ev.actorCode || ev.actorRole) ? ' · ' + esc([ev.actorRole, ev.actorCode].filter(Boolean).join(' ')) : '') +
+          (ev.changes ? ' — ' + esc(actChanges(ev.changes)) : '') + '</span></div></div>').join('')
         + (activityTotal > activityCache.length ? '<div class="soon">' + esc(T('admActOld').replace('{n}', activityCache.length)) + '</div>' : '')
       : '<div class="soon">' + esc(activityCache.length ? T('admActEmptyType') : T('admActEmpty')) + '</div>';
   }
   function activityHtml() {
     const actions = ACTIVITY_CHIPS;
+    const sc = actScope || actScopeDefault();
+    const tabs = isOwnerNow()
+      ? '<div class="rolechips" id="actScopeTabs">' +
+          '<button type="button" class="rolechip' + (sc === 'owner' ? ' on' : '') + '" data-scope="owner">' + esc(actScopeLabel('owner')) + '</button>' +
+          '<button type="button" class="rolechip' + (sc === 'team' ? ' on' : '') + '" data-scope="team">' + esc(actScopeLabel('team')) + '</button>' +
+        '</div>'
+      : '<div class="admlabel">' + esc(T('actScopeTeam')) + '</div>';
     return '<button class="admback" id="admBack" type="button">' + esc(T('admBack')) + '</button>' +
       '<div class="admlabel">' + esc(T('admActivity')) + '</div>' +
+      tabs +
       '<div class="actfil"><button type="button" class="rolechip on" data-act="">' + esc(T('admActAll')) + '</button>' +
       actions.map(k => '<button type="button" class="rolechip" data-act="' + k + '">' + esc(actLabel(k)) + '</button>').join('') + '</div>' +
       (isOwnerNow() ? '<button class="btn ghost danger" id="actClear" type="button"><span>' + esc(T('admActClear')) + '</span></button>' : '') +
@@ -9551,18 +9587,23 @@
   function wireActivity() {
     const back = $('#admBack');
     if (back) back.addEventListener('click', () => { state.admin.view = 'list'; renderAdmin(); });
+    $$('#actScopeTabs [data-scope]').forEach(b => b.addEventListener('click', () => {
+      $$('#actScopeTabs [data-scope]').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      loadActivity(actFilter, b.dataset.scope);
+    }));
     $$('.actfil [data-act]').forEach(b => b.addEventListener('click', () => {
       $$('.actfil [data-act]').forEach(x => x.classList.remove('on'));
       b.classList.add('on');
-      loadActivity(b.dataset.act || '');
+      loadActivity(b.dataset.act || '', actScope);
     }));
     const cl = $('#actClear');
     if (cl) cl.addEventListener('click', async () => {
       if (!window.confirm(T('admActClearAsk'))) return;
-      try { await adminCall('/admin/activity/clear', { before: Date.now() }); toast(T('admActCleared')); loadActivity(''); }
+      try { await adminCall('/admin/activity/clear', { before: Date.now() }); toast(T('admActCleared')); loadActivity('', actScope); }
       catch (e) { toast(adminErrMsg(e), true); }
     });
-    loadActivity('');
+    loadActivity('', actScope || actScopeDefault());
   }
 
   function memberEditorHtml(m) {
@@ -11414,7 +11455,7 @@
   }
 
   /* ---------------- v10.209: طلبات الأعضاء (تعديل / استفسار) ---------------- */
-  const REQ_TYPES = [['edit', 'reqTypeEdit'], ['inquiry', 'reqTypeAsk'], ['other', 'reqTypeOther']];
+  const REQ_TYPES = [['edit', 'reqTypeEdit'], ['question', 'reqTypeAsk'], ['complaint', 'reqTypeComplaint'], ['other', 'reqTypeOther']];
   const REQ_SEEN_KEY = 'dl.reqSeen';
 
   async function reqCall(path, body) {
@@ -11442,10 +11483,12 @@
   }
 
   function reqStatusLabel(st) {
-    const k = String(st || 'open');
-    if (k === 'answered' || k === 'done') return T('reqStAnswered');
+    const k = String(st || 'new');
+    if (k === 'done' || k === 'answered') return T('reqStAnswered');
+    if (k === 'seen') return T('reqStSeen');
     if (k === 'closed') return T('reqStClosed');
     if (k === 'rejected') return T('reqStRejected');
+    if (k === 'new' || k === 'open') return T('reqStOpen');
     return T('reqStOpen');
   }
 
@@ -11496,7 +11539,7 @@
   }
 
   async function sendReq() {
-    const type = (($('#reqType') || {}).value) || 'inquiry';
+    const type = (($('#reqType') || {}).value) || 'question';
     const text = String((($('#reqText') || {}).value) || '').trim();
     const rid = (($('#reqDev') || {}).value) || '';
     if (!text) { toast(T('reqTextEmpty'), true); return; }
@@ -11505,7 +11548,7 @@
     if (btn) btn.disabled = true;
     try {
       const body = { type: type, text: text };
-      if (rid) body.recordId = rid;
+      if (rid) { body.recordId = rid; body.ref = rid; }
       await reqCall('/requests', body);
       toast(T('reqSent'));
       const f = $('#reqForm'); if (f) { f.hidden = true; f.innerHTML = ''; }
@@ -11522,7 +11565,8 @@
       const d = await reqCall('/requests/mine');
       const list = (d && (d.requests || d.items)) || [];
       state.myReqs = list;
-      const unseen = list.filter((r) => (r.status === 'answered' || r.status === 'done') && Number(r.repliedAt || 0) > Number(localStorage.getItem(REQ_SEEN_KEY) || 0)).length;
+      const seenTs = Number(localStorage.getItem(REQ_SEEN_KEY) || 0);
+      const unseen = list.filter((r) => String(r.status || '') === 'done' && Number(r.repliedAt || r.replyAt || 0) > seenTs).length;
       const badge = $('#reqBadge');
       if (badge) { badge.hidden = !unseen; badge.textContent = num(unseen); }
       if (!list.length) { box.innerHTML = '<div class="soon">' + esc(T('reqNone')) + '</div>'; return; }
@@ -11544,8 +11588,9 @@
     box.innerHTML = '<div class="adm-loading">' + esc(T('admSaving')) + '</div>';
     let list = [];
     try {
-      const d = await reqCallAny(['/admin/requests', '/requests']);
+      const d = await reqCallAny(['/admin/requests?limit=100', '/requests']);
       list = (d && (d.requests || d.items)) || [];
+      if (d && d.counts) state.reqCounts = d.counts;
     } catch (e) {
       box.innerHTML = '<div class="soon">' + esc(e && e.code === 'not_enabled' ? T('reqNotEnabled') : T('reqLoadFail')) + '</div>';
       return;
@@ -11568,7 +11613,8 @@
         if (!reply) { toast(T('reqReplyEmpty'), true); return; }
         b.disabled = true;
         try {
-          await reqCallAny(['/admin/requests/update', '/requests/reply'], { requestId: row.dataset.rid, reply: reply, status: 'answered' });
+          const rid = row.dataset.rid;
+          await reqCallAny(['/admin/requests/update', '/requests/reply'], { id: rid, requestId: rid, reply: reply, status: 'done' });
           toast(T('reqReplySent'));
           renderAdminReqs();
         } catch (e) {
@@ -14507,5 +14553,5 @@
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
   try { devApply(); } catch (e) {}
   window.addEventListener('resize', () => { try { devApply(); } catch (e) {} try { layoutCamSquare(); } catch (e) {} });
-  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, reqTypes: () => REQ_TYPES };
 })();
