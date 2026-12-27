@@ -1648,3 +1648,24 @@ body.camfull-open .cam{aspect-ratio:1/1 !important;height:auto !important;max-he
 .camfull .camctl{margin-top:auto;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
 .camfull .camshutter{width:86px;height:86px}
 .camfull .camshutter .shut-in{width:70px;height:70px}
+/* v10.160: الكاميرا تاخد المساحة الفاضية، والقوايم تلزق فوق الشاتر */
+body.camfull-open .cam{aspect-ratio:auto !important;flex:1 1 auto !important;height:auto !important;min-height:calc(100vw - 24px) !important}
+.camfull .camctl{margin-top:0;padding-top:4px}
+.camfull .camchips{margin-top:6px}
+/* v10.161: iPhone SE — كل حاجة تبان من غير سكرول على 375×553 و320 */
+body.camfull-open .cam{min-height:0 !important;flex:1 1 auto !important}
+.camfull .camshutter{width:clamp(64px,18vw,86px);height:clamp(64px,18vw,86px)}
+.camfull .camshutter .shut-in{width:calc(100% - 16px);height:calc(100% - 16px)}
+.camfull .camctl .btn{height:clamp(40px,6dvh,52px)}
+.camfull .camchips{min-height:clamp(22px,3.4dvh,30px)}
+@media (max-height:620px){
+  .camfull .camhead{padding:4px 10px}
+  .camfull .camhead-btn{height:34px;font-size:12px;padding:0 10px}
+  .camfull .camctl{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px)}
+  .camfull .camshutter{width:clamp(58px,17vw,72px);height:clamp(58px,17vw,72px)}
+  .camfull .camshutter-lbl{font-size:12px;margin-top:2px}
+  .camfull .camchips{min-height:22px;gap:4px}
+}
+/* v10.161b: المقابض مخفية في شاشة الكاميرا الجديدة (السحب من الجسم لسه شغال) */
+.camfull .tkframe .tkh{opacity:0;width:34px;height:34px}
+@media (min-height:660px){ body.camfull-open .cam{min-height:calc(100vw - 24px) !important} }
