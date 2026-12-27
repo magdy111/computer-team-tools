@@ -1007,3 +1007,5 @@ body.modal-open .toast{top:calc(var(--topH,56px) + 12px);bottom:auto}
 body:has(#previewBar){padding-top:46px}
 body:has(#previewBar) .topbar,body:has(#previewBar) header{top:46px}
 #previewBar{min-height:46px}
+.mdev{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:8px;font-size:10.5px;font-weight:800;font-style:normal;
+  background:rgba(120,170,255,.18);color:#8FBEFF;border:1px solid rgba(120,170,255,.35)}
