@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.94';
+  const APP_VERSION = 'v10.95';
 
   const state = {
     devices: [],
@@ -2049,6 +2049,7 @@
     return state.devices.filter(d => {
       if (state.brand !== '*' && brandOf(d) !== state.brand) return false;
       if (state.newOnly && d.modelStatus !== 'new') return false;
+      if (state.needsSet && d.modelStatus !== 'unset') return false;
       if (!q) return true;
       return [d.name, d.code, d.imei1, d.imei2, d.barcode, d.colour].some(v => v && String(v).toLowerCase().indexOf(q) >= 0);
     });
@@ -2064,9 +2065,11 @@
     state.devices.forEach(d => { const b = brandOf(d); counts.set(b, (counts.get(b) || 0) + 1); });
     const items = Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     const newN = state.devices.filter(d => !d.deleted && d.modelStatus === 'new').length;
+    const unsetN = state.devices.filter(d => !d.deleted && d.modelStatus === 'unset').length;
     let html = '<button type="button" data-brand="*"' + (state.brand === '*' ? ' class="on"' : '') + '>' +
       esc(T('brandAll')) + '<b>' + num(state.devices.length) + '</b></button>' +
-      (newN ? '<button type="button" class="newchip' + (state.newOnly ? ' on' : '') + '" data-newonly="1">' + esc(T('mdlNew')) + '<b>' + num(newN) + '</b></button>' : '');
+      (newN ? '<button type="button" class="newchip' + (state.newOnly ? ' on' : '') + '" data-newonly="1">' + esc(T('mdlNew')) + '<b>' + num(newN) + '</b></button>' : '') +
+      (unsetN ? '<button type="button" class="unsetchip' + (state.needsSet ? ' on' : '') + '" data-needsset="1">' + esc(T('mdlUnset')) + '<b>' + num(unsetN) + '</b></button>' : '');
     items.forEach(([b, n]) => {
       html += '<button type="button" data-brand="' + esc(b) + '"' + (state.brand === b ? ' class="on"' : '') + '>' +
         esc(b) + '<b>' + num(n) + '</b></button>';
@@ -2075,6 +2078,7 @@
     el.innerHTML = html;
     el.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
       if (btn.dataset.newonly) { state.newOnly = !state.newOnly; renderList(); return; }
+      if (btn.dataset.needsset) { state.needsSet = !state.needsSet; renderList(); return; }
       state.brand = btn.dataset.brand;
       renderList();
     }));
@@ -2134,6 +2138,7 @@
       (d.code ? '<span class="pill mono" dir="ltr">' + esc(d.code) + '</span>' : '') +
       (d.savedBy ? '<span class="pill by">' + esc(T('savedBy', { n: d.savedBy })) + '</span>' : '') +
       (d.modelStatus === 'new' ? '<span class="pill newm">' + esc(T('mdlNew')) + '</span>' : '') +
+      (d.modelStatus === 'unset' ? '<span class="pill unsetm">' + esc(T('mdlUnset')) + '</span>' : '') +
       (d.modelStatus === 'new' && isOwnerNow() ? '<button type="button" class="pill appr" data-approve-model="' + esc(d.name || '') + '">' + esc(T('mdlApprove')) + '</button>' : '') +
       '</div>' +
       '<div class="dev-imeis">' +
@@ -5063,7 +5068,7 @@
   function myBranchName() {
     const id = myBranchId();
     const b = (state.branches || []).find(x => String(x.branchId) === id);
-    return (b && b.name) || (myMember() || {}).branchName || id;
+    return (b && b.name) || (myMember() || {}).branchName || (previewOn() ? T('pvDemoBranch') : id);
   }
 
   function reportsHtml() {
@@ -5102,7 +5107,7 @@
       const bits = [
         T('admRepLine', { s: num(r.shots || 0), a: num(r.readOk || 0), b: num(r.readPartial || 0), c: num(r.readFail || 0), d: num(r.saves || 0), m: num(Math.round(Number(r.avgMs) || 0)) }),
         (function () {
-          const b = r.branchName || ((state.branches || []).find(x => x.branchId === r.branchId) || {}).name || r.branchId || '';
+          const b = r.branchName || ((state.branches || []).find(x => x.branchId === r.branchId) || {}).name || (previewOn() ? T('pvDemoBranch') : (r.branchId || ''));
           return b ? esc(String(b)) : '';
         })(),
         r.platform ? esc(String(r.platform)) : ''
@@ -6965,14 +6970,35 @@
 
   function netMark() {
     netOkAt = Date.now();
-    if (state.netDown) netDown(false);
+    state.netDown = false;
+    try { paintOfflineBanner(); } catch (e) {}   /* أي رد = البانر يختفي، من غير حدث online */
+  }
+
+  /* v10.96: الوضع الوهمي معزول تمامًا — مفيش أي طلب بيخرج بره (GET و POST) */
+  function previewMockResponse(url, init) {
+    const method = String((init && init.method) || 'GET').toUpperCase();
+    let path = String(url || '').replace(SYNC_BASE, '').replace(/^https?:\/\/[^/]+/, '');
+    path = path.split('?')[0];
+    let body = {};
+    if (method !== 'GET') {
+      if (/export/.test(path)) body = null;
+      else body = { ok: true, preview: true };
+    } else {
+      try { body = demoCall(path) || {}; } catch (e) { body = {}; }
+    }
+    const text = body === null ? '{"personal":false}\nاسم,كود\nعضو تجريبي ١,EMP-9001\n' : JSON.stringify(body);
+    return new Response(text, { status: 200, headers: { 'content-type': 'application/json' } });
   }
 
   /* v10.87: أي fetch بيرجع رد (حتى 404) = الشبكة شغالة — مش محتاجين بروب */
   (function hookFetch() {
     if (typeof window === 'undefined' || !window.fetch || window.fetch.__dlHooked) return;
     const of = window.fetch;
-    const w = function () {
+    const w = function (input, init) {
+      try {
+        const url = String(typeof input === 'string' ? input : ((input && input.url) || ''));
+        if (previewOn() && /^https?:/i.test(url)) return Promise.resolve(previewMockResponse(url, init));
+      } catch (e) {}
       return of.apply(this, arguments).then((res) => { try { netMark(); } catch (e) {} return res; });
     };
     w.__dlHooked = true;
@@ -7050,7 +7076,7 @@
 
   function paintOfflineBanner() {
     let el = document.getElementById('offlineBar');
-    const off = navigator.onLine === false || !!state.netDown;
+    const off = !!state.netDown;      /* v10.95: مصدر واحد للحالة */
     if (off && !el) {
       el = document.createElement('div');
       el.id = 'offlineBar';
@@ -7058,7 +7084,7 @@
       document.body.appendChild(el);
     }
     if (el) {
-      el.textContent = state.netDown ? T('offlineRetry') : T('offlineBanner');
+      el.textContent = T('offlineRetry');
       el.hidden = !off;
     }
     document.body.classList.toggle('offline', off);
