@@ -362,11 +362,16 @@
   let perfMs = 0;                  /* متوسط زمن فك الفريم — بيحدد عدد لقطات البيرست */
   /* المعاينة بتبدأ ٧٢٠p (أثبت حاجة على كل الأجهزة)، وأعلى دقة بتتاخد في اللقطة من ImageCapture.
      لو ٧٢٠p فشل ننزل، ولو كله فشل نجرّب ١٠٨٠p كآخر محاولة. */
-  const RES_LADDER = [
-    { width: { ideal: 1920 }, height: { ideal: 1080 } },
-    { width: { ideal: 1280 }, height: { ideal: 720 } },
-    { width: { ideal: 640 }, height: { ideal: 480 } }
-  ];
+  /* v10.209: أندرويد (وWebView) أبطأ في الفريمات — مهلة أطول وسلم دقة أخف */
+  const IS_ANDROID = (function () { try { return /Android/i.test(navigator.userAgent || ''); } catch (e) { return false; } })();
+  const IS_WEBVIEW = (function () { try { return /;\s*wv\)/i.test(navigator.userAgent || ''); } catch (e) { return false; } })();
+  const RES_LADDER = IS_ANDROID
+    ? [{ width: { ideal: 1280 }, height: { ideal: 720 } },
+       { width: { ideal: 1920 }, height: { ideal: 1080 } },
+       { width: { ideal: 640 }, height: { ideal: 480 } }]
+    : [{ width: { ideal: 1920 }, height: { ideal: 1080 } },
+       { width: { ideal: 1280 }, height: { ideal: 720 } },
+       { width: { ideal: 640 }, height: { ideal: 480 } }];
   const WIDE_RE = /ultra.?wide|ultrawide|macro|tele|telephoto|depth|aux|0\.5x|ماكرو|وايد/i;
 
   /* v10.207: نتأكد إن الستريم بيبعت فريمات فعلًا (بعض الأجهزة بترفض الدقة العالية وتفضل سودة) */
@@ -400,7 +405,7 @@
         /* v10.207: مش كفاية إن الجهاز «يقبل» الدقة — لازم فعلاً يبعت فريمات */
         /* الدقة العالية بس هي اللي محتاجة تحقق (بتقبل وترجع سودة) — ٧٢٠p و٤٨٠p بناخدهم على طول */
         const high = (st.width || 0) >= 1600;
-        const live = (st.width && st.height && st.width >= 320) ? (high ? await streamAlive(s, 700) : { w: st.width, h: st.height }) : null;
+        const live = (st.width && st.height && st.width >= 320) ? (high ? await streamAlive(s, IS_ANDROID ? 1500 : 700) : { w: st.width, h: st.height }) : null;
         if (live) { debug.res = { w: live.w, h: live.h, step: i, req: st.width + 'x' + st.height, checked: high }; return s; }
         s.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
       } catch (e) { lastErr = e; }
@@ -964,7 +969,7 @@
         return { w: st.width || 0, h: st.height || 0, aspect: st.width && st.height ? st.width / st.height : 0, facing: st.facingMode || '' };
       } catch (e) { return { w: 0, h: 0, aspect: 0, facing: '' }; }
     },
-    captureStill, captureSharpest, warmWorker: () => { try { const w = getBcWorker(); if (w) w.postMessage({ id: 0, warm: true }); } catch (e) {} }, prepareShot, unlockShot, sharpStats, sharpLive, setTorch, decodeMulti, BLUR_MIN, STABLE_MIN, focusAt, focusReset, perf: () => perfMs, setPerf: (v) => { perfMs = v || 0; }, mirrored: () => mirrored,
+    captureStill, captureSharpest, warmWorker: () => { try { const w = getBcWorker(); if (w) w.postMessage({ id: 0, warm: true }); } catch (e) {} }, prepareShot, unlockShot, sharpStats, sharpLive, setTorch, decodeMulti, BLUR_MIN, STABLE_MIN, focusAt, focusReset, isAndroid: () => IS_ANDROID, isWebView: () => IS_WEBVIEW, perf: () => perfMs, setPerf: (v) => { perfMs = v || 0; }, mirrored: () => mirrored,
     decodeSource, decodeFast, lastPositions: () => lastPositions.slice(),
     loadZXing, loadWasm, toggleTorch, capture,
     isActive: () => active,
