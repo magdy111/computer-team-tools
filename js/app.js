@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.202';
+  const APP_VERSION = 'v10.203';
 
   const state = {
     devices: [],
@@ -3968,6 +3968,21 @@
     }
   }
 
+  /* v10.201: صورة مصغّرة للملصق مع السجل — عشان تمييز الأجهزة المتشابهة */
+  function shotThumb() {
+    try {
+      const src = $('#shotPreview');
+      const img = (src && src.src && !src.hidden) ? src : $('#cropImg');
+      if (!img || !img.src) return '';
+      const nw = img.naturalWidth || 0, nh = img.naturalHeight || 0;
+      if (!nw || !nh) return '';
+      const w = 160, h = Math.max(40, Math.round(w * nh / nw));
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = Math.min(320, h);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      return cv.toDataURL('image/jpeg', 0.6);
+    } catch (e) { return ''; }
+  }
   async function saveDeviceInner() {
     const d = state.draft;
     const errEl = $('#scanErr');
@@ -4066,7 +4081,8 @@
       deleted: false,
       dirty: true,
       savedBy: cfgSave.name || '',
-      deviceId: cfgSave.deviceId
+      deviceId: cfgSave.deviceId,
+      thumb: shotThumb()
     };
     /* v10.190: فشل التخزين ممنوع يعدّي في صمت */
     let addOk = false;
@@ -4192,13 +4208,17 @@
 
   function deviceRow(d, withDate) {
     const sr = srText(d);
+    /* v10.201: رقم تسلسلي ظاهر + صورة مصغّرة للملصق */
+    let seq = 0;
+    try { seq = (state.devices.length || 0) - (state.devices.findIndex((x) => x.id === d.id)); } catch (e) { seq = 0; }
     const dot = colourDot(d.colour);
     const time = new Date(d.createdAt);
     const timeTxt = (withDate ? uiNumStr(fmtDMY(d.createdAt).slice(0, 5)) + ' · ' : '') + uiClock(time);
     return '' +
       '<div class="dev" data-id="' + d.id + '">' +
       '<div class="dev-top">' +
-      '<div class="dev-name">' + esc(d.name || d.code || '—') + '</div>' +
+      (d.thumb ? '<img class="devthumb" src="' + d.thumb + '" alt="">' : '') +
+      '<div class="dev-name">' + esc(d.name || d.code || '—') + (seq ? '<span class="devseq" dir="ltr">#' + num(seq) + '</span>' : '') + '</div>' +
       '<div class="dev-time" dir="ltr">' + timeTxt + '</div>' +
       '</div>' +
       '<div class="dev-pills">' +
@@ -4555,6 +4575,10 @@
 
   /* ---------------- send ---------------- */
   function rangeRows() {
+    /* v10.201: شريحة «آخر ٥» — آخر ٥ سجلات مهما كان التاريخ */
+    if (state.range.last5) {
+      return state.devices.slice().sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0, 5);
+    }
     const from = state.range.from ? new Date(state.range.from + 'T00:00:00') : null;
     const to = state.range.to ? new Date(state.range.to + 'T23:59:59') : null;
     return state.devices.filter(d => {
@@ -12380,8 +12404,8 @@
       searchT = setTimeout(renderList, 150);
     });
 
-    $('#dFrom').addEventListener('change', (e) => { state.range.from = e.target.value; renderSend(); });
-    $('#dTo').addEventListener('change', (e) => { state.range.to = e.target.value; renderSend(); });
+    $('#dFrom').addEventListener('change', (e) => { state.range.last5 = false; state.range.from = e.target.value; renderSend(); });
+    $('#dTo').addEventListener('change', (e) => { state.range.last5 = false; state.range.to = e.target.value; renderSend(); });
 
     $('#quickChips').addEventListener('click', (e) => {
       const b = e.target.closest('button[data-q]');
@@ -12396,6 +12420,10 @@
         const oldest = state.devices.length ? state.devices[state.devices.length - 1].createdAt : new Date().toISOString();
         from = dayKey(new Date(oldest));
       }
+      /* v10.201: «آخر ٥» بتتجاهل التاريخ وتاخد آخر ٥ سجلات */
+      state.range.last5 = (q === 'last5');
+      if (q !== 'last5' && !state.range.from) state.range.from = from;
+      if (q === 'last5') { renderSend(); $$('#quickChips button').forEach(x => x.classList.toggle('on', x === b)); return; }
       state.range.from = from; state.range.to = to;
       $('#dFrom').value = from; $('#dTo').value = to;
       $$('#quickChips button').forEach(x => x.classList.toggle('on', x === b));
