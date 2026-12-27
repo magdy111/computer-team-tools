@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.110';
+  const APP_VERSION = 'v10.111';
 
   const state = {
     devices: [],
@@ -291,8 +291,9 @@
     const setPh = (sel, val) => { const el = $(sel); if (el) el.setAttribute('placeholder', val); };
     const setAria = (sel, val) => { const el = $(sel); if (el) el.setAttribute('aria-label', val); };
     ['#fName', '#fImei1', '#fImei2', '#fSerial', '#fColour', '#fCode', '#fBarcode'].forEach((sel) => setPh(sel, T('phNotRead')));
-    setPh('#fStorage', T('phStorage'));
-    setPh('#fRam', T('phRam'));
+    /* المساحة والرام عنوانهم فوقهم — الـplaceholder شرطة قصيرة بدل تكرار العنوان */
+    setPh('#fStorage', '-');
+    setPh('#fRam', '-');
     setAria('#fStorage', T('phStorage'));
     setAria('#fRam', T('phRam'));
     setPh('#search', T('phSearchList'));
