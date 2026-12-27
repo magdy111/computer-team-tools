@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.224';
+  const APP_VERSION = 'v10.225';
 
   const state = {
     devices: [],
@@ -13205,7 +13205,7 @@
   function mlCfg() {
     let c = null;
     try { c = JSON.parse(localStorage.getItem(MLCFG_KEY) || 'null'); } catch (e) { c = null; }
-    return Object.assign({ enabled: true, uploadUrl: '/samples', wifiOnly: false, monthlyCapMB: 50, maxSide: 1280, quality: 0.7 }, c || {});
+    return Object.assign({ enabled: true, uploadUrl: '/samples', wifiOnly: false, monthlyCapMB: 200, maxSide: 1280, quality: 0.7 }, c || {});
   }
   /* v10.219: الإعداد بيتسحب من السيرفر الأول وبعده نسخة الموقع،
      واللي بيوصل بيتخزن على الجهاز ويفضل هو المستخدم. لو النت قطع أو فشل السحب،
@@ -13324,7 +13324,7 @@
   }
   function mlCapMB() {
     const n = Number(mlCfg().monthlyCapMB);
-    return isFinite(n) && n > 0 ? n : 50;
+    return isFinite(n) && n > 0 ? n : 200;
   }
   function mlMonthKey() {
     const d = new Date();
