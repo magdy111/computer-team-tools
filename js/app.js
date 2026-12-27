@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.197';
+  const APP_VERSION = 'v10.198';
 
   const state = {
     devices: [],
@@ -101,10 +101,20 @@
   }
 
   let toastTimer = 0;
-  function toast(msg, bad) {
+  function toast(msg, bad, actionLabel, actionFn) {
     if (bad) haptic('error');
     const el = $('#toast');
     el.textContent = msg;
+    /* v10.198: توست فيه زرار (زي «تراجع») */
+    if (actionLabel && typeof actionFn === 'function') {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'toast-act';
+      b.textContent = actionLabel;
+      b.addEventListener('click', (ev) => { ev.stopPropagation(); try { el.hidden = true; } catch (e) {} try { actionFn(); } catch (e) {} });
+      el.appendChild(document.createTextNode(' '));
+      el.appendChild(b);
+    }
     el.className = 'toast' + (bad ? ' bad' : '');
     el.hidden = false;
     /* v10.174: التوست يفضل تحت فوق الشاتر — ممنوع يطلع فوق القوايم ويغطي «كود الموديل» */
@@ -142,7 +152,7 @@
       el.style.bottom = '';
     }
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+    toastTimer = setTimeout(() => { el.hidden = true; }, actionLabel ? 5000 : 2600);
   }
 
   function srText(d) {
@@ -4447,11 +4457,27 @@
       try { await navigator.clipboard.writeText(txt); toast(T('dCopied')); } catch (e) { toast(T('dCopied')); }
     });
     $('#dDel').addEventListener('click', async () => {
+      /* v10.198: تأكيد قبل الحذف + تراجع ٥ ثواني */
+      if (!confirm(T('delAsk'))) return;
+      const rec = state.devices.find(x => x.id === id) || d;
+      const ix = state.devices.findIndex(x => x.id === id);
       await markTomb(id);
       state.devices = state.devices.filter(x => x.id !== id);
       $('#detail').hidden = true;
-      toast(T('dDeleted'));
       renderList(); renderSend(); refreshFields();
+      toast(T('dDeleted'), false, T('undo'), async () => {
+        try {
+          const list = tombs().filter(t => t.id !== id);
+          setTombs(list);
+          const back = Object.assign({}, rec, { deleted: false, dirty: true, updatedAt: Date.now() });
+          await DB.add(back);
+          state.devices.splice(ix >= 0 ? ix : 0, 0, back);
+          renderList(); renderSend(); refreshFields();
+          toast(T('undoDone'));
+          dlog('delete_undo', { id: id });
+        } catch (e) { toast(T('undoFail'), true); }
+      });
+      dlog('delete_confirmed', { id: id });
     });
     const rv = $('#dReview');
     if (rv) rv.addEventListener('click', async () => {
