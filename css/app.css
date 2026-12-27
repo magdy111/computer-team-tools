@@ -923,6 +923,9 @@ body.camfull-open{overflow:hidden}
 .reqreply{margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(61,200,100,.10);color:var(--text-1)}
 .reqform2{margin-top:8px;display:block}
 .reqform2 textarea{width:100%;min-height:56px;margin-bottom:6px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-2);color:var(--text);font-family:inherit;font-size:14px;resize:vertical}
+/* الأزرار جوه صف الطلب: قاعدة .reqrow span (بتاعة قايمة الأعضاء) كانت بتموّت لون نص الزرار */
+.reqrow .btn{font-size:14.5px}
+.reqrow .btn span,.reqrow .btn b{color:inherit;font-size:inherit;margin:0;font-weight:inherit}
 .trashrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,.06);font-size:12.5px}
 .trashrow:first-child{border-top:0}
 .trashundo{background:rgba(61,200,100,.16);color:#3DC864;border:1px solid rgba(61,200,100,.4);border-radius:999px;padding:4px 12px;font-size:12px;font-weight:700}
