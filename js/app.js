@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.132';
+  const APP_VERSION = 'v10.133';
 
   const state = {
     devices: [],
@@ -307,7 +307,9 @@
     setAria('#btnPick', T('ariaPhotos'));
     setAria('#btnPickMain', T('ariaPhotos'));
     setTxt('#btnAutoLbl', T('tkAuto'));
+    try { state.learnMode = learnStoredOn(); } catch (e) {}
     try { learnPaint(); } catch (e) {}
+    try { learnRefreshCount(); } catch (e) {}
     setTxt('#tkLbl', T('tkFrameLbl'));
     setAria('#btnAuto', T('tkAuto'));
     $('#cropFailWhole').textContent = T('cropFailWhole');
@@ -1333,75 +1335,273 @@
   }
 
   /* ---------- وضع «تعلّم»: عينات بس، مفيش سجل ولا /push ---------- */
-  const LEARN_KEY = 'dl.learnSamples';
+  /* ---------- v10.133: وضع التعلّم — وضع عام، عينات، سجل ---------- */
+  const LEARN_ON_KEY = 'dl.learnOn';
+  const LS_PREFIX = 'ls:';
   let learnCount = 0;
+  let learnPending = null;
 
-  function learnSamples() {
-    try { const a = JSON.parse(localStorage.getItem(LEARN_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
-  }
+  function learnStoredOn() { try { return localStorage.getItem(LEARN_ON_KEY) === '1'; } catch (e) { return false; } }
 
-  function learnAdd(sample) {
+  async function learnAll() {
     try {
-      const a = learnSamples();
-      a.push(sample);
-      while (a.length > 60) a.shift();           /* آخر ٦٠ عينة */
-      localStorage.setItem(LEARN_KEY, JSON.stringify(a));
-    } catch (e) {}
-    learnCount++;
-    const c = $('#learnCnt');
-    if (c) { c.hidden = false; c.textContent = num(learnCount); }
+      const all = await DB.profiles();
+      return all.filter(x => String(x.key || '').indexOf(LS_PREFIX) === 0).sort((a, b) => (b.at || 0) - (a.at || 0));
+    } catch (e) { return []; }
   }
+  async function learnPut(rec) { try { await DB.putProfile(rec); return true; } catch (e) { return false; } }
+  async function learnDelRec(id) { try { await DB.delProfile(LS_PREFIX + id); return true; } catch (e) { return false; } }
 
   function learnPaint() {
     const on = state.learnMode === true;
     document.body.classList.toggle('learn-mode', on);
-    const b = $('#btnLearn');
-    if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
-    const lbl = $('#btnLearnLbl');
-    if (lbl) lbl.textContent = on ? T('learnOn') : T('learn');
-    const s = $('#btnSave');
-    if (s) { const sp = s.querySelector('span'); if (sp) sp.textContent = on ? T('learnSave') : (state.editId ? T('saveEdit') : T('actSave')); }
-    const c = $('#learnCnt');
-    if (c && !on) c.hidden = learnCount === 0;
+    const pill = $('#learnPill');
+    if (pill) { pill.hidden = !on; pill.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    const pt = $('#learnPillTxt'); if (pt) pt.textContent = T('learnOn');
+    const pc = $('#learnPillCnt'); if (pc) { pc.hidden = learnCount === 0; pc.textContent = num(learnCount); }
+    const hb = $('#btnLearnOpen');
+    if (hb) { hb.classList.toggle('on', on); hb.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    const cnt = $('#learnCnt'); if (cnt) { cnt.hidden = learnCount === 0; cnt.textContent = num(learnCount); }
+    const sw = $('#learnToggle'); if (sw) sw.checked = on;
+    const swt = $('#learnSwitchTxt'); if (swt) swt.textContent = on ? T('learnSwitchOn') : T('learnSwitchOff');
+    const sBtn = $('#btnSave');
+    if (sBtn) { const sp = sBtn.querySelector('span'); if (sp) sp.textContent = on ? T('learnSave') : (state.editId ? T('saveEdit') : T('actSave')); }
   }
 
-  function toggleLearn() {
-    state.learnMode = state.learnMode !== true;
-    if (state.learnMode) learnCount = 0;
+  async function learnRefreshCount() { const list = await learnAll(); learnCount = list.length; learnPaint(); return list; }
+
+  function learnSetOn(on, quiet) {
+    state.learnMode = !!on;
+    try { localStorage.setItem(LEARN_ON_KEY, on ? '1' : '0'); } catch (e) {}
     learnPaint();
-    haptic('tap');
-    toast(state.learnMode ? T('learnOnToast') : T('learnOffToast'));
+    if (!quiet) { haptic('tap'); toast(on ? T('learnOnToast') : T('learnOffToast')); }
   }
+  function toggleLearn() { learnSetOn(state.learnMode !== true); }
 
-  /* حفظ العينة: مفيش سجل جهاز، مفيش /push — بس عينة (والباركود يتعلم على السيرفر) */
-  async function learnCapture() {
-    const d = state.draft;
-    const f = tkState || tkLoad();
-    learnAdd({
-      at: Date.now(),
+  /* القيم زي ما اتقرت — قبل أي تصحيح من المستخدم */
+  function learnReadSnapshot() {
+    const r = state.readFields || {};
+    const o = {
+      name: r.name || '', code: r.code || '', storage: r.storage || '', ram: r.ram || '',
+      colour: r.colour || '', barcode: r.barcode || '', serial: r.serial || '',
+      imei1: r.imei1 || '', imei2: r.imei2 || ''
+    };
+    o.any = !!(o.name || o.code || o.colour || o.storage || o.ram || o.serial || o.imei1 || o.imei2);
+    return o;
+  }
+  function learnFinalSnapshot() {
+    const d = state.draft || {};
+    return {
       name: d.name || '', code: d.code || '', storage: d.storage || '', ram: d.ram || '',
       colour: d.colour || '', barcode: d.barcode || '', serial: d.serial || '',
-      imei1: d.imei1 || '', imei2: d.imei2 || '',
-      frame: { x: +f.x.toFixed(4), y: +f.y.toFixed(4), w: +f.w.toFixed(4), h: +f.h.toFixed(4), auto: !!f.auto },
-      ver: APP_VERSION
-    });
-    /* تعلّم ربط الباركود بالفئة على السيرفر (خريطة، مش سجل) */
-    if (d.barcode && d.name) {
+      imei1: d.imei1 || '', imei2: d.imei2 || ''
+    };
+  }
+  const LEARN_FIELDS = ['name', 'code', 'storage', 'ram', 'colour', 'barcode', 'serial', 'imei1', 'imei2'];
+  const LEARN_LBL = {
+    ar: { name: 'الموديل', code: 'كود الموديل', storage: 'المساحة', ram: 'الرام', colour: 'اللون', barcode: 'الباركود', serial: 'السيريل', imei1: 'IMEI 1', imei2: 'IMEI 2' },
+    en: { name: 'Model', code: 'Model code', storage: 'Storage', ram: 'RAM', colour: 'Colour', barcode: 'Barcode', serial: 'Serial', imei1: 'IMEI 1', imei2: 'IMEI 2' }
+  };
+  function lf(k) { const l = (document.documentElement.lang === 'en') ? 'en' : 'ar'; return (LEARN_LBL[l] || LEARN_LBL.ar)[k] || k; }
+
+  function learnDiff(read, fin) {
+    const out = [];
+    for (const k of LEARN_FIELDS) {
+      const a = String(read[k] || '').trim(), b = String(fin[k] || '').trim();
+      if (b && a !== b) out.push({ k: k, from: a, to: b });
+    }
+    return out;
+  }
+  function learnFrameNow() {
+    const f = tkState || tkLoad();
+    return { x: +f.x.toFixed(4), y: +f.y.toFixed(4), w: +f.w.toFixed(4), h: +f.h.toFixed(4), auto: !!f.auto };
+  }
+  function learnThumb() {
+    try {
+      const img = $('#shotPreview');
+      if (!img || !img.src || img.hidden) return '';
+      const nw = img.naturalWidth || 1, nh = img.naturalHeight || 1;
+      const w = 220, h = Math.max(80, Math.min(300, Math.round(w * nh / Math.max(1, nw))));
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(img, 0, 0, w, h);
+      return cv.toDataURL('image/jpeg', 0.6);
+    } catch (e) { return ''; }
+  }
+  function learnFrameText(fr) {
+    if (!fr) return '';
+    const pct = (v) => num(Math.round(v * 100)) + '٪';
+    return pct(fr.w) + ' × ' + pct(fr.h);
+  }
+
+  /* --- شاشة التعلّم --- */
+  function learnOpenScreen() {
+    try { Scanner.stop(); } catch (e) {}
+    try { setCamCollapsed(true); } catch (e) {}      /* شاشة الكاميرا لو مفتوحة تتقفل */
+    try { if (sheetIsOpen) closeReviewSheet(); } catch (e) {}
+    setTab('learn');
+    learnRender();
+  }
+
+  function learnSummary(list) {
+    const map = new Map();
+    for (const s of list) {
+      const k = String(s.code || s.model || '').trim() || '—';
+      let e = map.get(k);
+      if (!e) { e = { model: s.model || s.code || '—', code: s.code || '', n: 0, colours: [], storages: [], frame: null, at: 0 }; map.set(k, e); }
+      e.n++;
+      if (s.colour && e.colours.indexOf(s.colour) < 0) e.colours.push(s.colour);
+      const sr = s.storage ? (s.storage + (s.ram ? '|' + s.ram : '')) : '';
+      if (sr && e.storages.indexOf(sr) < 0) e.storages.push(sr);
+      if (s.frame && (s.at || 0) >= e.at) { e.frame = s.frame; e.at = s.at || 0; }
+    }
+    return Array.from(map.values()).sort((a, b) => b.n - a.n);
+  }
+
+  function learnEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+  async function learnRender() {
+    try {
+      const nEl = $('#learnNote'); if (nEl) nEl.textContent = T('learnNote');
+      const tEl = $('#learnTitle'); if (tEl) tEl.textContent = T('learnTitle');
+      const sT = $('#learnSumT'); if (sT) sT.textContent = T('learnSumT');
+      const lT = $('#learnLogT'); if (lT) lT.textContent = T('learnLogT');
+      const cL = $('#learnCamLbl'); if (cL) cL.textContent = T('learnCam');
+      const pL = $('#learnPickLbl'); if (pL) pL.textContent = T('learnPick');
+      const cf = $('#learnConfirmT'); if (cf) cf.textContent = T('learnConfirmT');
+      const ok = $('#lcOkLbl'); if (ok) ok.textContent = T('learnOk');
+      const bk = $('#lcBackLbl'); if (bk) bk.textContent = T('learnBackEdit');
+      const swt = $('#learnSwitchTxt'); if (swt) swt.textContent = (state.learnMode === true) ? T('learnSwitchOn') : T('learnSwitchOff');
+    } catch (e) {}
+    const list = await learnAll();
+    learnCount = list.length;
+    learnPaint();
+    const sumEl = $('#learnSum'), logEl = $('#learnLog');
+    /* الملخص لكل موديل */
+    if (sumEl) {
+      const sum = learnSummary(list);
+      if (!sum.length) sumEl.innerHTML = '<div class="lempty">' + learnEsc(T('learnNoSamples')) + '</div>';
+      else {
+        sumEl.innerHTML = sum.map((e) => {
+          const parts = [];
+          if (e.colours.length) parts.push('<div class="lsumrow">' + learnEsc(T('learnColours')) + ': <em>' + e.colours.slice(0, 6).map(learnEsc).join(' · ') + '</em></div>');
+          if (e.storages.length) parts.push('<div class="lsumrow">' + learnEsc(T('learnStorages')) + ': <em>' + e.storages.slice(0, 6).map(learnEsc).join(' · ') + '</em></div>');
+          if (e.frame) parts.push('<div class="lsumrow">' + learnEsc(T('learnSize')) + ': <em>' + learnEsc(learnFrameText(e.frame)) + '</em></div>');
+          return '<div class="lsumcard"><div class="lsumtop"><b>' + learnEsc(e.model) + '</b><span>' + learnEsc(T('learnCountN', { n: num(e.n) })) + '</span></div>' + parts.join('') + '</div>';
+        }).join('');
+      }
+    }
+    /* سجل العينات + الأحدث بيكسب */
+    if (logEl) {
+      if (!list.length) logEl.innerHTML = '<div class="lempty">' + learnEsc(T('learnNoSamples')) + '</div>';
+      else {
+        const latest = new Map();
+        for (const s of list) { /* الأحدث الأول */
+          const k = String(s.code || s.model || '').trim() || '—';
+          if (!latest.has(k)) latest.set(k, {});
+          const bucket = latest.get(k);
+          for (const f of LEARN_FIELDS) {
+            const v = String((s.final && s.final[f]) || '').trim();
+            if (v && !bucket[f]) bucket[f] = v;
+          }
+        }
+        logEl.innerHTML = list.map((s) => {
+          const k = String(s.code || s.model || '').trim() || '—';
+          const bucket = latest.get(k) || {};
+          const diffs = (s.diffs || []).map((d) => {
+            const now = bucket[d.k];
+            const old = now && now !== d.to ? ' <i>' + learnEsc(now) + '</i>' : '';
+            return learnEsc(lf(d.k)) + ': ' + (d.from ? learnEsc(d.from) + ' → ' : '') + learnEsc(d.to) + old;
+          });
+          const meta = [];
+          if (s.frame) meta.push(learnEsc(T('learnSize')) + ': ' + learnEsc(learnFrameText(s.frame)));
+          if (s.barcode) meta.push(learnEsc(lf('barcode')) + ': ' + learnEsc(s.barcode));
+          const when = (() => { try { return new Date(s.at || Date.now()).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } })();
+          const thumb = s.thumb ? '<img src="' + s.thumb + '" alt="">' : '<span class="lnoimg"><svg width="16" height="16"><use href="#i-image"/></svg></span>';
+          return '<div class="litem" data-id="' + learnEsc(s.id) + '">' + thumb +
+            '<div class="lbody"><div class="ltop"><b>' + learnEsc(s.model || s.code || '—') + '</b><span>' + learnEsc(when) + '</span></div>' +
+            (diffs.length ? '<div class="lmeta">' + diffs.join(' · ') + '</div>' : '<div class="lmeta">' + learnEsc(T('learnSame')) + '</div>') +
+            (meta.length ? '<div class="lmeta">' + meta.join(' · ') + '</div>' : '') +
+            '</div><button class="ldel" data-del="' + learnEsc(s.id) + '" type="button" aria-label="delete"><svg width="14" height="14"><use href="#i-trash"/></svg></button></div>';
+        }).join('');
+      }
+    }
+  }
+
+  /* --- شيت تأكيد العينة قبل الحفظ --- */
+  function learnConfirmOpen() {
+    const read = learnReadSnapshot();
+    const fin = learnFinalSnapshot();
+    const diffs = learnDiff(read, fin);
+    const fr = learnFrameNow();
+    const thumb = learnThumb();
+    learnPending = { read: read, final: fin, diffs: diffs, frame: fr, thumb: thumb };
+    const body = $('#lcBody');
+    if (!body) return;
+    const rows = [];
+    rows.push('<div class="lcprev">' + (thumb ? '<img src="' + thumb + '" alt="">' : '') +
+      '<div>' + learnEsc(T('learnSize')) + ': <b>' + learnEsc(learnFrameText(fr)) + '</b><br>' +
+      (fr.auto ? learnEsc(T('tkAuto')) + ' · ' : '') + learnEsc(T('learnWinNote')) + '</div></div>');
+    if (!read.any) rows.push('<div class="lcrow chg"><span class="lk">' + learnEsc(T('learnRead')) + '</span><span class="lv">' + learnEsc(T('learnNoRead')) + '</span></div>');
+    for (const k of LEARN_FIELDS) {
+      const a = String(read[k] || '').trim(), b = String(fin[k] || '').trim();
+      if (!a && !b) continue;
+      if (a && b && a !== b) {
+        rows.push('<div class="lcrow chg"><span class="lk">' + learnEsc(lf(k)) + '</span><span><span class="lold">' + learnEsc(a) + '</span> <span class="lnew">' + learnEsc(b) + '</span></span></div>');
+      } else {
+        rows.push('<div class="lcrow"><span class="lk">' + learnEsc(lf(k)) + '</span><span class="lv">' + learnEsc(b || a) + '</span></div>');
+      }
+    }
+    body.innerHTML = rows.join('');
+    const m = $('#learnConfirm'); if (m) m.hidden = false;
+  }
+  function learnConfirmClose() { const m = $('#learnConfirm'); if (m) m.hidden = true; }
+
+  async function learnSaveNow() {
+    const p = learnPending || { read: learnReadSnapshot(), final: learnFinalSnapshot(), diffs: [], frame: learnFrameNow(), thumb: learnThumb() };
+    const id = 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const rec = Object.assign({
+      key: LS_PREFIX + id, id: id, at: Date.now(), ver: APP_VERSION,
+      model: p.final.name || p.final.code, read: p.read, final: p.final, diffs: p.diffs,
+      frame: p.frame, thumb: p.thumb
+    }, p.final);
+    await learnPut(rec);
+    /* آخر تصحيح بيكسب: نعلّم الربط (النص الخام → الصح) محليًا وعلى السيرفر */
+    try {
+      const raw = state.ocrRaw || {};
+      for (const d of p.diffs) {
+        const r = raw[d.k] || p.read[d.k] || d.from;
+        if (r && d.to) corrPush(d.k, r, d.to);
+      }
+      try { corrFlush(); } catch (e) {}
+    } catch (e) {}
+    /* خريطة الباركود على السيرفر */
+    if (p.final.barcode && p.final.name) {
       try {
         const cfg = syncCfg && syncCfg();
         if (cfg && cfg.code) {
           fetch(SYNC_BASE + '/catalog/barcode', {
             method: 'POST',
             headers: { 'content-type': 'application/json', 'x-team-code': cfg.code, 'x-device-id': cfg.deviceId },
-            body: JSON.stringify({ barcode: d.barcode, model: d.name, storage: d.storage || '', ram: d.ram || '', color: d.colour || '', modelCode: d.code || '' })
+            body: JSON.stringify({ barcode: p.final.barcode, model: p.final.name, storage: p.final.storage || '', ram: p.final.ram || '', color: p.final.colour || '', modelCode: p.final.code || '' })
           }).catch(() => {});
         }
       } catch (e) {}
     }
+    learnPending = null;
+    learnConfirmClose();
     haptic('snap');
     toast(T('learnSaved'));
     try { closeReviewSheet(); } catch (e) {}
     try { retakePhoto(); } catch (e) {}
+    await learnRefreshCount();
+    learnRender();
+  }
+
+  /* حفظ في وضع التعلّم = عينة (بعد تأكيد) */
+  async function learnCapture() {
+    const d = state.draft;
+    if (!d.code && !d.name && !d.serial && !d.imei1) { toast(T('errModel'), true); return; }
+    learnConfirmOpen();
   }
 
   /* ---------- قراية الباركود لايف أثناء المعاينة ---------- */
@@ -1655,6 +1855,7 @@
     $('#screen-list').hidden = name !== 'list';
     $('#screen-send').hidden = name !== 'send';
     if ($('#screen-team')) $('#screen-team').hidden = name !== 'team';
+    if ($('#screen-learn')) $('#screen-learn').hidden = name !== 'learn';
     if (name !== 'scan') { Scanner.stop(); stopWatchdogs(); stopGuide(); setTimeout(maybeApplyPending, 300); }
     if (name === 'list') renderList();
     if (name === 'send') renderSend();
@@ -3449,6 +3650,20 @@
   function applyOcrFields(f, conf, silent) {
     const filled = [];
     const d = state.draft;
+    /* v10.133: نحفظ القيم زي ما اتقرت بالظبط (قبل أي تصحيح) عشان شاشة التعلّم تفرّق بين القراءة والتصحيح */
+    try {
+      if (f && (f.name || f.model || f.colour || f.storage || f.ram || f.serial || f.imei1 || f.imei2)) {
+        const rf = state.readFields || (state.readFields = {});
+        if (f.name) rf.name = f.name;
+        if (f.model) rf.code = f.model;
+        if (f.colour) rf.colour = f.colour;
+        if (f.storage) rf.storage = String(f.storage);
+        if (f.ram) rf.ram = String(f.ram);
+        if (f.serial) rf.serial = String(f.serial);
+        if (f.imei1) rf.imei1 = String(f.imei1);
+        if (f.imei2) rf.imei2 = String(f.imei2);
+      }
+    } catch (e) {}
     try {
       const raw = state.ocrRaw || (state.ocrRaw = {});
       if (f && (f.name || f.model || f.colour)) {
@@ -8112,6 +8327,11 @@
   try { window.__corr = { q: () => corrQ.slice(), flush: () => corrFlush(), setRaw: (o) => { state.ocrRaw = Object.assign({}, o || {}); }, count: () => corrCount(),
     region: (sel, nw, nh, ok) => learnRegion(sel, nw, nh, ok), regions: () => regionsAll(), regionsCount: () => regionCount(), regionBest: (nw, nh) => regionBest(nw, nh) }; } catch (e) {}
 
+  /* خطاف تشخيص (زي __corr): يقدر يحدد القيم "زي ما اتقرت" عشان الاختبارات الآلية */
+  try { window.__learn = { read: (o) => { state.readFields = Object.assign({}, o || {}); },
+    on: (v) => learnSetOn(!!v, true), samples: () => learnAll(), open: () => learnOpenScreen(),
+    render: () => learnRender(), pending: () => learnPending }; } catch (e) {}
+
   async function probeAndMaybeBanner() {
     if (navigator.onLine === false) { netDown(true); startNetRetry(); return; }
     const ok = await netProbe();
@@ -9146,7 +9366,8 @@
       renderSend();
     });
 
-    $('#btnLearn').addEventListener('click', toggleLearn);
+    const legacyLearn = $('#btnLearn');
+    if (legacyLearn) legacyLearn.addEventListener('click', toggleLearn);
 
     $('#btnAuto').addEventListener('click', () => {
       tkLoad();
@@ -9243,6 +9464,41 @@
     try { wireFieldChips(); } catch (e) {}
     try { wireTeamSwipe(); } catch (e) {}
 
+    /* v10.133: مدخل التعلّم الوحيد + شاشة التعلّم + شيت التأكيد */
+    try {
+      const openLearn = () => learnOpenScreen();
+      const b1 = $('#btnLearnOpen'); if (b1) b1.addEventListener('click', openLearn);
+      const b2 = $('#learnPill'); if (b2) b2.addEventListener('click', openLearn);
+      const bk = $('#learnBack'); if (bk) bk.addEventListener('click', () => setTab('scan'));
+      const tg = $('#learnToggle'); if (tg) tg.addEventListener('change', (e) => {
+        learnSetOn(e.target.checked);
+        const st = $('#learnSwitchTxt');
+        if (st) st.textContent = e.target.checked ? T('learnSwitchOn') : T('learnSwitchOff');
+      });
+      const lc = $('#learnCam'); if (lc) lc.addEventListener('click', () => { setTab('scan'); openCamScreen(); });
+      const lfile = $('#learnFile');
+      if (lfile) lfile.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!f) return;
+        setTab('scan');
+        openCrop(f);
+      });
+      const lcClose = $('#lcClose'); if (lcClose) lcClose.addEventListener('click', () => { learnPending = null; learnConfirmClose(); });
+      const lcBack = $('#lcBack'); if (lcBack) lcBack.addEventListener('click', () => { learnPending = null; learnConfirmClose(); });
+      const lcOk = $('#lcOk'); if (lcOk) lcOk.addEventListener('click', () => { learnSaveNow(); });
+      const logEl = $('#learnLog');
+      if (logEl) logEl.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-del]');
+        if (!btn) return;
+        const id = btn.getAttribute('data-del');
+        if (!id) return;
+        if (!confirm(T('learnDelQ'))) return;
+        await learnDelRec(id);
+        toast(T('learnDeleted'));
+        learnRender();
+      });
+    } catch (e) {}
     $('#btnShot').addEventListener('click', async () => {
       if (!Scanner.isActive()) { const st = $('#btnStart'); if (st) st.click(); return; }
       /* قارئ الباركود اللايف بيقف لحظة التصوير عشان مايزاحمش التحليل */
