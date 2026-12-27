@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.33';
+  const APP_VERSION = 'v10.34';
 
   const state = {
     devices: [],
@@ -5120,6 +5120,163 @@
     if ($('#adminBody')) renderAdmin();
   }
 
+  /* ================= لوحة المالك (تنظيم بالأقسام) ================= */
+  const OWNER_TABS = ['overview', 'branches', 'members', 'reports', 'log', 'tools'];
+
+  function ownerTab() {
+    const t = state.ownerTab || localStorage.getItem('dl.ownerTab') || 'overview';
+    return OWNER_TABS.indexOf(t) >= 0 ? t : 'overview';
+  }
+
+  function ownerInnerGet() {
+    return state.ownerInner || localStorage.getItem('dl.ownerInner') || '';
+  }
+
+  function todayKey(d) {
+    const x = d ? new Date(d) : new Date();
+    return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  }
+
+  function ownerStats() {
+    const br = (state.branches || []).length;
+    const mem = (state.admin.members || []).length;
+    const dev = (state.admin.members || []).filter(m => m.deviceId).length;
+    const tk = todayKey();
+    const rec = (state.devices || []).filter(d => !d.deleted && todayKey(d.date || d.createdAt) === tk).length;
+    return { br: br, mem: mem, dev: dev, rec: rec };
+  }
+
+  function ownerSegHtml() {
+    const reqN = (state.admin.requests || []).length;
+    const labels = { overview: 'ownOverview', branches: 'ownBranches', members: 'ownMembers', reports: 'ownReports', log: 'ownLog', tools: 'ownTools' };
+    return '<div class="oseg">' + OWNER_TABS.map(t =>
+      '<button type="button" class="' + (ownerTab() === t ? 'on' : '') + '" data-otab="' + t + '">' +
+      esc(T(labels[t])) + (t === 'members' && reqN ? ' <b class="obadge">' + num(reqN) + '</b>' : '') + '</button>').join('') + '</div>';
+  }
+
+  function ownerOverviewHtml() {
+    const st = ownerStats();
+    const reqs = (state.admin.requests || []).slice(0, 3);
+    const rep = state.todayReport;
+    const repBad = rep && ((rep.readFail || 0) + (rep.readPartial || 0)) > 0;
+    const needs = reqs.map(r => '<div class="row"><span class="pill warn">' + esc(T('ownReqPill')) + '</span><div class="txt"><b>' +
+        esc(r.requestedName || r.employeeCode || T('memberNoName')) + '</b><span>' + esc([r.branchName || r.branchId || '', ago(r.createdAt)].filter(Boolean).join(' · ')) + '</span></div></div>').join('') +
+      (repBad ? '<div class="row"><span class="pill">' + esc(T('ownRepPill')) + '</span><div class="txt"><b>' + esc(T('ownRepToday')) + '</b><span>' +
+        esc(T('admRepLine', { s: num(rep.shots || 0), a: num(rep.readOk || 0), b: num(rep.readPartial || 0), c: num(rep.readFail || 0), d: num(rep.saves || 0), m: num(Math.round(Number(rep.avgMs) || 0)) })) + '</span></div></div>' : '');
+    return '<div class="ogrid">' +
+        '<div class="ostat"><b>' + num(st.br) + '</b><span>' + esc(T('ownBranches')) + '</span></div>' +
+        '<div class="ostat"><b>' + num(st.mem) + '</b><span>' + esc(T('ownMembers')) + '</span></div>' +
+        '<div class="ostat"><b>' + num(st.dev) + '</b><span>' + esc(T('ownDevices')) + '</span></div>' +
+        '<div class="ostat"><b>' + num(st.rec) + '</b><span>' + esc(T('ownRecordsToday')) + '</span></div>' +
+      '</div>' +
+      '<div class="ocard"><h3>' + esc(T('ownNeeds')) + '</h3>' + (needs || '<div class="soon">' + esc(T('ownNeedsNone')) + '</div>') + '</div>' +
+      '<h4 class="osec">' + esc(T('ownActivity')) + '</h4><div class="ocard" id="ownAct"><div class="soon">' + esc(T('admSaving')) + '</div></div>' +
+      '<h4 class="osec">' + esc(T('ownQuick')) + '</h4>' +
+      '<div class="oacts"><button class="btn primary" id="ownAddBranch" type="button"><span>' + esc(T('brNewGo')) + '</span></button>' +
+      '<button class="btn ghost" id="ownExport" type="button"><span>' + esc(T('admExport')) + '</span></button>' +
+      '<button class="btn ghost" id="ownBackup" type="button"><span>' + esc(T('admBackup')) + '</span></button></div>';
+  }
+
+  function ownerMembersHtml() {
+    const inner = ownerInnerGet() === 'req' ? 'req' : 'list';
+    const reqN = (state.admin.requests || []).length;
+    const tabs = '<div class="oseg2">' +
+      '<button type="button" data-oin="list" class="' + (inner === 'list' ? 'on' : '') + '">' + esc(T('ownMembersTab')) + '</button>' +
+      '<button type="button" data-oin="req" class="' + (inner === 'req' ? 'on' : '') + '">' + esc(T('joinRequests')) + (reqN ? ' <b class="obadge">' + num(reqN) + '</b>' : '') + '</button></div>';
+    if (inner === 'req') {
+      const rows = (state.admin.requests || []).length
+        ? (state.admin.requests || []).map(r => '<div class="reqrow"><div><b>' + esc(r.requestedName || r.employeeCode || T('memberNoName')) + '</b><span>' +
+            esc([r.branchName || r.branchId || '', r.employeeCode ? T('joinEmpShort') + ': ' + r.employeeCode : '', ago(r.createdAt)].filter(Boolean).join(' · ')) + '</span></div>' +
+            '<div class="reqbtns"><button type="button" class="okbtn" data-approve="' + esc(r.requestId) + '">' + esc(T('approve')) + '</button>' +
+            '<button type="button" class="nobtn" data-reject="' + esc(r.requestId) + '">' + esc(T('reject')) + '</button></div></div>').join('')
+        : '<div class="soon">' + esc(T('noRequests')) + '</div>';
+      return tabs + '<div class="admreqbox" style="margin-top:10px">' + rows + '</div>';
+    }
+    return tabs + membersListHtml() ;
+  }
+
+  function ownerPanelHtml() {
+    const t = ownerTab();
+    if (t === 'overview') return ownerOverviewHtml();
+    if (t === 'branches') return brOwnerCardHtml();
+    if (t === 'members') return ownerMembersHtml();
+    if (t === 'reports') return reportsHtml();
+    if (t === 'log') {
+      const inner = ownerInnerGet() || 'activity';
+      const tabs = '<div class="oseg2">' +
+        [['activity', 'admActivity'], ['errors', 'admErrors'], ['logs', 'admLogs'], ['notifs', 'admNotifs']].map(([k, lbl]) =>
+          '<button type="button" data-oin="' + k + '" class="' + (inner === k ? 'on' : '') + '">' + esc(T(lbl)) + '</button>').join('') + '</div>';
+      if (inner === 'activity') return tabs + activityHtml();
+      return tabs + genericListHtml(inner === 'errors' ? 'errors' : (inner === 'logs' ? 'logs' : 'notifs'));
+    }
+    // tools
+    return '<div class="ocard"><h3>' + esc(T('ownTools')) + '</h3>' +
+      '<button class="btn ghost" id="ownBackup2" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('admBackup')) + '</span></button>' +
+      '<button class="btn ghost" id="ownAdminCode" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('admRelogin')) + '</span></button>' +
+      '<div class="mfield" style="margin-top:10px"><label>' + esc(T('admName')) + '</label><input id="ownTeamName" type="text" maxlength="60" value="' + esc(teamName()) + '"></div>' +
+      '<button class="btn ghost" id="ownTeamNameSave" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('teamNameSave')) + '</span></button>' +
+      '<button class="btn ghost" id="ownRotate" type="button" style="width:100%"><span>' + esc(T('admRotate')) + '</span></button></div>';
+  }
+
+  async function loadOwnerActivity() {
+    const box = $('#ownAct');
+    if (!box) return;
+    try {
+      const out = await adminCall('/admin/activity?limit=3');
+      const ev = (out && out.events) || [];
+      box.innerHTML = ev.length ? ev.map(e => '<div class="row"><div class="txt"><b>' + esc(actLabel(e.action)) + '</b><span>' +
+        esc([e.actorName || '', e.targetName || '', ago(e.ts)].filter(Boolean).join(' · ')) + '</span></div></div>').join('')
+        : '<div class="soon">' + esc(T('admActEmpty')) + '</div>';
+    } catch (e) { box.innerHTML = '<div class="soon">' + esc(adminErrMsg(e)) + '</div>'; }
+  }
+
+  async function loadTodayReport() {
+    if (!isOwnerNow()) return;
+    try {
+      const txt = await adminRaw('/reports?day=' + todayKey());
+      const d = JSON.parse(txt);
+      const list = (d && d.reports) || [];
+      state.todayReport = list[0] || null;
+    } catch (e) { state.todayReport = null; }
+  }
+
+  function wireOwnerPanel() {
+    $$('#adminBody [data-otab]').forEach(b => b.addEventListener('click', () => {
+      state.ownerTab = b.dataset.otab;
+      try { localStorage.setItem('dl.ownerTab', state.ownerTab); } catch (e) {}
+      renderAdmin();
+    }));
+    $$('#adminBody [data-oin]').forEach(b => b.addEventListener('click', () => {
+      state.ownerInner = b.dataset.oin;
+      try { localStorage.setItem('dl.ownerInner', state.ownerInner); } catch (e) {}
+      renderAdmin();
+    }));
+    const t = ownerTab();
+    if (t === 'overview') {
+      loadOwnerActivity();
+      const ab = $('#ownAddBranch'); if (ab) ab.addEventListener('click', () => { state.ownerTab = 'branches'; renderAdmin(); });
+      const ex = $('#ownExport'); if (ex) ex.addEventListener('click', serverExport);
+      const bk = $('#ownBackup'); if (bk) bk.addEventListener('click', serverBackup);
+    }
+    if (t === 'branches') { try { wireBrOwner(); } catch (e) {} }
+    if (t === 'members') {
+      try { wireMembersList(); } catch (e) {}
+      $$('#adminBody [data-approve]').forEach(b => b.addEventListener('click', () => approveRequest(b.dataset.approve)));
+      $$('#adminBody [data-reject]').forEach(b => b.addEventListener('click', () => rejectRequest(b.dataset.reject)));
+    }
+    if (t === 'reports') wireReports();
+    if (t === 'log') {
+      const inner = ownerInnerGet() || 'activity';
+      if (inner === 'activity') wireActivity(); else wireGeneric(inner === 'errors' ? 'errors' : (inner === 'logs' ? 'logs' : 'notifs'));
+    }
+    if (t === 'tools') {
+      const b1 = $('#ownBackup2'); if (b1) b1.addEventListener('click', serverBackup);
+      const b2 = $('#ownAdminCode'); if (b2) b2.addEventListener('click', focusAdminCode);
+      const b3 = $('#ownTeamNameSave'); if (b3) b3.addEventListener('click', () => saveTeamName((($('#ownTeamName') || {}).value || '')));
+      const b4 = $('#ownRotate'); if (b4) b4.addEventListener('click', rotateTeamCode);
+    }
+  }
+
   function renderAdmin() {
     const box = $('#adminBody');
     if (!box) return;
@@ -5149,6 +5306,11 @@
     if (state.admin.view === 'errors' || state.admin.view === 'logs' || state.admin.view === 'notifs') {
       box.innerHTML = genericListHtml(state.admin.view);
       wireGeneric(state.admin.view);
+      return;
+    }
+    if (isOwnerNow()) {
+      box.innerHTML = ownerSegHtml() + '<div class="opanel">' + ownerPanelHtml() + '</div>';
+      wireOwnerPanel();
       return;
     }
     box.innerHTML = membersListHtml();
