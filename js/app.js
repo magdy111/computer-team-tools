@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.150';
+  const APP_VERSION = 'v10.151';
 
   const state = {
     devices: [],
@@ -3879,6 +3879,39 @@
     return { x: Math.max(0, Math.min(W - w, r.x)), y: Math.max(0, Math.min(H - h, r.y)), w: w, h: h };
   }
 
+  /* v10.151: تحديد التيكت أوتوماتيك في صور المعرض — نفس مسار كشف الكاميرا */
+  let cropAutoOn = true;
+  function autoDetectCrop() {
+    const img = $('#cropImg');
+    if (!img || !img.naturalWidth) return false;
+    if (cropAutoOn !== true) return false;
+    try {
+      const W = img.naturalWidth, H = img.naturalHeight;
+      const sc = Math.min(1, 1000 / Math.max(W, H));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(W * sc)); c.height = Math.max(1, Math.round(H * sc));
+      const cx = c.getContext('2d');
+      cx.drawImage(img, 0, 0, c.width, c.height);
+      const still = { src: c, w: c.width, h: c.height };
+      let box = null;
+      try { box = detectLabelAdaptive(still); } catch (e) { box = null; }
+      if (!box || !box.vw || !box.vh) { try { box = labelBoxStill(still); } catch (e) { box = null; } }
+      if (!box || !box.vw || !box.vh) return false;
+      const nw = box.vw / c.width, nh = box.vh / c.height;
+      if (nw * nh < 0.03 || nw * nh > 0.98 || nw < 0.15 || nh < 0.05) return false;
+      cropState.sel = clampRect({ x: (box.vx / c.width) * W, y: (box.vy / c.height) * H, w: nw * W, h: nh * H }, img);
+      renderSel();
+      try { toast(T('cropAutoFound')); } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
+  function cropAutoSet(on) {
+    cropAutoOn = !!on;
+    const b = $('#cropAuto');
+    if (b) { b.classList.toggle('on', cropAutoOn); b.setAttribute('aria-pressed', cropAutoOn ? 'true' : 'false'); b.textContent = cropAutoOn ? T('cropAutoOn') : T('cropAutoOff'); }
+    if (cropAutoOn) autoDetectCrop();
+  }
+
   function openCrop(file) {
     const url = URL.createObjectURL(file);
     cropState.url = url;
@@ -3887,7 +3920,7 @@
     $('#cropResults').innerHTML = '';
     $('#cropSel').hidden = true;
     const img = $('#cropImg');
-    img.onload = () => { fitCrop(); };
+    img.onload = () => { fitCrop(); try { setTimeout(autoDetectCrop, 60); } catch (e) {} };
     img.src = url;
     $('#crop').hidden = false;
     showCropFail(false);
@@ -3895,6 +3928,8 @@
     $('#cropCancel').textContent = T('cropCancel');
     $('#cropScan').textContent = T('cropScan');
     $('#cropWhole').textContent = T('cropWhole');
+    const ca = $('#cropAuto');
+    if (ca) { ca.classList.toggle('on', cropAutoOn); ca.textContent = cropAutoOn ? T('cropAutoOn') : T('cropAutoOff'); }
   }
 
   function closeCrop() {
@@ -5206,6 +5241,8 @@
     $('#cropFailWhole').addEventListener('click', () => { showCropFail(false); scanWholePhoto(); });
     $('#cropFailManual').addEventListener('click', () => { showCropFail(false); closeCrop(); setTimeout(() => $('#fCode').focus(), 120); });
     $('#cropCancel').addEventListener('click', closeCrop);
+    const cropAutoBtn = $('#cropAuto');
+    if (cropAutoBtn) cropAutoBtn.addEventListener('click', () => { cropAutoSet(cropAutoOn !== true); });
     $('#cropScan').addEventListener('click', scanCrop);
     $('#cropWhole').addEventListener('click', scanWholePhoto);
     window.addEventListener('resize', () => { if (!$('#crop').hidden) fitCrop(); });
