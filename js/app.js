@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.51';
+  const APP_VERSION = 'v10.52';
 
   const state = {
     devices: [],
@@ -4630,6 +4630,20 @@
       '<div id="glList"><div class="soon">' + esc(T('admSaving')) + '</div></div>';
   }
 
+  /* أنواع التنبيهات/التقارير بنص مفهوم — ممنوع مفتاح خام في الواجهة */
+  const KIND_LABELS = {
+    manual_report: 'kindManual', daily_report: 'kindDaily', error_report: 'kindError',
+    join_request: 'kindJoin', member_approved: 'kindApproved', permission_changed: 'kindPerm',
+    sync_failed: 'kindSyncFail', app_update: 'kindUpdate', member_added: 'kindMemberAdded',
+    member_removed: 'kindMemberRemoved', branch_created: 'kindBranchNew', invite_created: 'kindInvite'
+  };
+  function kindLabel(kind) {
+    const k = String(kind || '');
+    if (!k) return '';
+    if (KIND_LABELS[k]) return T(KIND_LABELS[k]);
+    return k.replace(/[_-]+/g, ' ').trim();
+  }
+
   function genericRowHtml(r) {
     if (r === null || typeof r !== 'object') return '<div class="brow"><span class="btxt"><b>' + esc(String(r).slice(0, 120)) + '</b></span></div>';
     const pick = (k) => (r[k] === undefined || r[k] === null ? '' : String(r[k]));
@@ -4651,7 +4665,7 @@
         esc([r.actorName || r.memberName || '', r.branchName || r.branchId || '', r.ts ? ago(r.ts) : ''].filter(Boolean).join(' · ')) +
         '</span></span></div>';
     }
-    const title = pick('name') || pick('message') || pick('msg') || pick('error') || pick('action') || pick('kind') || pick('title') || pick('device') || pick('deviceId') || pick('memberId') || '—';
+    const title = pick('name') || pick('message') || pick('msg') || pick('error') || pick('action') || kindLabel(pick('kind')) || pick('title') || pick('device') || pick('deviceId') || pick('memberId') || '—';
     const sub = [pick('device') && pick('deviceId') ? pick('device') : '', pick('owner'), pick('branchName') || pick('branchId'), pick('memberName') || pick('savedBy') || pick('actorName'), pick('path') || pick('route'), pick('appVersion') || pick('version'), pick('status'), pick('reportId') ? '#' + pick('reportId') : '']
       .filter(Boolean).join(' · ');
     const when = r.ts || r.at || r.createdAt || r.time || 0;
