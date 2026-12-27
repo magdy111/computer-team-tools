@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.104';
+  const APP_VERSION = 'v10.105';
 
   const state = {
     devices: [],
@@ -7751,6 +7751,7 @@
       let d = null; try { d = await res.json(); } catch (e) {}
       if (res.ok && d && (d.pinRequired || d.status === 'pin_required')) { gateStatSay(T('pinWrong'), true); if (btn) btn.disabled = false; return; }
       if (!res.ok) { gateStatSay(pinErrorMsg(res.status, d), true); if (btn) btn.disabled = false; return; }
+      applyServerSettings(d.settings);
       setMember({ memberId: d.memberId, name: d.name || '', role: d.role || '', branchName: d.branchName || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
       setJoinPending(false);
       gateCtx = null;
@@ -9168,6 +9169,58 @@
     if (code === 'employee_code_taken') return T('joinEmpTaken');
     if (code === 'already_claimed') return T('brAlready');
     return T('admErrGeneric');
+  }
+
+  /* ---------- إعدادات الجهاز على السيرفر (بترجع مع /team/enter) ----------
+     المفاتيح اللي بنرفعها ونطبّقها: اللغة، فلاتر القايمة، مدى الإرسال، وإعدادات المسح.
+     أي مفتاح مش معروف أو قيمته غلط بيتجاهل — مفيش أي إعداد بيقدر يكسر التطبيق. */
+  const SYNC_SETTINGS = {
+    'ui.lang': { local: 'imeilog.lang', valid: (v) => v === 'ar' || v === 'en' },
+    'list.brand': { local: 'dl.brandFilter', valid: (v) => typeof v === 'string' && v.length <= 60 },
+    'list.group': { local: 'dl.groupBy', valid: (v) => typeof v === 'string' && v.length <= 40 },
+    'send.range': { local: 'dl.range', valid: (v) => { try { const o = JSON.parse(v); return !!o && typeof o === 'object'; } catch (e) { return false; } } },
+    'scan.frame': { local: 'dl.ticketFrame', valid: (v) => { try { const o = JSON.parse(v); return !!o && typeof o === 'object' && typeof o.w === 'number' && typeof o.h === 'number'; } catch (e) { return false; } } }
+  };
+
+  function applyServerSettings(settings) {
+    if (!settings || typeof settings !== 'object') return 0;
+    let n = 0;
+    Object.keys(SYNC_SETTINGS).forEach((k) => {
+      const v = settings[k];
+      if (typeof v !== 'string') return;
+      const rule = SYNC_SETTINGS[k];
+      if (!rule.valid(v)) return;
+      try { localStorage.setItem(rule.local, v); n++; } catch (e) {}
+    });
+    if (n) {
+      try {
+        I18N.set(localStorage.getItem('imeilog.lang') || I18N.lang);
+        applyStatic(); refreshFields(); renderList(); renderSend();
+      } catch (e) {}
+    }
+    return n;
+  }
+
+  /* رفع الإعدادات للسيرفر — بيتبعت بعد أي تغيير، والفشل بيعدي بصمت (النسخة المحلية تكفي) */
+  let settingsPushTimer = null;
+  function pushSettings() {
+    clearTimeout(settingsPushTimer);
+    settingsPushTimer = setTimeout(async () => {
+      const payload = {};
+      Object.keys(SYNC_SETTINGS).forEach((k) => {
+        try { const v = localStorage.getItem(SYNC_SETTINGS[k].local); if (v !== null) payload[k] = String(v).slice(0, 4000); } catch (e) {}
+      });
+      if (!Object.keys(payload).length) return;
+      const cfg = syncCfg && syncCfg();
+      if (!cfg || !cfg.code || !cfg.deviceId) return;
+      try {
+        await fetch(SYNC_BASE + '/me/settings', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-team-code': cfg.code, 'x-device-id': cfg.deviceId },
+          body: JSON.stringify({ settings: payload })
+        });
+      } catch (e) {}
+    }, 1200);
   }
 
   async function brEnter() {
