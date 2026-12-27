@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.217';
+  const APP_VERSION = 'v10.218';
 
   const state = {
     devices: [],
@@ -4158,6 +4158,7 @@
     try {
       await DB.add(rec);
       addOk = true;
+      try { mlCaptureSample(rec); } catch (e) {}
     } catch (e) {
       const reason = String((e && (e.name + ' ' + e.message)) || e);
       dlog('save_fail', { reason: reason.slice(0, 80) });
@@ -7510,6 +7511,7 @@
     checkForUpdate();
     checkAppVersion();
     checkMinVersion();
+    try { mlLoadConfig().then(() => mlFlushSoon()); } catch (e) {}
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkForUpdate(); checkAppVersion(); } });
     setInterval(checkForUpdate, 5 * 60 * 1000);
     setInterval(checkAppVersion, 10 * 60 * 1000);
@@ -13177,6 +13179,128 @@
       try { localStorage.setItem(DLOG_KEY, JSON.stringify(dlogBuf)); } catch (e) {}
     } catch (e) {}
   }
+  /* ---------------- v10.218: عينات التعلّم المركزي ----------------
+     كل قراءة بتتحفظ كعينة: صورة مضغوطة + صندوق + المقروء + النهائي + التصحيحات،
+     وبتترفع على الواي فاي بس، بطابور وبصمة تمنع التكرار، وبمفتاح إيقاف من السيرفر. */
+  const MLCFG_KEY = 'dl.mlcfg';
+  const MLQ_KEY = 'dl.mlq';
+  function mlCfg() {
+    let c = null;
+    try { c = JSON.parse(localStorage.getItem(MLCFG_KEY) || 'null'); } catch (e) { c = null; }
+    return Object.assign({ enabled: true, uploadUrl: '/samples', wifiOnly: true, maxSide: 1280, quality: 0.7 }, c || {});
+  }
+  async function mlLoadConfig() {
+    try {
+      const r = await fetch('ml-config.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return mlCfg();
+      const d = await r.json();
+      if (d && typeof d === 'object') {
+        try { localStorage.setItem(MLCFG_KEY, JSON.stringify(d)); } catch (e) {}
+        dlog('ml_config', { enabled: d.enabled !== false, model: String(d.modelVersion || '').slice(0, 20) });
+      }
+    } catch (e) {}
+    return mlCfg();
+  }
+  function mlQueue() { try { return JSON.parse(localStorage.getItem(MLQ_KEY) || '[]') || []; } catch (e) { return []; } }
+  function mlSaveQueue(q) { try { localStorage.setItem(MLQ_KEY, JSON.stringify((q || []).slice(-40))); } catch (e) {} }
+  function mlHash(str) {
+    let h = 5381;
+    for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;
+    return 's' + h.toString(36) + str.length.toString(36);
+  }
+  function mlThumb() {
+    try {
+      const src = $('#shotPreview');
+      const img = (src && src.src && !src.hidden) ? src : $('#cropImg');
+      if (!img || !img.naturalWidth) return '';
+      const cfg = mlCfg();
+      const max = Math.max(320, Math.min(1600, Number(cfg.maxSide) || 1280));
+      const nw = img.naturalWidth, nh = img.naturalHeight;
+      const k = Math.min(1, max / Math.max(nw, nh));
+      const cv = document.createElement('canvas');
+      cv.width = Math.round(nw * k); cv.height = Math.round(nh * k);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      return cv.toDataURL('image/jpeg', Math.max(0.3, Math.min(0.9, Number(cfg.quality) || 0.7)));
+    } catch (e) { return ''; }
+  }
+  function mlCorrections(read, fin) {
+    const out = [];
+    ['name', 'code', 'storage', 'ram', 'colour', 'serial', 'imei1', 'imei2', 'barcode'].forEach((k) => {
+      const a = String((read && read[k]) || '').trim();
+      const b = String((fin && fin[k]) || '').trim();
+      if (a !== b && (a || b)) out.push({ field: k, wrong: a, right: b });
+    });
+    return out;
+  }
+  function mlCaptureSample(rec) {
+    try {
+      const cfg = mlCfg();
+      if (cfg.enabled === false) return;
+      if (localStorage.getItem('dl.mlSamples') === '0') return;
+      const img = mlThumb();
+      if (!img) return;
+      const hash = mlHash(img.slice(-2048) + '|' + (rec.imei1 || '') + '|' + (rec.serial || ''));
+      const q = mlQueue();
+      if (q.some((x) => x && x.id === hash)) { dlog('ml_dup', { id: hash }); return; }
+      const read = {};
+      try {
+        const rf = state.readFields || {};
+        Object.keys(rf).forEach((k) => { const v = rf[k]; read[k] = (v && typeof v === 'object') ? (v.value || v.v || '') : v; });
+      } catch (e) {}
+      const sr = String(rec.sr || '').split('|');
+      const fin = { name: rec.name || '', code: rec.code || '', storage: sr[0] || '', ram: sr[1] || '', colour: rec.colour || '', serial: rec.serial || '', imei1: rec.imei1 || '', imei2: rec.imei2 || '', barcode: rec.barcode || '' };
+      const sample = {
+        id: hash, ts: Date.now(), app: APP_VERSION, device: deviceId(),
+        img: img,
+        box: (cropState && cropState.sel) ? { x: Math.round(cropState.sel.x), y: Math.round(cropState.sel.y), w: Math.round(cropState.sel.w), h: Math.round(cropState.sel.h) } : null,
+        read: read, final: fin, corrections: mlCorrections(read, fin),
+        modelVersion: String(cfg.modelVersion || ''),
+        ms: (function () { try { const b = JSON.parse(localStorage.getItem('dl.dlog') || '[]'); const last = b.filter((x) => x && x.ev === 'read_done').slice(-1)[0]; return last && last.d ? last.d.ms : null; } catch (e) { return null; } })()
+      };
+      q.push(sample);
+      mlSaveQueue(q);
+      dlog('ml_sample', { id: hash, bytes: img.length, corr: sample.corrections.length });
+      mlFlushSoon();
+    } catch (e) {}
+  }
+  function mlCanSend() {
+    const cfg = mlCfg();
+    if (cfg.enabled === false) return false;
+    if (localStorage.getItem('dl.mlSamples') === '0') return false;
+    if (navigator.onLine === false) return false;
+    try {
+      const c = navigator.connection || {};
+      if (c.saveData === true) return false;
+      if (cfg.wifiOnly !== false) {
+        const t = String(c.type || '');
+        const eff = String(c.effectiveType || '');
+        if (t && t !== 'wifi' && t !== 'ethernet' && t !== 'unknown') return false;
+        if (!t && eff && /^(slow-)?2g$|^3g$/.test(eff)) return false;
+      }
+    } catch (e) {}
+    return true;
+  }
+  let mlFlushT = 0;
+  function mlFlushSoon() { clearTimeout(mlFlushT); mlFlushT = setTimeout(mlFlush, 4000); }
+  async function mlFlush() {
+    try {
+      if (!mlCanSend()) return;
+      const q = mlQueue();
+      if (!q.length) return;
+      const cfg = mlCfg();
+      const url = SYNC_BASE + (cfg.uploadUrl || '/samples');
+      const res = await fetch(url, { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ samples: q.slice(0, 5) }) });
+      let d = null; try { d = await res.json(); } catch (e) {}
+      if (res.ok) {
+        const ids = q.slice(0, 5).map((x) => x && x.id);
+        mlSaveQueue(q.filter((x) => ids.indexOf(x && x.id) < 0));
+        dlog('ml_sent', { n: ids.length, left: mlQueue().length });
+      } else {
+        dlog('ml_send_fail', { status: res.status, err: String((d && (d.error || d.status)) || '').slice(0, 40) });
+      }
+    } catch (e) { try { dlog('ml_send_fail', { msg: String((e && e.message) || e).slice(0, 60) }); } catch (e2) {} }
+  }
+
   /* ---------------- v10.214: سجل موحّد لكل تصرف + توقيتاته ----------------
      logEvent(type, data) بيضيف زمن نسبي (performance.now) ومدة من آخر مرحلة،
      وبيبعت للغلاف لو موجود، وبيخزّن في نفس مخزن dlog اللي التقرير بيقرا منه. */
