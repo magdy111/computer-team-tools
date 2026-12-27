@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.105';
+  const APP_VERSION = 'v10.106';
 
   const state = {
     devices: [],
@@ -7995,6 +7995,14 @@
     return '<div class="setgroup"><h3>' + esc(title) + '</h3><div class="setcard">' + rows + '</div></div>';
   }
 
+  /* جسر غلاف الأندرويد: بيظهر صف «إعداد الجهاز / التوجيه» بس لو الجسر موجود.
+     على الويب في المتصفح مفيش جسر، فالصف مش بيظهر خالص. */
+  function shellReady() {
+    try {
+      return !!(window.DeviceLogShell && typeof window.DeviceLogShell.openSetup === 'function');
+    } catch (e) { return false; }
+  }
+
   function setRow(label, value) {
     return '<div class="setrow"><span>' + esc(label) + '</span><b class="setval">' + esc(value) + '</b></div>';
   }
@@ -8174,6 +8182,7 @@
       settingsGroup(T('setGroupDiag'),
         setBtn(T('logNow'), 'btnLogNow') +
         setBtn(T('logDownload'), 'btnDlog')) +
+      (shellReady() ? settingsGroup(T('setGroupDevice'), setBtn(T('setupRow'), 'btnSetup')) : '') +
       settingsGroup(T('setGroupUpdates'),
         setBtn(T('checkUpdate'), 'btnCheck') +
         '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>') +
@@ -8199,6 +8208,14 @@
     const dlBtn = $('#btnDlog');
     if (dlBtn) dlBtn.addEventListener('click', dlogExport);
     /* صفحة مزامنة الفريق اتشالت من الإعدادات — المزامنة مكانها شاشة الفريق */
+    const setupBtn = $('#btnSetup');
+    if (setupBtn) setupBtn.addEventListener('click', () => {
+      try {
+        if (!shellReady()) return;
+        window.DeviceLogShell.openSetup();
+        toast(T('setupOpened'));
+      } catch (e) {}
+    });
     $('#btnCheck').addEventListener('click', async () => {
       const b = $('#btnCheck span');
       b.textContent = T('checking');
