@@ -1055,3 +1055,10 @@ body.pv-on .topbar{top:52px}
 
 /* v10.86: فرع رئيس القسم في التقارير — مقفول عليه، شكله زي حقل مش مفتاح */
 #repBranchLock{display:block;padding:12px 14px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--text);margin-top:2px}
+
+/* v10.89: وسم الموديل الجديد + زرار الاعتماد */
+.pill.newm{background:rgba(255,196,84,.14);border:1px solid rgba(255,196,84,.5);color:#FFD79A;font-weight:700}
+.pill.appr{background:rgba(61,220,132,.14);border:1px solid rgba(61,220,132,.5);color:#9BE9B8;font-weight:700;cursor:pointer}
+.pill.appr:active{transform:scale(.97)}
+#brandChips .newchip{border-color:rgba(255,196,84,.55);color:#FFD79A}
+#brandChips .newchip.on{background:rgba(255,196,84,.18);border-color:#FFC454}
