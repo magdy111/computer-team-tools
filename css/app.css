@@ -1722,3 +1722,6 @@ body.camfull-open .cam{
 @media (min-width:900px){
   body.camfull-open .cam{max-height:560px !important;max-width:560px !important}
 }
+
+/* v10.166: وصف وضع التعلّم — سطور قصيرة تحت السويتش */
+.setdesc{white-space:pre-line;font:600 11.5px/1.75 var(--font,system-ui);color:var(--muted);padding:8px 12px 10px;border-top:1px solid var(--line);text-align:start}
