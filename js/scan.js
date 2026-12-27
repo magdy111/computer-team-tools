@@ -333,6 +333,30 @@
     } catch (e) {}
   }
 
+  /* v10.200: فوكس على منطقة الملصق — نقطة الفوكس على الصندوق المتلقط مش مركز الكادر */
+  let focusLock = { x: -1, y: -1, at: 0 };
+  async function focusAt(nx, ny, force) {
+    try {
+      if (!stream) return false;
+      const track = stream.getVideoTracks()[0];
+      if (!track || !track.getCapabilities) return false;
+      const caps = track.getCapabilities();
+      const t = Date.now();
+      const moved = Math.abs(nx - focusLock.x) > 0.06 || Math.abs(ny - focusLock.y) > 0.06;
+      if (!force && !moved && t - focusLock.at < 2500) return false;
+      const adv = [];
+      if (caps.pointsOfInterest) adv.push({ pointsOfInterest: [{ x: Math.max(0, Math.min(1, nx)), y: Math.max(0, Math.min(1, ny)) }] });
+      if (caps.focusMode && caps.focusMode.indexOf('single-shot') >= 0) adv.push({ focusMode: 'single-shot' });
+      else if (caps.focusMode && caps.focusMode.indexOf('continuous') >= 0) adv.push({ focusMode: 'continuous' });
+      if (!adv.length) return false;
+      await track.applyConstraints({ advanced: adv });
+      focusLock = { x: nx, y: ny, at: Date.now() };
+      debug.focusAt = { x: +nx.toFixed(2), y: +ny.toFixed(2) };
+      return true;
+    } catch (e) { return false; }
+  }
+  function focusReset() { focusLock = { x: -1, y: -1, at: 0 }; }
+
   async function openStream() {
     const md = navigator.mediaDevices;
     /* v10.153: معاينة خفيفة — 720p بـ15 إطار/ثانية كفاية للمعاينة، واللقطة بتاخد أعلى دقة متاحة من ImageCapture */
@@ -860,7 +884,7 @@
         return { w: st.width || 0, h: st.height || 0, aspect: st.width && st.height ? st.width / st.height : 0, facing: st.facingMode || '' };
       } catch (e) { return { w: 0, h: 0, aspect: 0, facing: '' }; }
     },
-    captureStill, captureSharpest, warmWorker: () => { try { const w = getBcWorker(); if (w) w.postMessage({ id: 0, warm: true }); } catch (e) {} }, prepareShot, unlockShot, sharpStats, sharpLive, setTorch, decodeMulti, BLUR_MIN, STABLE_MIN,
+    captureStill, captureSharpest, warmWorker: () => { try { const w = getBcWorker(); if (w) w.postMessage({ id: 0, warm: true }); } catch (e) {} }, prepareShot, unlockShot, sharpStats, sharpLive, setTorch, decodeMulti, BLUR_MIN, STABLE_MIN, focusAt, focusReset,
     decodeSource, decodeFast, lastPositions: () => lastPositions.slice(),
     loadZXing, loadWasm, toggleTorch, capture,
     isActive: () => active,
