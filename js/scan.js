@@ -185,6 +185,89 @@
     return [];
   }
 
+  /* v10.174: فك كل الباركودات في الملصق — تمريرات مناطق متعددة + ترتيب رأسي.
+     بيرجّع [{text, cy, cx}] عشان نعرف أنهي كود فوق وأنهي تحت (IMEI 1 / IMEI 2). */
+  async function readCanvasPos(canvas) {
+    try {
+      const W = await loadWasm();
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const res = await W.readBarcodesFromImageData(img, {
+        formats: WASM_FORMATS, tryHarder: true, tryRotate: true, maxNumberOfSymbols: 16
+      });
+      return (res || []).filter((r) => r && r.text).map((r) => {
+        const p = r.position || {};
+        const tl = p.topLeft || {}, br = p.bottomRight || {};
+        return {
+          text: String(r.text).trim(),
+          cy: (Number(tl.y) + Number(br.y)) / 2 || 0,
+          cx: (Number(tl.x) + Number(br.x)) / 2 || 0
+        };
+      });
+    } catch (e) { return []; }
+  }
+
+  async function decodeMulti(still, box) {
+    const t0 = Date.now();
+    const found = [];
+    const seen = {};
+    const push = (arr) => {
+      (arr || []).forEach((c) => {
+        const k = c.text + '@' + Math.round(c.cy / 8) + ':' + Math.round(c.cx / 8);
+        if (seen[k]) return;
+        seen[k] = 1;
+        found.push(c);
+      });
+    };
+    const crop = (sx, sy, sw, sh, f) => {
+      let tw = Math.max(1, Math.round(sw * f)), th = Math.max(1, Math.round(sh * f));
+      const px = tw * th;
+      if (px > MAX_PX) { const k = Math.sqrt(MAX_PX / px); tw = Math.round(tw * k); th = Math.round(th * k); }
+      const c = document.createElement('canvas');
+      c.width = tw; c.height = th;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(still.src, sx, sy, sw, sh, 0, 0, tw, th);
+      return c;
+    };
+    const imeiN = () => found.filter((c) => /^\d{15}$/.test(c.text)).length;
+    /* مفيش ملصق متعرّف؟ نشتغل على الإطار كله بشرايح أفقية */
+    if (!box || !(box.vw > 40 && box.vh > 40)) {
+      box = { vx: 0, vy: 0, vw: still.w, vh: still.h };
+      push(await readCanvasPos(crop(box.vx, box.vy, box.vw, box.vh, 1.2)));
+      if (imeiN() < 2) {
+        for (let i = 0; i < 4; i++) {
+          push(await readCanvasPos(crop(0, (still.h * i) / 4, still.w, still.h / 4, 2)));
+          if (imeiN() >= 2) break;
+        }
+      }
+      try { debug.multi = { n: found.length, imei: imeiN(), ms: Date.now() - t0, box: false }; } catch (e) {}
+      return found;
+    }
+    if (box && box.vw > 40 && box.vh > 40) {
+      /* ١) الملصق نفسه مكبّر ١.٥× */
+      push(await readCanvasPos(crop(box.vx, box.vy, box.vw, box.vh, 1.5)));
+      /* ٢) أربع شرايح أفقية ٢× — الباركودات الرفيعة بتتفك أحسن لما تبقى لوحدها */
+      if (imeiN() < 2) {
+        for (let i = 0; i < 4; i++) {
+          const by = box.vy + (box.vh * i) / 4, bh = box.vh / 4;
+          push(await readCanvasPos(crop(box.vx, by, box.vw, bh, 2)));
+          if (imeiN() >= 2) break;
+        }
+      }
+      /* ٣) لسه ناقص؟ ٣× على شرايح أضيق (٦ شرايح) */
+      if (imeiN() < 2) {
+        for (let i = 0; i < 6; i++) {
+          const by = box.vy + (box.vh * i) / 6, bh = box.vh / 6;
+          push(await readCanvasPos(crop(box.vx, by, box.vw, bh, 3)));
+          if (imeiN() >= 2) break;
+        }
+      }
+    }
+    try { debug.multi = { n: found.length, imei: imeiN(), ms: Date.now() - t0, box: !!box }; } catch (e) {}
+    return found;
+  }
+
   /* ---------- camera ---------- */
   function tuneTrack(track) {
     try {
@@ -721,7 +804,7 @@
         return { w: st.width || 0, h: st.height || 0, aspect: st.width && st.height ? st.width / st.height : 0, facing: st.facingMode || '' };
       } catch (e) { return { w: 0, h: 0, aspect: 0, facing: '' }; }
     },
-    captureStill, captureSharpest, prepareShot, unlockShot, sharpStats, sharpLive, setTorch, BLUR_MIN, STABLE_MIN,
+    captureStill, captureSharpest, prepareShot, unlockShot, sharpStats, sharpLive, setTorch, decodeMulti, BLUR_MIN, STABLE_MIN,
     decodeSource, decodeFast,
     loadZXing, loadWasm, toggleTorch, capture,
     isActive: () => active,
