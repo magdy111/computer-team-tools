@@ -1603,3 +1603,16 @@ body.learn-mode #screen-scan{padding-bottom:var(--s5) !important}
 .ldel{width:34px;height:34px;border-radius:var(--r-sm);background:transparent;border:1px solid var(--line);color:var(--muted)}
 .ldel:active{color:var(--danger);border-color:rgba(255,110,110,.45)}
 .litem .lnoimg,.lnoimg{width:48px;height:48px;border-radius:var(--r-sm);border:1px solid var(--line);background:rgba(255,255,255,.03);display:grid;place-items:center;color:var(--muted)}
+/* ---------- v10.149: الهيرو تخطيط ثابت في الوضعين — مفيش نطة ----------
+   نفس الشبكة بالظبط: صف أول (الزر الأساسي + «من الصور») وصف تاني («تعلّم» بعرض كامل).
+   اللي بيتغيّر: النص واللون بس. */
+body.learn-mode .scanhero{flex-wrap:wrap;row-gap:var(--s2)}
+body.learn-mode .scanhero .btn.hero-scan{
+  flex:1 1 auto;order:0;height:var(--h-btn);font-size:var(--fs-m);padding:0 var(--s3);min-width:0;
+}
+body.learn-mode .scanhero .hero-pick{flex:0 0 auto;height:var(--h-btn);padding:0 var(--s4);font-size:var(--fs-s)}
+body.learn-mode .scanhero .hero-learn{flex:1 1 100%;order:3;height:var(--h-btn-2);font-size:var(--fs-m);padding:0 var(--s3)}
+body.learn-mode .scanhero .btn.hero-scan span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v10.149b: عرض ثابت لزرار «من الصور» + حشو ثابت للزر الأساسي — نفس المقاسات بالظبط في الوضعين */
+.scanhero .hero-pick,body.learn-mode .scanhero .hero-pick{flex:0 0 108px;width:108px;padding:0 var(--s2);font-size:var(--fs-s)}
+.btn.hero-scan,body.learn-mode .scanhero .btn.hero-scan{padding:0 var(--s3);font-size:var(--fs-m)}
