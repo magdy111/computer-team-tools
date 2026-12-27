@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.155';
+  const APP_VERSION = 'v10.156';
 
   const state = {
     devices: [],
@@ -4487,10 +4487,30 @@
     if (push !== false) { try { pushSettings(); } catch (e) {} }
   }
 
+  /* v10.156: الفيديو بيتعرض بـobject-fit:cover — الإحداثيات النسبية للفيديو لازم تتحوّل لصندوق العرض
+     قبل الرسم، وإلا الإطار بيبان مزحلق لما نسبة الكادر تختلف عن نسبة الفيديو */
+  function tkPaneRect(f) {
+    try {
+      const cam = $('#cam');
+      if (!cam || !cam.videoWidth || !cam.videoHeight) return f;
+      const pane = cam.getBoundingClientRect();
+      if (!pane.width || !pane.height) return f;
+      const vw = cam.videoWidth, vh = cam.videoHeight;
+      const s = Math.max(pane.width / vw, pane.height / vh);
+      const ox = (pane.width - vw * s) / 2, oy = (pane.height - vh * s) / 2;
+      return {
+        x: (ox + f.x * vw * s) / pane.width,
+        y: (oy + f.y * vh * s) / pane.height,
+        w: (f.w * vw * s) / pane.width,
+        h: (f.h * vh * s) / pane.height
+      };
+    } catch (e) { return f; }
+  }
   function tkApply() {
     const el = $('#tkFrame');
     if (!el) return;
-    const f = tkState || tkLoad();
+    const raw = tkState || tkLoad();
+    const f = tkPaneRect(raw);
     /* v10.131: x/y إحداثيات فيزيائية من الشمال — نفس فضاء القص (كان insetInlineStart وده معكوس في RTL) */
     el.style.left = (f.x * 100) + '%';
     el.style.right = 'auto';
@@ -4498,9 +4518,9 @@
     el.style.top = (f.y * 100) + '%';
     el.style.width = (f.w * 100) + '%';
     el.style.height = (f.h * 100) + '%';
-    el.classList.toggle('auto', !!f.auto);
+    el.classList.toggle('auto', !!raw.auto);
     const ab = $('#btnAuto');
-    if (ab) { ab.classList.toggle('on', !!f.auto); ab.setAttribute('aria-pressed', f.auto ? 'true' : 'false'); }
+    if (ab) { ab.classList.toggle('on', !!raw.auto); ab.setAttribute('aria-pressed', raw.auto ? 'true' : 'false'); }
   }
 
   function tkShow(on) {
@@ -4754,6 +4774,7 @@
     let m = dil(src); m = ero(m); m = ero(m); m = dil(m);
     return m;
   }
+  let grayRef = null, frameMean = 0;
   function quadBestBox(mask, w, h) {
     const N = w * h;
     const seen = new Uint8Array(N), stack = new Int32Array(N);
@@ -4776,9 +4797,17 @@
       const fill = area / (bw * bh), asp = bw / bh, frac = (bw * bh) / N;
       if (fill < 0.55) continue;                       /* مستطيل مصمت، مش حلقة ولا شريط */
       if (asp < 0.3 || asp > 3) continue;              /* نسبة أبعاد معقولة */
-      if (bw < w * 0.18 || bh < h * 0.18) continue;    /* الشرايط الرفيعة مرفوضة */
-      if (frac < 0.06 || frac > 0.95) continue;
-      if (!best || bw * bh > best.w * best.h) best = { x: minX, y: minY, w: bw, h: bh, frac: frac, fill: fill };
+      if (bw < w * 0.18 || bh < h * 0.12) continue;    /* الشرايط الرفيعة مرفوضة */
+      if (frac < 0.02 || frac > 0.9) continue;   /* v10.156: ملصق صغير في الفريم مسموح */
+      /* v10.156: الاختيار بالأفتح والأكثف — مش الأكبر. منطقة فاتحة حوالين التيكت مالهاش أفضلية */
+      let sumIn = 0;
+      for (let yy = minY; yy <= maxY; yy++) for (let xx = minX; xx <= maxX; xx++) sumIn += grayRef[yy * w + xx];
+      const meanIn = sumIn / Math.max(1, (bw * bh));
+      const contrast = meanIn - frameMean;
+      if (contrast < 18) continue;                       /* لازم يكون أفتح من الفريم بفارق واضح */
+      let score = contrast * (0.4 + 0.6 * fill);
+      if (frac > 0.55) score *= Math.max(0.25, 1 - (frac - 0.55) * 1.6);  /* مش الفريم كله */
+      if (!best || score > best.score) best = { x: minX, y: minY, w: bw, h: bh, frac: frac, fill: fill, score: score, mean: meanIn };
     }
     return best;
   }
@@ -4801,7 +4830,18 @@
     }
     let mask = new Uint8Array(N);
     for (let i = 0; i < N; i++) mask[i] = gray[i] > thr ? 1 : 0;
+    grayRef = gray;
+    let sumFrame = 0; for (let i = 0; i < N; i++) sumFrame += gray[i];
+    frameMean = sumFrame / N;
     let best = quadBestBox(quadMorph(mask, w, h), w, h);
+    /* v10.156: عتبات أعلى من أوتسو — بتفصل التيكت الأبيض لو حواليه منطقة فاتحة (علبة/ورقة) */
+    for (const k of [0.3, 0.55]) {
+      const t2 = thr + (255 - thr) * k;
+      const m3 = new Uint8Array(N);
+      for (let i = 0; i < N; i++) m3[i] = gray[i] > t2 ? 1 : 0;
+      const alt2 = quadBestBox(quadMorph(m3, w, h), w, h);
+      if (alt2 && (!best || alt2.score > best.score)) best = alt2;
+    }
     /* ٢) لو الإضاءة متفاوتة: عتبة تكيفية بمتوسط محلي (integral image) */
     if (!best) {
       const integ = new Float64Array((w + 1) * (h + 1));
@@ -4817,7 +4857,8 @@
           m2[y * w + x] = gray[y * w + x] > (sum / area) + 10 ? 1 : 0;
         }
       }
-      best = quadBestBox(quadMorph(m2, w, h), w, h);
+      const alt = quadBestBox(quadMorph(m2, w, h), w, h);
+      if (alt && (!best || alt.score > best.score)) best = alt;
     }
     if (!best) return null;
     const touch = best.x <= 1 || best.y <= 1 || best.x + best.w >= w - 1 || best.y + best.h >= h - 1;
