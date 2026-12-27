@@ -1,32 +1,32 @@
 {
- "version": "1.7.27",
- "versionCode": 58,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.27.apk",
- "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.27.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.27.apk",
- "size": 7218285,
- "sha256": "9ad180a68b2e1663b62678f1726041c37d66ff1af6e36e7bccd78e6c06f34738",
+ "version": "1.7.28",
+ "versionCode": 59,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.28.apk",
+ "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.28.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.28.apk",
+ "size": 7222381,
+ "sha256": "3cf297c44ee31516d840afbfb4192bf5f2dbd9a8731d99c3fdb3ef6285791bd4",
  "minVersion": 57,
  "assetsVersion": "v10.206",
  "patchFrom": 44,
- "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.27.patch",
- "patchSize": 2074393,
- "patchSha256": "85bc00ac3bb67f24e2bb5714dbd88445b4a7c6f6044d66e4a95dca7ce2bda6bb",
- "notes": "سجل أحداث موحّد: كل خطوة بتوقيتها ومدتها، أي خطوة فوق 1.5 ثانية تتسجل slow، وأي عملية واقفة فوق 5 ثواني تتسجل stall، وزرار «بعت لوج» بيبعت السجل كامل مع سجل الصفحة.",
- "notes_en": "One event log: every step with its time and duration, anything over 1.5s logged as slow, anything still running after 5s logged as stall, and a \"send log\" button that sends the whole log together with the page's own log.",
+ "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.28.patch",
+ "patchSize": 2080051,
+ "patchSha256": "55a5bce1847a726de49a12be422b8fa5db4d5e9a846fc47e3000b74e7376fb0d",
+ "notes": "مسار تقارير مستقل: الطابور على الجهاز، إعادة محاولة بفواصل 1/2/5/15/30 دقيقة، ومسار احتياطي مستقل عن تسجيل الدخول. سجل أحداث موحّد + زرار بعت لوج.",
+ "notes_en": "An independent report path: an on-device queue, retries at 1/2/5/15/30 minutes, and a stand-by endpoint that needs no sign-in. Plus the unified event log and the send-log button.",
  "published": "2026-12-27",
  "patches": [
   {
-   "from": "1.7.26",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.26-to-1.7.27.patch",
-   "size": 1651179,
-   "sha256": "cbb5d636f459f8371aca1b19433e528cff08d917246dc899ca9831406728b9f6"
+   "from": "1.7.27",
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.27-to-1.7.28.patch",
+   "size": 1658584,
+   "sha256": "346249baecbf5d9ca61b3cfd1b97c6d8611ae6d6cb5ca28a41a6a439608a315f"
   },
   {
    "from": "1.7.13",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.27.patch",
-   "size": 2074393,
-   "sha256": "85bc00ac3bb67f24e2bb5714dbd88445b4a7c6f6044d66e4a95dca7ce2bda6bb"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.28.patch",
+   "size": 2080051,
+   "sha256": "55a5bce1847a726de49a12be422b8fa5db4d5e9a846fc47e3000b74e7376fb0d"
   }
  ]
 }
