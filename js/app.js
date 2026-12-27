@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.32';
+  const APP_VERSION = 'v10.33';
 
   const state = {
     devices: [],
@@ -4245,6 +4245,7 @@
       if (noteEl) noteEl.remove();
       renderList(); renderSend();
       if (!$('#screen-team').hidden) renderTeamScreen();
+      else if (state.teamTab === 'admin' && $('#adminBody')) { try { renderAdmin(); } catch (e) {} }
       if (!silent) toast(T('syncDoneShort'));
     } catch (e) {
       const code403 = syncErrState(e);
@@ -6136,7 +6137,7 @@
   function teamSectionHtml() {
     const cfg = syncCfg();
     const linked = !!myMember();
-    const teamOpen = localStorage.getItem('dl.teamOpen') === '1' || !linked;
+    const teamOpen = localStorage.getItem('dl.teamOpen') !== '0';
     const adminOpen = localStorage.getItem('dl.adminOpen') === '1';
     const chip = teamChipHtml(cfg);
     const isAdm = canAdmin();
