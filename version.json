@@ -1,32 +1,32 @@
 {
- "version": "1.7.26",
- "versionCode": 57,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.26.apk",
- "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.26.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.26.apk",
- "size": 7210093,
- "sha256": "a10646df3e6917504fef6f35f38cd9a323ee29ca31f4fd8c9aae5ff973fb4d90",
+ "version": "1.7.27",
+ "versionCode": 58,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.27.apk",
+ "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.27.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.27.apk",
+ "size": 7218285,
+ "sha256": "9ad180a68b2e1663b62678f1726041c37d66ff1af6e36e7bccd78e6c06f34738",
  "minVersion": 57,
  "assetsVersion": "v10.206",
  "patchFrom": 44,
- "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.26.patch",
- "patchSize": 2068878,
- "patchSha256": "446204f4b9e9bb874b69779363970dec15088d12c92ae39b354c5ebd5c4cad58",
- "notes": "التحديث الإجباري للـAPK لما minVersion يطلبه: شاشة واحدة فيها السبب والحجم ونسبة تنزيل وزرار، ومفيش تخطي. تحديثات الويب بتيجي باتش أصول تلقائي من غير تثبيت ولا قفل التطبيق.",
- "notes_en": "The APK is force-updated when minVersion demands it: one screen with the reason, the size, a download percentage and a button, with no skip. Web changes arrive as automatic asset patches with no install and no restart.",
+ "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.27.patch",
+ "patchSize": 2074393,
+ "patchSha256": "85bc00ac3bb67f24e2bb5714dbd88445b4a7c6f6044d66e4a95dca7ce2bda6bb",
+ "notes": "سجل أحداث موحّد: كل خطوة بتوقيتها ومدتها، أي خطوة فوق 1.5 ثانية تتسجل slow، وأي عملية واقفة فوق 5 ثواني تتسجل stall، وزرار «بعت لوج» بيبعت السجل كامل مع سجل الصفحة.",
+ "notes_en": "One event log: every step with its time and duration, anything over 1.5s logged as slow, anything still running after 5s logged as stall, and a \"send log\" button that sends the whole log together with the page's own log.",
  "published": "2026-12-27",
  "patches": [
   {
-   "from": "1.7.25",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.25-to-1.7.26.patch",
-   "size": 1807088,
-   "sha256": "c754dbdbbed54542f19ba41bafdd8887037deaf2fe37b0227e9c93a3f753915e"
+   "from": "1.7.26",
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.26-to-1.7.27.patch",
+   "size": 1651179,
+   "sha256": "cbb5d636f459f8371aca1b19433e528cff08d917246dc899ca9831406728b9f6"
   },
   {
    "from": "1.7.13",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.26.patch",
-   "size": 2068878,
-   "sha256": "446204f4b9e9bb874b69779363970dec15088d12c92ae39b354c5ebd5c4cad58"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.27.patch",
+   "size": 2074393,
+   "sha256": "85bc00ac3bb67f24e2bb5714dbd88445b4a7c6f6044d66e4a95dca7ce2bda6bb"
   }
  ]
 }
