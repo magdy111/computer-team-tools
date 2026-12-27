@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.98';
+  const APP_VERSION = 'v10.99';
 
   const state = {
     devices: [],
@@ -207,14 +207,27 @@
     if (nsIn) nsIn.placeholder = T('searchBrandPh');
     $('#camIdleTxt').textContent = T('camIdle');
     $('#camHeadTxt').textContent = T('camHead');
-    $('#camToggle').textContent = T('camClose');
+    const backLbl = $('#camBackLbl');
+    if (backLbl) backLbl.textContent = T('rvBack'); else $('#camToggle').textContent = T('rvBack');
     const startSpan = $('#btnStart span');
     startSpan.textContent = Scanner.isActive() ? T('camStop') : T('camStart');
-    $('#btnShot span').textContent = T('camShot');
+    const shotLbl = $('#shotLbl');
+    if (shotLbl) shotLbl.textContent = T('shotLbl');
+    $('#btnShot').setAttribute('aria-label', T('camShot'));
     const tb = $('#btnTorch');
     if (tb) tb.querySelector('span').textContent = Scanner.isTorchOn() ? T('torchOn') : T('torch');
     $('#btnPick span').textContent = T('camPick');
 
+    const heroLbl = $('#btnOpenCam span');
+    if (heroLbl) heroLbl.textContent = T('scanHero');
+    const pickLbl = $('#btnPickMain span');
+    if (pickLbl) pickLbl.textContent = T('camPick');
+    const cfT = $('#fieldsCardT');
+    if (cfT) cfT.textContent = T('cardFields');
+    const rvT = $('#rvTitle');
+    if (rvT) rvT.textContent = T('rvTitle');
+    const dtL = $('#btnDetails span');
+    if (dtL) dtL.textContent = T('dtDetails');
     $('#lCode').textContent = T('lCode');
     $('#lName').textContent = T('lName');
     $('#lImei1').textContent = T('lImei1');
@@ -1104,7 +1117,7 @@
       { k: 'colour', label: T('lColour'), val: d.colour },
       { k: 'serial', label: T('lSerial'), val: tail(d.serial) },
       { k: 'barcode', label: T('lBarcode'), val: tail(d.barcode) }
-    ].filter(r => !(r.k === 'ram' && isIphone()));
+    ].filter(r => ['imei1', 'imei2', 'name', 'storage', 'colour', 'serial'].indexOf(r.k) >= 0);
     const conf = nameConfidence();
     const html = rows.map(r => {
       const val = r.val || '';
@@ -1428,6 +1441,71 @@
     setCamCollapsed(true);
   }
 
+  /* ===== v10.99: شيت المراجعة جوه شاشة الكاميرا ===== */
+  let sheetIsOpen = false;
+  function moveFormTo(sel) {
+    const f = $('#scanForm'), a = $('#reviewActions'), t = $(sel);
+    if (!f || !a || !t) return false;
+    t.appendChild(f);
+    if (sel === '#sheetBody' && $('#rvFoot')) $('#rvFoot').appendChild(a);
+    else t.appendChild(a);
+    return true;
+  }
+  function updateCounts() {
+    const d = state.draft;
+    const vals = [
+      d.name || d.code || '',
+      d.imei1 && luhn(d.imei1) ? d.imei1 : '',
+      d.imei2 && luhn(d.imei2) ? d.imei2 : '',
+      d.serial || '',
+      d.storage || '',
+      d.colour || ''
+    ];
+    const done = vals.filter(Boolean).length;
+    const txt = num(done) + ' ' + T('rvOf') + ' ' + num(6);
+    const b = $('#progBadge');
+    if (b) { b.textContent = txt; b.classList.toggle('full', done === 6); }
+    const rc = $('#rvCount');
+    if (rc) rc.textContent = txt;
+    const anyInput = !!(d.code || d.name || d.serial || d.imei1 || d.imei2 || d.barcode);
+    document.body.classList.toggle('has-draft', anyInput || !!state.editId);
+  }
+  function focusFirstMissing() {
+    const body = $('#sheetBody');
+    if (!body) return;
+    const fields = [].slice.call(body.querySelectorAll('.field')).filter((f) => !f.closest('.dbody'));
+    const target = fields.find((f) => !f.classList.contains('filled') || f.classList.contains('unsure') || f.classList.contains('bad'));
+    const el = target || $('#btnSave');
+    if (!el) return;
+    try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+    el.classList.add('rvfocus');
+    setTimeout(() => el.classList.remove('rvfocus'), 1500);
+  }
+  function openReviewSheet() {
+    const sheet = $('#reviewSheet');
+    if (!sheet) return;
+    if (state.camCollapsed) setCamCollapsed(false);
+    if (!moveFormTo('#sheetBody')) return;
+    sheet.hidden = false;
+    sheetIsOpen = true;
+    document.body.classList.add('rv-open');
+    updateCounts();
+    setTimeout(focusFirstMissing, 280);
+  }
+  function closeReviewSheet() {
+    const sheet = $('#reviewSheet');
+    if (!sheet || sheet.hidden) { sheetIsOpen = false; return; }
+    sheet.hidden = true;
+    sheetIsOpen = false;
+    document.body.classList.remove('rv-open');
+    moveFormTo('#scanFormHolder');
+  }
+  function afterSaveFlow() {
+    closeReviewSheet();
+    setCamCollapsed(!repeatOn());
+    if (!state.camCollapsed) retakePhoto();
+  }
+
   /* IMEI بيتعرض مجموعات ٦/٦/٣ بخط أحادي وهو مش في وضع الكتابة */
   function imeiGrouped(v) {
     const d = String(v || '').replace(/\D/g, '');
@@ -1478,6 +1556,7 @@
     $('#progTxt').textContent = T('progress', { n: num(done) });
     $('#progBar').style.width = Math.round((done / 3) * 100) + '%';
     $$('#progDots i').forEach((el, i) => el.classList.toggle('on', i < done));
+    updateCounts();
 
     /* v10.50: رسالة واضحة تحت الحقل نفسه */
     const fieldHint = (id, msg) => { const el = $(id); if (!el) return; el.hidden = !msg; el.textContent = msg || ''; };
@@ -1520,7 +1599,6 @@
     const extra = (dd.serial || tries >= 9) && (dd.colour || tries >= 9);
     if (core && extra && !state.camCollapsed && !state.camAutoDone && !$('#camWrap').classList.contains('idle')) {
       state.camAutoDone = true;
-      closeCamScreen();
     }
     setSaveLabel();
   }
@@ -2112,7 +2190,7 @@
         state.forceDup = false;
         clearDraft();
         state.camAutoDone = false;
-        setCamCollapsed(!repeatOn());
+        afterSaveFlow();
         haptic('save');
         toast(T('editSaved'));
         renderList();
@@ -2154,7 +2232,7 @@
     clearDraft();
     if (repeatOn()) applyLastChoices();
     state.camAutoDone = false;
-    setCamCollapsed(!repeatOn());
+    afterSaveFlow();
     haptic('save');
     toast(T('btnSaved'));
     renderList();
@@ -8109,7 +8187,30 @@
     $$('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
 
     $('#btnSettings').addEventListener('click', openSettings);
-    $('#camToggle').addEventListener('click', () => { if (state.camCollapsed) openCamScreen(); else closeCamScreen(); });
+    $('#camToggle').addEventListener('click', () => { if (sheetIsOpen) { closeReviewSheet(); retakePhoto(); return; } if (state.camCollapsed) openCamScreen(); else closeCamScreen(); });
+    /* شيت المراجعة: خلفية أو سحب لتحت = رجوع للكاميرا */
+    if ($('#rvBd')) $('#rvBd').addEventListener('click', () => { closeReviewSheet(); retakePhoto(); });
+    if ($('#rvGrip')) {
+      let y0 = 0, dy = 0;
+      const card = $('#rvCard');
+      $('#rvGrip').addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; dy = 0; if (card) card.style.transition = 'none'; }, { passive: true });
+      $('#rvGrip').addEventListener('touchmove', (e) => {
+        dy = Math.max(0, e.touches[0].clientY - y0);
+        if (card) card.style.transform = 'translateY(' + dy + 'px)';
+      }, { passive: true });
+      $('#rvGrip').addEventListener('touchend', () => {
+        if (card) { card.style.transition = ''; card.style.transform = ''; }
+        if (dy > 70) { closeReviewSheet(); retakePhoto(); }
+      });
+    }
+    /* تفاصيل: الباقي مستخبي تحت زرار واحد */
+    if ($('#btnDetails')) $('#btnDetails').addEventListener('click', () => {
+      const b = $('#detailsBody'), t = $('#btnDetails');
+      if (!b) return;
+      const open = b.hidden;
+      b.hidden = !open;
+      if (t) t.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
 
     const openBtn = $('#btnOpenCam');
     if (openBtn) openBtn.addEventListener('click', () => openCamScreen());
@@ -8199,11 +8300,12 @@
     $('#btnRetake').addEventListener('click', () => retakePhoto());
     $('#jobBtn').addEventListener('click', () => {
       if (state.job && state.job.state === 'failed') { retakePhoto(); return; }
-      setCamCollapsed(true);
+      openReviewSheet();
       const el = $('#fImei1');
       if (el) { el.scrollIntoView({ block: 'center' }); }
     });
     $('#btnShot').addEventListener('click', async () => {
+      if (!Scanner.isActive()) { const st = $('#btnStart'); if (st) st.click(); return; }
       haptic('shot');
       const el = $('#camState');
       const shot = $('#btnShot');
@@ -8377,6 +8479,7 @@
         el.textContent = T('stepDone');
         setTimeout(() => showShotProgress(false), 350);
         jobSet('done', 100, T('jobDone'));
+        openReviewSheet();
         dlog('shot_done', { ms: res.ms, paths: state.paths || null });
       } catch (err) {
         haptic('error');
@@ -8428,7 +8531,7 @@
       refreshFields();
     });
 
-    $('#btnClear').addEventListener('click', () => { if (state.editId) { endEdit(false); clearDraft(); } else { clearDraft(); } });
+    $('#btnClear').addEventListener('click', () => { if (state.editId) { endEdit(false); clearDraft(); } else { clearDraft(); } if (sheetIsOpen) { closeReviewSheet(); retakePhoto(); } });
     const ce = $('#btnCancelEdit');
     if (ce) ce.addEventListener('click', () => { endEdit(false); clearDraft(); toast(T('editCanceled')); });
     $('#dupSave').addEventListener('click', () => {
@@ -9495,5 +9598,5 @@
   document.addEventListener('DOMContentLoaded', () => setTimeout(ensureSheetCloseHook, 500));
   document.addEventListener('DOMContentLoaded', boot);
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
-  window.__app = { state, luhn, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { state, luhn, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
