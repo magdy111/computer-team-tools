@@ -1099,7 +1099,8 @@ body.pv-on .topbar{top:52px}
 .cardhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 1px 3px}
 .cardhead-t{font-size:13px;font-weight:800;color:var(--text)}
 .cnt-badge{
-  font-size:11px;font-weight:800;padding:3px 9px;border-radius:9px;unicode-bidi:isolate;
+  font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:9px;unicode-bidi:isolate;
+  font-variant-numeric:tabular-nums;letter-spacing:.3px;
   background:rgba(61,220,132,.13);border:1px solid rgba(61,220,132,.34);color:#9BE9B8;
 }
 .cnt-badge.full{background:rgba(61,220,132,.22);border-color:rgba(61,220,132,.6);color:#C6F7DC}
@@ -1202,7 +1203,7 @@ body:not(.has-draft) #screen-scan{padding-bottom:6px}
 #screen-scan{padding-bottom:calc(var(--actH) + 6px)}
 .note,.err,.dup-t{unicode-bidi:plaintext;text-align:start}
 /* شرائح سريعة في صف واحد بيتزحلق بدل صفين */
-#storageChips,#ramChips,#colourChips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-bottom:6px}
+#storageChips,#ramChips,#colourChips{flex-wrap:wrap;overflow:visible;padding-bottom:6px;row-gap:7px}
 #storageChips::-webkit-scrollbar,#ramChips::-webkit-scrollbar,#colourChips::-webkit-scrollbar{display:none}
 #storageChips button,#ramChips button,#colourChips button{flex:0 0 auto}
 /* صف المساحة والرام في حقل واحد */
