@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.138';
+  const APP_VERSION = 'v10.139';
 
   const state = {
     devices: [],
@@ -284,7 +284,7 @@
     setTxt('#lBarcode', T('lBarcode'));
 
     setTxt('#btnClear span', T('actCancel'));
-    setTxt('#btnSave span', state.editId ? T('saveEdit') : T('actSave'));
+    setTxt('#btnSave span', state.learnMode === true ? T('learnSave') : (state.editId ? T('saveEdit') : T('actSave')));
     setTxt('#suggestUse', T('suggestUse'));
     setTxt('#cropFailT', T('cropFailTitle'));
     setTxt('#cropFailB', T('cropFailBody'));
@@ -1355,6 +1355,21 @@
   function learnPaint() {
     const on = state.learnMode === true;
     document.body.classList.toggle('learn-mode', on);
+    /* v10.139: نفس الصفحة، الأوبشنز بتتبدّل: زرار الكاميرا + الكارت + التابات */
+    try {
+      const heroLbl = $('#btnOpenCam span');
+      if (heroLbl) heroLbl.textContent = on ? T('learnCam') : T('scanHero');
+      const nav = document.querySelector('.tabbar');
+      if (nav) nav.hidden = on;
+      const card = $('#scanFormHolder');
+      if (card) card.classList.toggle('learn-card', on);
+      const stamp = $('#learnStamp');
+      if (stamp) stamp.hidden = !on;
+      const note = $('#learnNoteTop');
+      if (note) { note.hidden = !on; note.textContent = T('learnSampleNote'); }
+      const clearLbl = $('#btnClear span');
+      if (clearLbl) clearLbl.textContent = on ? T('learnBackEdit') : T('actCancel');
+    } catch (e) {}
     const pill = $('#learnPill');
     if (pill) { pill.hidden = !on; pill.setAttribute('aria-pressed', on ? 'true' : 'false'); }
     const pt = $('#learnPillTxt'); if (pt) pt.textContent = T('learnOn');
@@ -1377,6 +1392,8 @@
     state.learnMode = !!on;
     try { localStorage.setItem(LEARN_ON_KEY, on ? '1' : '0'); } catch (e) {}
     learnPaint();
+    /* نصوص الوضع بتتكتب كذا مرة من مسارات مختلفة (refreshFields/applyStatic) — نأكدها بعدهم */
+    try { setTimeout(learnPaint, 0); setTimeout(learnPaint, 400); } catch (e) {}
     if (!quiet) { haptic('tap'); toast(on ? T('learnOnToast') : T('learnOffToast')); }
   }
   function toggleLearn() { learnSetOn(state.learnMode !== true); }
@@ -2295,7 +2312,8 @@
       if (showNote) note.textContent = T('imei2Missing');
     }
     const saveLabel = $('#btnSave span');
-    if (saveLabel) saveLabel.textContent = (hasImei || !serialOnly) ? T('actSave') : T('actSaveNoImei');
+    if (saveLabel) saveLabel.textContent = (state.learnMode === true) ? T('learnSave')
+      : ((hasImei || !serialOnly) ? T('actSave') : T('actSaveNoImei'));
     $('#scanErr').hidden = true;
     renderFieldChips();
     renderSub();
