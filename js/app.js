@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.97';
+  const APP_VERSION = 'v10.98';
 
   const state = {
     devices: [],
@@ -1834,6 +1834,42 @@
     }
   }
 
+  /* v10.98: تعلّم مناطق التيكيت من القصّ اليدوي — إحداثيات نسبية + نسبة الأبعاد */
+  const REGIONS_KEY = 'dl.regions';
+  function regionsAll() { try { return JSON.parse(localStorage.getItem(REGIONS_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function regionsSave(o) { try { localStorage.setItem(REGIONS_KEY, JSON.stringify(o)); } catch (e) {} }
+  function regionBucket(nw, nh) { const r = (nw || 1) / (nh || 1); return String(Math.round(r * 10) / 10); }
+  function regionCount() {
+    const all = regionsAll();
+    let n = 0;
+    for (const k in all) n += (all[k] || []).length;
+    return n;
+  }
+  function learnRegion(sel, nw, nh, ok) {
+    try {
+      if (!sel || !nw || !nh || sel.w < 20 || sel.h < 20) return;
+      const b = regionBucket(nw, nh);
+      const all = regionsAll();
+      const list = all[b] || (all[b] = []);
+      const x = Math.max(0, Math.min(1, sel.x / nw)), y = Math.max(0, Math.min(1, sel.y / nh));
+      const w = Math.max(0.02, Math.min(1 - x, sel.w / nw)), h = Math.max(0.02, Math.min(1 - y, sel.h / nh));
+      const near = list.find(r => Math.abs(r.x - x) < 0.06 && Math.abs(r.y - y) < 0.06 && Math.abs(r.w - w) < 0.08 && Math.abs(r.h - h) < 0.08);
+      if (near) { if (ok) near.ok = (near.ok || 0) + 1; else near.fail = (near.fail || 0) + 1; near.at = Date.now(); }
+      else list.push({ x: x, y: y, w: w, h: h, ok: ok ? 1 : 0, fail: ok ? 0 : 1, at: Date.now() });
+      list.sort((a, b2) => (b2.ok || 0) - (a.ok || 0) || (a.fail || 0) - (b2.fail || 0));
+      all[b] = list.slice(0, 5);
+      regionsSave(all);
+    } catch (e) {}
+  }
+  /* أحسن منطقة متعلَّمة لصورة بنفس نسبة الأبعاد */
+  function regionBest(nw, nh) {
+    try {
+      const list = regionsAll()[regionBucket(nw, nh)] || [];
+      const hit = list.find(r => (r.ok || 0) > (r.fail || 0));
+      return hit || null;
+    } catch (e) { return null; }
+  }
+
   function corrSinceGet() { try { return Number(localStorage.getItem(CORR_SINCE_KEY) || 0) || 0; } catch (e) { return 0; } }
   function corrSinceSet(v) { try { localStorage.setItem(CORR_SINCE_KEY, String(v || 0)); } catch (e) {} }
 
@@ -3655,6 +3691,12 @@
         if (now.colour && now.colour !== was.colour) got.push(T('lColour'));
         if (got.length) toast(T('ocrFound', { x: got.join(' · ') }));
         else toast(T('cropNoRead'), true);
+      } catch (e) {}
+      /* v10.98: القصّ اليدوي = بيانات تدريب — نحفظ المنطقة نسبيًا لو القراءة طلعت كاملة */
+      try {
+        const im2 = $('#cropImg');
+        const okRead = !!(state.draft.imei1 && state.draft.name);
+        learnRegion(sel, im2.naturalWidth || 0, im2.naturalHeight || 0, okRead);
       } catch (e) {}
     } catch (e) {
       showCropFail(true);
@@ -7110,7 +7152,8 @@
 
   /* تشخيص سريع من الكونسول */
   try { window.__netDbg = () => ({ down: !!state.netDown, okAt: netOkAt, online: navigator.onLine, retry: !!netRetryTimer }); } catch (e) {}
-  try { window.__corr = { q: () => corrQ.slice(), flush: () => corrFlush(), setRaw: (o) => { state.ocrRaw = Object.assign({}, o || {}); }, count: () => corrCount() }; } catch (e) {}
+  try { window.__corr = { q: () => corrQ.slice(), flush: () => corrFlush(), setRaw: (o) => { state.ocrRaw = Object.assign({}, o || {}); }, count: () => corrCount(),
+    region: (sel, nw, nh, ok) => learnRegion(sel, nw, nh, ok), regions: () => regionsAll(), regionsCount: () => regionCount(), regionBest: (nw, nh) => regionBest(nw, nh) }; } catch (e) {}
 
   async function probeAndMaybeBanner() {
     if (navigator.onLine === false) { netDown(true); startNetRetry(); return; }
@@ -7909,6 +7952,7 @@
         setRow(T('devicesSaved'), num(n)) +
         setRow(T('learned'), num((learnedCache || []).length)) +
         setRow(T('corrLearned'), num(corrCount())) +
+        setRow(T('regionsLearned'), num(regionCount())) +
         setBtn(T('corrClear'), 'btnClearCorr')) +
       settingsGroup(T('setGroupData'),
         (myMember() ? setBtn(T('pinRow'), 'btnPinSet') : '') +
