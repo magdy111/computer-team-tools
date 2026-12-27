@@ -1,0 +1,14 @@
+{
+ "version": "v10.39",
+ "sha256": "c2854e49317765610ebea415b75cde6ce84d0c63039377917f0fa62a31bcf79f",
+ "size": 132652,
+ "files": [
+  "index.html",
+  "css/app.css",
+  "js/app.js",
+  "js/i18n.js",
+  "sw.js",
+  "app-version.json"
+ ],
+ "published": "2026-12-27"
+}
