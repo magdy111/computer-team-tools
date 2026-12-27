@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.253';
+  const APP_VERSION = 'v10.254';
 
   const state = {
     devices: [],
@@ -3170,6 +3170,15 @@
 
   function openCamScreen() {
     setCamCollapsed(false);
+    /* v10.254: تسخين محرك الـOCR عند فتح الشاشة — مش مع أول قراءة */
+    try {
+      if (window.OCR && typeof OCR.warm === 'function' && !window.__ocrWarm) {
+        window.__ocrWarm = true;
+        const t0 = Date.now();
+        Promise.resolve(OCR.warm()).then(() => { try { logEvent('ocr_warm', { ms: Date.now() - t0 }); } catch (e) {} })
+          .catch(() => { try { logEvent('ocr_warm_fail', { ms: Date.now() - t0 }); } catch (e) {} });
+      }
+    } catch (e) {}
     try { tkLoad(); tkWire(); tkShow(true); } catch (e) {}
     if (!Scanner.isActive()) { const b = $('#btnStart'); if (b) b.click(); }
     /* v10.184: الشاشة تفضل مفتوحة حتى لو الإذن مرفوض — رسالة واضحة مش ضغطة ضايعة */
