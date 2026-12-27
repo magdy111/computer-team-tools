@@ -1075,3 +1075,133 @@ body.pv-on .topbar{top:52px}
 .pill.unsetm{background:rgba(150,165,180,.16);border:1px solid rgba(150,165,180,.45);color:#C3CEDA;font-weight:700}
 #brandChips .unsetchip{border-color:rgba(150,165,180,.5);color:#C3CEDA}
 #brandChips .unsetchip.on{background:rgba(150,165,180,.18);border-color:#9FB0C0}
+
+/* ================= v10.99 — شاشة التصوير والمراجعة ================= */
+/* --- الشاشة الرئيسية: عنصر واحد مسيطر + زر واحد --- */
+.scanhero{display:flex;align-items:center;gap:8px;flex:0 0 auto;width:100%;margin-bottom:clamp(6px,1.2dvh,10px)}
+.btn.hero-scan{
+  flex:1 1 auto;height:clamp(50px,7.4dvh,62px);border-radius:clamp(15px,2dvh,19px);
+  font-size:clamp(14px,1.9dvh,16.5px);font-weight:800;gap:9px;
+  background:linear-gradient(160deg,#3DDC84,#27B96C);color:#04140A;
+  box-shadow:0 14px 26px -16px rgba(61,220,132,.9),inset 0 1px 0 rgba(255,255,255,.35);
+}
+.btn.hero-scan svg{color:#04140A}
+.hero-pick{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;
+  height:clamp(50px,7.4dvh,62px);padding:0 clamp(11px,2dvh,15px);border-radius:clamp(15px,2dvh,19px);
+  background:var(--surface-2);border:1px solid var(--line-2);color:var(--text-2);
+  font-size:clamp(11.5px,1.5dvh,13px);font-weight:700;
+}
+.hero-pick svg{color:var(--text-2)}
+#scanFormHolder{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;gap:clamp(6px,1.1dvh,12px)}
+/* كارت واحد لكل الجهاز */
+#fieldsCard{padding:4px 13px 8px}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 1px 3px}
+.cardhead-t{font-size:13px;font-weight:800;color:var(--text)}
+.cnt-badge{
+  font-size:11px;font-weight:800;padding:3px 9px;border-radius:9px;unicode-bidi:isolate;
+  background:rgba(61,220,132,.13);border:1px solid rgba(61,220,132,.34);color:#9BE9B8;
+}
+.cnt-badge.full{background:rgba(61,220,132,.22);border-color:rgba(61,220,132,.6);color:#C6F7DC}
+/* حالة كل حقل: مقروء بثقة / مش متأكد / فاضي */
+.field.filled input{color:var(--text)}
+.field:not(.filled) input{color:#7E92A2}
+.field:not(.filled) input::placeholder{color:#5F7284}
+.field.unsure input{color:#F5C542}
+.field.unsure label{color:#E8B94A}
+.field.unsure .ok{display:none}
+.field.bad input{color:#FF8A8A}
+.field.unsure::after{
+  content:'؟';position:absolute;inset-inline-end:-2px;top:50%;transform:translateY(-50%);
+  width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
+  background:rgba(255,196,84,.16);color:#FFD79A;font-size:11px;font-weight:800;
+}
+.field.unsure input{padding-inline-end:24px}
+/* تفاصيل: الباقي مستخبي */
+.dtoggle{
+  width:100%;display:flex;align-items:center;justify-content:center;gap:6px;
+  height:34px;margin-top:6px;border-radius:11px;font-size:12px;font-weight:700;
+  background:rgba(255,255,255,.035);border:1px dashed var(--line-2);color:var(--text-2);
+}
+.dtoggle svg{transition:transform .18s ease}
+.dtoggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+.dbody{padding-top:2px}
+/* شيت المراجعة */
+.rvsheet{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;justify-content:flex-end}
+.rvsheet[hidden]{display:none}
+.rvbd{position:absolute;inset:0;background:rgba(4,7,10,.62);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.rvcard{
+  position:relative;z-index:1;background:var(--surface);border-top:1px solid var(--line-2);
+  border-radius:22px 22px 0 0;box-shadow:0 -22px 44px rgba(0,0,0,.55);
+  max-height:84dvh;display:flex;flex-direction:column;
+  padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px);
+  animation:rvUp .22s ease-out;
+}
+@keyframes rvUp{from{transform:translateY(26px);opacity:.6}to{transform:none;opacity:1}}
+.rvgrip{width:44px;height:4px;border-radius:2px;background:#2B3947;margin:8px auto 4px;flex:0 0 auto;touch-action:none}
+.rvhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 14px 6px;flex:0 0 auto}
+.rvhead b{font-size:14.5px;font-weight:800}
+.rvbody{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 12px 4px}
+.rvbody::-webkit-scrollbar{width:0;height:0}
+.rvbody .scanform{padding-bottom:0;overflow:visible;mask-image:none;-webkit-mask-image:none;height:auto}
+.rvbody .actrow{position:sticky;bottom:0;inset-inline:auto;padding:10px 0 6px;background:var(--surface)}
+.rvbody .actrow::before{background:linear-gradient(to top,var(--surface) 0%,var(--surface) 68%,rgba(18,24,31,0) 100%)}
+/* الكاميرا: شريط رفيع + زر تصوير واحد */
+.camfull .camhead{padding:clamp(6px,1dvh,10px) clamp(10px,2.6vw,16px)}
+.camhead-btn.cam-back{background:rgba(10,16,22,.72);border:1px solid rgba(255,255,255,.16);color:var(--text);font-weight:800}
+.camhead-btn.cam-pick{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.camfull .camctl{flex-direction:column;gap:6px;align-items:center;justify-content:center;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+.camshutter{
+  width:clamp(64px,9dvh,78px);height:clamp(64px,9dvh,78px);border-radius:50%;padding:0;
+  background:linear-gradient(160deg,#3DDC84,#27B96C);border:0;
+  box-shadow:0 0 0 5px rgba(61,220,132,.16),0 10px 24px -10px rgba(61,220,132,.9);
+  display:grid;place-items:center;transition:transform .12s ease,opacity .15s ease;
+}
+.camshutter .shut-in{width:56%;height:56%;border-radius:50%;background:rgba(4,20,10,.22);border:2px solid rgba(4,20,10,.35)}
+.camshutter:active{transform:scale(.94)}
+.camshutter:disabled{opacity:.45}
+.camshutter-lbl{font-size:11.5px;font-weight:700;color:#9BE9B8}
+.camfull .camctl .btn{height:34px;font-size:11.5px;border-radius:11px;flex:0 0 auto;padding:0 14px;background:rgba(10,16,22,.72);border:1px solid rgba(255,255,255,.16)}
+#btnStart{display:none!important}
+/* فوتر الشيت: أزرار الحفظ ثابتة تحت، مش جوه السكرول */
+.rvfoot{flex:0 0 auto;padding:8px 12px calc(env(safe-area-inset-bottom,0px) + 4px);border-top:1px solid var(--line);background:var(--surface)}
+.rvfoot:empty{display:none}
+.rvfoot .actrow{position:static;inset-inline:auto;padding:0;background:none}
+.rvfoot .actrow::before{display:none}
+.rvfocus{animation:rvPulse .8s ease 2;border-radius:10px}
+@keyframes rvPulse{0%,100%{background:transparent}50%{background:rgba(61,220,132,.12)}}
+/* شريط شرائح الحقول جوه الكارت: صف واحد صغير */
+#fieldsCard .fchips{padding:2px 0 4px;gap:5px}
+#fieldsCard .fchips button{font-size:10.5px;padding:4px 8px;border-radius:8px}
+/* v10.99b: تنضيف شيت المراجعة */
+.rvbody .cardhead,.rvbody .fchips{display:none}
+.field{flex-wrap:wrap}
+.field .fhint{flex:0 0 100%;width:100%;order:9;padding:2px 0 0;font-size:10.5px;line-height:1.45;color:#FFD79A}
+.field .ok{order:2}
+.field input{min-width:0}
+.field.bad input{color:#F5C542}
+.field.bad label{color:#E8B94A}
+.field.unsure::after{display:none}
+.field.unsure label::after{content:' ؟';color:#F5C542;font-weight:800}
+.field.bad label::after{content:' ؟';color:#F5C542;font-weight:800}
+/* v10.99c: شرائح حالة الحقول في شاشة التصوير — مختصرة: اسم الحقل + علامة الحالة */
+.camfull .camchips{padding:2px 10px;gap:5px;justify-content:center}
+.camfull .camchips .cc{padding:4px 9px;font-size:10.5px;border-radius:999px}
+.camfull .camchips .cc .v{display:none}
+.camfull .camchips .cc.empty{opacity:.55}
+/* v10.99d: صف حالات الحقول يلف بدل ما يتقطع */
+.camfull .camchips{flex-wrap:wrap;overflow:visible;row-gap:4px;min-height:0}
+.camfull .camchips .cc.empty::before{content:'•';color:#63788A;font-weight:800;margin-inline-end:1px}
+.camfull .camchips .cc.unsure::before{content:'';}
+/* v10.99e: أزرار الحفظ تظهر بس لما يبقى فيه بيانات */
+body:not(.has-draft) #scanFormHolder > #reviewActions{display:none}
+body:not(.has-draft) #screen-scan{padding-bottom:calc(var(--tabH) + 10px)}
+body:not(.has-draft) .scanform{padding-bottom:12px}
+/* v10.99f: مساحة التابات محسوبة أصلاً في ارتفاع الشاشة — مفيش حشو مزدوج */
+body:not(.has-draft) #screen-scan{padding-bottom:6px}
+#screen-scan{padding-bottom:calc(var(--actH) + 6px)}
+.note,.err,.dup-t{unicode-bidi:plaintext;text-align:start}
+/* شرائح سريعة في صف واحد بيتزحلق بدل صفين */
+#storageChips,#ramChips,#colourChips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-bottom:6px}
+#storageChips::-webkit-scrollbar,#ramChips::-webkit-scrollbar,#colourChips::-webkit-scrollbar{display:none}
+#storageChips button,#ramChips button,#colourChips button{flex:0 0 auto}
