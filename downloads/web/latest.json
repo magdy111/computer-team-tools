@@ -1,13 +1,13 @@
 {
- "version": "v10.199",
- "sha256": "6bbab774941e0eddf55667752447beb43ee64c41b804729bada24c46e70ecf6f",
- "size": 5345915,
+ "version": "v10.200",
+ "sha256": "3a3faad44d85b78f2f14af22516e258e91a4461fbb80a784c388ec06b25be7ae",
+ "size": 5349626,
  "count": 65,
  "files": [
   {
    "path": "app-version.json",
    "size": 49,
-   "sha256": "20424a626087ef32e7bd2b9431ea9fa545643dbb99baaf8682b34bcfa5b16150"
+   "sha256": "27361099492c12461e79a64f78f8155781f469b252fc957a26ecc5ca0413e28a"
   },
   {
    "path": "brands/apple.json",
@@ -111,8 +111,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 130429,
-   "sha256": "b9b16c6922da4208341d9b9961d4858aa495d718c8dc84bc681f81a160b1ed3e"
+   "size": 130630,
+   "sha256": "0405e8874ce938311c441393e358c53f2ec850503283d777caaecc3bde6c3b97"
   },
   {
    "path": "css/fonts.css",
@@ -181,13 +181,13 @@
   },
   {
    "path": "index.html",
-   "size": 36355,
-   "sha256": "565cabaace2a5f7654c17511fe4c2f6bb09266a23d11edfd65c48f96d52387b4"
+   "size": 36416,
+   "sha256": "6f5a620d7827b26bd9a4f5ef0cfc0b3331b70a00e1bff938a6e9ae839d7049eb"
   },
   {
    "path": "js/app.js",
-   "size": 641988,
-   "sha256": "b2e82321a429d8261b4296880713df3e404886de1bbfb0c6c4ccceecc1064e28"
+   "size": 654193,
+   "sha256": "d67c5929c0e7dc286bbf459560916f31b332375743bbee6c5e7afd4a8f485825"
   },
   {
    "path": "js/bcworker.js",
@@ -206,8 +206,8 @@
   },
   {
    "path": "js/i18n.js",
-   "size": 97752,
-   "sha256": "bea04321117853c41bc92026cba30db4fc290dad7ae7d69d7465e4c9f2451885"
+   "size": 97971,
+   "sha256": "eee4ff76e4eaf9dbe41d9f0e5490318732e23f5f0cc23333d8f443f9bab13de8"
   },
   {
    "path": "js/label.js",
@@ -221,8 +221,8 @@
   },
   {
    "path": "js/scan.js",
-   "size": 36425,
-   "sha256": "a14cbac70e395c47e9dfdff63824f4e7dfadbc1ea43c968300dca9f53d2d0f25"
+   "size": 37777,
+   "sha256": "a9924a66b91f6a327d6ad10c4e5ee262364b59cbba44955cc8560fccbb2a928b"
   },
   {
    "path": "js/xlsx.js",
@@ -237,7 +237,7 @@
   {
    "path": "sw.js",
    "size": 4871,
-   "sha256": "30daa65cc42ebdd7225e8f1f66e7852c5a01442586e26b1f9b49f5729a4e5e38"
+   "sha256": "6b0aaca0eb9535094ee17c5dab2d143af7cb827b3f472c9a58435373c9d7572f"
   },
   {
    "path": "tac/apple.json",
