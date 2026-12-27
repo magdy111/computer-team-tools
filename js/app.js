@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.151';
+  const APP_VERSION = 'v10.152';
 
   const state = {
     devices: [],
@@ -1832,6 +1832,8 @@
     toast(T('learnSaved'));
     try { closeReviewSheet(); } catch (e) {}
     try { retakePhoto(); } catch (e) {}
+    /* v10.152: العينة كمان بتفضّي الحالة — الجهاز اللي بعده يبدأ نضيف */
+    try { clearDraft(); resetTransientState(); } catch (e) {}
     /* v10.146: بعد كل عينة نعيد بناء المرجع (يدوي > تلقائي) */
     try { learnRefRebuild(await learnAll()); } catch (e) {}
     await learnRefreshCount();
@@ -2585,6 +2587,32 @@
     refreshFields();
   }
 
+  /* v10.152: بعد أي حفظ ناجح نفضّل الحالة كلها — مفيش داتا قديمة بتفضل للجهاز اللي بعده.
+     الحفظ الفاشل ما بينداش هنا خالص، فالحالة بتفضل زي ما هي. */
+  function resetTransientState() {
+    try { state.readFields = {}; } catch (e) {}
+    try { state.unsure = {}; } catch (e) {}
+    try { state.ocrRaw = {}; } catch (e) {}
+    state.codeFixedFrom = '';
+    state.learnSrc = {};
+    state.fromBarcode = false;
+    state.suggestName = '';
+    state.editId = null;
+    try { cropState.sel = null; if (cropState.url) { URL.revokeObjectURL(cropState.url); cropState.url = null; } } catch (e) {}
+    try { const sel = $('#cropSel'); if (sel) sel.hidden = true; } catch (e) {}
+    try { const cr = $('#cropResults'); if (cr) cr.innerHTML = ''; } catch (e) {}
+    try { const sg = $('#suggestBox'); if (sg) sg.hidden = true; } catch (e) {}
+    try { tkState = null; } catch (e) {}
+    try { const pi = $('#shotPreview'); if (pi) { pi.hidden = true; pi.src = ''; } } catch (e) {}
+    try { liveImeiVotes = { imei1: {}, imei2: {} }; liveLabelPair = null; } catch (e) {}
+    try { const err = $('#scanErr'); if (err) { err.textContent = ''; err.hidden = true; } } catch (e) {}
+    try { const n = $('#imei2Note'); if (n) { n.textContent = ''; n.hidden = true; } } catch (e) {}
+    try { const mu = $('#modelUnknown'); if (mu) { mu.textContent = ''; mu.hidden = true; } } catch (e) {}
+    try { refreshFields(); } catch (e) {}
+    try { renderFieldChips(); } catch (e) {}
+    try { renderChips(); } catch (e) {}
+  }
+
   function fixAppleSerial() {
     const d = state.draft;
     if (!d.serial || !/^S[A-Z0-9]{10}$/i.test(d.serial)) return;
@@ -3156,6 +3184,7 @@
         endEdit(false);
         state.forceDup = false;
         clearDraft();
+        resetTransientState();
         state.camAutoDone = false;
         afterSaveFlow();
         haptic('save');
@@ -3197,6 +3226,7 @@
     snapshot();
     localStorage.setItem('dl.lastChoices', JSON.stringify({ code: rec.code, name: rec.name, sr: rec.sr, colour: rec.colour }));
     clearDraft();
+    resetTransientState();
     if (repeatOn()) applyLastChoices();
     state.camAutoDone = false;
     afterSaveFlow();
