@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.120';
+  const APP_VERSION = 'v10.122';
 
   const state = {
     devices: [],
@@ -305,6 +305,7 @@
     setAria('#btnPick', T('ariaPhotos'));
     setAria('#btnPickMain', T('ariaPhotos'));
     setTxt('#btnAutoLbl', T('tkAuto'));
+    try { learnPaint(); } catch (e) {}
     setTxt('#tkLbl', T('tkFrameLbl'));
     setAria('#btnAuto', T('tkAuto'));
     $('#cropFailWhole').textContent = T('cropFailWhole');
@@ -1324,6 +1325,78 @@
       if (d && d.found && d.variant) { bcCachePut(k, d.variant); return d.variant; }
     } catch (e) {}
     return null;
+  }
+
+  /* ---------- وضع «تعلّم»: عينات بس، مفيش سجل ولا /push ---------- */
+  const LEARN_KEY = 'dl.learnSamples';
+  let learnCount = 0;
+
+  function learnSamples() {
+    try { const a = JSON.parse(localStorage.getItem(LEARN_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+
+  function learnAdd(sample) {
+    try {
+      const a = learnSamples();
+      a.push(sample);
+      while (a.length > 60) a.shift();           /* آخر ٦٠ عينة */
+      localStorage.setItem(LEARN_KEY, JSON.stringify(a));
+    } catch (e) {}
+    learnCount++;
+    const c = $('#learnCnt');
+    if (c) { c.hidden = false; c.textContent = num(learnCount); }
+  }
+
+  function learnPaint() {
+    const on = state.learnMode === true;
+    document.body.classList.toggle('learn-mode', on);
+    const b = $('#btnLearn');
+    if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    const lbl = $('#btnLearnLbl');
+    if (lbl) lbl.textContent = on ? T('learnOn') : T('learn');
+    const s = $('#btnSave');
+    if (s) { const sp = s.querySelector('span'); if (sp) sp.textContent = on ? T('learnSave') : (state.editId ? T('saveEdit') : T('actSave')); }
+    const c = $('#learnCnt');
+    if (c && !on) c.hidden = learnCount === 0;
+  }
+
+  function toggleLearn() {
+    state.learnMode = state.learnMode !== true;
+    if (state.learnMode) learnCount = 0;
+    learnPaint();
+    haptic('tap');
+    toast(state.learnMode ? T('learnOnToast') : T('learnOffToast'));
+  }
+
+  /* حفظ العينة: مفيش سجل جهاز، مفيش /push — بس عينة (والباركود يتعلم على السيرفر) */
+  async function learnCapture() {
+    const d = state.draft;
+    const f = tkState || tkLoad();
+    learnAdd({
+      at: Date.now(),
+      name: d.name || '', code: d.code || '', storage: d.storage || '', ram: d.ram || '',
+      colour: d.colour || '', barcode: d.barcode || '', serial: d.serial || '',
+      imei1: d.imei1 || '', imei2: d.imei2 || '',
+      frame: { x: +f.x.toFixed(4), y: +f.y.toFixed(4), w: +f.w.toFixed(4), h: +f.h.toFixed(4), auto: !!f.auto },
+      ver: APP_VERSION
+    });
+    /* تعلّم ربط الباركود بالفئة على السيرفر (خريطة، مش سجل) */
+    if (d.barcode && d.name) {
+      try {
+        const cfg = syncCfg && syncCfg();
+        if (cfg && cfg.code) {
+          fetch(SYNC_BASE + '/catalog/barcode', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-team-code': cfg.code, 'x-device-id': cfg.deviceId },
+            body: JSON.stringify({ barcode: d.barcode, model: d.name, storage: d.storage || '', ram: d.ram || '', color: d.colour || '', modelCode: d.code || '' })
+          }).catch(() => {});
+        }
+      } catch (e) {}
+    }
+    haptic('snap');
+    toast(T('learnSaved'));
+    try { closeReviewSheet(); } catch (e) {}
+    try { retakePhoto(); } catch (e) {}
   }
 
   /* ---------- قراية الباركود لايف أثناء المعاينة ---------- */
@@ -2542,6 +2615,7 @@
 
   let saveBusy = false;
   async function saveDevice() {
+    if (state.learnMode === true) { await learnCapture(); return; }   /* وضع التعلّم: عينة بس */
     if (saveBusy) return;                 /* v10.71: قفل على مستوى الدالة — دوسة واحدة بس */
     saveBusy = true;
     const saveBtn0 = $('#btnSave');
@@ -4785,6 +4859,9 @@
   function pullSince() { try { return Number(localStorage.getItem('dl.since') || 0) || 0; } catch (e) { return 0; } }
 
   async function pullPage(code, st) {
+    /* مفيش كود فريق مخزّن = الجهاز مش منضم لسه: مفيش /pull خالص */
+    const stored = '';
+    if (!String(code || '').trim() && !localStorage.getItem('dl.teamCode')) return { recs: [], more: false };
     const base = SYNC_BASE + '/pull?deviceId=' + encodeURIComponent(deviceId()) + '&limit=' + SYNC_LIMIT;
     if (st.mode === 'cursor') {
       const res = await fetch(base + '&cursor=' + encodeURIComponent(st.cursor || ''), { headers: authHeaders() });
@@ -8891,6 +8968,8 @@
       renderList();
       renderSend();
     });
+
+    $('#btnLearn').addEventListener('click', toggleLearn);
 
     $('#btnAuto').addEventListener('click', () => {
       tkLoad();
