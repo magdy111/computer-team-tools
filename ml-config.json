@@ -1,10 +1,9 @@
 {
-  "modelVersion": "app-default",
-  "uploadCapMB": 200,
-  "retentionDays": 90,
-  "uploadOnCellular": true,
-  "flushOnWifi": true,
-  "ocrMaxWidth": 1200,
-  "blurThresholdAndroid": 600,
-  "updatedAt": 1798389428397
+ "enabled": true,
+ "uploadUrl": "/samples",
+ "wifiOnly": false,
+ "monthlyCapMB": 50,
+ "maxSide": 1280,
+ "quality": 0.7,
+ "modelVersion": "v1"
 }
