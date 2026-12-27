@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.41';
+  const APP_VERSION = 'v10.42';
 
   const state = {
     devices: [],
@@ -7806,8 +7806,11 @@
     }
   }
 
+  function notifReady() { return !!(myMember() || deviceToken() || adminCode()); }
+
   async function notifUnread() {
-    if (!syncCfg().code) { notifUnreadN = 0; paintBell(); return 0; }
+    if (!notifReady()) { notifUnreadN = 0; paintBell(); return 0; }
+    if (navigator.onLine === false) { return notifUnreadN; }
     try {
       const res = await fetch(SYNC_BASE + '/notifications/unread-count', { headers: notifHeaders() });
       if (!res.ok) { notifUnreadN = 0; paintBell(); return 0; }
@@ -7833,8 +7836,12 @@
   async function notifLoad() {
     const box = $('#notifList');
     if (!box) return;
-    if (!syncCfg().code) {
+    if (!notifReady()) {
       box.innerHTML = '<div class="empty">' + esc(T('notifNoTeam')) + '</div>';
+      return;
+    }
+    if (navigator.onLine === false) {
+      box.innerHTML = '<div class="empty">' + esc(T('offlineBanner')) + '</div>';
       return;
     }
     try {
@@ -7999,7 +8006,7 @@
 
   function notifPollStart() {
     if (notifTimer) return;
-    notifTimer = setInterval(() => { if (!document.hidden) notifUnread().catch(() => {}); }, 60000);
+    notifTimer = setInterval(() => { if (!document.hidden && navigator.onLine !== false) notifUnread().catch(() => {}); }, 60000);
   }
 
   function ensureSheetCloseHook() {
