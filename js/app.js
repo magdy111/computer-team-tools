@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.136';
+  const APP_VERSION = 'v10.138';
 
   const state = {
     devices: [],
@@ -1362,6 +1362,9 @@
     const hb = $('#btnLearnOpen');
     if (hb) { hb.classList.toggle('on', on); hb.setAttribute('aria-pressed', on ? 'true' : 'false'); }
     const cnt = $('#learnCnt'); if (cnt) { cnt.hidden = learnCount === 0; cnt.textContent = num(learnCount); }
+    const hint = $('#learnHint'); if (hint) hint.hidden = !on;
+    const hintTxt = $('#learnHintTxt'); if (hintTxt) hintTxt.textContent = T('learnHintTxt');
+    const hintBtn = $('#learnOpenLog'); if (hintBtn) hintBtn.textContent = T('learnOpenLog');
     const sw = $('#learnToggle'); if (sw) sw.checked = on;
     const swt = $('#learnSwitchTxt'); if (swt) swt.textContent = on ? T('learnSwitchOn') : T('learnSwitchOff');
     const sBtn = $('#btnSave');
@@ -9468,7 +9471,23 @@
     /* v10.133: مدخل التعلّم الوحيد + شاشة التعلّم + شيت التأكيد */
     try {
       const openLearn = () => learnOpenScreen();
-      const b1 = $('#btnLearnOpen'); if (b1) b1.addEventListener('click', openLearn);
+      const b1 = $('#btnLearnOpen');
+      if (b1) {
+        /* ضغطة واحدة = تشغيل/إطفاء على طول. ضغطة مطوّلة = شاشة العينات والملخص */
+        let holdT = null, held = false;
+        const startHold = () => {
+          held = false;
+          clearTimeout(holdT);
+          holdT = setTimeout(() => { held = true; try { haptic('tap'); } catch (e) {} learnOpenScreen(); }, 550);
+        };
+        const endHold = () => { clearTimeout(holdT); };
+        b1.addEventListener('pointerdown', startHold);
+        b1.addEventListener('pointerup', endHold);
+        b1.addEventListener('pointerleave', endHold);
+        b1.addEventListener('pointercancel', endHold);
+        b1.addEventListener('click', () => { if (held) { held = false; return; } toggleLearn(); });
+      }
+      const b3 = $('#learnOpenLog'); if (b3) b3.addEventListener('click', openLearn);
       const b2 = $('#learnPill'); if (b2) b2.addEventListener('click', openLearn);
       const bk = $('#learnBack'); if (bk) bk.addEventListener('click', () => setTab('scan'));
       const tg = $('#learnToggle'); if (tg) tg.addEventListener('change', (e) => {
