@@ -76,7 +76,7 @@
       <span id="learnHintTxt">وضع التعلّم شغّال — أي حفظ بيتحفظ عينة مش سجل.</span>
     </div>
 
-    <div class="learnstamp" id="learnStamp" hidden>عينة تدريب</div>
+    <div class="learnstamp" id="learnStamp" hidden><span id="learnStampTxt">عينة تدريب</span></div>
     <div class="learnnote" id="learnNoteTop" hidden></div>
     <div id="scanFormHolder">
     <div class="scanform" id="scanForm">
@@ -183,20 +183,20 @@
     <div class="learninline" id="learnInline" hidden>
       <div class="lsecwrap">
         <button class="lsecbtn" id="learnSumToggle" type="button" aria-expanded="true"><span id="learnSumInlineT">إيه اللي التطبيق اتعلمه</span><b id="learnSumCnt"></b><i class="lchev">▾</i></button>
-        <div class="lsub">القيم اللي بتتكرر بنفس الشكل بتتعلم لوحدها، وأي تصحيح منك يغلبها — وكل قيمة مكتوب جنبها مصدرها.</div>
+        <div class="lsub" id="learnSumSub">القيم اللي بتتكرر بنفس الشكل بتتعلم لوحدها، وأي تصحيح منك يغلبها — وكل قيمة مكتوب جنبها مصدرها.</div>
         <div class="lsum" id="learnSumInline"></div>
       </div>
       <div class="lsecwrap">
         <button class="lsecbtn closed" id="learnLogToggle" type="button" aria-expanded="false"><span id="learnLogInlineT">العينات السابقة</span><b id="learnLogCnt"></b><i class="lchev">▾</i></button>
-        <div class="lsub">كل عينة بتاريخها، ومين صحّحها.</div>
+        <div class="lsub" id="learnLogSub">كل عينة بتاريخها، ومين صحّحها.</div>
         <div class="llog" id="learnLogInline" hidden></div>
       </div>
       <div class="lsecwrap">
-        <button class="lsecbtn closed" id="learnSetToggle" type="button" aria-expanded="false"><span>إعدادات التعلّم</span><i class="lchev">▾</i></button>
-        <div class="lsub">تشوف عينات الموبايل ده لوحده، أو عينات كل الأجهزة اللي بتستخدمها.</div>
+        <button class="lsecbtn closed" id="learnSetToggle" type="button" aria-expanded="false"><span id="learnSetT">إعدادات التعلّم</span><i class="lchev">▾</i></button>
+        <div class="lsub" id="learnSetSub">تشوف عينات الموبايل ده لوحده، أو عينات كل الأجهزة اللي بتستخدمها.</div>
         <div class="ldevrow" id="learnDevRow" hidden>
-          <button class="ldev on" id="learnDevMine" type="button" data-dev="mine">عينات الموبايل ده</button>
-          <button class="ldev" id="learnDevAll" type="button" data-dev="all">كل الأجهزة</button>
+          <button class="ldev on" id="learnDevMine" type="button" data-dev="mine"><span id="learnDevMineT">عينات الموبايل ده</span></button>
+          <button class="ldev" id="learnDevAll" type="button" data-dev="all"><span id="learnDevAllT">كل الأجهزة</span></button>
         </div>
       </div>
     </div>
