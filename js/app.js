@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.139';
+  const APP_VERSION = 'v10.145';
 
   const state = {
     devices: [],
@@ -1379,7 +1379,17 @@
     const cnt = $('#learnCnt'); if (cnt) { cnt.hidden = learnCount === 0; cnt.textContent = num(learnCount); }
     const hint = $('#learnHint'); if (hint) hint.hidden = !on;
     const hintTxt = $('#learnHintTxt'); if (hintTxt) hintTxt.textContent = T('learnHintTxt');
-    const hintBtn = $('#learnOpenLog'); if (hintBtn) hintBtn.textContent = T('learnOpenLog');
+    const inlineBox = $('#learnInline'); if (inlineBox) inlineBox.hidden = !on;
+    /* v10.144: شاشة الكاميرا وشاشة القص بيتحوّلوا لوضع التعلّم */
+    try {
+      const camChips = $('#camChips'); if (camChips) camChips.hidden = !!on;
+      const cropChips = $('#cropChips'); if (cropChips) cropChips.hidden = !!on;
+      const cropScan = $('#cropScan'); if (cropScan) cropScan.textContent = on ? T('learnCropBtn') : T('cropScanBtn');
+      const camHead = $('#camHeadTxt'); if (camHead) camHead.textContent = on ? T('learnTitle') : T('camHead');
+    } catch (e) {}
+    const sIT = $('#learnSumInlineT'); if (sIT) sIT.textContent = T('learnSumT');
+    const lIT = $('#learnLogInlineT'); if (lIT) lIT.textContent = T('learnLogT');
+    if (on) { try { learnRender(); } catch (e) {} }
     const sw = $('#learnToggle'); if (sw) sw.checked = on;
     const swt = $('#learnSwitchTxt'); if (swt) swt.textContent = on ? T('learnSwitchOn') : T('learnSwitchOff');
     const sBtn = $('#btnSave');
@@ -1432,6 +1442,21 @@
     }
     return out;
   }
+  /* v10.142: هوية الجهاز اللي عمل العينة — عشان العينات ما تختلطش بين موبايلين */
+  function learnDeviceInfo() {
+    let name = '';
+    try { name = (localStorage.getItem('dl.savedBy') || '').trim(); } catch (e) {}
+    if (!name) { try { name = (navigator.userAgent || '').indexOf('Android') >= 0 ? 'أندرويد' : 'متصفح'; } catch (e) { name = 'متصفح'; } }
+    return { id: deviceId(), name: name };
+  }
+  function learnDeviceKey(s) { return (s && s.device && s.device.id) || 'unknown'; }
+  function learnDeviceName(s) {
+    const d = (s && s.device) || {};
+    if (d.name) return d.name;
+    return String(learnDeviceKey(s)) === deviceId() ? learnDeviceInfo().name : 'جهاز تاني';
+  }
+  function learnMyId() { try { return deviceId(); } catch (e) { return ''; } }
+
   function learnFrameNow() {
     const f = tkState || tkLoad();
     return { x: +f.x.toFixed(4), y: +f.y.toFixed(4), w: +f.w.toFixed(4), h: +f.h.toFixed(4), auto: !!f.auto };
@@ -1464,10 +1489,12 @@
 
   function learnSummary(list) {
     const map = new Map();
+    /* مفتاح الملخص = الجهاز + الموديل، فكل جهاز ليه ملخصه */
+    const dkey = (s) => learnDeviceKey(s) + '|' + (String(s.code || s.model || '').trim() || '—');
     for (const s of list) {
-      const k = String(s.code || s.model || '').trim() || '—';
+      const k = dkey(s);
       let e = map.get(k);
-      if (!e) { e = { model: s.model || s.code || '—', code: s.code || '', n: 0, colours: [], storages: [], frame: null, at: 0 }; map.set(k, e); }
+      if (!e) { e = { model: s.model || s.code || '—', code: s.code || '', dev: learnDeviceName(s), mine: learnDeviceKey(s) === learnMyId(), n: 0, colours: [], storages: [], frame: null, at: 0 }; map.set(k, e); }
       e.n++;
       if (s.colour && e.colours.indexOf(s.colour) < 0) e.colours.push(s.colour);
       const sr = s.storage ? (s.storage + (s.ram ? '|' + s.ram : '')) : '';
@@ -1478,6 +1505,8 @@
   }
 
   function learnEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+  let learnFilter = 'mine';   /* عينات الموبايل ده بس — أو كل الأجهزة */
 
   async function learnRender() {
     try {
@@ -1492,27 +1521,38 @@
       const bk = $('#lcBackLbl'); if (bk) bk.textContent = T('learnBackEdit');
       const swt = $('#learnSwitchTxt'); if (swt) swt.textContent = (state.learnMode === true) ? T('learnSwitchOn') : T('learnSwitchOff');
     } catch (e) {}
-    const list = await learnAll();
-    learnCount = list.length;
+    const all = await learnAll();
+    learnCount = all.length;
     learnPaint();
-    const sumEl = $('#learnSum'), logEl = $('#learnLog');
+    const myId = learnMyId();
+    const list = (learnFilter === 'all') ? all : all.filter((s) => learnDeviceKey(s) === myId);
+    try {
+      const bM = $('#learnDevMine'), bA = $('#learnDevAll');
+      if (bM) bM.classList.toggle('on', learnFilter !== 'all');
+      if (bA) bA.classList.toggle('on', learnFilter === 'all');
+    } catch (e) {}
+    const sumEls = [$('#learnSum'), $('#learnSumInline')].filter(Boolean);
+    const logEls = [$('#learnLog'), $('#learnLogInline')].filter(Boolean);
     /* الملخص لكل موديل */
-    if (sumEl) {
+    {
       const sum = learnSummary(list);
-      if (!sum.length) sumEl.innerHTML = '<div class="lempty">' + learnEsc(T('learnNoSamples')) + '</div>';
+      if (!sum.length) sumEls.forEach((el) => { el.innerHTML = '<div class="lempty">' + learnEsc(T('learnNoSamples')) + '</div>'; });
       else {
-        sumEl.innerHTML = sum.map((e) => {
+        const sumHtml = sum.map((e) => {
           const parts = [];
           if (e.colours.length) parts.push('<div class="lsumrow">' + learnEsc(T('learnColours')) + ': <em>' + e.colours.slice(0, 6).map(learnEsc).join(' · ') + '</em></div>');
           if (e.storages.length) parts.push('<div class="lsumrow">' + learnEsc(T('learnStorages')) + ': <em>' + e.storages.slice(0, 6).map(learnEsc).join(' · ') + '</em></div>');
           if (e.frame) parts.push('<div class="lsumrow">' + learnEsc(T('learnSize')) + ': <em>' + learnEsc(learnFrameText(e.frame)) + '</em></div>');
-          return '<div class="lsumcard"><div class="lsumtop"><b>' + learnEsc(e.model) + '</b><span>' + learnEsc(T('learnCountN', { n: num(e.n) })) + '</span></div>' + parts.join('') + '</div>';
+          const devTag = '<div class="lsumrow">' + learnEsc(T('learnDevice')) + ': <em>' + learnEsc(e.dev) + (e.mine ? ' (' + learnEsc(T('learnThisPhone')) + ')' : '') + '</em></div>';
+          return '<div class="lsumcard"><div class="lsumtop"><b>' + learnEsc(e.model) + '</b><span>' + learnEsc(T('learnCountN', { n: num(e.n) })) + '</span></div>' + devTag + parts.join('') + '</div>';
         }).join('');
+        sumEls.forEach((el) => { el.innerHTML = sumHtml; });
+        const sc = $('#learnSumCnt'); if (sc) sc.textContent = num(sum.length);
       }
     }
     /* سجل العينات + الأحدث بيكسب */
-    if (logEl) {
-      if (!list.length) logEl.innerHTML = '<div class="lempty">' + learnEsc(T('learnNoSamples')) + '</div>';
+    {
+      if (!list.length) logEls.forEach((el) => { el.innerHTML = '<div class="lempty">' + learnEsc(T('learnNoSamples')) + '</div>'; });
       else {
         const latest = new Map();
         for (const s of list) { /* الأحدث الأول */
@@ -1524,7 +1564,7 @@
             if (v && !bucket[f]) bucket[f] = v;
           }
         }
-        logEl.innerHTML = list.map((s) => {
+        const logHtml = list.map((s) => {
           const k = String(s.code || s.model || '').trim() || '—';
           const bucket = latest.get(k) || {};
           const diffs = (s.diffs || []).map((d) => {
@@ -1533,6 +1573,7 @@
             return learnEsc(lf(d.k)) + ': ' + (d.from ? learnEsc(d.from) + ' → ' : '') + learnEsc(d.to) + old;
           });
           const meta = [];
+          meta.push(learnEsc(T('learnDevice')) + ': ' + learnEsc(learnDeviceName(s)));
           if (s.frame) meta.push(learnEsc(T('learnSize')) + ': ' + learnEsc(learnFrameText(s.frame)));
           if (s.barcode) meta.push(learnEsc(lf('barcode')) + ': ' + learnEsc(s.barcode));
           const when = (() => { try { return new Date(s.at || Date.now()).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } })();
@@ -1544,6 +1585,8 @@
             (meta.length ? '<div class="lmeta">' + meta.join(' · ') + '</div>' : '') +
             '</div><button class="ldel" data-del="' + learnEsc(s.id) + '" type="button" aria-label="delete"><svg width="14" height="14"><use href="#i-trash"/></svg></button></div>';
         }).join('');
+        logEls.forEach((el) => { el.innerHTML = logHtml; });
+        const lc = $('#learnLogCnt'); if (lc) lc.textContent = num(list.length);
       }
     }
   }
@@ -1583,7 +1626,7 @@
     const rec = Object.assign({
       key: LS_PREFIX + id, id: id, at: Date.now(), ver: APP_VERSION,
       model: p.final.name || p.final.code, read: p.read, final: p.final, diffs: p.diffs,
-      frame: p.frame, thumb: p.thumb
+      frame: p.frame, thumb: p.thumb, device: learnDeviceInfo()
     }, p.final);
     await learnPut(rec);
     /* آخر تصحيح بيكسب: نعلّم الربط (النص الخام → الصح) محليًا وعلى السيرفر */
@@ -9505,9 +9548,34 @@
         b1.addEventListener('pointercancel', endHold);
         b1.addEventListener('click', () => { if (held) { held = false; return; } toggleLearn(); });
       }
-      const b3 = $('#learnOpenLog'); if (b3) b3.addEventListener('click', openLearn);
       const b2 = $('#learnPill'); if (b2) b2.addEventListener('click', openLearn);
       const bk = $('#learnBack'); if (bk) bk.addEventListener('click', () => setTab('scan'));
+      const sumT = $('#learnSumToggle');
+      if (sumT) sumT.addEventListener('click', () => {
+        const box = $('#learnSumInline'); if (!box) return;
+        const open = box.hidden;
+        box.hidden = !open;
+        sumT.setAttribute('aria-expanded', open ? 'true' : 'false');
+        sumT.classList.toggle('closed', !open);
+      });
+      const setT = $('#learnSetToggle');
+      if (setT) setT.addEventListener('click', () => {
+        const box = $('#learnDevRow'); if (!box) return;
+        const open = box.hidden;
+        box.hidden = !open;
+        setT.setAttribute('aria-expanded', open ? 'true' : 'false');
+        setT.classList.toggle('closed', !open);
+      });
+      const dm = $('#learnDevMine'); if (dm) dm.addEventListener('click', () => { learnFilter = 'mine'; learnRender(); });
+      const da = $('#learnDevAll'); if (da) da.addEventListener('click', () => { learnFilter = 'all'; learnRender(); });
+      const logT = $('#learnLogToggle');
+      if (logT) logT.addEventListener('click', () => {
+        const box = $('#learnLogInline'); if (!box) return;
+        const open = box.hidden;
+        box.hidden = !open;
+        logT.setAttribute('aria-expanded', open ? 'true' : 'false');
+        logT.classList.toggle('closed', !open);
+      });
       const tg = $('#learnToggle'); if (tg) tg.addEventListener('change', (e) => {
         learnSetOn(e.target.checked);
         const st = $('#learnSwitchTxt');
