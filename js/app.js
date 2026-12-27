@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.35';
+  const APP_VERSION = 'v10.36';
 
   const state = {
     devices: [],
@@ -6656,10 +6656,6 @@
       settingsGroup(T('setGroupUpdates'),
         setBtn(T('checkUpdate'), 'btnCheck') +
         '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>') +
-      settingsGroup(T('teamSync'),
-        '<button class="setbtn teamrow" id="btnOpenTeam" type="button"><span class="setteam"><span class="teamname">' + esc(teamName()) + '</span></span>' + teamChipHtml(cfg) +
-        '<svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>' +
-        (myMember() ? setBtn(T('changeCode'), 'btnChangeCode') : '')) +
       '';
 
     const el = $('#settings');
@@ -6685,7 +6681,7 @@
       arSw.parentElement.classList.toggle('on', arSw.checked);
       if (arSw.checked) sendDailyLog(true);
     });
-    $('#btnOpenTeam').addEventListener('click', () => { closeSettings(); setTab('team'); });
+    /* صفحة مزامنة الفريق اتشالت من الإعدادات — المزامنة مكانها شاشة الفريق */
     $('#btnCheck').addEventListener('click', async () => {
       const b = $('#btnCheck span');
       b.textContent = T('checking');
