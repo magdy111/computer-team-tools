@@ -1,7 +1,7 @@
 {
  "version": "v10.95",
- "sha256": "6aedb5d0ad0788f0f42c9ce2e79c2ede093b386a459c39c10c5f0184877dca07",
- "size": 5137080,
+ "sha256": "c6743a2d946bdd105d79c7ac3253f60b35e77c5f53cd05b7afd07260ff00ed27",
+ "size": 5136961,
  "count": 69,
  "files": [
   {
@@ -346,8 +346,8 @@
   },
   {
    "path": "version.json",
-   "size": 1099,
-   "sha256": "2ea1087b0c3c6efcc2367b8a5bcacf502b977c955a86a18499cfde5ffae9de86"
+   "size": 912,
+   "sha256": "b5b061f7c08c6f3a5c28774b9e535bb861b5e9fc28fd33a8dbb1675e174bfce6"
   }
  ],
  "paths": [
