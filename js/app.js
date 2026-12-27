@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.101';
+  const APP_VERSION = 'v10.102';
 
   const state = {
     devices: [],
@@ -228,21 +228,24 @@
     if (rvT) rvT.textContent = T('rvTitle');
     const dtL = $('#btnDetails span');
     if (dtL) dtL.textContent = T('dtDetails');
-    $('#lCode').textContent = T('lCode');
-    $('#lName').textContent = T('lName');
-    $('#lImei1').textContent = T('lImei1');
-    $('#lImei2').innerHTML = T('lImei2') + ' <small>' + T('lImei2Opt') + '</small>';
-    $('#lSerial').textContent = T('lSerial');
-    $('#lStorage').textContent = T('lStorage');
-    if ($('#lRam')) $('#lRam').textContent = T('lRam');
-    $('#lColour').textContent = T('lColour');
-    $('#lBarcode').textContent = T('lBarcode');
+    /* كل عنصر هنا اختياري: لو عنصر اتشال من الـDOM، النصوص التانية تكمل عادي
+       (كان #lStorage بيوقف الدالة كلها لأن الحقل بقى #lSR) */
+    const setTxt = (sel, val) => { const el = $(sel); if (el) el.textContent = val; };
+    const setHtml = (sel, val) => { const el = $(sel); if (el) el.innerHTML = val; };
+    setTxt('#lCode', T('lCode'));
+    setTxt('#lName', T('lName'));
+    setTxt('#lImei1', T('lImei1'));
+    setHtml('#lImei2', T('lImei2') + ' <small>' + T('lImei2Opt') + '</small>');
+    setTxt('#lSerial', T('lSerial'));
+    setTxt('#lSR', isIphone() ? T('lStorage') : T('lSR'));
+    setTxt('#lColour', T('lColour'));
+    setTxt('#lBarcode', T('lBarcode'));
 
-    $('#btnClear span').textContent = T('actCancel');
-    $('#btnSave span').textContent = state.editId ? T('saveEdit') : T('actSave');
-    $('#suggestUse').textContent = T('suggestUse');
-    $('#cropFailT').textContent = T('cropFailTitle');
-    $('#cropFailB').textContent = T('cropFailBody');
+    setTxt('#btnClear span', T('actCancel'));
+    setTxt('#btnSave span', state.editId ? T('saveEdit') : T('actSave'));
+    setTxt('#suggestUse', T('suggestUse'));
+    setTxt('#cropFailT', T('cropFailTitle'));
+    setTxt('#cropFailB', T('cropFailBody'));
     $('#cropFailWhole').textContent = T('cropFailWhole');
     $('#cropFailManual').textContent = T('cropFailManual');
 
@@ -804,14 +807,16 @@
   }
 
   function sizeOptions() {
+    /* الفئات من كتالوج الموديل الحقيقي بس — مفيش أي قايمة عامة مخترعة.
+       لو الموديل مش معروف: مفيش شرائح خالص، بنعرض اللي اتقرأ + إدخال يدوي. */
     const cat = catalogSpec(state.draft.name);
     const own = specFor(state.draft.name);
     const spec = (cat && cat.storage && cat.storage.length > 1) ? cat : (own || cat);
-    let st = spec && spec.storage && spec.storage.length ? spec.storage.slice() : STORAGE_OPTS.slice();
-    let rm = spec ? (spec.ram || []).slice() : RAM_OPTS.slice();
+    let st = spec && spec.storage && spec.storage.length ? spec.storage.slice() : [];
+    let rm = spec ? (spec.ram || []).slice() : [];
     if (state.draft.storage && st.indexOf(state.draft.storage) < 0) st.push(state.draft.storage);
     if (state.draft.ram && rm.indexOf(state.draft.ram) < 0) rm.push(state.draft.ram);
-    return { st: st, rm: rm, spec: spec };
+    return { st: st, rm: rm, spec: spec, known: !!spec };
   }
 
   /* ---------- كاتالوج الموبايلات (من الريبو) ---------- */
@@ -1173,8 +1178,14 @@
     const o = sizeOptions();
     const d = state.draft;
     const stEl = $('#storageChips'), rmEl = $('#ramChips');
-    if (stEl) stEl.innerHTML = o.st.map(v => '<button type="button" dir="ltr" class="' + (v === d.storage ? 'on' : '') + '" data-st="' + esc(v) + '">' + esc(uiNumStr(fmtStorage(v))) + '</button>').join('');
-    const noRam = isIphone() || (o.spec && (o.spec.ram || []).length === 0);
+    /* مفيش فئات موثّقة للموديل: الشرائح تختفي (مش بنعرض بدايل مخترعة) */
+    const stChips = o.st.filter((v) => v !== d.storage);
+    const showSt = !!o.known && stChips.length > 0;
+    if (stEl) {
+      stEl.innerHTML = showSt ? o.st.map(v => '<button type="button" dir="ltr" class="' + (v === d.storage ? 'on' : '') + '" data-st="' + esc(v) + '">' + esc(uiNumStr(fmtStorage(v))) + '</button>').join('') : '';
+      stEl.hidden = !showSt;
+    }
+    const noRam = isIphone() || !o.known || (o.spec && (o.spec.ram || []).length === 0);
     if (rmEl) {
       rmEl.innerHTML = o.rm.map(v => '<button type="button" dir="ltr" class="' + (v === d.ram ? 'on' : '') + '" data-ram="' + esc(v) + '">' + esc(uiNumStr(v)) + '</button>').join('');
       rmEl.hidden = noRam;
@@ -1188,14 +1199,24 @@
   function renderColourChips() {
     const el = $('#colourChips');
     if (!el) return;
+    /* ألوان الموديل الحقيقي بس. مفيش قايمة عامة بتتعرض لكل الأجهزة:
+       الموديل اللي مالوش ألوان موثّقة = مفيش شرائح، والكتابة بإيد. */
     const own = coloursFor(state.draft.name);
     const exact = !!(own && own.length);
-    const list = exact ? own.slice() : COLOURS.map(c => (I18N.lang === 'en' ? c.en : c.ar));
+    const list = exact ? own.slice() : [];
     const cur = String(state.draft.colour || '').trim();
     if (cur && list.indexOf(cur) < 0) list.push(cur);
-    el.innerHTML = list.map(c => '<button type="button" class="' + (c === cur ? 'on' : '') + '" data-col="' + esc(c) + '">' + esc(c) + '</button>').join('');
+    el.innerHTML = list.length ? list.map(c => '<button type="button" class="' + (c === cur ? 'on' : '') + '" data-col="' + esc(c) + '">' + esc(c) + '</button>').join('') : '';
+    el.hidden = !list.length;
     const note = $('#colourNote');
-    if (note) { note.hidden = exact; note.textContent = T('coloursCommon'); }
+    if (note) { note.hidden = exact; note.textContent = T('colourNone'); }
+    const mu = $('#modelUnknown');
+    if (mu) {
+      const t = String(state.draft.name || '').trim();
+      const known = !!t && !!(catalogSpec(t) || specFor(t) || exact);
+      mu.hidden = !t || known;
+      mu.textContent = T('modelUnknown');
+    }
   }
 
   function renderChips() {
@@ -1488,20 +1509,23 @@
     return true;
   }
   function updateCounts() {
+    /* العدّاد بيحسب الحقول اللي حالتها خضراء (متأكد) بس.
+       الحقل البرتقالي «مش متأكد» مش محسوب — لسه محتاج تأكيد. */
     const d = state.draft;
-    const vals = [
-      d.name || d.code || '',
-      d.imei1 && luhn(d.imei1) ? d.imei1 : '',
-      d.imei2 && luhn(d.imei2) ? d.imei2 : '',
-      d.serial || '',
-      (d.storage || d.ram) ? (d.storage || '?') + '/' + (d.ram || '?') : ''
-    ];
-    const done = vals.filter(Boolean).length;
+    let done = 0;
+    ['name', 'imei1', 'imei2', 'serial'].forEach((k) => {
+      const el = FIELD_IDS[k] ? $(FIELD_IDS[k]) : null;
+      const w = el && el.closest ? el.closest('.field') : null;
+      if (!w) return;
+      if (w.classList.contains('filled') && !w.classList.contains('unsure') && !w.classList.contains('bad')) done++;
+    });
+    const srW = $('#srField');
+    if (srW && srW.classList.contains('filled') && !srW.classList.contains('unsure')) done++;
     const txt = num(done) + ' ' + T('rvOf') + ' ' + num(5);
     const b = $('#progBadge');
-    if (b) { b.textContent = txt; b.classList.toggle('full', done === 6); }
+    if (b) { b.textContent = txt; b.classList.toggle('full', done === 5); }
     const rc = $('#rvCount');
-    if (rc) rc.textContent = txt;
+    if (rc) { rc.textContent = txt; rc.classList.toggle('full', done === 5); }
     const anyInput = !!(d.code || d.name || d.serial || d.imei1 || d.imei2 || d.barcode);
     document.body.classList.toggle('has-draft', anyInput || !!state.editId);
   }
