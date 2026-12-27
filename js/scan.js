@@ -405,7 +405,9 @@
         /* v10.207: مش كفاية إن الجهاز «يقبل» الدقة — لازم فعلاً يبعت فريمات */
         /* الدقة العالية بس هي اللي محتاجة تحقق (بتقبل وترجع سودة) — ٧٢٠p و٤٨٠p بناخدهم على طول */
         const high = (st.width || 0) >= 1600;
-        const live = (st.width && st.height && st.width >= 320) ? (high ? await streamAlive(s, IS_ANDROID ? 1500 : 700) : { w: st.width, h: st.height }) : null;
+        /* v10.210: على أندرويد منعملش تحقق إضافي (بيأخّر البدء) — بناخد الدقة اللي رجعت فعلًا */
+        const check = high && !IS_ANDROID;
+        const live = (st.width && st.height && st.width >= 320) ? (check ? await streamAlive(s, 700) : { w: st.width, h: st.height }) : null;
         if (live) { debug.res = { w: live.w, h: live.h, step: i, req: st.width + 'x' + st.height, checked: high }; return s; }
         s.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
       } catch (e) { lastErr = e; }
