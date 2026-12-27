@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.226';
+  const APP_VERSION = 'v10.227';
 
   const state = {
     devices: [],
@@ -13251,7 +13251,7 @@
   function mlCfg() {
     let c = null;
     try { c = JSON.parse(localStorage.getItem(MLCFG_KEY) || 'null'); } catch (e) { c = null; }
-    return Object.assign({ enabled: true, uploadUrl: '/samples', wifiOnly: false, monthlyCapMB: 200, maxSide: 1280, quality: 0.7 }, c || {});
+    return Object.assign({ enabled: true, uploadUrl: '/samples', wifiOnly: false, monthlyCapMB: 200, maxSide: 1280, quality: 0.7, reportFallbackUrl: 'https://devicelog-fallback.magdy-matbouly.workers.dev/fallback/report' }, c || {});
   }
   /* v10.219: الإعداد بيتسحب من السيرفر الأول وبعده نسخة الموقع،
      واللي بيوصل بيتخزن على الجهاز ويفضل هو المستخدم. لو النت قطع أو فشل السحب،
@@ -13272,7 +13272,7 @@
         const d = await r.json();
         /* لازم يكون إعداد حقيقي — أي رد تاني (زي {"ok":true} من مسار مش موجود) بيتجاهل */
         const okCfg = d && typeof d === 'object' && !Array.isArray(d) &&
-          ('enabled' in d || 'monthlyCapMB' in d || 'uploadUrl' in d || 'wifiOnly' in d || 'modelVersion' in d);
+          ('enabled' in d || 'monthlyCapMB' in d || 'uploadUrl' in d || 'wifiOnly' in d || 'modelVersion' in d || 'reportFallbackUrl' in d);
         if (okCfg) {
           try { localStorage.setItem(MLCFG_KEY, JSON.stringify(d)); } catch (e) {}
           dlog('ml_config', { enabled: d.enabled !== false, model: String(d.modelVersion || '').slice(0, 20), src: i ? 'site' : 'server' });
@@ -13438,6 +13438,48 @@
   }
   let mlFlushT = 0;
   function mlFlushSoon() { clearTimeout(mlFlushT); mlFlushT = setTimeout(mlFlush, 4000); }
+  /* v10.227: مسار احتياطي للتقارير — نسخة، مش بديل.
+     بعد ٣ فشل متتالي على المسار الأساسي (تقرير أو عينات) نفس التقرير يتبعت
+     على reportFallbackUrl، والحاجة تفضل في الطابور وتتحاول على الأساسي بعد كده. */
+  const FB_KEY = 'dl.fbfails';
+  function fbMap() { try { return JSON.parse(localStorage.getItem(FB_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function fbBump(kind) {
+    const m = fbMap();
+    m[kind] = (Number(m[kind]) || 0) + 1;
+    try { localStorage.setItem(FB_KEY, JSON.stringify(m)); } catch (e) {}
+    return m[kind];
+  }
+  function fbReset(kind) {
+    const m = fbMap();
+    if (m[kind]) { delete m[kind]; try { localStorage.setItem(FB_KEY, JSON.stringify(m)); } catch (e) {} }
+  }
+  async function reportFallback(kind, report, log) {
+    const url = String(mlCfg().reportFallbackUrl || '');
+    if (!url) return false;
+    const body = {
+      deviceId: deviceId(),
+      reportId: kind + '-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1000).toString(36),
+      kind: kind,
+      appVersion: APP_VERSION,
+      platform: platName(),
+      report: report || null,
+      log: log || null
+    };
+    try {
+      const res = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-device-id': deviceId() }, body: JSON.stringify(body) });
+      if (res.ok) { dlog('report_fallback_sent', { kind: kind }); fbReset(kind); return true; }
+      dlog('report_fallback_failed', { kind: kind, status: res.status });
+      return false;
+    } catch (e) {
+      try { dlog('report_fallback_failed', { kind: kind, msg: String((e && e.message) || e).slice(0, 60) }); } catch (e2) {}
+      return false;
+    }
+  }
+  function fbAfterFail(kind, report, log) {
+    const n = fbBump(kind);
+    if (n >= 3) reportFallback(kind, report, log).catch(() => {});
+  }
+
   /* v10.220: اللي ما اترفعش يفضل في الطابور، وأول ما الشبكة تسمح (واي فاي أو
      تحت السقف) بيتصرف الطابور كله ورا بعضه في نفس النداء، مش عينة عينة. */
   const ML_REQ_MAX = 6 * 1048576;
@@ -13469,9 +13511,12 @@
         const res = await fetch(url, { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: body });
         let d = null; try { d = await res.json(); } catch (e) {}
         if (!res.ok) {
+          dlog('report_primary_failed', { path: 'samples', status: res.status });
           dlog('ml_send_fail', { status: res.status, err: String((d && (d.error || d.status)) || '').slice(0, 40) });
+          fbAfterFail('samples', { samples: batch }, null);
           break;
         }
+        fbReset('samples');
         const ids = batch.map((x) => x && x.id);
         mlSaveQueue(mlQueue().filter((x) => ids.indexOf(x && x.id) < 0));
         mlAddUsage(new Blob([body]).size);
@@ -13853,9 +13898,19 @@
         headers: authHeaders({ 'content-type': 'application/json' }),
         body: JSON.stringify(body)
       });
-      if (res.ok) { o.sentAt = Date.now(); o.errSent = errTotal(o); logWrite(o); dlog('report_sent', { ok: 1 }); }
-      else { o.lastTry = Date.now(); logWrite(o); dlog('report_fail', { status: res.status }); }
-    } catch (e) { o.lastTry = Date.now(); logWrite(o); dlog('report_fail', { msg: String((e && e.message) || e) }); }
+      if (res.ok) { o.sentAt = Date.now(); o.errSent = errTotal(o); logWrite(o); fbReset('report'); dlog('report_sent', { ok: 1 }); }
+      else {
+        o.lastTry = Date.now(); logWrite(o);
+        dlog('report_primary_failed', { path: 'log', status: res.status });
+        dlog('report_fail', { status: res.status });
+        fbAfterFail('report', body, (dlogBuf || []).slice(-100));
+      }
+    } catch (e) {
+      o.lastTry = Date.now(); logWrite(o);
+      dlog('report_primary_failed', { path: 'log', msg: String((e && e.message) || e) });
+      dlog('report_fail', { msg: String((e && e.message) || e) });
+      fbAfterFail('report', body, (dlogBuf || []).slice(-100));
+    }
   }
 
   async function checkStaleCodes() {
@@ -14553,5 +14608,5 @@
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
   try { devApply(); } catch (e) {}
   window.addEventListener('resize', () => { try { devApply(); } catch (e) {} try { layoutCamSquare(); } catch (e) {} });
-  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, reqTypes: () => REQ_TYPES };
+  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
 })();
