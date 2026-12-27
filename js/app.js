@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.232';
+  const APP_VERSION = 'v10.233';
 
   const state = {
     devices: [],
@@ -14777,6 +14777,7 @@
         return {
           kind: 'daily_report',
           day: o.day,
+          ver: APP_VERSION,
           appVersion: APP_VERSION,
           assetsVersion: (function () { try { return String(window.__assetsVersion || localStorage.getItem('dl.assets') || ''); } catch (e) { return ''; } })(),
           deviceId: (function () { try { return deviceId(); } catch (e) { return ''; } })(),
