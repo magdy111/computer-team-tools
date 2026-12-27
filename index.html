@@ -427,10 +427,20 @@
 <div class="camfull" id="camScreen" hidden>
       <div class="cam" id="camWrap">
         <video id="cam" playsinline muted autoplay></video>
+        <div class="tkframe" id="tkFrame" hidden>
+          <div class="tkbody" id="tkBody">
+            <span class="tklbl" id="tkLbl">حدود التيكت</span>
+          </div>
+          <span class="tkh tkh-nw" data-h="nw"></span>
+          <span class="tkh tkh-ne" data-h="ne"></span>
+          <span class="tkh tkh-sw" data-h="sw"></span>
+          <span class="tkh tkh-se" data-h="se"></span>
+        </div>
         <div class="camhead">
           <button class="camhead-btn cam-back" id="camToggle" type="button"><span id="camBackLbl">رجوع</span></button>
           <span class="camhead-t" id="camHeadTxt">الكاميرا</span>
           <div class="camhead-b">
+            <button class="camhead-btn cam-auto" id="btnAuto" type="button" aria-pressed="false"><span id="btnAutoLbl">تلقائي</span></button>
             <label class="camhead-btn cam-pick" id="btnPick"><svg width="15" height="15"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileIn" accept="image/*" hidden></label>
             <button class="camhead-btn" id="btnTorch" type="button" hidden><span>فلاش</span></button>
           </div>
