@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.240';
+  const APP_VERSION = 'v10.241';
 
   const state = {
     devices: [],
@@ -10438,8 +10438,14 @@
   async function loadRequests(quiet) {
     if (!canAdmin() && !canAddMembers()) { updateReqBadge(0); return; }
     try {
-      const data = await adminCall('/admin/requests');
-      state.admin.requests = Array.isArray(data) ? data : (data.requests || []);
+      /* v10.241: طلبات الانضمام ليها مسارها (/admin/join-requests)، و/admin/requests لطلبات الأعضاء */
+      let data = null;
+      try { data = await adminCall('/admin/join-requests'); }
+      catch (e1) {
+        try { data = await adminCall('/admin/requests?view=join'); }
+        catch (e2) { data = await adminCall('/admin/requests'); }
+      }
+      state.admin.requests = Array.isArray(data) ? data : ((data && (data.requests || data.items)) || []);
     } catch (e) { state.admin.requests = []; }
     const n = (state.admin.requests || []).length;
     updateReqBadge(n);
@@ -11223,6 +11229,17 @@
     return teamMembersCache().length;
   }
 
+  function memberBranchText(m) {
+    const nm = (m && (m.branchName || m.branch)) || '';
+    if (nm) return String(nm);
+    const id = (m && (m.branchId || m.branch)) || '';
+    if (id) {
+      const b = (state.branches || []).find((x) => x && (x.branchId === id || x.id === id));
+      if (b && (b.name || b.branchName)) return String(b.name || b.branchName);
+    }
+    return T('brNoBranch');
+  }
+
   function memberStateText(m) {
     if (m && (m.disabled || m.status === 'suspended')) return T('teamMemberDisabled');
     if (m && (m.claimed || m.deviceId)) return T('teamMemberLinked');
@@ -11261,7 +11278,7 @@
       return '<div class="member ro"><div class="mmain"><b>' + esc(nm) + '</b>' +
         (emp ? ' <i class="mbadge">' + esc(emp) + '</i>' : '') +
         ' <i class="mrole">' + esc(st) + '</i>' +
-        (m.department ? '<div class="msub">' + esc(m.department) + '</div>' : '') +
+        '<div class="msub">' + esc([memberBranchText(m), m.department || ''].filter(Boolean).join(' · ')) + '</div>' +
         '</div></div>';
     }).join('');
     return '<div class="admrow"><span class="admcount">' + esc(T('admMembers')) + ' \u00b7 ' + num(list.length) + '</span></div>' +
