@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.124';
+  const APP_VERSION = 'v10.125';
 
   const state = {
     devices: [],
@@ -3788,6 +3788,7 @@
     el.style.top = (f.y * 100) + '%';
     el.style.width = (f.w * 100) + '%';
     el.style.height = (f.h * 100) + '%';
+    el.classList.toggle('auto', !!f.auto);
     const ab = $('#btnAuto');
     if (ab) { ab.classList.toggle('on', !!f.auto); ab.setAttribute('aria-pressed', f.auto ? 'true' : 'false'); }
   }
