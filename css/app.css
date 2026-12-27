@@ -794,7 +794,8 @@ main:has(#screen-scan:not([hidden])){padding-bottom:0}
   flex:1 1 auto;min-height:0;height:auto;
   overflow-y:auto;-webkit-overflow-scrolling:touch;
   display:flex;flex-direction:column;gap:clamp(6px,1.1dvh,10px);
-  padding-bottom:clamp(10px,1.8dvh,20px);
+  /* v10.72: مساحة تحت الفورم = شريط الحفظ + التابات عشان آخر صف يبان */
+  padding-bottom:calc(var(--actH) + 14px);
   scrollbar-width:none;-ms-overflow-style:none;
   -webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 14px),transparent 100%);
   mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 14px),transparent 100%);
