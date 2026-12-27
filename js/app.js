@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.42';
+  const APP_VERSION = 'v10.45';
 
   const state = {
     devices: [],
@@ -3774,6 +3774,21 @@
     } catch (e) {}
   }
 
+  function recKey(r) {
+    const imei = String((r && (r.imei1 || r.imei)) || '').replace(/\s+/g, '');
+    if (!imei) return '';
+    const at = r && (r.createdAt || r.date);
+    const dt = at ? new Date(at) : null;
+    const day = dt && !isNaN(dt.getTime()) ? dayKey(dt) : '';
+    return day ? imei + '|' + day : '';
+  }
+  /* نفس الجهاز مسجّل خلاص في القايمة (نفس IMEI ١ ونفس اليوم) — منضيفهوش تاني */
+  function sameRecordExists(r) {
+    const k = recKey(r);
+    if (!k) return false;
+    return (state.devices || []).some(d => !d.deleted && recKey(d) === k);
+  }
+
   async function applyPulled(recs, allowDelete) {
     let changed = 0;
     let list = tombs();
@@ -3782,6 +3797,7 @@
       if (!r || !r.id) continue;
       const up = Number(r.updatedAt) || 0;
       const cur = state.devices.find(x => x.id === r.id);
+      if (!cur && !r.deleted && sameRecordExists(r)) continue;
       const tombAt = tombMap.get(r.id) || 0;
       if (r.deleted) {
         if (cur && up >= (Number(cur.updatedAt) || 0)) {
@@ -3860,13 +3876,32 @@
     }
     if (!res.ok) throw await httpErr(res, 'push');
     const out = await res.json();
-    return { accepted: Number(out.accepted) || 0, ids: batch.map(r => r.id) };
+    return { accepted: Number(out.accepted) || 0, ids: batch.map(r => r.id), dups: pushDups(out, batch) };
   }
 
-  async function pushDirty(code, cfg) {
+  /* السيرفر ممكن يقول «مكرر» بأكتر من شكل — بنلمّهم كلهم في مكان واحد */
+  function pushDups(out, batch) {
+    const ids = new Set();
+    const add = (v) => {
+      if (!v) return;
+      if (typeof v === 'string') { ids.add(v); return; }
+      const id = v.id || v.recordId || v.deviceId;
+      const st = String(v.status || v.error || v.reason || '').toLowerCase();
+      if (id && (!st || st.indexOf('dup') >= 0 || st === 'exists' || st === 'already_exists')) ids.add(id);
+    };
+    ['duplicates', 'dups', 'dup', 'rejected', 'results', 'items'].forEach((k) => {
+      const arr = out && out[k];
+      if (Array.isArray(arr)) arr.forEach(add);
+    });
+    const known = new Set(batch.map(r => r.id));
+    return new Set([...ids].filter(id => known.has(id)));
+  }
+
+  async function pushDirty(code, cfg, opts) {
+    const suppressDupNote = !!(opts && opts.silentDup);
     const recs = state.devices.filter(d => d.dirty).map(toPushRec)
       .concat(tombs().filter(t => t.dirty).map(t => ({ id: t.id, updatedAt: Number(t.updatedAt) || Date.now(), deleted: true })));
-    let accepted = 0, i = 0;
+    let accepted = 0, i = 0, dupTotal = 0;
     while (i < recs.length) {
       const batch = [];
       let bytes = 0;
@@ -3880,11 +3915,14 @@
       const out = await postPush(code, cfg, batch);
       accepted += out.accepted;
       const ids = new Set(out.ids);
+      const dups = out.dups || new Set();
       for (const d of state.devices) {
         if (ids.has(d.id) && d.dirty) { d.dirty = false; await DB.update(d); }
       }
       setTombs(tombs().filter(t => !ids.has(t.id)));
+      dupTotal += dups.size;
     }
+    if (dupTotal && !suppressDupNote) { try { toast(T('dupAlready')); } catch (e) {} }
     return accepted;
   }
 
@@ -4503,6 +4541,7 @@
     return '<button class="admback" id="glBack" type="button">' + esc(T('admBack')) + '</button>' +
       '<div class="admlabel">' + esc(T(meta.t)) + '</div>' +
       '<button class="btn ghost" id="glGo" type="button"><span>' + esc(T(kind === 'errors' ? 'admRefreshErrors' : (kind === 'logs' ? 'admRefreshLogs' : 'admRefreshNotifs'))) + '</span></button>' +
+      (kind === 'errors' ? '<button class="btn ghost" id="glLogNow" type="button"><span>' + esc(T('logNow')) + '</span></button>' : '') +
       (kind === 'notifs' ? '<button class="btn ghost danger" id="glClear" type="button"><span>' + esc(T('admClear')) + '</span></button>' : '') +
       '<div class="admstat" id="glStat" hidden></div>' +
       '<div id="glList"><div class="soon">' + esc(T('admSaving')) + '</div></div>';
@@ -4529,8 +4568,8 @@
         esc([r.actorName || r.memberName || '', r.branchName || r.branchId || '', r.ts ? ago(r.ts) : ''].filter(Boolean).join(' · ')) +
         '</span></span></div>';
     }
-    const title = pick('name') || pick('message') || pick('msg') || pick('error') || pick('action') || pick('kind') || pick('title') || pick('deviceId') || pick('memberId') || '—';
-    const sub = [pick('branchName') || pick('branchId'), pick('memberName') || pick('savedBy') || pick('actorName'), pick('path') || pick('route'), pick('appVersion') || pick('version'), pick('status')]
+    const title = pick('name') || pick('message') || pick('msg') || pick('error') || pick('action') || pick('kind') || pick('title') || pick('device') || pick('deviceId') || pick('memberId') || '—';
+    const sub = [pick('device') && pick('deviceId') ? pick('device') : '', pick('owner'), pick('branchName') || pick('branchId'), pick('memberName') || pick('savedBy') || pick('actorName'), pick('path') || pick('route'), pick('appVersion') || pick('version'), pick('status'), pick('reportId') ? '#' + pick('reportId') : '']
       .filter(Boolean).join(' · ');
     const when = r.ts || r.at || r.createdAt || r.time || 0;
     return '<div class="brow"><span class="btxt"><b>' + esc(title.slice(0, 80)) + '</b><span>' +
@@ -4568,6 +4607,8 @@
     if (bk) bk.addEventListener('click', () => { state.admin.view = 'list'; renderAdmin(); });
     const go = $('#glGo');
     if (go) go.addEventListener('click', () => loadGeneric(kind));
+    const ln = $('#glLogNow');
+    if (ln) ln.addEventListener('click', () => { sendLogNow(ln); });
     const cl = $('#glClear');
     if (cl) cl.addEventListener('click', async () => {
       if (!window.confirm(T('admClearAsk'))) return;
@@ -5234,7 +5275,8 @@
       (canEnterAdmin() ? '<button class="btn ghost" id="ownAdminCode" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('admRelogin')) + '</span></button>' : '') +
       '<div class="mfield" style="margin-top:10px"><label>' + esc(T('admName')) + '</label><input id="ownTeamName" type="text" maxlength="60" value="' + esc(teamName()) + '"></div>' +
       '<button class="btn ghost" id="ownTeamNameSave" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('teamNameSave')) + '</span></button>' +
-      '<button class="btn ghost" id="ownRotate" type="button" style="width:100%"><span>' + esc(T('admRotate')) + '</span></button></div>';
+      '<button class="btn ghost" id="ownRotate" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('admRotate')) + '</span></button>' +
+      '<button class="btn ghost" id="ownLogNow" type="button" style="width:100%"><span>' + esc(T('logNow')) + '</span></button></div>';
   }
 
   async function loadOwnerActivity() {
@@ -5316,6 +5358,7 @@
       const b2 = $('#ownAdminCode'); if (b2) b2.addEventListener('click', focusAdminCode);
       const b3 = $('#ownTeamNameSave'); if (b3) b3.addEventListener('click', () => saveTeamName((($('#ownTeamName') || {}).value || '')));
       const b4 = $('#ownRotate'); if (b4) b4.addEventListener('click', rotateTeamCode);
+      const b5 = $('#ownLogNow'); if (b5) b5.addEventListener('click', () => { sendLogNow(b5); });
     }
   }
 
@@ -6683,9 +6726,8 @@
         setBtn(T('restore'), 'btnRestore') +
         '<input type="file" id="restoreIn" accept="application/json,.json" hidden>') +
       settingsGroup(T('setGroupDiag'),
-        '<label class="setrow"><span>' + esc(T('autoReport')) + '</span><span class="sw' + (autoReportOn() ? ' on' : '') + '"><input type="checkbox" id="swAutoReport"' + (autoReportOn() ? ' checked' : '') + '><i></i></span></label>' +
-        setBtn(T('logDownload'), 'btnDlog') +
-        '<button class="setbtn" id="btnErrReport" type="button"><span>' + esc(T('errReport')) + '</span></button>') +
+        setBtn(T('logNow'), 'btnLogNow') +
+        setBtn(T('logDownload'), 'btnDlog')) +
       settingsGroup(T('setGroupUpdates'),
         setBtn(T('checkUpdate'), 'btnCheck') +
         '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>') +
@@ -6704,16 +6746,10 @@
       openSettings();
     });
     $('#btnCloseSettings').addEventListener('click', closeSettings);
+    const lnBtn = $('#btnLogNow');
+    if (lnBtn) lnBtn.addEventListener('click', () => { sendLogNow(lnBtn); });
     const dlBtn = $('#btnDlog');
     if (dlBtn) dlBtn.addEventListener('click', dlogExport);
-    const erBtn = $('#btnErrReport');
-    if (erBtn) erBtn.addEventListener('click', sendErrorReport);
-    const arSw = $('#swAutoReport');
-    if (arSw) arSw.addEventListener('change', () => {
-      localStorage.setItem('dl.autoReport', arSw.checked ? '1' : '0');
-      arSw.parentElement.classList.toggle('on', arSw.checked);
-      if (arSw.checked) sendDailyLog(true);
-    });
     /* صفحة مزامنة الفريق اتشالت من الإعدادات — المزامنة مكانها شاشة الفريق */
     $('#btnCheck').addEventListener('click', async () => {
       const b = $('#btnCheck span');
@@ -7351,8 +7387,8 @@
     setInterval(snapshot, 5 * 60 * 1000);
     syncCatalog();
     setInterval(syncCatalog, 24 * 60 * 60 * 1000);
-    setInterval(autoSync, 60000);
-    window.addEventListener('online', () => { autoSync(); sendDailyLog(); });
+    setInterval(() => { autoSync(); sendDailyLog().catch(() => {}); retryPendingLog(); }, 60000);
+    window.addEventListener('online', () => { autoSync(); sendDailyLog(); retryPendingLog(); });
     setTimeout(() => sendDailyLog(), 8000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) autoSync(); });
     window.addEventListener('popstate', () => {
@@ -7370,6 +7406,7 @@
     return d.length > 4 ? '…' + d.slice(-4) : d;
   }
   function dlog(ev, data) {
+    if (typeof ev === 'string' && ev.indexOf('report_') !== 0 && ev.indexOf('error_report') !== 0 && (ev.indexOf('error') >= 0 || ev.indexOf('fail') >= 0)) sendDailyLogSoon();
     try {
       if (!dlogBuf) {
         dlogBuf = [];
@@ -7454,6 +7491,64 @@
   }
 
   /* ---------- السجل اليومي: عدّادات بس، من غير أي IMEI أو سيريال أو أسماء ---------- */
+  const LOG_PENDING = 'dl.logNowPending';
+  let logNowBusy = false;
+  async function sendLogNow(btn) {
+    if (logNowBusy) return false;
+    logNowBusy = true;
+    try { return await sendLogNow1(btn); } finally { logNowBusy = false; }
+  }
+  async function sendLogNow1(btn) {
+    const say = (t, bad) => { if (btn) { const sp = btn.querySelector ? (btn.querySelector('span') || btn) : btn; sp.textContent = t; if (btn.classList) btn.classList.toggle('bad', !!bad); } };
+    if (navigator.onLine === false) { try { localStorage.setItem(LOG_PENDING, '1'); } catch (e) {} say(T('logNowOffline'), true); toast(T('logNowOffline'), true); return false; }
+    say(T('logNowSending'));
+    const o = logRead();
+    const rid = 'LG-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+    const m = myMember() || {};
+    const body = {
+      kind: 'manual_report',
+      reportId: rid,
+      day: o.day,
+      shots: o.shots, readOk: o.readOk, readPartial: o.readPartial, readFail: o.readFail, saves: o.saves,
+      avgMs: o.msN ? Math.round(o.msSum / o.msN) : 0,
+      reasons: logTop(o.reasons), brands: logTop(o.brands), errors: logTop(o.errors),
+      ver: APP_VERSION,
+      platform: platName(),
+      device: myDevName(),
+      deviceId: deviceId(),
+      owner: m.name || localStorage.getItem('dl.savedBy') || '',
+      memberId: m.memberId || '',
+      branch: m.branchName || m.branch || '',
+      events: (dlogBuf || []).slice(-300)
+    };
+    try {
+      const res = await fetch(SYNC_BASE + '/log', { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(body) });
+      if (!res.ok) throw new Error('http ' + res.status);
+      let d = null; try { d = await res.json(); } catch (e) { d = null; }
+      const id = (d && (d.reportId || d.id || d.logId)) || rid;
+      o.sentAt = Date.now(); o.errSent = errTotal(o); logWrite(o);
+      try { localStorage.removeItem(LOG_PENDING); } catch (e) {}
+      const msg = T('logNowSent', { id: '#' + id });
+      say(msg);
+      toast(msg);
+      return true;
+    } catch (e) {
+      try { localStorage.setItem(LOG_PENDING, '1'); } catch (er) {}
+      say(T('logNowFail'), true);
+      toast(T('logNowFail'), true);
+      return false;
+    }
+  }
+  function retryPendingLog() {
+    if (localStorage.getItem(LOG_PENDING) !== '1') return;
+    if (navigator.onLine === false) return;
+    sendLogNow($('#btnLogNow') || $('#glLogNow') || $('#ownLogNow') || null).catch(() => {});
+  }
+  let logErrTimer = null, logErrAt = 0;
+  function sendDailyLogSoon() {
+    if (logErrTimer || (Date.now() - logErrAt) < 600000) return;
+    logErrTimer = setTimeout(() => { logErrTimer = null; logErrAt = Date.now(); sendDailyLog(false, 'error').catch(() => {}); }, 15000);
+  }
   const LOG_KEY = 'dl.dailyLog';
   function logToday() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function logRead() {
@@ -7473,25 +7568,36 @@
     const key = String(k).slice(0, 40);
     map[key] = (map[key] || 0) + 1;
   }
-  function autoReportOn() { return localStorage.getItem('dl.autoReport') !== '0'; }
+  function autoReportOn() { return true; }
   function logWrite(o) { try { localStorage.setItem(LOG_KEY, JSON.stringify(o)); } catch (e) {} }
   function logBump(k) {
     const o = logRead();
     if (typeof o[k] === 'number') o[k]++;
     logWrite(o);
   }
-  async function sendDailyLog(force) {
-    dlog('report_try', { force: !!force, auto: autoReportOn(), hasTeam: !!(localStorage.getItem('dl.teamCode') || '').trim() });
-    if (!autoReportOn() && !force) return;
-    const team = (localStorage.getItem('dl.teamCode') || '').trim();
-    if (!team) return;
-    const o = logRead();
-    if (!o.shots && !o.saves) return;
+  function logTop(map) { return Object.keys(map || {}).sort((a, b) => map[b] - map[a]).slice(0, 5).map((k) => ({ k: k, n: map[k] })); }
+  function platName() { const ua = navigator.userAgent || ''; return ua.indexOf('iPhone') >= 0 || ua.indexOf('iPad') >= 0 ? 'ios' : (/Android/.test(ua) ? 'android' : 'web'); }
+  function myDevName() {
+    const m = myMember() || {};
+    const bits = [m.name || '', (m.branchName || m.branch || '')].filter(Boolean);
+    return bits.join(' · ') || (localStorage.getItem('dl.savedBy') || '') || deviceId();
+  }
+
+  function errTotal(o) { let n = 0; const m = (o && o.errors) || {}; Object.keys(m).forEach((k) => { n += Number(m[k]) || 0; }); return n; }
+
+  async function sendDailyLog(force, why) {
+    if (!notifReady()) return;
+    const o0 = logRead();
+    // الإرسال تلقائي دايماً — مفيش خيار للمستخدم. لو النت قطع، بنستنى ونبعت أول ما يرجع
+    if (navigator.onLine === false) return;
     // تقرير واحد كل ٢٤ ساعة؛ لو فشل الإرسال بنحاول تاني أول ما النت يرجع
-    if (!force && o.sentAt && Date.now() - o.sentAt < 86400000) return;
+    if (!force && o0.sentAt && Date.now() - o0.sentAt < 86400000) return;
     // فشل قبل كده؟ محاولة كل ساعة بالكتير (مفيش spam)
-    if (!force && o.lastTry && Date.now() - o.lastTry < 3600000) return;
-    const top = (map) => Object.keys(map || {}).sort((a, b) => map[b] - map[a]).slice(0, 5).map((k) => ({ k: k, n: map[k] }));
+    if (!force && o0.lastTry && Date.now() - o0.lastTry < 3600000) return;
+    dlog('report_try', { why: why || 'timer', errors: errTotal(o0) });
+    const o = o0;
+    if (!o.shots && !o.saves) return;
+    const top = logTop;
     const body = {
       kind: 'daily_report',
       day: o.day,
@@ -7507,7 +7613,7 @@
         headers: authHeaders({ 'content-type': 'application/json' }),
         body: JSON.stringify(body)
       });
-      if (res.ok) { o.sentAt = Date.now(); logWrite(o); dlog('report_sent', { ok: 1 }); }
+      if (res.ok) { o.sentAt = Date.now(); o.errSent = errTotal(o); logWrite(o); dlog('report_sent', { ok: 1 }); }
       else { o.lastTry = Date.now(); logWrite(o); dlog('report_fail', { status: res.status }); }
     } catch (e) { o.lastTry = Date.now(); logWrite(o); dlog('report_fail', { msg: String((e && e.message) || e) }); }
   }
@@ -7795,7 +7901,7 @@
     if (!btn) return;
     /* الجرس ظاهر دايمًا: مفعّل لما فيه كود فريق، ومعطّل بسبب واضح لما مفيش */
     btn.hidden = false;
-    const on = !!syncCfg().code;
+    const on = notifReady();
     btn.classList.toggle('off', !on);
     btn.setAttribute('aria-disabled', on ? 'false' : 'true');
     btn.title = on ? T('notifTitle') : T('notifNoTeam');
@@ -7880,7 +7986,7 @@
     const ttl = $('#notifTitle'); if (ttl) ttl.textContent = T('notifTitle');
     const pb0 = $('#btnPushOn span'); if (pb0) pb0.textContent = T('pushOn');
     const ab0 = $('#btnNotifAll span'); if (ab0) ab0.textContent = T('notifAll');
-    if (!syncCfg().code) {
+    if (!notifReady()) {
       sheet.hidden = false;
       lockBody(true);
       ensureSheetClose();
@@ -7975,13 +8081,21 @@
       const row = ev.target.closest ? ev.target.closest('[data-nid]') : null;
       if (!row) return;
       const it = notifItems.find(x => x.id === row.dataset.nid);
-      if (it && !it.read) await notifRead({ ids: [it.id] });
+      if (it && !it.read) {
+        const ok = await notifRead({ ids: [it.id] });
+        if (ok) {
+          it.read = true;
+          row.classList.remove('unread');
+          const d0 = row.querySelector('.ndot'); if (d0) d0.remove();
+          notifUnreadN = Math.max(0, (notifUnreadN || 1) - 1);
+          paintBell();
+        }
+      }
       notifGo(it);
     });
     const all = $('#btnNotifAll');
     if (all) all.addEventListener('click', async () => {
-      if (!syncCfg().code) { toast(T('notifNoTeam'), true); return; }
-      if (!myMember() && !deviceToken()) { toast(T('syncNotApproved'), true); return; }
+      if (!notifReady()) { toast(T('notifNoTeam'), true); return; }
       const ok = await notifRead({ all: true });
       if (!ok) { toast(T('notifFail'), true); return; }
       notifItems = notifItems.map(x => Object.assign({}, x, { read: true }));
