@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.88';
+  const APP_VERSION = 'v10.89';
 
   const state = {
     devices: [],
@@ -2044,6 +2044,7 @@
     const q = state.search.trim().toLowerCase();
     return state.devices.filter(d => {
       if (state.brand !== '*' && brandOf(d) !== state.brand) return false;
+      if (state.newOnly && d.modelStatus !== 'new') return false;
       if (!q) return true;
       return [d.name, d.code, d.imei1, d.imei2, d.barcode, d.colour].some(v => v && String(v).toLowerCase().indexOf(q) >= 0);
     });
@@ -2058,8 +2059,10 @@
     const counts = new Map();
     state.devices.forEach(d => { const b = brandOf(d); counts.set(b, (counts.get(b) || 0) + 1); });
     const items = Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const newN = state.devices.filter(d => !d.deleted && d.modelStatus === 'new').length;
     let html = '<button type="button" data-brand="*"' + (state.brand === '*' ? ' class="on"' : '') + '>' +
-      esc(T('brandAll')) + '<b>' + num(state.devices.length) + '</b></button>';
+      esc(T('brandAll')) + '<b>' + num(state.devices.length) + '</b></button>' +
+      (newN ? '<button type="button" class="newchip' + (state.newOnly ? ' on' : '') + '" data-newonly="1">' + esc(T('mdlNew')) + '<b>' + num(newN) + '</b></button>' : '');
     items.forEach(([b, n]) => {
       html += '<button type="button" data-brand="' + esc(b) + '"' + (state.brand === b ? ' class="on"' : '') + '>' +
         esc(b) + '<b>' + num(n) + '</b></button>';
@@ -2067,6 +2070,7 @@
     const el = $('#brandChips');
     el.innerHTML = html;
     el.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
+      if (btn.dataset.newonly) { state.newOnly = !state.newOnly; renderList(); return; }
       state.brand = btn.dataset.brand;
       renderList();
     }));
@@ -2125,6 +2129,8 @@
       (d.serial ? '<span class="pill mono" dir="ltr"><i class="lbl">SN</i>' + esc(d.serial) + '</span>' : '') +
       (d.code ? '<span class="pill mono" dir="ltr">' + esc(d.code) + '</span>' : '') +
       (d.savedBy ? '<span class="pill by">' + esc(T('savedBy', { n: d.savedBy })) + '</span>' : '') +
+      (d.modelStatus === 'new' ? '<span class="pill newm">' + esc(T('mdlNew')) + '</span>' : '') +
+      (d.modelStatus === 'new' && isOwnerNow() ? '<button type="button" class="pill appr" data-approve-model="' + esc(d.name || '') + '">' + esc(T('mdlApprove')) + '</button>' : '') +
       '</div>' +
       '<div class="dev-imeis">' +
       '<div class="ik' + (d.imei1 ? '' : ' empty') + '"><span>IMEI 1</span><b>' + esc(d.imei1 || T('noImei')) + '</b></div>' +
@@ -2201,7 +2207,11 @@
     }
     body.innerHTML = html;
     body.querySelectorAll('.dev').forEach(el => {
-      el.addEventListener('click', () => openDetail(el.dataset.id));
+      el.addEventListener('click', (ev) => {
+        const ab = ev.target.closest('[data-approve-model]');
+        if (ab) { ev.stopPropagation(); approveModel(ab.dataset.approveModel); return; }
+        openDetail(el.dataset.id);
+      });
     });
     const more = $('#listMore');
     if (more) more.addEventListener('click', () => { state.listLimit = limit + 40; renderList(); });
@@ -3877,6 +3887,7 @@
       updatedAt: Number(r.updatedAt) || 0,
       savedBy: r.savedBy || '',
       deviceId: r.deviceId || '',
+      modelStatus: r.modelStatus || '',
       deleted: false,
       dirty: false
     };
@@ -5139,6 +5150,24 @@
     }
   }
 
+  /* v10.89: اعتماد موديل جديد — للمالك بس (السيرفر بيرفض غيره) */
+  async function approveModel(model) {
+    const m = String(model || '').trim();
+    if (!m) return;
+    if (!isOwnerNow()) { toast(T('mdlApproveOwner'), true); return; }
+    try {
+      await adminCall('/admin/models/approve', { model: m });
+      let n = 0;
+      for (const d of state.devices) {
+        if (String(d.name || '') === m && d.modelStatus !== 'approved') { d.modelStatus = 'approved'; n++; try { await DB.update(d); } catch (e) {} }
+      }
+      state.modelsNew = Math.max(0, Number(state.modelsNew || 0) - 1);
+      toast(T('mdlApproved', { n: num(n) }));
+      renderList();
+      try { renderAdmin(); } catch (e) {}
+    } catch (e) { toast(adminErrMsg(e), true); }
+  }
+
   async function loadCompare() {
     if (!isOwnerNow()) return;
     const st = $('#repStat'), box = $('#repList'), sum = $('#repSum');
@@ -5789,6 +5818,7 @@
     const repBad = rep && ((rep.readFail || 0) + (rep.readPartial || 0)) > 0;
     const needs = reqs.map(r => '<div class="row"><span class="pill warn">' + esc(T('ownReqPill')) + '</span><div class="txt"><b>' +
         esc(r.requestedName || r.employeeCode || T('memberNoName')) + '</b><span>' + esc([r.branchName || r.branchId || '', ago(r.createdAt)].filter(Boolean).join(' · ')) + '</span></div></div>').join('') +
+      (Number(state.modelsNew || 0) > 0 ? '<div class="row"><span class="pill newm">' + esc(T('mdlNew')) + '</span><div class="txt"><b>' + esc(T('mdlNewCount', { n: num(state.modelsNew) })) + '</b><span>' + esc(T('mdlNewHint')) + '</span></div></div>' : '') +
       (repBad ? '<div class="row"><span class="pill">' + esc(T('ownRepPill')) + '</span><div class="txt"><b>' + esc(T('ownRepToday')) + '</b><span>' +
         esc(T('admRepLine', { s: num(rep.shots || 0), a: num(rep.readOk || 0), b: num(rep.readPartial || 0), c: num(rep.readFail || 0), d: num(rep.saves || 0), m: num(Math.round(Number(rep.avgMs) || 0)) })) + '</span></div></div>' : '');
     return '<div class="ocard" id="ownNeedsCard"><h3>' + esc(T('ownNeeds')) + '</h3><div id="ownNeeds">' + ownerNeedsHtml() + '</div></div>' +
@@ -6988,6 +7018,10 @@
       if (repeatOn()) { try { applyLastChoices(); } catch (e) {} }
     } catch (e) { bad = true; }
     try { paintConnChip(); } catch (e) {}
+    if (isOwnerNow()) {
+      try { const mo = await withTimeout(adminCall('/models'), 8000, 'models'); state.modelsNew = Number((mo && mo.newCount) || 0); } catch (e) {}
+      try { renderAdmin(); } catch (e) {}
+    }
   }
 
   function paintOfflineBanner() {
