@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.59';
+  const APP_VERSION = 'v10.60';
 
   const state = {
     devices: [],
@@ -4977,26 +4977,28 @@
     const badges = [];
     const isHeadNow = !!(m.isHead || (m.permissions && m.permissions.admin));
     /* v10.58: المالك بيظهر «مسؤول قسم» زي باقي المسؤولين + بادج «مطور» بلون مختلف */
-    const roleText = isHeadNow ? T('roleAdmin') : (m.role ? roleLabel(m.role) : '');
+    const roleText = m.ownerMember ? T('roleManager') : (isHeadNow ? T('roleAdmin') : (m.role ? roleLabel(m.role) : ''));
     /* الـbadge مايتكررش لو هو نفسه الدور أو فاضي */
     const norm = (v) => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
     const ROLE_ALIASES = ['رئيس قسم', 'مسؤول قسم', 'head of department', 'team leader', 'admin', 'manager'];
     const bTxt = String(m.badge || '').trim();
     const bKey = norm(bTxt);
-    const dupBadge = !bTxt || bKey === norm(roleText) || bKey === norm(m.role) || (roleText && ROLE_ALIASES.indexOf(bKey) >= 0);
+    const dupBadge = !bTxt || bKey === norm(roleText) || bKey === norm(m.role) || (roleText && ROLE_ALIASES.indexOf(bKey) >= 0) ||
+      (m.ownerMember && bKey === norm(T('badgeDev')));   /* «مطور» مرة واحدة بس */
     if (bTxt && !dupBadge) badges.push('<i class="mbadge">' + esc(bTxt) + '</i>');
     if (roleText) badges.push('<i class="mrole">' + esc(roleText) + '</i>');
     if (m.ownerMember) badges.push('<i class="mdev">' + esc(T('badgeDev')) + '</i>');
     if (m.disabled) badges.push('<i class="moff">' + esc(T('admDisabled')) + '</i>');
     if (!m.deviceId) badges.push('<i class="mready">' + esc(T('admReady')) + '</i>');
     if (m.deviceId === me) badges.push('<i class="myou">' + esc(T('admYou')) + '</i>');
-    const permCount = ADMIN_PERMS_OWNER.filter(k => m.permissions && m.permissions[k]).length;
+    const permList = (m.ownerMember || (m.permissions && m.permissions.admin)) ? ADMIN_PERMS_OWNER : SERVER_PERMS;
+    const permCount = permList.filter(k => m.permissions && m.permissions[k]).length;
     const initial = String(m.owner || m.name || '\u061f').trim().charAt(0);
     const state = m.disabled ? T('admDisabled') : (m.deviceId ? T('admStateLinked') : T('admReadyHint'));
     const metaBits = [
       m.deviceId ? T('memberSeen', { t: ago(m.lastSeen) }) : '\u2014',
       num(m.records || 0) + ' ' + T('admRecs'),
-      T('admPermsShort') + ' ' + num(permCount) + '/5',
+      T('admPermsShort') + ' ' + num(permCount) + '/' + num(permList.length),
       state
     ];
     return '<div class="mrow" role="button" tabindex="0" data-dev="' + esc(m.deviceId || '') + '" data-mid="' + esc(m.memberId || '') + '">' +
