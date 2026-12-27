@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.25';
+  const APP_VERSION = 'v10.26';
 
   const state = {
     devices: [],
@@ -4372,7 +4372,11 @@
     return !!(y && y.ownerMember);
   }
   function permsList() { return amOwner() ? ADMIN_PERMS_OWNER : SERVER_PERMS; }
-  function isOwnerNow() { return !!(adminCode() || amOwner()); }
+  /* المالك بس: عضو المالك، أو كود إدارة اتأكد منه السيرفر فعلاً.
+     كود قديم/مرفوض مايفتحش شاشات المالك — عشان مفيش شاشة «كل الفروع» تظهر وتفضل فاضية */
+  function adminOk() { try { return localStorage.getItem('dl.adminOk') === '1'; } catch (e) { return false; } }
+  function setAdminOk(on) { try { if (on) localStorage.setItem('dl.adminOk', '1'); else localStorage.removeItem('dl.adminOk'); } catch (e) {} }
+  function isOwnerNow() { return !!(amOwner() || (adminCode() && adminOk())); }
 
   function canAdmin() {
     if (adminCode()) return true;
@@ -4665,7 +4669,9 @@
       const err = new Error((data && data.error) || String(res.status));
       err.status = res.status;
       err.data = data;
+      if (res.ok && adminCode()) setAdminOk(true);
       if (res.status === 401 && (data && data.error) === 'bad_admin_code') {
+        setAdminOk(false);
         localStorage.removeItem('dl.adminCode');
         state.admin.needCode = true;
         try { localStorage.setItem('dl.needCode', '1'); } catch (e) {}
@@ -5123,6 +5129,7 @@
       const v = (($('#admCodeIn') || {}).value || '').trim();
       if (!v) { adminStatus(T('admBadCode'), true); return; }
       localStorage.setItem('dl.adminCode', v);
+      setAdminOk(true);
       adminStatus(T('admSaving'));
       try {
         const out = await adminCall('/admin/members');
@@ -5285,6 +5292,7 @@
     const relog = $('#admRelogin');
     if (relog) relog.addEventListener('click', () => {
       localStorage.removeItem('dl.adminCode');
+      setAdminOk(false);
       state.admin.members = [];
       state.admin.requests = [];
       state.admin.view = 'list';
@@ -5947,6 +5955,7 @@
     const st = $('#admSheetStat');
     if (!code) { if (st) { st.hidden = false; st.className = 'admstat bad'; st.textContent = T('admBadCode'); } return; }
     localStorage.setItem('dl.adminCode', code);
+    setAdminOk(true);
     if (st) { st.hidden = false; st.className = 'admstat'; st.textContent = T('admSaving'); }
     try {
       const out = await adminCall('/admin/members');
@@ -6034,7 +6043,7 @@
     const isAdm = canAdmin();
     const tabsHtml = '<div class="teamtabs">' +
       '<button type="button" data-ttab="team" class="' + (tab === 'team' ? 'on' : '') + '">' + esc(T('tabTeam')) + '</button>' +
-      (isAdm ? '<button type="button" data-ttab="admin" class="' + (tab === 'admin' ? 'on' : '') + '">' + esc(T('tabAdmins')) + '</button>' : '') +
+      (isAdm ? '<button type="button" data-ttab="admin" class="' + (tab === 'admin' ? 'on' : '') + '">' + esc(T(isOwnerNow() ? 'tabAdmins' : 'tabBranchAdmin')) + '</button>' : '') +
       '</div>';
     const adminTabHtml = isAdm
       ? '<div class="ttab-body"' + (tab === 'admin' ? '' : ' hidden') + '><div id="adminBody"><div class="adm-loading">' + esc(T('admSaving')) + '</div><div class="admstat" id="admStat" hidden></div></div></div>'
