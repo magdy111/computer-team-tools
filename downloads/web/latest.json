@@ -1,13 +1,13 @@
 {
- "version": "v10.210",
- "sha256": "8ab1bb2868111f3af664acc80024475161ee2d2e9fc86ea6f17f86f7c3dc5a9e",
- "size": 5361191,
+ "version": "v10.211",
+ "sha256": "c4177f68ae6381557a4b9193a15cdd35897ebb5a4be3fc33c1da5d30182a375e",
+ "size": 5362353,
  "count": 65,
  "files": [
   {
    "path": "app-version.json",
    "size": 49,
-   "sha256": "41a6292ec0709e9c15e30815203a49a09a614fb83e45add5832668e3ef8ea37b"
+   "sha256": "97bc9c32ffe0b892669fd3036c3940b1d4119b268090d97ee411f12d05ad7087"
   },
   {
    "path": "brands/apple.json",
@@ -111,8 +111,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 132148,
-   "sha256": "a829ba9ddbcf6629279e2107b651b69306171e9c9d998c285e0e207e1a3ff594"
+   "size": 132541,
+   "sha256": "ddb228de8fda6570146c137b35d0a418833c11ce58a11df2f8ef0394be74f19e"
   },
   {
    "path": "css/fonts.css",
@@ -181,13 +181,13 @@
   },
   {
    "path": "index.html",
-   "size": 36492,
-   "sha256": "7e6fd33854cee6d3f7de74708f289dd1a03969a24254d74984fe99e65bd925d3"
+   "size": 36785,
+   "sha256": "9c0fb19e161e9079df5a97b21208683c7172cf1a8333ed6e0eb300fd32fa9ada"
   },
   {
    "path": "js/app.js",
-   "size": 682480,
-   "sha256": "813ca637485279ab1b0b8b3fc00790f5ad5d338b8fd00fc82f407a0472fca7cf"
+   "size": 684696,
+   "sha256": "2c62265fbacacdb2ad4f35801dd8aee990ddf38c92ae4f14193bc6ef4fe19738"
   },
   {
    "path": "js/bcworker.js",
@@ -206,8 +206,8 @@
   },
   {
    "path": "js/i18n.js",
-   "size": 104562,
-   "sha256": "848b06792feff1549bc69b16d3f50918d535e0ff78fc18a738eab1568869aba7"
+   "size": 104896,
+   "sha256": "62c56dde06f53b2db9159eeac6419b5936b301745ba9c6fdef7c6cbf03e2eb74"
   },
   {
    "path": "js/label.js",
@@ -237,7 +237,7 @@
   {
    "path": "sw.js",
    "size": 4871,
-   "sha256": "8dedf4f04a04f82f8467fe14d64bd5aaefaf3a4c2ca91dd93108185fe3b673c8"
+   "sha256": "2ac4c78103fcd38fac97b3052cdfa07c88aae821c1476bcb700b623c97ce607a"
   },
   {
    "path": "tac/apple.json",
