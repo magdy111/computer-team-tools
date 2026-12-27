@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.156';
+  const APP_VERSION = 'v10.157';
 
   const state = {
     devices: [],
@@ -3981,6 +3981,105 @@
     return false;
   }
 
+  /* ---------- v10.157: قراءات متعددة على نفس اللقطة + دمج بالأغلبية ---------- */
+  let lastStill = null, readPasses = [];
+  function normVal(v) { return String(v == null ? '' : v).replace(/[\s\u200f\u200e\-]/g, '').toUpperCase(); }
+  function stillVariant(still, k) {
+    const filters = ['', 'contrast(1.35)', 'brightness(1.12) contrast(1.12)', 'grayscale(1) contrast(1.5)', 'brightness(0.92) contrast(1.25)'];
+    const scale = k === 4 ? 1.35 : 1;
+    const w = Math.round(still.w * scale), h = Math.round(still.h * scale);
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    if (!ctx) return still;
+    try { ctx.filter = filters[k] || ''; } catch (e) {}
+    ctx.drawImage(still.src, 0, 0, still.w, still.h, 0, 0, w, h);
+    return { src: c, w: w, h: h, kind: 'canvas', variant: k };
+  }
+  /* دمج: الأغلبية لكل حقل، الحقل اللي فشل في قراءة يتكمّل من قراءة تانية، والتعادل = مش متأكد */
+  function mergePasses(passes) {
+    const keys = ['name', 'model', 'storage', 'ram', 'colour', 'serial', 'imei1', 'imei2'];
+    const fields = {}, conf = {}, stat = {};
+    keys.forEach((k) => {
+      const votes = {};
+      let seen = 0;
+      (passes || []).forEach((p) => {
+        const v = p && p.fields && p.fields[k];
+        if (!v) return;
+        seen++;
+        const nv = normVal(v);
+        if (!nv) return;
+        if (!votes[nv]) votes[nv] = { c: 0, raw: v };
+        votes[nv].c++;
+      });
+      const list = Object.keys(votes).map((x) => ({ v: x, c: votes[x].c, raw: votes[x].raw })).sort((a, b) => b.c - a.c);
+      if (!list.length) { fields[k] = ''; conf[k] = 0; stat[k] = { seen: seen, agree: 0, tie: false }; return; }
+      const tie = list.length > 1 && list[0].c === list[1].c;
+      fields[k] = list[0].raw;
+      conf[k] = tie ? -1 : list[0].c;
+      stat[k] = { seen: seen, agree: list[0].c, tie: tie, variants: list.length };
+    });
+    return { fields: fields, conf: conf, stat: stat, passes: (passes || []).length };
+  }
+  async function reReadStill(where) {
+    if (!lastStill) return null;
+    const t0 = Date.now();
+    const before = Object.assign({}, state.draft);
+    const pass = (readPasses || []).length;
+    const variant = stillVariant(lastStill, pass % 5);
+    let fields = {};
+    try {
+      const r = await analyzeStill(variant);
+      fields = (r && r.fields) || {};
+    } catch (e) { fields = {}; }
+    readPasses.push({ fields: fields, variant: pass % 5, ms: Date.now() - t0 });
+    const merged = mergePasses(readPasses);
+    /* اليدوي يغلب: أي حقل عدّله المستخدم بإيده مش بيتغيّر */
+    const rf0 = state.readFields || {};
+    const manual = {};
+    ['name', 'model', 'storage', 'ram', 'colour', 'serial', 'imei1', 'imei2'].forEach((k) => {
+      const key = k === 'model' ? 'code' : k;
+      if (rf0[key] && before[k] && String(before[k]) !== String(rf0[key])) manual[k] = true;  /* عدّله بإيده */
+    });
+    Object.keys(merged.fields).forEach((k) => {
+      if (manual[k]) { merged.fields[k] = before[k]; return; }
+      /* قراءة واحدة بس متفق عليها بين قراءتين+ = مش كفاية لتغيير حقل حساس */
+      const st = merged.stat[k] || {};
+      if (merged.passes >= 2 && st.agree < 2 && ['colour', 'storage', 'ram', 'serial', 'imei1', 'imei2'].indexOf(k) >= 0) {
+        merged.fields[k] = before[k] || '';
+      }
+    });
+    try { applyOcrFields(merged.fields, 90, true); } catch (e) {}
+    /* الثقة: قراءة واحدة أو تعادل = «مش متأكد» */
+    state.unsure = state.unsure || {};
+    ['imei1', 'imei2', 'serial'].forEach((k) => {
+      if (!merged.fields[k]) return;
+      const st = merged.stat[k] || {};
+      if (st.tie || st.agree < 2) state.unsure[k] = true;
+    });
+    /* لوج العينة */
+    const changed = [];
+    ['name', 'model', 'storage', 'ram', 'colour', 'serial', 'imei1', 'imei2'].forEach((k) => {
+      const a = before[k] || '', b = state.draft[k] || '';
+      if (a !== b) changed.push({ field: k, before: a, after: b });
+    });
+    const unread = Object.keys(merged.fields).filter((k) => !merged.fields[k]);
+    const rec = {
+      passes: readPasses.length,
+      changed: changed,
+      unread: unread,
+      tie: Object.keys(merged.stat).filter((k) => merged.stat[k].tie),
+      model: state.draft.name || state.draft.model || '',
+      deviceId: (state.deviceId || ''),
+      where: where || 'review',
+      at: Date.now()
+    };
+    state.sampleLog = rec;
+    try { dlog('reread', rec); } catch (e) {}
+    return { merged: merged, rec: rec };
+  }
+  function reReadReset() { lastStill = null; readPasses = []; }
+
   function applyOcrFields(f, conf, silent) {
     const filled = [];
     const d = state.draft;
@@ -4443,6 +4542,8 @@
     const img = $('#shotPreview');
     if (img) { img.hidden = true; img.src = ''; }
     if ($('#btnRetake')) $('#btnRetake').hidden = true;
+    if ($('#btnReread')) $('#btnReread').hidden = true;
+    try { reReadReset(); } catch (e) {}
     if ($('#btnStart')) $('#btnStart').hidden = false;
     const b = $('#btnStart');
     if (b && !Scanner.isActive()) b.click();
@@ -9979,6 +10080,13 @@
     });
 
     $('#btnRetake').addEventListener('click', () => retakePhoto());
+    if ($('#btnReread')) $('#btnReread').addEventListener('click', async () => {
+      const btn = $('#btnReread');
+      if (btn) btn.disabled = true;
+      haptic('tap');
+      try { await reReadStill('review'); } catch (e) {}
+      if (btn) btn.disabled = false;
+    });
     $('#jobBtn').addEventListener('click', () => {
       if (state.job && state.job.state === 'failed') { retakePhoto(); return; }
       openReviewSheet();
@@ -10105,6 +10213,7 @@
         /* الوضع التلقائي: نظبط الإطار على التيكت المكتشف، وبعدها نقص على الإطار بس */
         try { tkAutoFit(shot0); } catch (e) {}
         const still = tkCropStill(shot0);
+        try { lastStill = still; readPasses = []; } catch (e) {}
         dlog('shot_captured', { kind: still.kind, w: still.w, h: still.h, frame: tkState ? { w: +tkState.w.toFixed(3), h: +tkState.h.toFixed(3), auto: !!tkState.auto } : null });
         // نقفل الكاميرا فورًا ونعرض الصورة الملتقطة — كل التحليل من الصورة دي
         try {
@@ -10121,6 +10230,7 @@
           bcStopLive();
           tkShow(false);
       if ($('#btnRetake')) $('#btnRetake').hidden = false;
+      if ($('#btnReread')) $('#btnReread').hidden = false;
           if ($('#btnStart')) $('#btnStart').hidden = true;
         } catch (e) {}
         showShotProgress(true, 14, T('stepAnalyze'));
@@ -11429,5 +11539,5 @@
   document.addEventListener('DOMContentLoaded', () => setTimeout(ensureSheetCloseHook, 500));
   document.addEventListener('DOMContentLoaded', boot);
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
-  window.__app = { state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
