@@ -446,7 +446,8 @@
 
     admDeleteAskN: 'أحذف العضو {n}؟ عنده {r} سجل — الحذف بيشيله من القايمة، والسجلات بتفضل على السيرفر.',
     syncOffline: 'مفيش اتصال — السجلات محفوظة على الجهاز وهتترفع لما النت يرجع',
-    syncServerDown: 'الخادم غير متاح الآن — أعد المحاولة بعد قليل',
+    syncServerDown: 'الخادم غير متاح — ستتم إعادة المحاولة تلقائيًا',
+    updateNeeded: 'إصدار التطبيق قديم — حدّث التطبيق للمتابعة',
     joinDeviceLinked: 'الجهاز ده مربوط بعضو بالفعل — بحدّث بياناتك',
     admDeleteSelf: 'مش هينفع تحذف جهازك انت',
     admDeleted: 'اتحذف',
@@ -1115,7 +1116,8 @@
 
     admDeleteAskN: 'Delete member {n}? They have {r} records - the member is removed, the records stay on the server.',
     syncOffline: 'No connection - records are saved on this device and will upload when you are back online',
-    syncServerDown: 'The server is not available right now - try again shortly',
+    syncServerDown: 'The server is not available - retrying automatically',
+    updateNeeded: 'This app version is too old - update the app to continue',
     joinDeviceLinked: 'This device is already linked to a member - refreshing your data',
     admDeleteSelf: 'You cannot delete your own device',
     admDeleted: 'Deleted',
