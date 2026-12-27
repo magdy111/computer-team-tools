@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.210';
+  const APP_VERSION = 'v10.211';
 
   const state = {
     devices: [],
@@ -5928,10 +5928,27 @@
       return { x: x, y: y, w: w, h: h };
     } catch (e) { return f; }
   }
+  /* v10.211: المربع البصري — مربع ١:١ في فضاء الفيديو الحقيقي، متوسط على الفيديو */
+  function tkSquare() {
+    try {
+      const cam = $('#cam');
+      const vw = cam && cam.videoWidth ? cam.videoWidth : 0;
+      const vh = cam && cam.videoHeight ? cam.videoHeight : 0;
+      if (!vw || !vh) return null;
+      const side = Math.min(vw, vh);
+      const w = side / vw, h = side / vh;
+      return { x: (1 - w) / 2, y: (1 - h) / 2, w: w, h: h, auto: true, square: true };
+    } catch (e) { return null; }
+  }
   function tkApply() {
     const el = $('#tkFrame');
     if (!el) return;
     let raw = tkState || tkLoad();
+    /* المربع الافتراضي بيتحسب من مقاس الفيديو الفعلي (مش من CSS) */
+    if (raw && !raw.manual) {   /* v10.211: المربع هو الافتراضي إلا لو المستخدم سحب بإيده */
+      const sq = tkSquare();
+      if (sq) raw = sq;
+    }
     /* v10.158: في فيو فايندر مربّع والفيديو 16:9، الإطار الافتراضي بيتحسب على المنطقة الظاهرة فعلاً */
     try {
       const cam0 = $('#cam');
@@ -5962,6 +5979,12 @@
     if (ab) { ab.classList.toggle('on', !!raw.auto); ab.setAttribute('aria-pressed', raw.auto ? 'true' : 'false'); }
   }
 
+  /* v10.211: المربع بيتحسب بعد ما نعرف مقاس الفيديو الفعلي */
+  try {
+    document.addEventListener('loadedmetadata', (ev) => {
+      try { if (ev && ev.target && ev.target.id === 'cam') tkApply(); } catch (e) {}
+    }, true);
+  } catch (e) {}
   function tkShow(on) {
     const el = $('#tkFrame');
     if (!el) return;
@@ -6243,16 +6266,16 @@
     const t0 = Date.now();
     const step = (k, p) => { try { if (onStep) onStep(k, p); } catch (e) {} };
     step('prepare', 12);
-    // ١) كشف الملصق بعتبة محلية، وبعده الطريقة القديمة — وبنقبل اللي جوه الإطار بس
+    /* v10.211: المربع البصري للعرض بس — التحليل بيمشي على صندوق الكشف فين ما كان.
+       لو مفيش صندوق، نقرا الفريم كامل (مش منطقة المربع). */
     const fr = guideFrame(still);
     let box = detectLabelAdaptive(still);
-    if (!box || !insideFrame(box, fr)) {
+    if (!box) {
       const b2 = labelBoxStill(still);
-      if (b2 && insideFrame(b2, fr) && b2.frac < 0.95) box = b2;
+      if (b2 && b2.frac < 0.95) box = b2;
     }
-    if (!box || !insideFrame(box, fr)) {
-      // مفيش ملصق جوه الإطار: نقرا الإطار نفسه ونسجّل إن السبب هو الملصق بره الإطار
-      box = { vx: fr.vx, vy: fr.vy, vw: fr.vw, vh: fr.vh, center: true };
+    if (!box) {
+      box = { vx: 0, vy: 0, vw: still.w, vh: still.h, center: true };
       out.noLabelInside = true;
     }
     out.label = box;
@@ -6650,8 +6673,8 @@
   }
 
   function showLabelBox(rect, ready, hold) {
-    /* الإطار الجديد (بمقابض) هو الوحيد اللي بيترسم — المستطيل القديم بيتشال */
-    if ($('#tkFrame') && !$('#tkFrame').hidden) { const old = $('#camLabelBox'); if (old) old.hidden = true; return; }
+    /* v10.211: المربع البصري للعرض بس، وصندوق الكشف بيترسم معاه كإطار رفيع —
+       المستخدم لازم يشوف التطبيق شايف إيه فعلًا */
     const el = $('#camLabelBox');
     if (!el) return;
     const cam = $('#cam');
@@ -7358,6 +7381,34 @@
     } catch (e) { return false; }
   }
 
+  /* v10.211: التحديث الإجباري — minVersion من version.json مقابل نسخة الغلاف */
+  function nativeCode() {
+    try {
+      const v = window.__nativeVersionCode || (window.DeviceLogNative && window.DeviceLogNative.versionCode) || 0;
+      return Number(v) || 0;
+    } catch (e) { return 0; }
+  }
+  async function checkMinVersion() {
+    try {
+      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+      if (!r.ok) return;
+      const d = await r.json();
+      const min = Number(d && d.minVersion) || 0;
+      const mine = nativeCode();
+      if (!min || !mine || mine >= min) return;
+      const apk = d.apk || d.url || d.downloadUrl || '';
+      const el = $('#forceUpd');
+      if (el) {
+        const t = $('#forceUpdT'); if (t) t.textContent = T('forceUpdTitle');
+        const b = $('#forceUpdB'); if (b) b.textContent = T('forceUpdBtn');
+        const s2 = $('#forceUpdS'); if (s2) s2.textContent = T('forceUpdNote', { n: String(min) });
+        if (apk && b) { b.onclick = () => { try { location.href = apk; } catch (e) {} }; }
+        el.hidden = false;
+        dlog('force_update', { mine: mine, min: min });
+      }
+    } catch (e) {}
+  }
+
   async function checkAppVersion() {
     try {
       const res = await fetch('app-version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -7421,6 +7472,7 @@
     navigator.serviceWorker.addEventListener('controllerchange', () => { tryApplyUpdate(false); });
     checkForUpdate();
     checkAppVersion();
+    checkMinVersion();
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkForUpdate(); checkAppVersion(); } });
     setInterval(checkForUpdate, 5 * 60 * 1000);
     setInterval(checkAppVersion, 10 * 60 * 1000);
