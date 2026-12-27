@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.66';
+  const APP_VERSION = 'v10.71';
 
   const state = {
     devices: [],
@@ -1901,7 +1901,21 @@
     } catch (e) { toast(T('restoreFail'), true); }
   }
 
+  let saveBusy = false;
   async function saveDevice() {
+    if (saveBusy) return;                 /* v10.71: قفل على مستوى الدالة — دوسة واحدة بس */
+    saveBusy = true;
+    const saveBtn0 = $('#btnSave');
+    if (saveBtn0) { saveBtn0.disabled = true; saveBtn0.classList.add('busy'); }
+    try { await saveDeviceInner(); }
+    finally {
+      saveBusy = false;
+      if (saveBtn0) saveBtn0.classList.remove('busy');
+      try { refreshFields(); } catch (e) {}
+    }
+  }
+
+  async function saveDeviceInner() {
     const d = state.draft;
     const errEl = $('#scanErr');
     const fail = (msg, sel) => {
@@ -5546,6 +5560,12 @@
   function ownerSegHtml() {
     const reqN = (state.admin.requests || []).length;
     const labels = { overview: 'ownOverview', branches: 'ownBranches', members: 'ownMembers', reports: 'ownReports', log: 'ownLog', tools: 'ownTools' };
+    setTimeout(() => {
+      try {
+        const on = document.querySelector('#adminBody .oseg .on');
+        if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+      } catch (e) {}
+    }, 60);
     return '<div class="oseg">' + OWNER_TABS.map(t =>
       '<button type="button" class="' + (ownerTab() === t ? 'on' : '') + '" data-otab="' + t + '">' +
       esc(T(labels[t])) + (t === 'members' && reqN ? ' <b class="obadge">' + num(reqN) + '</b>' : '') + '</button>').join('') + '</div>';
@@ -7996,6 +8016,7 @@
     bindInputs();
     wire();
     wireNotifs();
+    try { wireSearch(); } catch (e) {}
     wireBranchSheets();
   wireBrRenameSheet();
   wireOffline();
@@ -8692,6 +8713,107 @@
     }
     const url = it && it.data && it.data.url;
     if (url && typeof url === 'string') { try { location.hash = ''; location.pathname = url; } catch (e) {} }
+  }
+
+  /* ---------- v10.67: البحث السريع (فروع / أعضاء / سجلات) ---------- */
+  let searchTimer = 0;
+
+  function openSearch() {
+    const sheet = $('#searchSheet');
+    if (!sheet) return;
+    sheet.hidden = false;
+    lockBody(true);
+    ensureSheetClose();
+    const inp = $('#searchIn');
+    if (inp) { inp.value = ''; setTimeout(() => { try { inp.focus(); } catch (e) {} }, 120); }
+    renderSearch('');
+    if (notifReady()) {
+      if (!(state.admin.members || []).length) adminCall('/admin/members').then(o => { state.admin.members = (o && (o.members || o.items)) || []; }).catch(() => {});
+      if (!(state.branches || []).length) adminCall('/admin/branches').then(o => { state.branches = (o && o.branches) || []; }).catch(() => {});
+    }
+  }
+
+  function searchResults(q) {
+    const term = String(q || '').trim().toLowerCase();
+    const out = { branches: [], members: [], records: [] };
+    if (!term) return out;
+    const hit = (v) => String(v || '').toLowerCase().indexOf(term) >= 0;
+    out.branches = (state.branches || []).filter(b => hit(b.name) || hit(b.branchId));
+    out.members = (state.admin.members || []).filter(m => hit(m.name) || hit(m.owner) || hit(m.employeeCode) || hit(m.branchName));
+    out.records = (state.devices || []).filter(d => !d.deleted && (hit(d.imei1) || hit(d.imei2) || hit(d.serial) || hit(d.barcode) || hit(d.name)));
+    return out;
+  }
+
+  function renderSearch(q) {
+    const box = $('#searchOut');
+    if (!box) return;
+    const r = searchResults(q);
+    const term = String(q || '').trim();
+    if (!term) { box.innerHTML = '<div class="empty">' + esc(T('searchHint')) + '</div>'; return; }
+    const total = r.branches.length + r.members.length + r.records.length;
+    if (!total) { box.innerHTML = '<div class="empty">' + esc(T('searchNone')) + '</div>'; return; }
+    const grp = (title, items, kind, more) => {
+      if (!items.length) return '';
+      return '<div class="sgrp"><div class="sgrph">' + esc(title) + ' <b>' + num(items.length) + '</b></div>' +
+        items.slice(0, 5).map(it => it.html).join('') +
+        (items.length > 5 ? '<button type="button" class="smore" data-more="' + kind + '">' + esc(T('searchAll')) + ' · ' + num(items.length) + '</button>' : '') +
+        '</div>';
+    };
+    const bHtml = r.branches.map(b => ({ html: '<button type="button" class="srow" data-sb="' + esc(b.branchId) + '"><span class="sico">■</span><span class="stxt"><b>' + esc(b.name || b.branchId) + '</b><span>' + esc(memberGroupCount(Number(b.members) || 0)) + '</span></span></button>' }));
+    const mHtml = r.members.map(m => ({ html: '<button type="button" class="srow" data-sm="' + esc(m.memberId || '') + '"><span class="sico">●</span><span class="stxt"><b>' + esc(m.name || m.owner || '') + '</b><span>' + esc([m.branchName || '', m.employeeCode || ''].filter(Boolean).join(' · ')) + '</span></span></button>' }));
+    const dHtml = r.records.map(d => ({ html: '<button type="button" class="srow" data-sd="' + esc(d.id) + '"><span class="sico">□</span><span class="stxt"><b>' + esc(d.name || d.code || '') + '</b><span dir="ltr">' + esc(d.imei1 || d.serial || '') + '</span></span></button>' }));
+    box.innerHTML = grp(T('searchBranches'), bHtml, 'branches') + grp(T('searchMembers'), mHtml, 'members') + grp(T('searchRecords'), dHtml, 'records');
+    $$('#searchOut [data-sb]').forEach(b => b.addEventListener('click', () => {
+      closeSearch();
+      if (!canAdmin()) { toast(T('searchNoAccess'), true); return; }
+      state.ownerTab = 'branches'; state.ownerInner = '';
+      try { localStorage.setItem('dl.ownerTab', 'branches'); } catch (e) {}
+      setTab('team'); renderTeamScreen();
+    }));
+    $$('#searchOut [data-sm]').forEach(b => b.addEventListener('click', () => {
+      closeSearch();
+      if (!canAdmin()) { toast(T('searchNoAccess'), true); return; }
+      const mid = b.dataset.sm;
+      state.teamTab = 'admin';
+      setTab('team'); renderTeamScreen();
+      const openIt = () => {
+        const m = (state.admin.members || []).find(x => x.memberId === mid);
+        if (!m) return false;
+        state.admin.current = m;
+        try { openMemberMenu(mid); } catch (e) {}
+        return true;
+      };
+      if (!openIt()) setTimeout(openIt, 600);   /* لو القايمة لسه بتتحمل */
+    }));
+    $$('#searchOut [data-sd]').forEach(b => b.addEventListener('click', () => { closeSearch(); setTab('list'); openDetail(b.dataset.sd); }));
+    $$('#searchOut [data-more]').forEach(b => b.addEventListener('click', () => {
+      const kind = b.dataset.more;
+      closeSearch();
+      if (kind === 'members' && canAdmin()) { state.ownerTab = 'members'; state.ownerInner = 'list'; setTab('team'); renderTeamScreen(); }
+      else if (kind === 'branches' && canAdmin()) { state.ownerTab = 'branches'; setTab('team'); renderTeamScreen(); }
+      else setTab('list');
+    }));
+  }
+
+  function closeSearch() {
+    const sheet = $('#searchSheet');
+    if (sheet) sheet.hidden = true;
+    lockBody(false);
+  }
+
+  function wireSearch() {
+    const btn = $('#btnSearch');
+    if (btn) btn.addEventListener('click', openSearch);
+    const inp = $('#searchIn');
+    if (inp) inp.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => renderSearch(inp.value), 300);   /* debounce ٣٠٠ms */
+    });
+    const sheet = $('#searchSheet');
+    if (sheet) {
+      const bd = sheet.querySelector('[data-close]');
+      if (bd) bd.addEventListener('click', closeSearch);
+    }
   }
 
   function paintPushState() {
