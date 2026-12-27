@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.241';
+  const APP_VERSION = 'v10.243';
 
   const state = {
     devices: [],
@@ -11608,14 +11608,14 @@
   }
 
   function reqCardHtml() {
-    if (!myMember()) return '';
+    const member = !!myMember();
     return '<div class="card" id="reqCard" style="margin-top:10px">' +
       '<div class="card-title">' + esc(T('reqMine')) + '<span class="reqbadge" id="reqBadge" hidden></span></div>' +
-      '<div class="soon">' + esc(T('reqNote')) + '</div>' +
-      '<button class="btn ghost" id="btnReqNew" type="button"><span>' + esc(T('reqNewBtn')) + '</span></button>' +
-      '<div id="reqForm" hidden></div>' +
-      '<div id="reqList"><div class="adm-loading">' + esc(T('admSaving')) + '</div></div>' +
-      '<button class="btn ghost" id="btnReqRefresh" type="button"><span>' + esc(T('reqRefresh')) + '</span></button>' +
+      '<div class="soon">' + esc(member ? T('reqNote') : T('reqNeedMember')) + '</div>' +
+      (member ? '<button class="btn ghost" id="btnReqNew" type="button"><span>' + esc(T('reqNewBtn')) + '</span></button>' +
+      '<div id="reqForm" hidden></div>' : '') +
+      '<div id="reqList">' + (member ? '<div class="adm-loading">' + esc(T('reqLoading')) + '</div>' : '') + '</div>' +
+      (member ? '<button class="btn ghost" id="btnReqRefresh" type="button"><span>' + esc(T('reqRefresh')) + '</span></button>' : '') +
       '</div>';
   }
 
@@ -11660,7 +11660,7 @@
     if (!text) { toast(T('reqTextEmpty'), true); return; }
     if (text.length > 1000) { toast(T('reqTextLong'), true); return; }
     const btn = $('#btnReqSend');
-    if (btn) btn.disabled = true;
+    if (btn) { btn.disabled = true; btn.classList.add('busy'); const sp = btn.querySelector('span'); if (sp) sp.textContent = T('reqSending'); }
     try {
       const body = { type: type, text: text };
       if (rid) { body.recordId = rid; body.ref = rid; }
@@ -11669,8 +11669,17 @@
       const f = $('#reqForm'); if (f) { f.hidden = true; f.innerHTML = ''; }
       loadMyReqs();
     } catch (e) {
-      toast(e && e.code === 'not_enabled' ? T('reqNotEnabled') : (navigator.onLine === false ? T('syncOffline') : T('admErrGeneric')), true);
-    } finally { if (btn) btn.disabled = false; }
+      const st = (e && e.status) || 0;
+      try { dlog('req_send_fail', { status: st, code: String((e && e.code) || '').slice(0, 30) }); } catch (e2) {}
+      let msg = T('admErrGeneric');
+      if (e && e.code === 'not_enabled') msg = T('reqNotEnabled');
+      else if (navigator.onLine === false) msg = T('syncOffline');
+      else if (st === 401 || st === 403) msg = T('reqNeedMember');
+      else if (st === 400) msg = T('reqTextLong');
+      toast(msg, true);
+    } finally {
+      if (btn) { btn.disabled = false; btn.classList.remove('busy'); const sp = btn.querySelector('span'); if (sp) sp.textContent = T('reqSend'); }
+    }
   }
 
   async function loadMyReqs() {
