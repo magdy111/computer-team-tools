@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.75';
+  const APP_VERSION = 'v10.77';
 
   const state = {
     devices: [],
@@ -2140,6 +2140,9 @@
     updateGroupLabel();
 
     const rows = filtered();
+    /* v10.76: القايمة بتترسم على دفعات — ٤٠ صف وبعدها «شوف المزيد» */
+    const limit = Number(state.listLimit) || 40;
+    const shown = rows.slice(0, limit);
     const body = $('#listBody');
     if (!rows.length) {
       body.innerHTML = '<div class="empty-state"><svg width="40" height="40"><use href="#i-list"/></svg>' +
@@ -2150,7 +2153,7 @@
     let html = '';
     if (state.groupBy === 'brand') {
       const groups = new Map();
-      rows.forEach(d => {
+      shown.forEach(d => {
         const b = brandOf(d);
         if (!groups.has(b)) groups.set(b, []);
         groups.get(b).push(d);
@@ -2165,7 +2168,7 @@
         });
     } else {
       const groups = new Map();
-      rows.forEach(d => {
+      shown.forEach(d => {
         const k = dayKey(new Date(d.createdAt));
         if (!groups.has(k)) groups.set(k, []);
         groups.get(k).push(d);
@@ -2181,10 +2184,16 @@
       });
     }
 
+    if (rows.length > shown.length) {
+      html += '<button class="btn ghost" id="listMore" type="button" style="width:100%;margin:10px 0 4px"><span>' +
+        esc(T('listMore', { n: num(rows.length - shown.length) })) + '</span></button>';
+    }
     body.innerHTML = html;
     body.querySelectorAll('.dev').forEach(el => {
       el.addEventListener('click', () => openDetail(el.dataset.id));
     });
+    const more = $('#listMore');
+    if (more) more.addEventListener('click', () => { state.listLimit = limit + 40; renderList(); });
   }
 
   /* ---------------- detail ---------------- */
@@ -4954,6 +4963,29 @@
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
   }
 
+  /* أسماء الشهور بالعربي الفصحى + أرقام عربية */
+  const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  function arDigits(v) {
+    const map = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+    return String(v).replace(/\d/g, (d) => map[Number(d)]);
+  }
+  function monthLabel(ym) {
+    const p = String(ym || '').split('-');
+    const y = Number(p[0]), m = Number(p[1]);
+    if (!y || !m) return ym || '';
+    return (I18N.lang === 'en' ? new Date(y, m - 1, 1).toLocaleString('en', { month: 'long' }) : AR_MONTHS[m - 1]) + ' ' + (I18N.lang === 'en' ? String(y) : arDigits(y));
+  }
+  function monthOptionsHtml(sel) {
+    const now = new Date();
+    const out = [];
+    for (let i = 0; i < 14; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const v = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+      out.push('<option value="' + v + '"' + (v === sel ? ' selected' : '') + '>' + esc(monthLabel(v)) + '</option>');
+    }
+    return out.join('');
+  }
+
   function reportsHtml() {
     const m = state.repMonth || repMonthValue();
     const branchSel = isOwnerNow()
@@ -4964,7 +4996,7 @@
       : '';
     return '<button class="admback" id="repBack" type="button">' + esc(T('admBack')) + '</button>' +
       '<div class="admlabel">' + esc(T('admReports')) + '</div>' +
-      '<div class="mfield"><label>' + esc(T('repMonth')) + '</label><input id="repMonthIn" type="month" value="' + esc(m) + '"></div>' +
+      '<div class="mfield"><label>' + esc(T('repMonth')) + '</label><select id="repMonthIn">' + monthOptionsHtml(m) + '</select></div>' +
       branchSel +
       '<div class="drow" style="gap:8px"><button class="btn ghost" id="repGo" type="button" style="flex:1"><span>' + esc(T('admRefreshReports')) + '</span></button>' +
       '<button class="btn ghost" id="repCompare" type="button" style="flex:1"><span>' + esc(T('repCompare')) + '</span></button></div>' +
