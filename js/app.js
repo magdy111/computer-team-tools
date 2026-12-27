@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.133';
+  const APP_VERSION = 'v10.134';
 
   const state = {
     devices: [],
@@ -1519,7 +1519,8 @@
           const thumb = s.thumb ? '<img src="' + s.thumb + '" alt="">' : '<span class="lnoimg"><svg width="16" height="16"><use href="#i-image"/></svg></span>';
           return '<div class="litem" data-id="' + learnEsc(s.id) + '">' + thumb +
             '<div class="lbody"><div class="ltop"><b>' + learnEsc(s.model || s.code || '—') + '</b><span>' + learnEsc(when) + '</span></div>' +
-            (diffs.length ? '<div class="lmeta">' + diffs.join(' · ') + '</div>' : '<div class="lmeta">' + learnEsc(T('learnSame')) + '</div>') +
+            ((s.read && s.read.any === false) ? '<div class="lmeta"><i>' + learnEsc(T('learnAllMine')) + '</i></div>'
+              : (diffs.length ? '<div class="lmeta">' + diffs.join(' · ') + '</div>' : '<div class="lmeta">' + learnEsc(T('learnSame')) + '</div>')) +
             (meta.length ? '<div class="lmeta">' + meta.join(' · ') + '</div>' : '') +
             '</div><button class="ldel" data-del="' + learnEsc(s.id) + '" type="button" aria-label="delete"><svg width="14" height="14"><use href="#i-trash"/></svg></button></div>';
         }).join('');
