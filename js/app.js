@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.173';
+  const APP_VERSION = 'v10.174';
 
   const state = {
     devices: [],
@@ -107,6 +107,32 @@
     el.textContent = msg;
     el.className = 'toast' + (bad ? ' bad' : '');
     el.hidden = false;
+    /* v10.174: التوست يفضل تحت فوق الشاتر — ممنوع يطلع فوق القوايم ويغطي «كود الموديل» */
+    el.style.top = 'auto';
+    const shutterEl = $('#btnShot');
+    const scanScr = $('#screen-scan');
+    if (shutterEl && scanScr && !scanScr.hidden && shutterEl.getClientRects().length) {
+      const sr = shutterEl.getBoundingClientRect();
+      if (sr.top > 0 && sr.top < window.innerHeight) {
+        el.style.bottom = Math.max(12, Math.round(window.innerHeight - sr.top + 10)) + 'px';
+      }
+    }
+    /* v10.174: شيت المراجعة مفتوح؟ التوست فوق الكارت بالظبط — ميغطيش أي خانة */
+    try {
+      const sheet = $('#reviewSheet');
+      const card = $('#rvCard');
+      if (sheet && !sheet.hidden && card) {
+        const cr = card.getBoundingClientRect();
+        if (cr.top > 40) {
+          /* فوق عنوان الكارت بالظبط — مش فوق أي خانة من الخانات */
+          el.style.bottom = Math.max(8, Math.round(window.innerHeight - (cr.top + 46))) + 'px';
+          el.style.top = 'auto';
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+          return;
+        }
+      }
+    } catch (e) {}
     const bar = $('#reviewActions');
     const scanOn = !$('#screen-scan').hidden;
     if (bar && scanOn && bar.getClientRects().length) {
@@ -642,6 +668,47 @@
     if (!codeIndex) buildCodeIndex();
     const k = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
     return (k && codeIndex && codeIndex[k]) || '';
+  }
+
+  /* v10.174: تطبيع كود سامسونج الكامل — SM-A576BZAVMEA = SM-A576B + لون ZAV + سوق MEA */
+  function samsungSplit(code) {
+    const c = String(code || '').toUpperCase().replace(/\s+/g, '').replace(/\/.*$/, '');
+    if (!/^SM-/.test(c)) return null;
+    const m = c.match(/^(SM-[A-Z]\d{3,4}[A-Z]{0,2})([A-Z0-9]{3})([A-Z]{3})$/);
+    if (!m) return null;
+    return { base: m[1], colour: m[2], market: m[3] };
+  }
+  /* الكود اللي بيتطابق مع الكتالوج — الكود الكامل الأول، وبعده الجزء الأساسي */
+  function baseModelCode(code) {
+    const c = String(code || '').toUpperCase().replace(/\s+/g, '');
+    if (!c) return '';
+    if (modelFromCode(c)) return c;
+    const sp = samsungSplit(c);
+    if (sp && modelFromCode(sp.base)) return sp.base;
+    const nod = c.replace(/\/.*$/, '');
+    if (modelFromCode(nod)) return nod;
+    return '';
+  }
+  /* أكواد ألوان سامسونج المؤكدة بس — أي كود مش هنا يفضل فاضي (مفيش تخمين) */
+  const SAMSUNG_COLOUR_CODES = { ZAV: 'رمادي' };
+  const SAMSUNG_MARKETS = { MEA: 'الشرق الأوسط وأفريقيا' };
+  function colourFromCode(code) {
+    const sp = samsungSplit(code);
+    if (!sp) return '';
+    return SAMSUNG_COLOUR_CODES[sp.colour] || '';
+  }
+  /* السيريال: نشيل المسافات والشرط قبل أي تحقق — «R KGL 8003WDH» مش سيريال */
+  function normSerial(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+  function serialFromCodes(list, brand) {
+    const cands = (list || []).map((c) => normSerial(c)).filter((v) => {
+      if (!v || v.length < 8 || v.length > 16) return false;
+      if (/^\d+$/.test(v)) return false;               /* أرقام بحتة = IMEI/EAN/EID */
+      if (!/[A-Z]/.test(v) || !/\d/.test(v)) return false;
+      if (brand === 'samsung') return /^[A-Z0-9]{11,12}$/.test(v);
+      if (brand === 'apple') return /^[A-Z0-9]{10,12}$/.test(v);
+      return true;
+    });
+    return cands.length ? cands[0] : '';
   }
 
   function coloursFor(name) {
@@ -2958,6 +3025,39 @@
 
   function handleCodes(list) {
     (list || []).forEach(handleCode);
+    // v10.174: ترتيب رأسي — الأقرب لأعلى الملصق هو IMEI 1، واللي بعده IMEI 2
+    try {
+      if (lastCodesPos && lastCodesPos.length) {
+        const pos = lastCodesPos
+          .map((m) => ({ v: String(m.text || '').replace(/\D/g, ''), cy: m.cy || 0 }))
+          .filter((x) => x.v.length === 15 && luhn(x.v))
+          .sort((a, b) => a.cy - b.cy);
+        const uniq = [];
+        pos.forEach((x) => { if (!uniq.some((u) => u.v === x.v)) uniq.push(x); });
+        if (uniq.length >= 2) {
+          const d0 = state.draft;
+          if (!d0.imei1) setDraftField('imei1', uniq[0].v);
+          if (!d0.imei2 && uniq[1].v !== d0.imei1) setDraftField('imei2', uniq[1].v);
+          state.barcodeImei = state.barcodeImei || {};
+          state.barcodeImei.imei1 = true;
+          if (state.draft.imei2) state.barcodeImei.imei2 = true;
+        }
+      }
+    } catch (e) {}
+    /* v10.174: السيريال من الباركود الأول — الباركود أدق من نص الـOCR */
+    try {
+      const brand = String(brandOfName(state.draft.name || '') || '').toLowerCase();
+      const sFromBc = serialFromCodes(list, brand);
+      if (sFromBc) {
+        const cur = normSerial(state.draft.serial);
+        if (!cur || cur !== sFromBc) {
+          setDraftField('serial', sFromBc);
+          state.serialFromBarcode = true;
+          state.unsure = state.unsure || {};
+          state.unsure.serial = false;
+        }
+      }
+    } catch (e) {}
     // لو اتقرأ IMEI واحد بس، ناخد أي كود تاني ١٥ رقم سليم (Luhn) كـIMEI 2
     const d = state.draft;
     if ((list || []).length > 1 && (!d.imei1 || !d.imei2)) {
@@ -5118,6 +5218,7 @@
     } catch (e) { return false; }
   }
 
+  let lastCodesPos = [];   /* v10.174: مواضع الباركودات في الصورة (لترتيب IMEI 1 / IMEI 2) */
   /* v10.169: فك الباركود على نسخة مصغّرة رمادي الأول (أسرع بكتير)، والدقة الكاملة fallback */
   async function decodeFastStill(still) {
     const isImei = (v) => /^\d{15}$/.test(String(v || ''));
@@ -5154,6 +5255,23 @@
       try {
         const full = await Scanner.decodeSource(still.src, still.w, still.h);
         if ((full || []).length > codes.length) codes = full;
+      } catch (e) {}
+    }
+    /* v10.174: لسه IMEI 2 ناقص؟ تمريرات مناطق متعددة على الملصق (تكبير + شرايح) */
+    lastCodesPos = [];
+    if (imeiCount(codes) < 2 && Scanner.decodeMulti) {
+      try {
+        let box = null;
+        try { box = detectSticker(still); } catch (e) {}
+        const more = await Scanner.decodeMulti(still, box);
+        if (more && more.length) {
+          lastCodesPos = more;
+          const texts = more.map((m) => m.text);
+          const merged = (codes || []).slice();
+          texts.forEach((t) => { if (merged.indexOf(t) < 0) merged.push(t); });
+          if (imeiCount(merged) >= imeiCount(codes)) codes = merged;
+          dlog('codes_multi', { got: more.length, imei: imeiCount(codes) });
+        }
       } catch (e) {}
     }
     return codes || [];
@@ -10889,18 +11007,24 @@
           state.unsure.serial = !(votes >= 2 || (!ambiguous && res.serialShapeOk));
         }
         if (state.draft.code) {
-          // كود الموديل مش معروف في الكتالوج وفيه حرف ملتبس؟ يبقى «مش متأكد»
-          if (!modelFromCode(state.draft.code) && /[1IlO]/.test(String(state.draft.code).slice(-4))) {
+          /* v10.174: التطبيع قبل البحث — SM-A576BZAVMEA = SM-A576B + ZAV + MEA */
+          const fixed = repairCode(state.draft.code);
+          if (fixed && fixed !== state.draft.code) setDraftField('code', fixed);
+          const base = baseModelCode(state.draft.code);
+          if (!base && /[1IlO]/.test(String(state.draft.code).slice(-4))) {
             state.unsure = state.unsure || {};
             state.unsure.code = true;
           }
-          const fixed = repairCode(state.draft.code);
-          if (fixed && fixed !== state.draft.code) setDraftField('code', fixed);
-          if (!state.draft.name) {
-            const nm = modelFromCode(state.draft.code);
+          if (base && !state.draft.name) {
+            const nm = modelFromCode(base);
             if (nm) setDraftField('name', nm);
-            else updateSuggestion();
           }
+          /* اللون من كود سامسونج — المؤكد بس، وإلا الخانة تفضل زي ما هي */
+          if (!state.draft.colour) {
+            const cl = colourFromCode(state.draft.code);
+            if (cl) { setDraftField('colour', cl); state.colourFromCode = true; }
+          }
+          if (!state.draft.name) updateSuggestion();
         }
         refreshFields();
         renderCamChips();
@@ -12127,5 +12251,5 @@
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
   try { devApply(); } catch (e) {}
   window.addEventListener('resize', () => { try { devApply(); } catch (e) {} try { layoutCamSquare(); } catch (e) {} });
-  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
