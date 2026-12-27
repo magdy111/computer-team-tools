@@ -1,6 +1,6 @@
 {
  "schema": "devicelog.catalog.v1",
- "generated": "2026-12-26",
+ "generated": "2026-12-27",
  "coverage": "Phones announced 2025-2026, Egypt-relevant brands. Tablets and China-only variants excluded.",
  "fields": {
   "brand": "brand key used by the app",
@@ -37,6 +37,10 @@
    "colors": [
     "Black",
     "White"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض"
    ],
    "storages": [
     "128GB",
@@ -77,6 +81,13 @@
     "Sage",
     "Lavender"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق ضبابي",
+    "مريمي",
+    "لافندر"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -115,6 +126,11 @@
     "Silver",
     "Cosmic Orange",
     "Deep Blue"
+   ],
+   "colorsAr": [
+    "فضي",
+    "برتقالي كوني",
+    "أزرق غامق"
    ],
    "storages": [
     "256GB",
@@ -157,6 +173,11 @@
     "Cosmic Orange",
     "Deep Blue"
    ],
+   "colorsAr": [
+    "فضي",
+    "برتقالي كوني",
+    "أزرق غامق"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -194,6 +215,11 @@
     "Black",
     "White",
     "Soft Pink"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "وردي ناعم"
    ],
    "storages": [
     "256GB",
@@ -233,6 +259,12 @@
     "Silver",
     "Glacier",
     "Burgundy"
+   ],
+   "colorsAr": [
+    "أسود",
+    "فضي",
+    "جليدي",
+    "نبيتي"
    ],
    "storages": [
     "256GB",
@@ -278,6 +310,12 @@
     "Glacier",
     "Burgundy"
    ],
+   "colorsAr": [
+    "أسود",
+    "فضي",
+    "جليدي",
+    "نبيتي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -318,6 +356,12 @@
     "Light Gold",
     "Sky Blue"
    ],
+   "colorsAr": [
+    "أسود فضائي",
+    "أبيض سحابي",
+    "ذهبي فاتح",
+    "أزرق سماوي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -354,6 +398,10 @@
    "colors": [
     "Night Sky",
     "Star White"
+   ],
+   "colorsAr": [
+    "ليلي سماوي",
+    "أبيض نجمي"
    ],
    "storages": [
     "256GB",
@@ -395,6 +443,12 @@
     "Lemongrass",
     "Obsidian"
    ],
+   "colorsAr": [
+    "نيلي",
+    "صقيعي",
+    "ليموني عشبي",
+    "أوبسيديان"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -431,6 +485,12 @@
     "Jade",
     "Porcelain",
     "Obsidian"
+   ],
+   "colorsAr": [
+    "حجر قمري",
+    "يشمي",
+    "بورسلين",
+    "أوبسيديان"
    ],
    "storages": [
     "128GB",
@@ -469,6 +529,10 @@
     "Moonstone",
     "Jade"
    ],
+   "colorsAr": [
+    "حجر قمري",
+    "يشمي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -506,6 +570,12 @@
     "Porcelain",
     "Obsidian"
    ],
+   "colorsAr": [
+    "حجر قمري",
+    "يشمي",
+    "بورسلين",
+    "أوبسيديان"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -542,6 +612,12 @@
     "Berry",
     "Lavender"
    ],
+   "colorsAr": [
+    "أوبسيديان",
+    "ضبابي",
+    "توتي",
+    "لافندر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -576,6 +652,12 @@
     "Pistachio",
     "Hibiscus",
     "Obsidian"
+   ],
+   "colorsAr": [
+    "صقيعي",
+    "فستقي",
+    "وردي كركديه",
+    "أوبسيديان"
    ],
    "storages": [
     "256GB",
@@ -613,6 +695,12 @@
     "Fog",
     "Obsidian"
    ],
+   "colorsAr": [
+    "وادي",
+    "زيتوني",
+    "ضبابي",
+    "أوبسيديان"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -648,6 +736,10 @@
    "colors": [
     "Obsidian",
     "Olive"
+   ],
+   "colorsAr": [
+    "أوبسيديان",
+    "زيتوني"
    ],
    "storages": [
     "256GB",
@@ -685,6 +777,12 @@
     "Fog",
     "Obsidian"
    ],
+   "colorsAr": [
+    "وادي",
+    "زيتوني",
+    "ضبابي",
+    "أوبسيديان"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -721,6 +819,12 @@
     "Iris",
     "Peony"
    ],
+   "colorsAr": [
+    "أوبسيديان",
+    "بورسلين",
+    "بنفسجي سوسني",
+    "وردي فاوانيا"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -756,6 +860,12 @@
     "Champagne Gold",
     "Satin Moonstone"
    ],
+   "colorsAr": [
+    "أسود مطفي",
+    "فضي",
+    "شامبانيا ذهبي",
+    "ساتان"
+   ],
    "storages": [
     "32GB"
    ],
@@ -783,6 +893,12 @@
     "Polished Silver",
     "Champagne Gold",
     "Satin Pyrite"
+   ],
+   "colorsAr": [
+    "أسود مطفي",
+    "فضي",
+    "شامبانيا ذهبي",
+    "ساتان"
    ],
    "storages": [
     "64GB"
@@ -817,6 +933,10 @@
     "Midnight Black",
     "Ocean Cyan"
    ],
+   "colorsAr": [
+    "أسود منتصف الليل",
+    "سماوي أزرق محيطي"
+   ],
    "storages": [
     "256GB"
    ],
@@ -847,6 +967,11 @@
     "Golden White",
     "Black",
     "Orange"
+   ],
+   "colorsAr": [
+    "ذهبي أبيض",
+    "أسود",
+    "برتقالي"
    ],
    "storages": [
     "128GB",
@@ -884,6 +1009,11 @@
     "Black",
     "Orange"
    ],
+   "colorsAr": [
+    "ذهبي أبيض",
+    "أسود",
+    "برتقالي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -917,6 +1047,11 @@
     "Meteor Silver",
     "Velvet Black",
     "Misty Purple"
+   ],
+   "colorsAr": [
+    "فضي نيزكي",
+    "أسود مخملي",
+    "بنفسجي"
    ],
    "storages": [
     "128GB",
@@ -952,6 +1087,11 @@
     "Desert Gold",
     "Vital Green"
    ],
+   "colorsAr": [
+    "رمادي مخملي",
+    "ذهبي صحراوي",
+    "أخضر"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -983,6 +1123,11 @@
     "Misty Purple",
     "Desert Gold",
     "Velvet Black"
+   ],
+   "colorsAr": [
+    "بنفسجي",
+    "ذهبي صحراوي",
+    "أسود مخملي"
    ],
    "storages": [
     "128GB",
@@ -1017,6 +1162,12 @@
     "Dark blue",
     "Blue",
     "Pink"
+   ],
+   "colorsAr": [
+    "أبيض",
+    "أزرق غامق",
+    "أزرق",
+    "وردي"
    ],
    "storages": [
     "256GB",
@@ -1054,6 +1205,12 @@
     "Blue",
     "Pink"
    ],
+   "colorsAr": [
+    "أبيض",
+    "أزرق غامق",
+    "أزرق",
+    "وردي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -1088,6 +1245,12 @@
     "Blue",
     "Pink"
    ],
+   "colorsAr": [
+    "أبيض",
+    "أزرق غامق",
+    "أزرق",
+    "وردي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -1118,6 +1281,10 @@
    "colors": [
     "Black",
     "Silver"
+   ],
+   "colorsAr": [
+    "أسود",
+    "فضي"
    ],
    "storages": [
     "32GB",
@@ -1154,6 +1321,11 @@
     "Silver",
     "Orange"
    ],
+   "colorsAr": [
+    "أسود",
+    "فضي",
+    "برتقالي"
+   ],
    "storages": [
     "64GB"
    ],
@@ -1186,6 +1358,12 @@
     "White",
     "Green",
     "Yellow"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أخضر",
+    "أصفر"
    ],
    "storages": [
     "256GB",
@@ -1226,6 +1404,12 @@
     "Moss Green",
     "Red"
    ],
+   "colorsAr": [
+    "أسود ظلّي",
+    "فضي جليدي",
+    "طحلبي أخضر",
+    "أحمر"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -1262,6 +1446,12 @@
     "Green",
     "Yellow"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أخضر",
+    "أصفر"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -1293,6 +1483,10 @@
    "colors": [
     "Black",
     "Gold"
+   ],
+   "colorsAr": [
+    "أسود",
+    "ذهبي"
    ],
    "storages": [
     "128GB",
@@ -1328,6 +1522,12 @@
     "Gold",
     "Purple"
    ],
+   "colorsAr": [
+    "أسود",
+    "فضي",
+    "ذهبي",
+    "بنفسجي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -1362,6 +1562,10 @@
     "Silver",
     "Gold"
    ],
+   "colorsAr": [
+    "فضي",
+    "ذهبي"
+   ],
    "storages": [
     "256GB"
    ],
@@ -1393,6 +1597,11 @@
     "Blue",
     "Gold"
    ],
+   "colorsAr": [
+    "أسود",
+    "أزرق",
+    "ذهبي"
+   ],
    "storages": [
     "128GB"
    ],
@@ -1423,6 +1632,11 @@
     "Midnight Black",
     "Light Blue",
     "Starry Purple"
+   ],
+   "colorsAr": [
+    "أسود منتصف الليل",
+    "أزرق فاتح",
+    "بنفسجي نجمي"
    ],
    "storages": [
     "32GB",
@@ -1458,6 +1672,11 @@
     "Midnight Black",
     "Sunrise Gold"
    ],
+   "colorsAr": [
+    "أخضر أخضر غامق",
+    "أسود منتصف الليل",
+    "ذهبي شروق"
+   ],
    "storages": [
     "32GB",
     "64GB",
@@ -1492,6 +1711,10 @@
     "Silver",
     "Gray"
    ],
+   "colorsAr": [
+    "فضي",
+    "رمادي"
+   ],
    "storages": [
     "512GB",
     "1TB"
@@ -1525,6 +1748,11 @@
     "Green",
     "Beige"
    ],
+   "colorsAr": [
+    "أسود",
+    "أخضر",
+    "بيج"
+   ],
    "storages": [
     "256GB"
    ],
@@ -1551,6 +1779,11 @@
     "Black",
     "White",
     "Blue"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق"
    ],
    "storages": [
     "256GB",
@@ -1584,6 +1817,11 @@
     "Black",
     "White",
     "Blue/Red"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق / أحمر"
    ],
    "storages": [
     "256GB",
@@ -1619,6 +1857,11 @@
     "White",
     "Blue/Red"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق / أحمر"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -1652,6 +1895,11 @@
     "Black",
     "White",
     "Blue/Red"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق / أحمر"
    ],
    "storages": [
     "256GB",
@@ -1688,6 +1936,11 @@
     "Meteor Silver",
     "and Midnight Black"
    ],
+   "colorsAr": [
+    "سماوي أزرق محيطي",
+    "فضي نيزكي",
+    "أسود منتصف الليل"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -1716,6 +1969,11 @@
     "Midnight Black",
     "Sunrise Gold"
    ],
+   "colorsAr": [
+    "أخضر أخضر غامق",
+    "أسود منتصف الليل",
+    "ذهبي شروق"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -1742,6 +2000,10 @@
    "colors": [
     "Sunrise Gold",
     "Midnight Black"
+   ],
+   "colorsAr": [
+    "ذهبي شروق",
+    "أسود منتصف الليل"
    ],
    "storages": [
     "128GB",
@@ -1781,6 +2043,12 @@
     "Green",
     "Gold"
    ],
+   "colorsAr": [
+    "أسود",
+    "بنفسجي",
+    "أخضر",
+    "ذهبي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -1815,6 +2083,13 @@
     "Moonlight White",
     "Phantom Black"
    ],
+   "colorsAr": [
+    "ذهبي شروق",
+    "أحمر",
+    "أخضر",
+    "أبيض",
+    "أسود شبحي"
+   ],
    "storages": [
     "128GB",
     "256GB",
@@ -1844,6 +2119,11 @@
     "Black",
     "Blue",
     "Orange"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أزرق",
+    "برتقالي"
    ],
    "storages": [
     "128GB",
@@ -1880,6 +2160,11 @@
     "Silver",
     "Gold"
    ],
+   "colorsAr": [
+    "أسود",
+    "فضي",
+    "ذهبي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -1915,6 +2200,11 @@
     "Desert Gold",
     "Velvet Black"
    ],
+   "colorsAr": [
+    "برتقالي شروق",
+    "ذهبي صحراوي",
+    "أسود مخملي"
+   ],
    "storages": [
     "256GB"
    ],
@@ -1946,6 +2236,12 @@
     "Orange/Gold",
     "Red",
     "Opal White"
+   ],
+   "colorsAr": [
+    "أسود",
+    "برتقالي / ذهبي",
+    "أحمر",
+    "أبيض"
    ],
    "storages": [
     "128GB",
@@ -1981,6 +2277,11 @@
     "Desert Gold",
     "Velvet Black"
    ],
+   "colorsAr": [
+    "برتقالي شروق",
+    "ذهبي صحراوي",
+    "أسود مخملي"
+   ],
    "storages": [
     "256GB"
    ],
@@ -2010,6 +2311,12 @@
     "Midnight Black",
     "Reddish Brown",
     "Royal Purple"
+   ],
+   "colorsAr": [
+    "ذهبي فجر",
+    "أسود منتصف الليل",
+    "بني",
+    "بنفسجي ملكي"
    ],
    "storages": [
     "256GB",
@@ -2044,6 +2351,11 @@
     "Midnight Black",
     "Glacier White"
    ],
+   "colorsAr": [
+    "برتقالي فجر",
+    "أسود منتصف الليل",
+    "أبيض جليدي"
+   ],
    "storages": [
     "256GB"
    ],
@@ -2075,6 +2387,12 @@
     "White",
     "Orange",
     "Blue"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "برتقالي",
+    "أزرق"
    ],
    "storages": [
     "128GB",
@@ -2110,6 +2428,12 @@
     "White",
     "Blue",
     "Pink"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق",
+    "وردي"
    ],
    "storages": [
     "128GB",
@@ -2149,6 +2473,12 @@
     "Blue",
     "Gold"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق",
+    "ذهبي"
+   ],
    "storages": [
     "128GB",
     "256GB",
@@ -2183,6 +2513,11 @@
     "White",
     "Blue"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -2216,6 +2551,11 @@
     "Black",
     "White",
     "Blue"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق"
    ],
    "storages": [
     "128GB",
@@ -2255,6 +2595,12 @@
     "Blue",
     "Gold"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق",
+    "ذهبي"
+   ],
    "storages": [
     "128GB",
     "256GB",
@@ -2290,6 +2636,11 @@
     "White",
     "Orange"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "برتقالي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -2320,6 +2671,10 @@
    "colors": [
     "Black",
     "Gold"
+   ],
+   "colorsAr": [
+    "أسود",
+    "ذهبي"
    ],
    "storages": [
     "512GB",
@@ -2354,6 +2709,12 @@
     "Green",
     "Pink"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أخضر",
+    "وردي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -2386,6 +2747,11 @@
     "Black",
     "White",
     "Gold"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "ذهبي"
    ],
    "storages": [
     "256GB",
@@ -2421,6 +2787,12 @@
     "Green",
     "Black",
     "Orange"
+   ],
+   "colorsAr": [
+    "أبيض",
+    "أخضر",
+    "أسود",
+    "برتقالي"
    ],
    "storages": [
     "256GB",
@@ -2461,6 +2833,12 @@
     "Black",
     "Gold"
    ],
+   "colorsAr": [
+    "أبيض",
+    "أخضر",
+    "أسود",
+    "ذهبي"
+   ],
    "storages": [
     "512GB",
     "1TB"
@@ -2494,6 +2872,11 @@
     "White",
     "Black",
     "Red"
+   ],
+   "colorsAr": [
+    "أبيض",
+    "أسود",
+    "أحمر"
    ],
    "storages": [
     "512GB",
@@ -2530,6 +2913,13 @@
     "Purple",
     "Green"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أحمر",
+    "بنفسجي",
+    "أخضر"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -2563,6 +2953,11 @@
     "Black",
     "Black/Purple",
     "White"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أسود / بنفسجي",
+    "أبيض"
    ],
    "storages": [
     "256GB",
@@ -2599,6 +2994,11 @@
     "Black",
     "Purple"
    ],
+   "colorsAr": [
+    "أبيض",
+    "أسود",
+    "بنفسجي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -2632,6 +3032,11 @@
     "Black",
     "White",
     "Dark Purple"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "بنفسجي غامق"
    ],
    "storages": [
     "256GB",
@@ -2669,6 +3074,12 @@
     "Purple",
     "Gold"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "بنفسجي",
+    "ذهبي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -2704,6 +3115,12 @@
     "White",
     "Orange",
     "Pink/Green"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "برتقالي",
+    "وردي / أخضر"
    ],
    "storages": [
     "256GB",
@@ -2745,6 +3162,13 @@
     "Orange",
     "Purple"
    ],
+   "colorsAr": [
+    "أسود",
+    "ذهبي",
+    "أخضر",
+    "برتقالي",
+    "بنفسجي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -2781,6 +3205,12 @@
     "Orange Soda",
     "Coconut White",
     "Mulberry Black"
+   ],
+   "colorsAr": [
+    "وردي جوافة",
+    "برتقالي",
+    "أبيض",
+    "أسود"
    ],
    "storages": [
     "256GB",
@@ -2819,6 +3249,12 @@
     "Blaze Purple",
     "Graphite Black"
    ],
+   "colorsAr": [
+    "ذهبي وردي فاتح",
+    "برتقالي أزرق محيطي",
+    "بنفسجي لهبي",
+    "جرافيت أسود"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -2856,6 +3292,14 @@
     "Orange",
     "Blue"
    ],
+   "colorsAr": [
+    "أسود منتصف الليل",
+    "أبيض ثلجي",
+    "زيتوني ذهبي",
+    "أحمر",
+    "برتقالي",
+    "أزرق"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -2892,6 +3336,12 @@
     "White",
     "Black"
    ],
+   "colorsAr": [
+    "أحمر",
+    "رمادي",
+    "أبيض",
+    "أسود"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -2927,6 +3377,11 @@
     "Lake Cyan",
     "Golden Black"
    ],
+   "colorsAr": [
+    "ذهبي وردي فاتح",
+    "سماوي",
+    "ذهبي أسود"
+   ],
    "storages": [
     "256GB"
    ],
@@ -2961,6 +3416,12 @@
     "Purple",
     "Green"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "بنفسجي",
+    "أخضر"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -2994,6 +3455,12 @@
     "White",
     "Blue/Pink",
     "Blue"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق / وردي",
+    "أزرق"
    ],
    "storages": [
     "256GB",
@@ -3030,6 +3497,12 @@
     "Blue/Pink",
     "Blue"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق / وردي",
+    "أزرق"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -3063,6 +3536,12 @@
     "White",
     "Orange",
     "Blue"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "برتقالي",
+    "أزرق"
    ],
    "storages": [
     "128GB",
@@ -3099,6 +3578,11 @@
     "White",
     "Blue"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -3132,6 +3616,12 @@
     "White",
     "Blue/Pink",
     "Blue"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق / وردي",
+    "أزرق"
    ],
    "storages": [
     "256GB",
@@ -3167,6 +3657,11 @@
     "Blue/Pink",
     "Blue"
    ],
+   "colorsAr": [
+    "أسود",
+    "أزرق / وردي",
+    "أزرق"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -3199,6 +3694,11 @@
     "White",
     "Blue/Pink"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق / وردي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -3229,6 +3729,10 @@
    "colors": [
     "Black",
     "Blue"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أزرق"
    ],
    "storages": [
     "128GB",
@@ -3261,6 +3765,11 @@
     "Pulse Green",
     "Cyber Blue",
     "Blade White"
+   ],
+   "colorsAr": [
+    "أخضر",
+    "أزرق",
+    "أبيض"
    ],
    "storages": [
     "128GB",
@@ -3295,6 +3804,11 @@
     "Dark Flare",
     "Blade White",
     "Shadow Ash"
+   ],
+   "colorsAr": [
+    "غامق",
+    "أبيض",
+    "ظلّي رمادي رمادي"
    ],
    "storages": [
     "256GB",
@@ -3331,6 +3845,11 @@
     "Red Blaze",
     "Silver Glacier"
    ],
+   "colorsAr": [
+    "أسود أعماق",
+    "أحمر لهبي",
+    "فضي جليدي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -3363,6 +3882,12 @@
     "Tundra Green",
     "Shadow Blue",
     "Caramel Glow"
+   ],
+   "colorsAr": [
+    "أسود أنيق",
+    "أخضر",
+    "أزرق ظلّي",
+    "كراميل متوهج"
    ],
    "storages": [
     "128GB",
@@ -3403,6 +3928,14 @@
     "Jungle Breath",
     "Orange Rose Valley"
    ],
+   "colorsAr": [
+    "أسود أنيق",
+    "فضي تيتانيوم",
+    "مرجاني",
+    "أزرق أزرق ياقوتي",
+    "أخضر أدغال",
+    "برتقالي وردي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -3440,6 +3973,14 @@
     "Sonic Yellow",
     "Moco Cyber Green"
    ],
+   "colorsAr": [
+    "أسود أنيق",
+    "فضي تيتانيوم",
+    "مرجاني",
+    "بنفسجي",
+    "أصفر",
+    "أخضر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -3474,6 +4015,12 @@
     "Monsoon Green",
     "Plum Red"
    ],
+   "colorsAr": [
+    "أزرق ظلّي",
+    "أسود أنيق",
+    "أخضر",
+    "برقوقي أحمر"
+   ],
    "storages": [
     "128GB"
    ],
@@ -3507,6 +4054,14 @@
     "Neon Red",
     "Meadow Green",
     "Soul Eye Purple"
+   ],
+   "colorsAr": [
+    "أسود أنيق",
+    "فضي تيتانيوم",
+    "أزرق ظلّي",
+    "أحمر نيون",
+    "أخضر",
+    "بنفسجي"
    ],
    "storages": [
     "128GB",
@@ -3545,6 +4100,14 @@
     "Thermo Orange",
     "Green Texture",
     "Quiet Violet"
+   ],
+   "colorsAr": [
+    "ليلي",
+    "أزرق",
+    "فضي",
+    "برتقالي",
+    "أخضر",
+    "بنفسجي"
    ],
    "storages": [
     "128GB",
@@ -3586,6 +4149,14 @@
     "Night Pulse",
     "Dive Blue"
    ],
+   "colorsAr": [
+    "برتقالي",
+    "أخضر",
+    "بنفسجي حريري متوهج",
+    "أبيض",
+    "ليلي",
+    "أزرق"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -3619,6 +4190,12 @@
     "Ruby Red",
     "Mountain Shade",
     "Shadow Black"
+   ],
+   "colorsAr": [
+    "رمادي تيتانيوم",
+    "أحمر ياقوتي",
+    "رمادي جبلي",
+    "أسود ظلّي"
    ],
    "storages": [
     "256GB"
@@ -3654,6 +4231,12 @@
     "Racing Edition",
     "Shadow Black"
    ],
+   "colorsAr": [
+    "رمادي تيتانيوم",
+    "بنفسجي",
+    "سباق",
+    "أسود ظلّي"
+   ],
    "storages": [
     "256GB"
    ],
@@ -3688,6 +4271,11 @@
     "Enchanted Purple",
     "Racing Edition"
    ],
+   "colorsAr": [
+    "رمادي تيتانيوم",
+    "بنفسجي",
+    "سباق"
+   ],
    "storages": [
     "256GB"
    ],
@@ -3718,6 +4306,11 @@
     "Marine Blue",
     "Titanium Grey",
     "Ruby Red"
+   ],
+   "colorsAr": [
+    "أزرق",
+    "رمادي تيتانيوم",
+    "أحمر ياقوتي"
    ],
    "storages": [
     "128GB",
@@ -3752,6 +4345,12 @@
     "Enchanted Purple",
     "Sea Breeze Green",
     "Sunset Spice Pink"
+   ],
+   "colorsAr": [
+    "رمادي تيتانيوم",
+    "بنفسجي",
+    "أخضر بحري نسيم",
+    "وردي غروب"
    ],
    "storages": [
     "128GB",
@@ -3788,6 +4387,13 @@
     "Fizz Blue",
     "Rose Gold",
     "Mocha Brown"
+   ],
+   "colorsAr": [
+    "ضبابي تيتانيوم",
+    "أسود منتصف الليل",
+    "أزرق",
+    "ذهبي وردي",
+    "بني موكا"
    ],
    "storages": [
     "128GB",
@@ -3827,6 +4433,15 @@
     "Frost Silver",
     "Pininfarina Black"
    ],
+   "colorsAr": [
+    "ضبابي تيتانيوم",
+    "أزرق غامق أزرق محيطي",
+    "برتقالي شمسي",
+    "بني موكا",
+    "أسود",
+    "فضي صقيعي",
+    "أسود"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -3863,6 +4478,12 @@
     "Roma Silver",
     "Amalfi Blue"
    ],
+   "colorsAr": [
+    "أسود",
+    "أحمر",
+    "فضي",
+    "أزرق"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -3897,6 +4518,13 @@
     "Shadow Black",
     "Orange"
    ],
+   "colorsAr": [
+    "قمري تيتانيوم",
+    "أخضر حريري",
+    "أزرق",
+    "أسود ظلّي",
+    "برتقالي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -3928,6 +4556,11 @@
     "Sleek Black Titanium Silver",
     "Iris Blue",
     "Twilight Gold"
+   ],
+   "colorsAr": [
+    "أسود أنيق تيتانيوم فضي",
+    "أزرق",
+    "ذهبي غسق"
    ],
    "storages": [
     "64GB",
@@ -3967,6 +4600,12 @@
     "Crystal Green",
     "Galaxy White"
    ],
+   "colorsAr": [
+    "أسود",
+    "ذهبي",
+    "أخضر",
+    "أبيض مجري"
+   ],
    "storages": [
     "64GB"
    ],
@@ -4000,6 +4639,12 @@
     "Titanium Silver",
     "Iris Blue",
     "Ruby Red"
+   ],
+   "colorsAr": [
+    "أسود أنيق",
+    "فضي تيتانيوم",
+    "أزرق",
+    "أحمر ياقوتي"
    ],
    "storages": [
     "128GB"
@@ -4036,6 +4681,12 @@
     "Polaris Titanium",
     "Sunlike Orange"
    ],
+   "colorsAr": [
+    "أسود ظلّي",
+    "أزرق",
+    "تيتانيوم",
+    "برتقالي"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -4069,6 +4720,11 @@
     "Silver Dancer",
     "Sunlike Orange"
    ],
+   "colorsAr": [
+    "ليلي",
+    "فضي",
+    "برتقالي"
+   ],
    "storages": [
     "64GB"
    ],
@@ -4100,6 +4756,12 @@
     "Silver Dancer",
     "Deep Cherry",
     "Hush Blue"
+   ],
+   "colorsAr": [
+    "ليلي",
+    "فضي",
+    "غامق كرزي",
+    "أزرق"
    ],
    "storages": [
     "64GB",
@@ -4133,6 +4795,10 @@
     "Black",
     "White"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -4164,6 +4830,9 @@
    "source": "https://www.gsmarena.com/motorola-phones-4.php",
    "colors": [
     "Martini Olive"
+   ],
+   "colorsAr": [
+    "زيتوني"
    ],
    "storages": [
     "128GB"
@@ -4198,6 +4867,12 @@
     "Frostbite",
     "Poinciana",
     "Grisaille"
+   ],
+   "colorsAr": [
+    "بني لاتيه",
+    "أزرق صقيعي",
+    "أحمر بوينسيانا",
+    "رمادي متدرج"
    ],
    "storages": [
     "128GB",
@@ -4234,6 +4909,12 @@
     "Bronze Green",
     "Cloud Dancer"
    ],
+   "colorsAr": [
+    "رمادي",
+    "أخضر زنبق",
+    "برونزي أخضر",
+    "سحابي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -4268,6 +4949,13 @@
     "Blue Surf",
     "Country Air",
     "Silhouette"
+   ],
+   "colorsAr": [
+    "أزرق",
+    "أخضر",
+    "أزرق",
+    "هوائي",
+    "رمادي ظلّي"
    ],
    "storages": [
     "128GB",
@@ -4306,6 +4994,12 @@
     "Silhouette",
     "Blue Surf"
    ],
+   "colorsAr": [
+    "أزرق",
+    "أخضر",
+    "رمادي ظلّي",
+    "أزرق"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -4335,6 +5029,11 @@
     "Onyx Black (Dark Shadow)",
     "Sage Green (Aqua Gray)",
     "Glacier Blue (Ice Melt)"
+   ],
+   "colorsAr": [
+    "أسود أونيكس غامق ظلّي",
+    "مريمي أخضر مائي رمادي",
+    "أزرق جليدي ثلجي"
    ],
    "storages": [
     "256GB"
@@ -4371,6 +5070,12 @@
     "Sage",
     "Gray Lilac"
    ],
+   "colorsAr": [
+    "رمادي جبلي",
+    "أزرق",
+    "مريمي",
+    "رمادي ليلكي"
+   ],
    "storages": [
     "128GB"
    ],
@@ -4400,6 +5105,12 @@
     "Sage",
     "Milky Blue",
     "Gray Lilac"
+   ],
+   "colorsAr": [
+    "رمادي جبلي",
+    "مريمي",
+    "أزرق",
+    "رمادي ليلكي"
    ],
    "storages": [
     "128GB",
@@ -4437,6 +5148,13 @@
     "Zinfandel",
     "Chicory Coffee"
    ],
+   "colorsAr": [
+    "أبيض",
+    "تيتانيوم",
+    "شاي",
+    "نبيتي عنبي",
+    "قهوي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -4472,6 +5190,11 @@
     "Zinfandel (Red)",
     "Chicory Coffee (Wood)"
    ],
+   "colorsAr": [
+    "أخضر بحري",
+    "أحمر",
+    "قهوي"
+   ],
    "storages": [
     "256GB"
    ],
@@ -4501,6 +5224,10 @@
    "colors": [
     "Slipstream",
     "Cattleya Orchid"
+   ],
+   "colorsAr": [
+    "أزرق انسيابي",
+    "أوركيد"
    ],
    "storages": [
     "128GB"
@@ -4535,6 +5262,11 @@
     "Malaga (Burgundy)",
     "Stargazer (Slate)"
    ],
+   "colorsAr": [
+    "أزرق",
+    "نبيتي",
+    "رمادي داكن"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -4566,6 +5298,9 @@
    "colors": [
     "Tapestry"
    ],
+   "colorsAr": [
+    "بنفسجي نسيجي"
+   ],
    "storages": [
     "64GB"
    ],
@@ -4596,6 +5331,10 @@
     "Evening Blue",
     "Pure Cashmere"
    ],
+   "colorsAr": [
+    "أزرق",
+    "بيج كشميري"
+   ],
    "storages": [
     "128GB"
    ],
@@ -4625,6 +5364,10 @@
    "colors": [
     "Coal Smoke",
     "Lavender Mist"
+   ],
+   "colorsAr": [
+    "فحمي دخاني",
+    "لافندر ضبابي"
    ],
    "storages": [
     "128GB",
@@ -4657,6 +5400,11 @@
     "Laurel Oak",
     "Tapestry",
     "Tendril"
+   ],
+   "colorsAr": [
+    "أخضر بلوط",
+    "بنفسجي نسيجي",
+    "أخضر أغصان"
    ],
    "storages": [
     "64GB",
@@ -4692,6 +5440,11 @@
     "Alaskan Blue",
     "Evening Blue"
    ],
+   "colorsAr": [
+    "نبيتي بوردو",
+    "أزرق",
+    "أزرق"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -4724,6 +5477,10 @@
     "Alaskan Blue",
     "Evening Blue"
    ],
+   "colorsAr": [
+    "أزرق",
+    "أزرق"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -4752,6 +5509,12 @@
     "Impenetrable",
     "Fuchsia Red",
     "Capri"
+   ],
+   "colorsAr": [
+    "أزرق",
+    "أسود حالك",
+    "أحمر فوشيا",
+    "أزرق كابري"
    ],
    "storages": [
     "64GB",
@@ -4787,6 +5550,12 @@
     "Nautical Blue",
     "Fuchsia Red"
    ],
+   "colorsAr": [
+    "أسود حالك",
+    "أزرق كابري",
+    "أزرق",
+    "أحمر فوشيا"
+   ],
    "storages": [
     "64GB",
     "128GB",
@@ -4820,6 +5589,11 @@
     "Impenetrable",
     "Nautical Blue",
     "Fuchsia Red"
+   ],
+   "colorsAr": [
+    "أسود حالك",
+    "أزرق",
+    "أحمر فوشيا"
    ],
    "storages": [
     "128GB",
@@ -4856,6 +5630,11 @@
     "Impenetrable",
     "Nautical Blue"
    ],
+   "colorsAr": [
+    "أزرق كابري",
+    "أسود حالك",
+    "أزرق"
+   ],
    "storages": [
     "128GB"
    ],
@@ -4887,6 +5666,12 @@
     "Pink Lemonade",
     "Corsair",
     "Regatta"
+   ],
+   "colorsAr": [
+    "فضي انسيابي",
+    "وردي ليموني",
+    "أزرق قرصاني",
+    "أزرق سباقي"
    ],
    "storages": [
     "128GB",
@@ -4922,6 +5707,13 @@
     "Meteorite",
     "Regatta"
    ],
+   "colorsAr": [
+    "فضي انسيابي",
+    "وردي ليموني",
+    "أزرق قرصاني",
+    "رمادي نيزكي",
+    "أزرق سباقي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -4953,6 +5745,10 @@
    "colors": [
     "Nile",
     "Arctic Seal"
+   ],
+   "colorsAr": [
+    "نيلي",
+    "أزرق قطبي"
    ],
    "storages": [
     "128GB",
@@ -4987,6 +5783,11 @@
     "Parachute Purple",
     "Blue Curacao"
    ],
+   "colorsAr": [
+    "أخضر كزبرة",
+    "بنفسجي",
+    "أزرق"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -5018,6 +5819,10 @@
    "colors": [
     "Black Olive",
     "Shaded Spruce"
+   ],
+   "colorsAr": [
+    "أسود زيتوني",
+    "أخضر تنوبي"
    ],
    "storages": [
     "128GB",
@@ -5053,6 +5858,12 @@
     "Fuchsia Red",
     "Laurel Green"
    ],
+   "colorsAr": [
+    "رمادي",
+    "أزرق",
+    "أحمر فوشيا",
+    "أخضر"
+   ],
    "storages": [
     "128GB"
    ],
@@ -5083,6 +5894,10 @@
    "colors": [
     "Overture",
     "Blue Atoll"
+   ],
+   "colorsAr": [
+    "بنفسجي افتتاحية",
+    "أزرق"
    ],
    "storages": [
     "256GB",
@@ -5118,6 +5933,12 @@
     "Violet Ice",
     "Bright White"
    ],
+   "colorsAr": [
+    "حديدي داكن",
+    "أخضر",
+    "بنفسجي ثلجي",
+    "أبيض زاهي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -5146,6 +5967,12 @@
     "Sporting Green",
     "Bright White",
     "Rose"
+   ],
+   "colorsAr": [
+    "حديدي داكن",
+    "أخضر",
+    "أبيض زاهي",
+    "وردي"
    ],
    "storages": [
     "128GB",
@@ -5182,6 +6009,10 @@
     "Orient Blue",
     "Cocoa"
    ],
+   "colorsAr": [
+    "أزرق",
+    "كاكاوي"
+   ],
    "storages": [
     "512GB",
     "1TB"
@@ -5213,6 +6044,9 @@
    "colors": [
     "Mountain View"
    ],
+   "colorsAr": [
+    "رمادي جبلي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -5243,6 +6077,10 @@
    "colors": [
     "Blackened Blue",
     "Lily White"
+   ],
+   "colorsAr": [
+    "أزرق",
+    "أبيض"
    ],
    "storages": [
     "256GB",
@@ -5280,6 +6118,10 @@
     "Orient Blue",
     "Cocoa"
    ],
+   "colorsAr": [
+    "أزرق",
+    "كاكاوي"
+   ],
    "storages": [
     "512GB"
    ],
@@ -5304,6 +6146,9 @@
    "source": "https://www.gsmarena.com/motorola-phones-4.php",
    "colors": [
     "Mountain View"
+   ],
+   "colorsAr": [
+    "رمادي جبلي"
    ],
    "storages": [
     "256GB"
@@ -5330,6 +6175,10 @@
    "colors": [
     "Carbon",
     "Martini Olive"
+   ],
+   "colorsAr": [
+    "كربوني",
+    "زيتوني"
    ],
    "storages": [
     "256GB",
@@ -5363,6 +6212,10 @@
    "colors": [
     "Coal Smoke",
     "Capulet Olive"
+   ],
+   "colorsAr": [
+    "فحمي دخاني",
+    "زيتوني"
    ],
    "storages": [
     "256GB",
@@ -5399,6 +6252,10 @@
    "colors": [
     "Black",
     "Silver"
+   ],
+   "colorsAr": [
+    "أسود",
+    "فضي"
    ],
    "model_codes": [
     "A2684",
@@ -5437,6 +6294,12 @@
     "Orange",
     "Light Green"
    ],
+   "colorsAr": [
+    "أبيض",
+    "أسود",
+    "برتقالي",
+    "أخضر فاتح"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -5467,6 +6330,10 @@
    "colors": [
     "White",
     "Black"
+   ],
+   "colorsAr": [
+    "أبيض",
+    "أسود"
    ],
    "storages": [
     "256GB",
@@ -5501,6 +6368,12 @@
     "White",
     "Blue",
     "Community Edition green"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق",
+    "أخضر"
    ],
    "storages": [
     "128GB",
@@ -5537,6 +6410,11 @@
     "White",
     "Blue"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -5569,6 +6447,10 @@
    "colors": [
     "Black",
     "Gray"
+   ],
+   "colorsAr": [
+    "أسود",
+    "رمادي"
    ],
    "storages": [
     "128GB",
@@ -5603,6 +6485,12 @@
     "White",
     "Black",
     "Blue"
+   ],
+   "colorsAr": [
+    "وردي",
+    "أبيض",
+    "أسود",
+    "أزرق"
    ],
    "storages": [
     "128GB",
@@ -5639,6 +6527,11 @@
     "Silver",
     "Pink"
    ],
+   "colorsAr": [
+    "أسود",
+    "فضي",
+    "وردي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -5672,6 +6565,11 @@
     "Black",
     "Blue"
    ],
+   "colorsAr": [
+    "أبيض",
+    "أسود",
+    "أزرق"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -5703,6 +6601,11 @@
     "Stone Brown",
     "Feather Purple",
     "Feather White"
+   ],
+   "colorsAr": [
+    "بني حجري",
+    "بنفسجي",
+    "أبيض"
    ],
    "storages": [
     "64GB",
@@ -5736,6 +6639,11 @@
     "Seashell White",
     "Dawn Gold"
    ],
+   "colorsAr": [
+    "أزرق غسق",
+    "أبيض",
+    "ذهبي فجر"
+   ],
    "storages": [
     "128GB",
     "256GB",
@@ -5766,6 +6674,10 @@
    "colors": [
     "Cappuccino Brown",
     "Ice White"
+   ],
+   "colorsAr": [
+    "بني",
+    "أبيض ثلجي"
    ],
    "storages": [
     "128GB",
@@ -5801,6 +6713,10 @@
     "Lumina Frost",
     "Eclipse Blue"
    ],
+   "colorsAr": [
+    "صقيعي",
+    "أزرق كسوفي"
+   ],
    "storages": [
     "256GB"
    ],
@@ -5832,6 +6748,10 @@
    "colors": [
     "Crystal Violet",
     "Crystal White"
+   ],
+   "colorsAr": [
+    "بنفسجي",
+    "أبيض"
    ],
    "storages": [
     "128GB"
@@ -5865,6 +6785,11 @@
     "Surfing Blue",
     "Shine Titanium",
     "Bloom Pink"
+   ],
+   "colorsAr": [
+    "أزرق",
+    "لامع تيتانيوم",
+    "وردي"
    ],
    "storages": [
     "128GB",
@@ -5904,6 +6829,11 @@
     "Surfing Blue",
     "Orange"
    ],
+   "colorsAr": [
+    "أسود قمري",
+    "أزرق",
+    "برتقالي"
+   ],
    "storages": [
     "128GB",
     "256GB",
@@ -5942,6 +6872,11 @@
     "White",
     "Red"
    ],
+   "colorsAr": [
+    "رمادي",
+    "أبيض",
+    "أحمر"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -5974,6 +6909,10 @@
    "colors": [
     "Pearl White",
     "Forest Green"
+   ],
+   "colorsAr": [
+    "أبيض لؤلؤي",
+    "أخضر أخضر غامق"
    ],
    "storages": [
     "128GB",
@@ -6010,6 +6949,11 @@
     "Passion Red",
     "Starry Blue"
    ],
+   "colorsAr": [
+    "أخضر غامق",
+    "أحمر",
+    "أزرق نجمي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -6041,6 +6985,11 @@
     "Mist Pink",
     "Titanium Grey",
     "Wave Blue"
+   ],
+   "colorsAr": [
+    "وردي ضبابي",
+    "رمادي تيتانيوم",
+    "أزرق موجي"
    ],
    "storages": [
     "128GB"
@@ -6076,6 +7025,11 @@
     "Wave Blue",
     "Sunrise Orange"
    ],
+   "colorsAr": [
+    "بني غسق",
+    "أزرق موجي",
+    "برتقالي شروق"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -6108,6 +7062,11 @@
     "Blossom Orange",
     "Stellar Titanium",
     "Pearl Black"
+   ],
+   "colorsAr": [
+    "برتقالي مزهر",
+    "تيتانيوم",
+    "أسود لؤلؤي"
    ],
    "storages": [
     "256GB",
@@ -6144,6 +7103,11 @@
     "Glow Coral",
     "Mist Grey"
    ],
+   "colorsAr": [
+    "أزرق جليدي",
+    "مرجاني متوهج",
+    "رمادي ضبابي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -6177,6 +7141,10 @@
    "colors": [
     "Titanium Gray",
     "Blue"
+   ],
+   "colorsAr": [
+    "رمادي تيتانيوم",
+    "أزرق"
    ],
    "storages": [
     "256GB",
@@ -6215,6 +7183,11 @@
     "Luna White",
     "Orange"
    ],
+   "colorsAr": [
+    "رمادي تيتانيوم",
+    "أبيض",
+    "برتقالي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -6252,6 +7225,11 @@
     "Canyon Orange",
     "Polar Glacier"
    ],
+   "colorsAr": [
+    "بني تندرا",
+    "برتقالي وادي",
+    "جليدي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -6286,6 +7264,11 @@
     "Midnight Grey",
     "Lavender Sky",
     "Sunset Orange"
+   ],
+   "colorsAr": [
+    "رمادي منتصف الليل",
+    "لافندر سماوي",
+    "برتقالي غروب"
    ],
    "storages": [
     "256GB",
@@ -6322,6 +7305,12 @@
     "Titanium",
     "White"
    ],
+   "colorsAr": [
+    "أزرق / أخضر",
+    "برتقالي",
+    "تيتانيوم",
+    "أبيض"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -6355,6 +7344,11 @@
     "Prism Violet",
     "Prism White",
     "Icy Blue"
+   ],
+   "colorsAr": [
+    "بنفسجي منشوري",
+    "أبيض منشوري",
+    "أزرق"
    ],
    "storages": [
     "128GB",
@@ -6390,6 +7384,10 @@
     "Stone Brown",
     "Feather Purple"
    ],
+   "colorsAr": [
+    "بني حجري",
+    "بنفسجي"
+   ],
    "storages": [
     "64GB"
    ],
@@ -6421,6 +7419,10 @@
    "colors": [
     "Star White",
     "Solar Orange"
+   ],
+   "colorsAr": [
+    "أبيض نجمي",
+    "برتقالي شمسي"
    ],
    "storages": [
     "128GB",
@@ -6454,6 +7456,10 @@
     "Prism Violet",
     "Icy Blue"
    ],
+   "colorsAr": [
+    "بنفسجي منشوري",
+    "أزرق"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -6485,6 +7491,10 @@
    "colors": [
     "Gray",
     "Silver"
+   ],
+   "colorsAr": [
+    "رمادي",
+    "فضي"
    ],
    "storages": [
     "256GB"
@@ -6520,6 +7530,12 @@
     "Pink",
     "Black/Gold"
    ],
+   "colorsAr": [
+    "رمادي",
+    "فضي",
+    "وردي",
+    "أسود / ذهبي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -6554,6 +7570,11 @@
     "Silver",
     "Pink"
    ],
+   "colorsAr": [
+    "رمادي",
+    "فضي",
+    "وردي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -6584,6 +7605,10 @@
    "colors": [
     "Gray",
     "Purple"
+   ],
+   "colorsAr": [
+    "رمادي",
+    "بنفسجي"
    ],
    "storages": [
     "128GB",
@@ -6617,6 +7642,10 @@
     "Purple",
     "White"
    ],
+   "colorsAr": [
+    "بنفسجي",
+    "أبيض"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -6647,6 +7676,10 @@
    "colors": [
     "Blue",
     "Navy Blue"
+   ],
+   "colorsAr": [
+    "أزرق",
+    "كحلي أزرق"
    ],
    "storages": [
     "256GB",
@@ -6680,6 +7713,11 @@
     "Aurora blue",
     "White"
    ],
+   "colorsAr": [
+    "أزرق غامق",
+    "أزرق شفقي",
+    "أبيض"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -6711,6 +7749,11 @@
     "Pop White",
     "Twilight Violet",
     "Dream Purple"
+   ],
+   "colorsAr": [
+    "أبيض",
+    "بنفسجي غسق",
+    "بنفسجي"
    ],
    "storages": [
     "256GB",
@@ -6745,6 +7788,11 @@
     "Twilight Violet",
     "Dream Purple"
    ],
+   "colorsAr": [
+    "أبيض",
+    "بنفسجي غسق",
+    "بنفسجي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -6776,6 +7824,10 @@
    "colors": [
     "Pop White",
     "Dream Purple"
+   ],
+   "colorsAr": [
+    "أبيض",
+    "بنفسجي"
    ],
    "storages": [
     "512GB"
@@ -6809,6 +7861,10 @@
     "Pop White",
     "Starlight Black"
    ],
+   "colorsAr": [
+    "أبيض",
+    "أسود"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -6840,6 +7896,11 @@
     "Stellar Purple",
     "Twilight Violet",
     "Starry White"
+   ],
+   "colorsAr": [
+    "بنفسجي",
+    "بنفسجي غسق",
+    "أبيض نجمي"
    ],
    "storages": [
     "128GB",
@@ -6873,6 +7934,10 @@
     "Black",
     "Titanium"
    ],
+   "colorsAr": [
+    "أسود",
+    "تيتانيوم"
+   ],
    "storages": [
     "32GB"
    ],
@@ -6902,6 +7967,10 @@
    "colors": [
     "Astral Trail",
     "Nebula Noir"
+   ],
+   "colorsAr": [
+    "بنفسجي نجدي",
+    "سديمي"
    ],
    "storages": [
     "256GB",
@@ -6938,6 +8007,11 @@
     "Gray",
     "Pink"
    ],
+   "colorsAr": [
+    "أسود",
+    "رمادي",
+    "وردي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -6972,6 +8046,11 @@
     "Black Velvet",
     "Pink Satin"
    ],
+   "colorsAr": [
+    "أخضر حريري",
+    "أسود مخملي",
+    "وردي ساتان"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -7003,6 +8082,11 @@
     "Infinite Black",
     "Ultra Violet",
     "Sand Storm"
+   ],
+   "colorsAr": [
+    "أسود",
+    "بنفسجي",
+    "رملي عاصف"
    ],
    "storages": [
     "256GB",
@@ -7041,6 +8125,11 @@
     "Mint Breeze",
     "Electric Violet"
    ],
+   "colorsAr": [
+    "فحمي أسود",
+    "نعناعي نسيم",
+    "بنفسجي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -7074,6 +8163,11 @@
     "Brown",
     "Green",
     "White"
+   ],
+   "colorsAr": [
+    "بني",
+    "أخضر",
+    "أبيض"
    ],
    "storages": [
     "256GB",
@@ -7109,6 +8203,11 @@
     "Silver",
     "Orange"
    ],
+   "colorsAr": [
+    "أسود",
+    "فضي",
+    "برتقالي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -7142,6 +8241,11 @@
     "Black",
     "White",
     "Green"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أخضر"
    ],
    "storages": [
     "256GB",
@@ -7178,6 +8282,11 @@
     "Black",
     "Titanium"
    ],
+   "colorsAr": [
+    "أزرق",
+    "أسود",
+    "تيتانيوم"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -7211,6 +8320,11 @@
     "Black",
     "White",
     "Silver"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "فضي"
    ],
    "storages": [
     "256GB",
@@ -7247,6 +8361,10 @@
     "Gray",
     "Gold"
    ],
+   "colorsAr": [
+    "رمادي",
+    "ذهبي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -7281,6 +8399,11 @@
     "Purple",
     "Green"
    ],
+   "colorsAr": [
+    "أسود",
+    "بنفسجي",
+    "أخضر"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -7314,6 +8437,11 @@
     "Black",
     "White",
     "Purple"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "بنفسجي"
    ],
    "storages": [
     "256GB",
@@ -7350,6 +8478,11 @@
     "White",
     "Blue"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -7382,6 +8515,10 @@
    "colors": [
     "Fresh Mint",
     "Midnight Green"
+   ],
+   "colorsAr": [
+    "نعناعي",
+    "أخضر منتصف الليل"
    ],
    "storages": [
     "128GB"
@@ -7416,6 +8553,10 @@
     "Midnight Hype",
     "Neo Green"
    ],
+   "colorsAr": [
+    "منتصف الليل",
+    "أخضر"
+   ],
    "storages": [
     "64GB"
    ],
@@ -7441,6 +8582,10 @@
    "colors": [
     "Burgundy Red",
     "Ice Blue"
+   ],
+   "colorsAr": [
+    "نبيتي أحمر",
+    "أزرق ثلجي"
    ],
    "storages": [
     "64GB",
@@ -7474,6 +8619,11 @@
     "Phantom Grey",
     "Dry Ice",
     "Marble Sands"
+   ],
+   "colorsAr": [
+    "رمادي شبحي",
+    "ثلجي",
+    "رخامي"
    ],
    "storages": [
     "256GB",
@@ -7509,6 +8659,11 @@
     "Pitch Black",
     "Quick Silver"
    ],
+   "colorsAr": [
+    "نعناعي",
+    "أسود",
+    "فضي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -7542,6 +8697,11 @@
     "Marble Mist",
     "Black Infinity",
     "Nexus Blue"
+   ],
+   "colorsAr": [
+    "رخامي ضبابي",
+    "أسود",
+    "أزرق"
    ],
    "storages": [
     "128GB",
@@ -7577,6 +8737,11 @@
     "Lunar Pearl",
     "Blue"
    ],
+   "colorsAr": [
+    "أسود",
+    "قمري لؤلؤي",
+    "أزرق"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -7610,6 +8775,10 @@
     "Hyper Black",
     "Vivid Mint"
    ],
+   "colorsAr": [
+    "أسود",
+    "نعناعي زاهي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -7642,6 +8811,11 @@
     "Black",
     "White",
     "Mint"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "نعناعي"
    ],
    "storages": [
     "256GB",
@@ -7677,6 +8851,12 @@
     "Blue",
     "Orange"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق",
+    "برتقالي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -7710,6 +8890,11 @@
     "White",
     "Green"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أخضر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -7740,6 +8925,10 @@
     "Gray",
     "Orange"
    ],
+   "colorsAr": [
+    "رمادي",
+    "برتقالي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -7767,6 +8956,10 @@
    "colors": [
     "Gray",
     "Blue"
+   ],
+   "colorsAr": [
+    "رمادي",
+    "أزرق"
    ],
    "storages": [
     "256GB",
@@ -7803,6 +8996,11 @@
     "White",
     "Purple"
    ],
+   "colorsAr": [
+    "رمادي",
+    "أبيض",
+    "بنفسجي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -7835,6 +9033,10 @@
     "Black titanium",
     "Silver titanium"
    ],
+   "colorsAr": [
+    "تيتانيوم أسود",
+    "فضي تيتانيوم"
+   ],
    "storages": [
     "32GB"
    ],
@@ -7865,6 +9067,10 @@
     "Black Steel",
     "Silver Steel"
    ],
+   "colorsAr": [
+    "أسود فولاذي",
+    "فضي فولاذي"
+   ],
    "storages": [
     "32GB"
    ],
@@ -7891,6 +9097,10 @@
     "Midnight Titanium",
     "Evergreen Titanium"
    ],
+   "colorsAr": [
+    "منتصف الليل تيتانيوم",
+    "تيتانيوم"
+   ],
    "storages": [
     "32GB"
    ],
@@ -7916,6 +9126,10 @@
    "colors": [
     "Silk Pink",
     "Suit Titanium"
+   ],
+   "colorsAr": [
+    "وردي حريري",
+    "تيتانيوم"
    ],
    "storages": [
     "256GB"
@@ -7949,6 +9163,11 @@
     "Satin Green",
     "Glitter Gold",
     "Electric Purple"
+   ],
+   "colorsAr": [
+    "أخضر ساتان",
+    "ذهبي لمّاع",
+    "بنفسجي"
    ],
    "storages": [
     "128GB",
@@ -7986,6 +9205,12 @@
     "Velvet Green",
     "Game of Thrones Limited Edition"
    ],
+   "colorsAr": [
+    "فضي",
+    "بنفسجي حريري",
+    "أخضر مخملي",
+    "إصدار لعبة العروش"
+   ],
    "storages": [
     "128GB",
     "256GB",
@@ -8019,6 +9244,11 @@
     "Silk Blue",
     "Suit Titanium",
     "Flowing Silver"
+   ],
+   "colorsAr": [
+    "أزرق حريري",
+    "تيتانيوم",
+    "فضي"
    ],
    "storages": [
     "128GB",
@@ -8054,6 +9284,11 @@
     "Marine Blue",
     "Maroon Red"
    ],
+   "colorsAr": [
+    "مائي أزرق",
+    "أزرق",
+    "نبيتي أحمر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -8085,6 +9320,10 @@
    "colors": [
     "White Swan",
     "Black Cloud"
+   ],
+   "colorsAr": [
+    "أبيض",
+    "أسود سحابي"
    ],
    "storages": [
     "128GB",
@@ -8121,6 +9360,12 @@
     "Pebble Grey",
     "Orchid Purple",
     "Harry Potter Edition"
+   ],
+   "colorsAr": [
+    "ذهبي",
+    "رمادي",
+    "بنفسجي أوركيد",
+    "إصدار هاري بوتر"
    ],
    "storages": [
     "128GB",
@@ -8159,6 +9404,11 @@
     "Gray",
     "Camellia Pink"
    ],
+   "colorsAr": [
+    "ذهبي",
+    "رمادي",
+    "وردي"
+   ],
    "storages": [
     "128GB",
     "256GB",
@@ -8193,6 +9443,11 @@
     "Starlight Black",
     "Aurora Green"
    ],
+   "colorsAr": [
+    "أحمر",
+    "أسود",
+    "أخضر شفقي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -8224,6 +9479,10 @@
    "colors": [
     "Endurance Brown",
     "Glory White"
+   ],
+   "colorsAr": [
+    "بني",
+    "أبيض"
    ],
    "storages": [
     "128GB",
@@ -8258,6 +9517,11 @@
     "Skyline Silver",
     "Orange"
    ],
+   "colorsAr": [
+    "أسود منتصف الليل",
+    "فضي",
+    "برتقالي"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -8288,6 +9552,10 @@
    "colors": [
     "Blooming Purple",
     "Sprouting Green"
+   ],
+   "colorsAr": [
+    "بنفسجي",
+    "أخضر"
    ],
    "storages": [
     "128GB",
@@ -8322,6 +9590,11 @@
     "Triumphant Purple",
     "Eternal Brown"
    ],
+   "colorsAr": [
+    "أبيض",
+    "بنفسجي",
+    "بني"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -8349,6 +9622,10 @@
    "colors": [
     "Dawn Purple",
     "Dusk Gray"
+   ],
+   "colorsAr": [
+    "بنفسجي فجر",
+    "رمادي غسق"
    ],
    "storages": [
     "64GB",
@@ -8382,6 +9659,10 @@
    "colors": [
     "Golden Coast",
     "Deepblue Tides"
+   ],
+   "colorsAr": [
+    "ذهبي",
+    "أزرق أعماق المد"
    ],
    "storages": [
     "64GB",
@@ -8417,6 +9698,11 @@
     "Crystal Purple",
     "Onyx Black"
    ],
+   "colorsAr": [
+    "يشمي أخضر",
+    "بنفسجي",
+    "أسود أونيكس"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -8447,6 +9733,10 @@
    "colors": [
     "Blooming Purple",
     "Sprouting Green"
+   ],
+   "colorsAr": [
+    "بنفسجي",
+    "أخضر"
    ],
    "storages": [
     "64GB",
@@ -8480,6 +9770,10 @@
     "Green",
     "Purple"
    ],
+   "colorsAr": [
+    "أخضر",
+    "بنفسجي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -8512,6 +9806,10 @@
    "colors": [
     "Kingfisher Blue",
     "Swan Black"
+   ],
+   "colorsAr": [
+    "أزرق",
+    "أسود"
    ],
    "storages": [
     "128GB",
@@ -8547,6 +9845,10 @@
     "Parrot Purple",
     "Peacock Green"
    ],
+   "colorsAr": [
+    "بنفسجي",
+    "أخضر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -8581,6 +9883,10 @@
     "Frost Silver",
     "Thunder Black"
    ],
+   "colorsAr": [
+    "فضي صقيعي",
+    "أسود رعدي"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -8608,6 +9914,10 @@
    "colors": [
     "Flash Orange",
     "Midnight Black"
+   ],
+   "colorsAr": [
+    "برتقالي وميض",
+    "أسود منتصف الليل"
    ],
    "storages": [
     "64GB",
@@ -8640,6 +9950,10 @@
     "Beach Gold",
     "Obsidian Black"
    ],
+   "colorsAr": [
+    "ذهبي",
+    "أسود أوبسيديان"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -8670,6 +9984,10 @@
     "Crystal Purple",
     "Onyx Black"
    ],
+   "colorsAr": [
+    "بنفسجي",
+    "أسود أونيكس"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -8697,6 +10015,10 @@
    "colors": [
     "Victory Gold",
     "Carbon Black"
+   ],
+   "colorsAr": [
+    "ذهبي",
+    "أسود كربوني"
    ],
    "storages": [
     "128GB"
@@ -8729,6 +10051,10 @@
     "Flash Blue",
     "Nitro Blue"
    ],
+   "colorsAr": [
+    "أزرق وميض",
+    "أزرق"
+   ],
    "storages": [
     "128GB"
    ],
@@ -8757,6 +10083,10 @@
     "Titan Silver",
     "Titan Blue"
    ],
+   "colorsAr": [
+    "فضي تيتانيوم",
+    "أزرق تيتانيوم"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -8784,6 +10114,11 @@
     "Gray",
     "White",
     "Purple"
+   ],
+   "colorsAr": [
+    "رمادي",
+    "أبيض",
+    "بنفسجي"
    ],
    "storages": [
     "256GB",
@@ -8818,6 +10153,10 @@
     "Beach Gold",
     "Obsidian Black"
    ],
+   "colorsAr": [
+    "ذهبي",
+    "أسود أوبسيديان"
+   ],
    "storages": [
     "64GB",
     "128GB",
@@ -8851,6 +10190,10 @@
     "Gold",
     "Black"
    ],
+   "colorsAr": [
+    "ذهبي",
+    "أسود"
+   ],
    "storages": [
     "64GB",
     "128GB",
@@ -8882,6 +10225,10 @@
    "colors": [
     "Glacier Blue",
     "Storm Black"
+   ],
+   "colorsAr": [
+    "أزرق جليدي",
+    "أسود عاصف"
    ],
    "storages": [
     "64GB",
@@ -8917,6 +10264,11 @@
     "Purple Blossom",
     "Lily White"
    ],
+   "colorsAr": [
+    "منتصف الليل",
+    "بنفسجي مزهر",
+    "أبيض"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -8950,6 +10302,10 @@
    "colors": [
     "Pine Green",
     "Cloud White"
+   ],
+   "colorsAr": [
+    "أخضر",
+    "أبيض سحابي"
    ],
    "storages": [
     "64GB",
@@ -8986,6 +10342,11 @@
     "Engine Blue",
     "Forge Red"
    ],
+   "colorsAr": [
+    "رمادي فولاذي",
+    "أزرق",
+    "أحمر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -9019,6 +10380,10 @@
    "colors": [
     "Mosaic Green",
     "Mosaic Blue"
+   ],
+   "colorsAr": [
+    "أخضر",
+    "أزرق"
    ],
    "storages": [
     "64GB",
@@ -9056,6 +10421,11 @@
     "Obsidian Black",
     "Sea Blue"
    ],
+   "colorsAr": [
+    "ذهبي",
+    "أسود أوبسيديان",
+    "أزرق بحري"
+   ],
    "storages": [
     "64GB",
     "128GB",
@@ -9085,6 +10455,11 @@
     "Flash Orange",
     "Power Silver",
     "Blue"
+   ],
+   "colorsAr": [
+    "برتقالي وميض",
+    "فضي",
+    "أزرق"
    ],
    "storages": [
     "128GB",
@@ -9121,6 +10496,11 @@
     "Dark Oak Wood",
     "Midnight Ivy"
    ],
+   "colorsAr": [
+    "بني خشب البتولا",
+    "غامق",
+    "منتصف الليل"
+   ],
    "storages": [
     "128GB",
     "256GB",
@@ -9155,6 +10535,11 @@
     "Titanium Glare",
     "Lavender Glare"
    ],
+   "colorsAr": [
+    "فضي",
+    "تيتانيوم",
+    "لافندر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -9186,6 +10571,10 @@
    "colors": [
     "Titanium Gray",
     "Electric Cyan"
+   ],
+   "colorsAr": [
+    "رمادي تيتانيوم",
+    "سماوي"
    ],
    "storages": [
     "128GB",
@@ -9221,6 +10610,10 @@
     "Nebula Black",
     "Moonlight Silver"
    ],
+   "colorsAr": [
+    "أسود سديمي",
+    "فضي"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -9252,6 +10645,11 @@
     "Matte Silver",
     "Elegant Pink",
     "Lake Green"
+   ],
+   "colorsAr": [
+    "فضي مطفي",
+    "وردي",
+    "أخضر"
    ],
    "storages": [
     "128GB",
@@ -9286,6 +10684,10 @@
     "Phantom Blue",
     "Rally White"
    ],
+   "colorsAr": [
+    "أزرق شبحي",
+    "أبيض"
+   ],
    "storages": [
     "64GB",
     "128GB",
@@ -9314,6 +10716,10 @@
    "colors": [
     "Black",
     "Light Violet"
+   ],
+   "colorsAr": [
+    "أسود",
+    "بنفسجي فاتح"
    ],
    "storages": [
     "64GB",
@@ -9348,6 +10754,11 @@
     "Gray",
     "Light Violet",
     "Dark Green"
+   ],
+   "colorsAr": [
+    "رمادي",
+    "بنفسجي فاتح",
+    "أخضر غامق"
    ],
    "storages": [
     "64GB",
@@ -9389,6 +10800,11 @@
     "Light Violet",
     "Dark Green"
    ],
+   "colorsAr": [
+    "رمادي",
+    "بنفسجي فاتح",
+    "أخضر غامق"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -9425,6 +10841,11 @@
     "Silver",
     "Green"
    ],
+   "colorsAr": [
+    "كحلي أزرق",
+    "فضي",
+    "أخضر"
+   ],
    "storages": [
     "64GB",
     "128GB",
@@ -9460,6 +10881,11 @@
     "Gray",
     "Blue"
    ],
+   "colorsAr": [
+    "أسود",
+    "رمادي",
+    "أزرق"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -9494,6 +10920,11 @@
     "Black",
     "Gray",
     "Light blue"
+   ],
+   "colorsAr": [
+    "أسود",
+    "رمادي",
+    "أزرق فاتح"
    ],
    "storages": [
     "128GB",
@@ -9532,6 +10963,11 @@
     "Black",
     "Gray",
     "Light blue"
+   ],
+   "colorsAr": [
+    "أسود",
+    "رمادي",
+    "أزرق فاتح"
    ],
    "storages": [
     "64GB",
@@ -9572,6 +11008,12 @@
     "Blue",
     "Light Green",
     "Light Pink"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أزرق",
+    "أخضر فاتح",
+    "وردي فاتح"
    ],
    "storages": [
     "128GB",
@@ -9615,6 +11057,12 @@
     "White",
     "Light Violet"
    ],
+   "colorsAr": [
+    "رمادي مخضر",
+    "فحمي",
+    "أبيض",
+    "بنفسجي فاتح"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -9657,6 +11105,12 @@
     "Icyblue",
     "Lilac"
    ],
+   "colorsAr": [
+    "كحلي",
+    "رمادي",
+    "أزرق جليدي",
+    "ليلكي"
+   ],
    "storages": [
     "128GB",
     "256GB",
@@ -9696,6 +11150,9 @@
    "colors": [
     "Green"
    ],
+   "colorsAr": [
+    "أخضر"
+   ],
    "storages": [
     "64GB"
    ],
@@ -9725,6 +11182,9 @@
    "source": "https://www.gsmarena.com/samsung-phones-9.php",
    "colors": [
     "Blue"
+   ],
+   "colorsAr": [
+    "أزرق"
    ],
    "storages": [
     "64GB"
@@ -9756,6 +11216,10 @@
    "colors": [
     "Black",
     "Violet"
+   ],
+   "colorsAr": [
+    "أسود",
+    "بنفسجي"
    ],
    "storages": [
     "128GB"
@@ -9791,6 +11255,11 @@
     "Coral Red",
     "Onyx Black"
    ],
+   "colorsAr": [
+    "بنفسجي",
+    "مرجاني أحمر",
+    "أسود أونيكس"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -9824,6 +11293,10 @@
     "Green",
     "Violet"
    ],
+   "colorsAr": [
+    "أخضر",
+    "بنفسجي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -9855,6 +11328,10 @@
    "colors": [
     "Vivid Violet",
     "Bold Black"
+   ],
+   "colorsAr": [
+    "بنفسجي زاهي",
+    "أسود"
    ],
    "storages": [
     "128GB"
@@ -9891,6 +11368,10 @@
     "Aurora Green",
     "Alpha Black"
    ],
+   "colorsAr": [
+    "أخضر شفقي",
+    "أسود"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -9924,6 +11405,10 @@
     "Limelight Green",
     "Spotlight Blue"
    ],
+   "colorsAr": [
+    "أخضر",
+    "أزرق"
+   ],
    "storages": [
     "128GB"
    ],
@@ -9955,6 +11440,9 @@
    "colors": [
     "Black"
    ],
+   "colorsAr": [
+    "أسود"
+   ],
    "storages": [
     "64GB"
    ],
@@ -9984,6 +11472,9 @@
    "source": "https://www.gsmarena.com/samsung-phones-9.php",
    "colors": [
     "Silver"
+   ],
+   "colorsAr": [
+    "فضي"
    ],
    "storages": [
     "64GB"
@@ -10015,6 +11506,10 @@
    "colors": [
     "Moonlight Silver",
     "Sapphire Black"
+   ],
+   "colorsAr": [
+    "فضي",
+    "أسود أزرق ياقوتي"
    ],
    "storages": [
     "128GB"
@@ -10050,6 +11545,10 @@
     "Blitz Blue",
     "Vibe Violet"
    ],
+   "colorsAr": [
+    "أزرق",
+    "بنفسجي"
+   ],
    "storages": [
     "128GB"
    ],
@@ -10082,6 +11581,11 @@
     "Orange Haze",
     "Velvet Black",
     "Serene Green"
+   ],
+   "colorsAr": [
+    "برتقالي",
+    "أسود مخملي",
+    "أخضر"
    ],
    "storages": [
     "128GB",
@@ -10116,6 +11620,10 @@
     "Blaze Blue",
     "Rogue Red"
    ],
+   "colorsAr": [
+    "أزرق لهبي",
+    "أحمر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -10149,6 +11657,10 @@
     "Black",
     "Light Green"
    ],
+   "colorsAr": [
+    "أسود",
+    "أخضر فاتح"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -10181,6 +11693,11 @@
     "Titanium Icyblue",
     "Titanium Silver",
     "Titanium Jetblack"
+   ],
+   "colorsAr": [
+    "تيتانيوم",
+    "فضي تيتانيوم",
+    "تيتانيوم"
    ],
    "storages": [
     "256GB",
@@ -10221,6 +11738,12 @@
     "Navy",
     "White"
    ],
+   "colorsAr": [
+    "أزرق جليدي",
+    "أسود حالك",
+    "كحلي",
+    "أبيض"
+   ],
    "storages": [
     "128GB",
     "256GB",
@@ -10258,6 +11781,14 @@
     "White",
     "Silver Shadow",
     "Pink Gold"
+   ],
+   "colorsAr": [
+    "كوبالت بنفسجي",
+    "أزرق سماوي",
+    "أسود",
+    "أبيض",
+    "فضي ظلّي",
+    "وردي ذهبي"
    ],
    "storages": [
     "128GB",
@@ -10302,6 +11833,11 @@
     "Graphite",
     "Pistachio"
    ],
+   "colorsAr": [
+    "توت أزرق",
+    "جرافيت",
+    "فستقي"
+   ],
    "storages": [
     "128GB",
     "256GB",
@@ -10340,6 +11876,14 @@
     "White",
     "Silver Shadow",
     "Pink Gold"
+   ],
+   "colorsAr": [
+    "كوبالت بنفسجي",
+    "أزرق سماوي",
+    "أسود",
+    "أبيض",
+    "فضي ظلّي",
+    "وردي ذهبي"
    ],
    "storages": [
     "256GB",
@@ -10386,6 +11930,14 @@
     "Silver Shadow",
     "Pink Gold"
    ],
+   "colorsAr": [
+    "كوبالت بنفسجي",
+    "أزرق سماوي",
+    "أسود",
+    "أبيض",
+    "فضي ظلّي",
+    "وردي ذهبي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -10425,6 +11977,10 @@
     "Titanium Gray",
     "Titanium Silver"
    ],
+   "colorsAr": [
+    "رمادي تيتانيوم",
+    "فضي تيتانيوم"
+   ],
    "storages": [
     "64GB"
    ],
@@ -10455,6 +12011,10 @@
    "colors": [
     "Graphite",
     "Silver"
+   ],
+   "colorsAr": [
+    "جرافيت",
+    "فضي"
    ],
    "storages": [
     "32GB"
@@ -10491,6 +12051,10 @@
     "Black",
     "White"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض"
+   ],
    "storages": [
     "64GB"
    ],
@@ -10522,6 +12086,11 @@
     "Graphite",
     "Silver",
     "Cream"
+   ],
+   "colorsAr": [
+    "جرافيت",
+    "فضي",
+    "كريمي"
    ],
    "storages": [
     "32GB"
@@ -10559,6 +12128,9 @@
    "colors": [
     "Black"
    ],
+   "colorsAr": [
+    "أسود"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -10594,6 +12166,12 @@
     "Jet Black",
     "Coral Red",
     "Mint"
+   ],
+   "colorsAr": [
+    "أزرق ظلّي",
+    "أسود",
+    "مرجاني أحمر",
+    "نعناعي"
    ],
    "storages": [
     "256GB",
@@ -10631,6 +12209,10 @@
     "Black",
     "White"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -10667,6 +12249,12 @@
     "Pink",
     "Mint"
    ],
+   "colorsAr": [
+    "جرافيت",
+    "كريمي",
+    "وردي",
+    "نعناعي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -10702,6 +12290,12 @@
     "Silver Shadow",
     "Jet Black",
     "Mint"
+   ],
+   "colorsAr": [
+    "أزرق ظلّي",
+    "فضي ظلّي",
+    "أسود",
+    "نعناعي"
    ],
    "storages": [
     "256GB",
@@ -10742,6 +12336,12 @@
     "Lavender",
     "Pistachio"
    ],
+   "colorsAr": [
+    "جرافيت",
+    "كريمي",
+    "لافندر",
+    "فستقي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -10781,6 +12381,11 @@
     "Cream",
     "Violet Shadow"
    ],
+   "colorsAr": [
+    "جرافيت",
+    "كريمي",
+    "بنفسجي ظلّي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -10815,6 +12420,9 @@
    "source": "https://www.gsmarena.com/samsung-phones-9.php",
    "colors": [
     "Crafted Black"
+   ],
+   "colorsAr": [
+    "أسود"
    ],
    "storages": [
     "512GB",
@@ -10856,6 +12464,12 @@
     "Glacier White",
     "Emerald Glow Green"
    ],
+   "colorsAr": [
+    "زمردي أخضر",
+    "أسود مجري",
+    "أبيض جليدي",
+    "زمردي متوهج أخضر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -10887,6 +12501,10 @@
    "colors": [
     "Emerald Lake Green",
     "Galaxy Black"
+   ],
+   "colorsAr": [
+    "زمردي أخضر",
+    "أسود مجري"
    ],
    "storages": [
     "256GB"
@@ -10920,6 +12538,11 @@
     "Emerald Lake Green",
     "Galaxy Black",
     "Glacier White"
+   ],
+   "colorsAr": [
+    "زمردي أخضر",
+    "أسود مجري",
+    "أبيض جليدي"
    ],
    "storages": [
     "256GB"
@@ -10955,6 +12578,11 @@
     "Galaxy Black",
     "Glacier White"
    ],
+   "colorsAr": [
+    "زمردي أخضر",
+    "أسود مجري",
+    "أبيض جليدي"
+   ],
    "storages": [
     "256GB"
    ],
@@ -10988,6 +12616,14 @@
     "Fir green",
     "Lavender mist",
     "Mint cream"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أخضر",
+    "سديمي تيتانيوم",
+    "أخضر",
+    "لافندر ضبابي",
+    "نعناعي كريمي"
    ],
    "storages": [
     "128GB",
@@ -11024,6 +12660,12 @@
     "Cypress Green",
     "Nebula Titanium",
     "Misty Purple"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أخضر",
+    "سديمي تيتانيوم",
+    "بنفسجي"
    ],
    "storages": [
     "256GB",
@@ -11063,6 +12705,14 @@
     "Lavender mist",
     "Ethereal blue"
    ],
+   "colorsAr": [
+    "أسود",
+    "أخضر",
+    "سديمي تيتانيوم",
+    "أخضر",
+    "لافندر ضبابي",
+    "أزرق"
+   ],
    "storages": [
     "256GB"
    ],
@@ -11099,6 +12749,13 @@
     "Luminous Orange",
     "Misty Purple"
    ],
+   "colorsAr": [
+    "أسود",
+    "أخضر",
+    "سديمي تيتانيوم",
+    "برتقالي",
+    "بنفسجي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -11134,6 +12791,13 @@
     "Van Gogh Blue",
     "Burgundy Red"
    ],
+   "colorsAr": [
+    "أبيض مندرياني",
+    "أسود منشوري",
+    "أخضر أخضر أدغال",
+    "أزرق",
+    "نبيتي أحمر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -11165,6 +12829,11 @@
     "Matisse Black",
     "Van Gogh Blue",
     "Burgundy Red"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أزرق",
+    "نبيتي أحمر"
    ],
    "storages": [
     "128GB",
@@ -11200,6 +12869,13 @@
     "Van Gogh Blue",
     "Burgundy Red"
    ],
+   "colorsAr": [
+    "أبيض مندرياني",
+    "أسود منشوري",
+    "أخضر أخضر أدغال",
+    "أزرق",
+    "نبيتي أحمر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -11231,6 +12907,10 @@
     "Midnight Blue",
     "Ripple Green"
    ],
+   "colorsAr": [
+    "أزرق منتصف الليل",
+    "أخضر"
+   ],
    "storages": [
     "128GB"
    ],
@@ -11258,6 +12938,10 @@
     "Flare White",
     "Chilly Green"
    ],
+   "colorsAr": [
+    "أبيض",
+    "أخضر"
+   ],
    "storages": [
     "64GB"
    ],
@@ -11284,6 +12968,11 @@
     "Geek Black",
     "Magic Silver",
     "Oasis Green"
+   ],
+   "colorsAr": [
+    "أسود",
+    "فضي",
+    "أخضر واحة"
    ],
    "storages": [
     "128GB",
@@ -11316,6 +13005,11 @@
     "Hyper Titanium",
     "Magic Silver",
     "Geek Black"
+   ],
+   "colorsAr": [
+    "تيتانيوم",
+    "فضي",
+    "أسود"
    ],
    "storages": [
     "128GB",
@@ -11351,6 +13045,11 @@
     "Dynamic Grey",
     "Neon Cyan"
    ],
+   "colorsAr": [
+    "أسود",
+    "رمادي",
+    "سماوي نيون"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -11384,6 +13083,10 @@
    "colors": [
     "Geek White",
     "Geek Black"
+   ],
+   "colorsAr": [
+    "أبيض",
+    "أسود"
    ],
    "storages": [
     "256GB"
@@ -11419,6 +13122,14 @@
     "Echo Green",
     "Bit White (India)",
     "Terminal Green (India)"
+   ],
+   "colorsAr": [
+    "أبيض",
+    "جرافيت أسود",
+    "برتقالي",
+    "أخضر",
+    "أبيض",
+    "أخضر"
    ],
    "storages": [
     "128GB",
@@ -11456,6 +13167,12 @@
     "Tundra Green",
     "Tonino Lamborghini Black"
    ],
+   "colorsAr": [
+    "أبيض",
+    "جرافيت أسود",
+    "أخضر",
+    "أسود"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -11488,6 +13205,11 @@
     "Neon Cyan",
     "Magic Silver",
     "Geek Black"
+   ],
+   "colorsAr": [
+    "سماوي نيون",
+    "فضي",
+    "أسود"
    ],
    "storages": [
     "128GB",
@@ -11522,6 +13244,11 @@
     "Melting Silver",
     "Storm Titanium"
    ],
+   "colorsAr": [
+    "بنفسجي غامض",
+    "فضي",
+    "عاصف تيتانيوم"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -11554,6 +13281,11 @@
     "Sky Blue",
     "Slim White",
     "Cool Black"
+   ],
+   "colorsAr": [
+    "أزرق سماوي",
+    "أبيض",
+    "أسود بارد"
    ],
    "storages": [
     "128GB",
@@ -11588,6 +13320,12 @@
     "Turquoise Green",
     "Bikaner Red"
    ],
+   "colorsAr": [
+    "أزرق سماوي",
+    "أسود حِبري",
+    "فيروزي أخضر",
+    "أحمر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -11618,6 +13356,13 @@
     "Veil White",
     "Mirage Blue",
     "Sun Orange"
+   ],
+   "colorsAr": [
+    "أسود حِبري",
+    "رمادي تيتانيوم",
+    "أبيض",
+    "أزرق",
+    "برتقالي"
    ],
    "storages": [
     "128GB",
@@ -11656,6 +13401,12 @@
     "Lake Blue",
     "Bamboo Green"
    ],
+   "colorsAr": [
+    "أسود حِبري",
+    "قمري تيتانيوم",
+    "أزرق",
+    "أخضر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -11691,6 +13442,12 @@
     "Moon Titanium",
     "Tundra Green"
    ],
+   "colorsAr": [
+    "أسود سديمي",
+    "أبيض شفقي",
+    "قمري تيتانيوم",
+    "أخضر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -11723,6 +13480,12 @@
     "Ripple Blue",
     "Titanium Grey",
     "Ink Black"
+   ],
+   "colorsAr": [
+    "أبيض",
+    "أزرق",
+    "رمادي تيتانيوم",
+    "أسود حِبري"
    ],
    "storages": [
     "128GB",
@@ -11757,6 +13520,12 @@
     "Mint Green",
     "Ink Black",
     "Champagne Gold"
+   ],
+   "colorsAr": [
+    "بنفسجي",
+    "نعناعي أخضر",
+    "أسود حِبري",
+    "شامبانيا ذهبي"
    ],
    "storages": [
     "128GB",
@@ -11793,6 +13562,13 @@
     "Ink Black",
     "Aurora Purple",
     "Bloom Pink"
+   ],
+   "colorsAr": [
+    "أزرق هالي",
+    "رمادي تيتانيوم",
+    "أسود حِبري",
+    "بنفسجي شفقي",
+    "وردي"
    ],
    "storages": [
     "128GB",
@@ -11832,6 +13608,13 @@
     "Dynamic Orange",
     "Cloud White"
    ],
+   "colorsAr": [
+    "أسود حِبري",
+    "رمادي تيتانيوم",
+    "أزرق منتصف الليل",
+    "برتقالي",
+    "أبيض سحابي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -11867,6 +13650,12 @@
     "Basalt Titanium",
     "Eclipse Black"
    ],
+   "colorsAr": [
+    "نبيتي أحمر",
+    "برتقالي",
+    "بازلتي تيتانيوم",
+    "أسود كسوفي"
+   ],
    "storages": [
     "64GB",
     "128GB",
@@ -11898,6 +13687,10 @@
    "colors": [
     "Burgundy Red",
     "Breeze Blue"
+   ],
+   "colorsAr": [
+    "نبيتي أحمر",
+    "أزرق نسيم"
    ],
    "storages": [
     "128GB"
@@ -11931,6 +13724,11 @@
     "Ink Black",
     "Turquoise Green"
    ],
+   "colorsAr": [
+    "أزرق سماوي",
+    "أسود حِبري",
+    "فيروزي أخضر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -11963,6 +13761,10 @@
     "Startrail Black",
     "Glittery White"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض"
+   ],
    "storages": [
     "64GB"
    ],
@@ -11994,6 +13796,12 @@
     "Titanium Grey",
     "Veil White",
     "Turquoise Green"
+   ],
+   "colorsAr": [
+    "أسود حِبري",
+    "رمادي تيتانيوم",
+    "أبيض",
+    "فيروزي أخضر"
    ],
    "storages": [
     "64GB",
@@ -12030,6 +13838,12 @@
     "Galaxy Blue",
     "Aurora Purple"
    ],
+   "colorsAr": [
+    "رمادي تيتانيوم",
+    "أسود حِبري",
+    "أزرق مجري",
+    "بنفسجي شفقي"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -12065,6 +13879,12 @@
     "Orange",
     "Burgundy Red"
    ],
+   "colorsAr": [
+    "أسود",
+    "رمادي",
+    "برتقالي",
+    "نبيتي أحمر"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -12091,6 +13911,10 @@
    "colors": [
     "Slim White",
     "Cool Black"
+   ],
+   "colorsAr": [
+    "أبيض",
+    "أسود بارد"
    ],
    "storages": [
     "256GB"
@@ -12125,6 +13949,11 @@
     "Blue",
     "White"
    ],
+   "colorsAr": [
+    "أسود",
+    "أزرق",
+    "أبيض"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -12158,6 +13987,12 @@
     "Blue",
     "Opal White",
     "Black"
+   ],
+   "colorsAr": [
+    "بنفسجي",
+    "أزرق",
+    "أبيض",
+    "أسود"
    ],
    "storages": [
     "256GB",
@@ -12194,6 +14029,11 @@
     "Deep Violet",
     "Black"
    ],
+   "colorsAr": [
+    "أزرق غامق",
+    "بنفسجي غامق",
+    "أسود"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -12227,6 +14067,11 @@
     "White",
     "Black",
     "Purple"
+   ],
+   "colorsAr": [
+    "أبيض",
+    "أسود",
+    "بنفسجي"
    ],
    "storages": [
     "256GB",
@@ -12262,6 +14107,12 @@
     "Silver",
     "Red",
     "Rose gold"
+   ],
+   "colorsAr": [
+    "رمادي",
+    "فضي",
+    "أحمر",
+    "ذهبي وردي"
    ],
    "storages": [
     "256GB",
@@ -12301,6 +14152,14 @@
     "Red",
     "Cosmic Blue",
     "Violet Red"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "وردي",
+    "أحمر",
+    "أزرق كوني",
+    "بنفسجي أحمر"
    ],
    "storages": [
     "256GB",
@@ -12344,6 +14203,14 @@
     "Cosmic Blue",
     "Violet Red"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "وردي",
+    "أحمر",
+    "أزرق كوني",
+    "بنفسجي أحمر"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -12378,6 +14245,11 @@
     "Elite Black",
     "Sunset Gold"
    ],
+   "colorsAr": [
+    "أزرق سماوي",
+    "أسود",
+    "ذهبي غروب"
+   ],
    "storages": [
     "64GB"
    ],
@@ -12411,6 +14283,11 @@
     "Gold",
     "Green"
    ],
+   "colorsAr": [
+    "أسود",
+    "ذهبي",
+    "أخضر"
+   ],
    "storages": [
     "64GB",
     "128GB",
@@ -12443,6 +14320,10 @@
     "Ice Blue",
     "Crystal Black"
    ],
+   "colorsAr": [
+    "أزرق ثلجي",
+    "أسود"
+   ],
    "storages": [
     "64GB"
    ],
@@ -12471,6 +14352,11 @@
     "Green",
     "Blue",
     "Black"
+   ],
+   "colorsAr": [
+    "أخضر",
+    "أزرق",
+    "أسود"
    ],
    "storages": [
     "128GB",
@@ -12508,6 +14394,11 @@
     "White",
     "Aurora Green"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أخضر شفقي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -12540,6 +14431,10 @@
    "colors": [
     "Black",
     "Dark Cherry"
+   ],
+   "colorsAr": [
+    "أسود",
+    "غامق كرزي"
    ],
    "storages": [
     "256GB",
@@ -12575,6 +14470,11 @@
     "Green",
     "Blaze Orange"
    ],
+   "colorsAr": [
+    "أسود",
+    "أخضر",
+    "برتقالي لهبي"
+   ],
    "storages": [
     "128GB"
    ],
@@ -12607,6 +14507,11 @@
     "Black",
     "Blue"
    ],
+   "colorsAr": [
+    "أخضر",
+    "أسود",
+    "أزرق"
+   ],
    "storages": [
     "128GB"
    ],
@@ -12638,6 +14543,11 @@
     "Black",
     "Frost White",
     "Fiery Orange"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض صقيعي",
+    "برتقالي"
    ],
    "storages": [
     "128GB",
@@ -12672,6 +14582,10 @@
     "Black",
     "Yellow"
    ],
+   "colorsAr": [
+    "أسود",
+    "أصفر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -12703,6 +14617,11 @@
     "White",
     "Blue",
     "Black"
+   ],
+   "colorsAr": [
+    "أبيض",
+    "أزرق",
+    "أسود"
    ],
    "storages": [
     "256GB",
@@ -12736,6 +14655,11 @@
     "Absolute Black",
     "Deep Blue (Endless Blue)",
     "Vivid Orange (Eternal Orange)"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أزرق غامق",
+    "برتقالي زاهي"
    ],
    "storages": [
     "128GB",
@@ -12773,6 +14697,12 @@
     "Lotus Purple",
     "Oak Green"
    ],
+   "colorsAr": [
+    "أسود",
+    "أزرق غامق",
+    "بنفسجي",
+    "أخضر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -12806,6 +14736,11 @@
     "Dark Night",
     "Purple Dawn"
    ],
+   "colorsAr": [
+    "بني قهوي",
+    "غامق ليلي",
+    "بنفسجي فجر"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -12838,6 +14773,11 @@
     "Black",
     "White",
     "Green"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أخضر"
    ],
    "storages": [
     "256GB",
@@ -12874,6 +14814,12 @@
     "White",
     "Light Green",
     "Red (Burgundy)"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أخضر فاتح",
+    "أحمر نبيتي"
    ],
    "storages": [
     "256GB",
@@ -12913,6 +14859,12 @@
     "Blue",
     "Red (Burgundy)"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق",
+    "أحمر نبيتي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -12949,6 +14901,11 @@
     "Blue",
     "Black"
    ],
+   "colorsAr": [
+    "فضي",
+    "أزرق",
+    "أسود"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -12980,6 +14937,11 @@
     "Black",
     "Blue",
     "Silver"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أزرق",
+    "فضي"
    ],
    "storages": [
     "256GB",
@@ -13015,6 +14977,11 @@
     "White",
     "Oak Green"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أخضر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -13047,6 +15014,12 @@
     "Spectre Blue",
     "White"
    ],
+   "colorsAr": [
+    "أسود تيتانيوم",
+    "بنفسجي شبحي",
+    "أزرق",
+    "أبيض"
+   ],
    "storages": [
     "256GB"
    ],
@@ -13077,6 +15050,11 @@
     "Celestial Purple",
     "Sky Teal",
     "Black"
+   ],
+   "colorsAr": [
+    "بنفسجي",
+    "أزرق مخضر سماوي",
+    "أسود"
    ],
    "storages": [
     "128GB",
@@ -13110,6 +15088,11 @@
     "Celestial Purple",
     "Sky Teal",
     "Black"
+   ],
+   "colorsAr": [
+    "بنفسجي",
+    "أزرق مخضر سماوي",
+    "أسود"
    ],
    "storages": [
     "128GB",
@@ -13147,6 +15130,12 @@
     "Black",
     "Satin Orange",
     "Purple"
+   ],
+   "colorsAr": [
+    "أزرق سماوي",
+    "أسود",
+    "برتقالي ساتان",
+    "بنفسجي"
    ],
    "storages": [
     "128GB",
@@ -13189,6 +15178,13 @@
     "Green",
     "Secret Sunrise"
    ],
+   "colorsAr": [
+    "أسود",
+    "بنفسجي",
+    "سحابي وردي فاتح",
+    "أخضر",
+    "شروق"
+   ],
    "storages": [
     "128GB",
     "256GB",
@@ -13225,6 +15221,11 @@
     "Satin Orange",
     "Green"
    ],
+   "colorsAr": [
+    "أسود",
+    "برتقالي ساتان",
+    "أخضر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -13259,6 +15260,12 @@
     "Red",
     "Blue"
    ],
+   "colorsAr": [
+    "رمادي",
+    "أبيض",
+    "أحمر",
+    "أزرق"
+   ],
    "storages": [
     "128GB",
     "256GB",
@@ -13287,6 +15294,11 @@
     "Gray",
     "Green",
     "Gold"
+   ],
+   "colorsAr": [
+    "رمادي",
+    "أخضر",
+    "ذهبي"
    ],
    "storages": [
     "32GB",
@@ -13320,6 +15332,11 @@
     "Green",
     "Silver"
    ],
+   "colorsAr": [
+    "أسود",
+    "أخضر",
+    "فضي"
+   ],
    "storages": [
     "64GB"
    ],
@@ -13349,6 +15366,10 @@
    "colors": [
     "Black",
     "Yellow"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أصفر"
    ],
    "storages": [
     "64GB",
@@ -13380,6 +15401,10 @@
    "colors": [
     "Stardust Black",
     "Glacial Blue"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أزرق"
    ],
    "storages": [
     "128GB"
@@ -13414,6 +15439,11 @@
     "Gold",
     "Violet"
    ],
+   "colorsAr": [
+    "فضي",
+    "ذهبي",
+    "بنفسجي"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -13447,6 +15477,11 @@
     "Purple",
     "Green",
     "Pink"
+   ],
+   "colorsAr": [
+    "بنفسجي",
+    "أخضر",
+    "وردي"
    ],
    "storages": [
     "128GB",
@@ -13483,6 +15518,12 @@
     "Celadon Cyan",
     "Peach Fuzz"
    ],
+   "colorsAr": [
+    "أسود منتصف الليل",
+    "عنبري فاتح",
+    "سماوي",
+    "خوخي"
+   ],
    "storages": [
     "256GB"
    ],
@@ -13518,6 +15559,13 @@
     "Sky Cyan",
     "Space Black"
    ],
+   "colorsAr": [
+    "بنفسجي",
+    "فضي",
+    "ذهبي",
+    "سماوي سماوي",
+    "أسود فضائي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -13550,6 +15598,9 @@
    "colors": [
     "White"
    ],
+   "colorsAr": [
+    "أبيض"
+   ],
    "storages": [
     "256GB"
    ],
@@ -13574,6 +15625,9 @@
    "source": "https://www.gsmarena.com/zte-phones-62.php",
    "colors": [
     "Black"
+   ],
+   "colorsAr": [
+    "أسود"
    ],
    "storages": [
     "256GB"
@@ -13606,6 +15660,11 @@
     "Ice Blue",
     "Cosmic Orange"
    ],
+   "colorsAr": [
+    "فضي رمادي",
+    "أزرق ثلجي",
+    "برتقالي كوني"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -13634,6 +15693,11 @@
     "Black",
     "Orange"
    ],
+   "colorsAr": [
+    "فضي",
+    "أسود",
+    "برتقالي"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -13659,6 +15723,9 @@
    "source": "https://www.gsmarena.com/zte-phones-62.php",
    "colors": [
     "Black"
+   ],
+   "colorsAr": [
+    "أسود"
    ],
    "storages": [
     "64GB"
@@ -13687,6 +15754,11 @@
     "Glacier White",
     "Twilight Purple"
    ],
+   "colorsAr": [
+    "أسود أوبسيديان",
+    "أبيض جليدي",
+    "بنفسجي غسق"
+   ],
    "storages": [
     "128GB"
    ],
@@ -13713,6 +15785,11 @@
     "Black",
     "Blue",
     "Gold"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أزرق",
+    "ذهبي"
    ],
    "storages": [
     "128GB"
@@ -13743,6 +15820,10 @@
    "colors": [
     "Titanium Black",
     "Titanium Desert"
+   ],
+   "colorsAr": [
+    "أسود تيتانيوم",
+    "تيتانيوم صحراوي"
    ],
    "storages": [
     "256GB"
@@ -13776,6 +15857,10 @@
     "Aero White",
     "Prime Black"
    ],
+   "colorsAr": [
+    "أبيض",
+    "أسود"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -13808,6 +15893,12 @@
     "Lilac Purple",
     "Blue",
     "White"
+   ],
+   "colorsAr": [
+    "أسود ليلي",
+    "ليلكي بنفسجي",
+    "أزرق",
+    "أبيض"
    ],
    "storages": [
     "128GB",
@@ -13844,6 +15935,10 @@
     "Black",
     "White"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -13872,6 +15967,11 @@
     "Aurora White",
     "Cerulean Blue",
     "Obsidian Black"
+   ],
+   "colorsAr": [
+    "أبيض شفقي",
+    "أزرق أزرق سماوي",
+    "أسود أوبسيديان"
    ],
    "storages": [
     "256GB"
@@ -13905,6 +16005,10 @@
     "Forest Green",
     "Sunrise White"
    ],
+   "colorsAr": [
+    "أخضر أخضر غامق",
+    "أبيض شروق"
+   ],
    "storages": [
     "512GB"
    ],
@@ -13934,6 +16038,10 @@
    "colors": [
     "Yellow/Blue/Red",
     "White"
+   ],
+   "colorsAr": [
+    "أصفر / أزرق / أحمر",
+    "أبيض"
    ],
    "storages": [
     "128GB"
@@ -13968,6 +16076,12 @@
     "Blue",
     "Silver",
     "Pink"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أزرق",
+    "فضي",
+    "وردي"
    ],
    "storages": [
     "512GB",
@@ -14004,6 +16118,11 @@
     "Cyber Silver",
     "Titanium Gold"
    ],
+   "colorsAr": [
+    "أسود ظلّي",
+    "فضي",
+    "ذهبي تيتانيوم"
+   ],
    "storages": [
     "256GB"
    ],
@@ -14036,6 +16155,11 @@
     "Electro Yellow",
     "Interstellar Gray",
     "White"
+   ],
+   "colorsAr": [
+    "أصفر",
+    "رمادي بين النجوم",
+    "أبيض"
    ],
    "storages": [
     "256GB"
@@ -14070,6 +16194,11 @@
     "White",
     "Yellow"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أصفر"
+   ],
    "storages": [
     "256GB"
    ],
@@ -14102,6 +16231,11 @@
     "Yellow",
     "Gray",
     "White"
+   ],
+   "colorsAr": [
+    "أصفر",
+    "رمادي",
+    "أبيض"
    ],
    "storages": [
     "256GB",
@@ -14139,6 +16273,11 @@
     "Titanium Gold",
     "Cyber Silver"
    ],
+   "colorsAr": [
+    "أسود ظلّي",
+    "ذهبي تيتانيوم",
+    "فضي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -14172,6 +16311,9 @@
    "colors": [
     "Gray"
    ],
+   "colorsAr": [
+    "رمادي"
+   ],
    "storages": [
     "256GB"
    ],
@@ -14199,6 +16341,11 @@
     "Black Twilight",
     "White Hailstone",
     "Orange Flare"
+   ],
+   "colorsAr": [
+    "أسود غسق",
+    "أبيض",
+    "برتقالي"
    ],
    "storages": [
     "256GB",
@@ -14234,6 +16381,11 @@
     "Nightfall (Matt Black)",
     "Moonlight (Silver Transparent)",
     "Dusk (Black Transparent)"
+   ],
+   "colorsAr": [
+    "أسود",
+    "فضي",
+    "أسود غسق"
    ],
    "storages": [
     "256GB",
@@ -14271,6 +16423,12 @@
     "Transparent Silver Deuterium",
     "Transparent Dark Knight"
    ],
+   "colorsAr": [
+    "غامق",
+    "أبيض",
+    "فضي",
+    "غامق"
+   ],
    "storages": [
     "512GB",
     "1TB"
@@ -14302,6 +16460,10 @@
    "colors": [
     "Phantom (Transparent Black)",
     "Prism (Transparent White)"
+   ],
+   "colorsAr": [
+    "أسود شبحي",
+    "أبيض منشوري"
    ],
    "storages": [
     "256GB",
@@ -14337,6 +16499,11 @@
     "Matte Black Cryo",
     "Transparent Silver Subzero",
     "Transparent Black Nightfreeze"
+   ],
+   "colorsAr": [
+    "أسود مطفي",
+    "فضي",
+    "أسود"
    ],
    "storages": [
     "256GB",
@@ -14375,6 +16542,11 @@
     "Transparent Black",
     "Transparent Silver"
    ],
+   "colorsAr": [
+    "أسود",
+    "أسود",
+    "فضي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -14411,6 +16583,10 @@
     "Nightfreeze (Black Transparent)",
     "Subzero (Silver Transparent)"
    ],
+   "colorsAr": [
+    "أسود",
+    "فضي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -14445,6 +16621,10 @@
     "Transparent Black",
     "Transparent Silver"
    ],
+   "colorsAr": [
+    "أسود",
+    "فضي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -14476,6 +16656,11 @@
     "Nightfreeze (Transparent Black)",
     "Subzero (Transparent Silver)",
     "Skyfrost (Blue Transparent)"
+   ],
+   "colorsAr": [
+    "أسود",
+    "فضي",
+    "أزرق"
    ],
    "storages": [
     "256GB",
@@ -14511,6 +16696,10 @@
    "colors": [
     "Antique Brown",
     "Classic Black"
+   ],
+   "colorsAr": [
+    "بني",
+    "أسود كلاسيكي"
    ],
    "storages": [
     "256GB",
@@ -14550,6 +16739,12 @@
     "Starry Night Blue",
     "Luo Tian Yi Red"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق نجمي ليلي",
+    "أحمر"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -14583,6 +16778,11 @@
     "Fresh Green",
     "Star Titanium",
     "Shadow Titanium"
+   ],
+   "colorsAr": [
+    "أخضر",
+    "نجمي تيتانيوم",
+    "ظلّي تيتانيوم"
    ],
    "storages": [
     "128GB"
@@ -14619,6 +16819,11 @@
     "Natural Black",
     "Cloud White"
    ],
+   "colorsAr": [
+    "برتقالي مذنّب",
+    "أسود طبيعي",
+    "أبيض سحابي"
+   ],
    "storages": [
     "64GB"
    ],
@@ -14647,6 +16852,12 @@
     "Titanium Gold",
     "Blaze Blue",
     "Silk Green"
+   ],
+   "colorsAr": [
+    "أسود",
+    "ذهبي تيتانيوم",
+    "أزرق لهبي",
+    "أخضر حريري"
    ],
    "storages": [
     "64GB",
@@ -14682,6 +16893,11 @@
     "Natural Black",
     "Lake Green"
    ],
+   "colorsAr": [
+    "أبيض سحابي",
+    "أسود طبيعي",
+    "أخضر"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -14712,6 +16928,12 @@
     "Nightly Blue",
     "Meteor Titanium",
     "Nebula Green"
+   ],
+   "colorsAr": [
+    "برتقالي مذنّب",
+    "أزرق",
+    "نيزكي تيتانيوم",
+    "أخضر سديمي"
    ],
    "storages": [
     "64GB",
@@ -14747,6 +16969,12 @@
     "Meteor Titanium",
     "Aura White"
    ],
+   "colorsAr": [
+    "برتقالي مذنّب",
+    "أزرق",
+    "نيزكي تيتانيوم",
+    "أبيض هالة"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -14780,6 +17008,12 @@
     "Sunset Gold",
     "Deep Cherry",
     "Frost Blue"
+   ],
+   "colorsAr": [
+    "أسود منتصف الليل",
+    "ذهبي غروب",
+    "غامق كرزي",
+    "أزرق صقيعي"
    ],
    "storages": [
     "64GB",
@@ -14816,6 +17050,12 @@
     "Classic Black",
     "Silver Mist"
    ],
+   "colorsAr": [
+    "برتقالي مذنّب",
+    "لافندر بنفسجي",
+    "أسود كلاسيكي",
+    "فضي ضبابي"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -14844,6 +17084,11 @@
     "Wine Red",
     "Ice Blue",
     "Polar Black"
+   ],
+   "colorsAr": [
+    "نبيتي أحمر",
+    "أزرق ثلجي",
+    "أسود"
    ],
    "storages": [
     "128GB"
@@ -14877,6 +17122,12 @@
     "Space Titanium",
     "Aurora Blue",
     "Cosmic Green"
+   ],
+   "colorsAr": [
+    "أسود",
+    "تيتانيوم",
+    "أزرق شفقي",
+    "أخضر كوني"
    ],
    "storages": [
     "64GB",
@@ -14912,6 +17163,11 @@
     "Space Titanium",
     "Aurora Blue"
    ],
+   "colorsAr": [
+    "أسود",
+    "تيتانيوم",
+    "أزرق شفقي"
+   ],
    "storages": [
     "64GB",
     "128GB"
@@ -14940,6 +17196,11 @@
     "Black",
     "Green"
    ],
+   "colorsAr": [
+    "تيتانيوم",
+    "أسود",
+    "أخضر"
+   ],
    "storages": [
     "128GB"
    ],
@@ -14967,6 +17228,11 @@
     "Navy Blue",
     "Pure Titanium",
     "Fairy Purple"
+   ],
+   "colorsAr": [
+    "كحلي أزرق",
+    "تيتانيوم",
+    "بنفسجي"
    ],
    "storages": [
     "128GB",
@@ -15003,6 +17269,12 @@
     "Vibe Purple",
     "Melody Pink"
    ],
+   "colorsAr": [
+    "أسود",
+    "فضي",
+    "بنفسجي",
+    "وردي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -15036,6 +17308,11 @@
     "Neo Blue",
     "Nova Gold"
    ],
+   "colorsAr": [
+    "تيتانيوم",
+    "أزرق",
+    "ذهبي مستعر"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -15064,6 +17341,11 @@
     "Indigo Blue",
     "Dark Ruby",
     "Mist Beige"
+   ],
+   "colorsAr": [
+    "نيلي أزرق",
+    "غامق ياقوتي",
+    "بيج ضبابي"
    ],
    "storages": [
     "64GB",
@@ -15099,6 +17381,12 @@
     "Bronze",
     "Silver"
    ],
+   "colorsAr": [
+    "أسود",
+    "أزرق بحري",
+    "برونزي",
+    "فضي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -15132,6 +17420,11 @@
     "Black",
     "Green",
     "Orange"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أخضر",
+    "برتقالي"
    ],
    "storages": [
     "64GB",
@@ -15169,6 +17462,12 @@
     "Gold",
     "Silver/Gold"
    ],
+   "colorsAr": [
+    "فضي",
+    "أزرق",
+    "ذهبي",
+    "فضي / ذهبي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -15201,6 +17500,9 @@
    "colors": [
     "Black"
    ],
+   "colorsAr": [
+    "أسود"
+   ],
    "storages": [
     "64GB"
    ],
@@ -15231,6 +17533,10 @@
     "Opal purple",
     "Phantom crystal"
    ],
+   "colorsAr": [
+    "بنفسجي",
+    "شبحي"
+   ],
    "storages": [
     "64GB"
    ],
@@ -15258,6 +17564,11 @@
     "Pure Black",
     "Titanium Gold",
     "Silk Green"
+   ],
+   "colorsAr": [
+    "أسود",
+    "ذهبي تيتانيوم",
+    "أخضر حريري"
    ],
    "storages": [
     "64GB"
@@ -15290,6 +17601,11 @@
     "Natural Black",
     "Cloud White"
    ],
+   "colorsAr": [
+    "برتقالي مذنّب",
+    "أسود طبيعي",
+    "أبيض سحابي"
+   ],
    "storages": [
     "64GB"
    ],
@@ -15317,6 +17633,11 @@
     "Starlit Black",
     "Space Titanium",
     "Aurora Blue"
+   ],
+   "colorsAr": [
+    "أسود",
+    "تيتانيوم",
+    "أزرق شفقي"
    ],
    "storages": [
     "64GB",
@@ -15353,6 +17674,11 @@
     "Space Titanium",
     "Aurora Blue"
    ],
+   "colorsAr": [
+    "أسود",
+    "تيتانيوم",
+    "أزرق شفقي"
+   ],
    "storages": [
     "64GB"
    ],
@@ -15381,6 +17707,11 @@
     "Nightly Blue",
     "Meteor Titanium"
    ],
+   "colorsAr": [
+    "برتقالي مذنّب",
+    "أزرق",
+    "نيزكي تيتانيوم"
+   ],
    "storages": [
     "128GB"
    ],
@@ -15408,6 +17739,11 @@
     "Silver Mist",
     "Classic Black"
    ],
+   "colorsAr": [
+    "لافندر بنفسجي",
+    "فضي ضبابي",
+    "أسود كلاسيكي"
+   ],
    "storages": [
     "64GB"
    ],
@@ -15434,6 +17770,11 @@
     "Sapphire Blue",
     "Regal Bronze",
     "Silk White"
+   ],
+   "colorsAr": [
+    "أزرق أزرق ياقوتي",
+    "برونزي",
+    "أبيض حريري"
    ],
    "storages": [
     "128GB",
@@ -15469,6 +17810,11 @@
     "Zen White",
     "Titan Black"
    ],
+   "colorsAr": [
+    "أخضر",
+    "أبيض",
+    "أسود تيتانيوم"
+   ],
    "storages": [
     "128GB"
    ],
@@ -15500,6 +17846,11 @@
     "Black",
     "Green",
     "White"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أخضر",
+    "أبيض"
    ],
    "storages": [
     "256GB",
@@ -15534,6 +17885,11 @@
     "White",
     "Green"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أخضر"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -15566,6 +17922,11 @@
     "Gray",
     "Light Blue",
     "White"
+   ],
+   "colorsAr": [
+    "رمادي",
+    "أزرق فاتح",
+    "أبيض"
    ],
    "storages": [
     "256GB",
@@ -15602,6 +17963,11 @@
     "Light Blue",
     "White"
    ],
+   "colorsAr": [
+    "رمادي",
+    "أزرق فاتح",
+    "أبيض"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -15633,6 +17999,10 @@
    "colors": [
     "Royal Bronze",
     "Silver Green"
+   ],
+   "colorsAr": [
+    "برونزي ملكي",
+    "فضي أخضر"
    ],
    "storages": [
     "128GB",
@@ -15666,6 +18036,10 @@
    "colors": [
     "Gold",
     "Black"
+   ],
+   "colorsAr": [
+    "ذهبي",
+    "أسود"
    ],
    "storages": [
     "128GB",
@@ -15701,6 +18075,10 @@
     "Twilight Shadow",
     "Wave Blue"
    ],
+   "colorsAr": [
+    "غسق ظلّي",
+    "أزرق موجي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -15733,6 +18111,10 @@
     "Shadow Grey",
     "Aero Blue"
    ],
+   "colorsAr": [
+    "رمادي ظلّي",
+    "أزرق"
+   ],
    "storages": [
     "64GB"
    ],
@@ -15760,6 +18142,10 @@
    "colors": [
     "Gold",
     "Black"
+   ],
+   "colorsAr": [
+    "ذهبي",
+    "أسود"
    ],
    "storages": [
     "128GB",
@@ -15791,6 +18177,10 @@
    "colors": [
     "Midnight Blue",
     "Pearl White"
+   ],
+   "colorsAr": [
+    "أزرق منتصف الليل",
+    "أبيض لؤلؤي"
    ],
    "storages": [
     "128GB",
@@ -15824,6 +18214,12 @@
     "Sunrise Anthem",
     "Horizon Blue (Wander Green)",
     "Stellar Black (Vast Gray)"
+   ],
+   "colorsAr": [
+    "بنفسجي",
+    "شروق",
+    "أزرق أخضر",
+    "أسود رمادي"
    ],
    "storages": [
     "128GB",
@@ -15861,6 +18257,12 @@
     "Elite Red (Canyon Red)",
     "Bold Black (Space Black)"
    ],
+   "colorsAr": [
+    "أخضر / أخضر / أخضر ضبابي",
+    "ذهبي",
+    "أحمر وادي",
+    "أسود"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -15895,6 +18297,11 @@
     "Green",
     "Pink",
     "Black"
+   ],
+   "colorsAr": [
+    "أخضر",
+    "وردي",
+    "أسود"
    ],
    "storages": [
     "128GB",
@@ -15931,6 +18338,11 @@
     "Regal Bronze",
     "Silk White"
    ],
+   "colorsAr": [
+    "أزرق أزرق ياقوتي",
+    "برونزي",
+    "أبيض حريري"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -15963,6 +18375,11 @@
     "Nebula Teal",
     "Prism Black",
     "White"
+   ],
+   "colorsAr": [
+    "أزرق مخضر سديمي",
+    "أسود منشوري",
+    "أبيض"
    ],
    "storages": [
     "256GB",
@@ -15999,6 +18416,11 @@
     "Gray",
     "Orange"
    ],
+   "colorsAr": [
+    "أبيض",
+    "رمادي",
+    "برتقالي"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -16032,6 +18454,12 @@
     "White",
     "Pink"
    ],
+   "colorsAr": [
+    "أسود",
+    "رمادي",
+    "أبيض",
+    "وردي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -16063,6 +18491,10 @@
    "colors": [
     "Gray",
     "Green"
+   ],
+   "colorsAr": [
+    "رمادي",
+    "أخضر"
    ],
    "storages": [
     "256GB",
@@ -16099,6 +18531,12 @@
     "Gray",
     "White",
     "Orange"
+   ],
+   "colorsAr": [
+    "أسود",
+    "رمادي",
+    "أبيض",
+    "برتقالي"
    ],
    "storages": [
     "256GB",
@@ -16140,6 +18578,12 @@
     "White",
     "Orange"
    ],
+   "colorsAr": [
+    "أسود",
+    "رمادي",
+    "أبيض",
+    "برتقالي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -16174,6 +18618,10 @@
     "Teal",
     "Black"
    ],
+   "colorsAr": [
+    "أزرق مخضر",
+    "أسود"
+   ],
    "storages": [
     "64GB"
    ],
@@ -16199,6 +18647,10 @@
    "colors": [
     "Horizon White",
     "Pearl Black"
+   ],
+   "colorsAr": [
+    "أبيض",
+    "أسود لؤلؤي"
    ],
    "storages": [
     "64GB",
@@ -16234,6 +18686,11 @@
     "Seashore Green",
     "Golden Mist"
    ],
+   "colorsAr": [
+    "أحمر",
+    "أخضر",
+    "ذهبي ضبابي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -16261,6 +18718,10 @@
    "colors": [
     "Sunrise Gold",
     "Jet Black"
+   ],
+   "colorsAr": [
+    "ذهبي شروق",
+    "أسود"
    ],
    "storages": [
     "128GB"
@@ -16291,6 +18752,10 @@
    "colors": [
     "Twilight Red",
     "Sunset Orange"
+   ],
+   "colorsAr": [
+    "أحمر غسق",
+    "برتقالي غروب"
    ],
    "storages": [
     "128GB",
@@ -16324,6 +18789,10 @@
     "Midnight Blue",
     "Pearl White"
    ],
+   "colorsAr": [
+    "أزرق منتصف الليل",
+    "أبيض لؤلؤي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -16356,6 +18825,11 @@
     "Black",
     "Silver",
     "Gold"
+   ],
+   "colorsAr": [
+    "أسود",
+    "فضي",
+    "ذهبي"
    ],
    "storages": [
     "128GB",
@@ -16392,6 +18866,11 @@
     "Silver",
     "Gold"
    ],
+   "colorsAr": [
+    "أسود",
+    "فضي",
+    "ذهبي"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -16425,6 +18904,11 @@
     "Black",
     "Purple",
     "Blue"
+   ],
+   "colorsAr": [
+    "أسود",
+    "بنفسجي",
+    "أزرق"
    ],
    "storages": [
     "128GB",
@@ -16460,6 +18944,11 @@
     "Blue",
     "Black"
    ],
+   "colorsAr": [
+    "أبيض",
+    "أزرق",
+    "أسود"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -16494,6 +18983,11 @@
     "White",
     "Blue"
    ],
+   "colorsAr": [
+    "ذهبي",
+    "أبيض",
+    "أزرق"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -16527,6 +19021,11 @@
     "Blue",
     "White"
    ],
+   "colorsAr": [
+    "أسود",
+    "أزرق",
+    "أبيض"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -16558,6 +19057,11 @@
     "Black",
     "Blue",
     "Gold"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أزرق",
+    "ذهبي"
    ],
    "storages": [
     "128GB",
@@ -16591,6 +19095,11 @@
     "Black",
     "Blue",
     "White"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أزرق",
+    "أبيض"
    ],
    "storages": [
     "256GB",
@@ -16626,6 +19135,11 @@
     "Silver",
     "Chasing the Light"
    ],
+   "colorsAr": [
+    "أزرق غامق",
+    "فضي",
+    "فاتح"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -16658,6 +19172,10 @@
    "colors": [
     "Vector Grey",
     "Alpha Black"
+   ],
+   "colorsAr": [
+    "رمادي",
+    "أسود"
    ],
    "storages": [
     "256GB"
@@ -16693,6 +19211,11 @@
     "White",
     "Blue"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أزرق"
+   ],
    "storages": [
     "256GB",
     "512GB"
@@ -16724,6 +19247,10 @@
    "colors": [
     "Cosmic Black",
     "Glacier Blue"
+   ],
+   "colorsAr": [
+    "أسود كوني",
+    "أزرق جليدي"
    ],
    "storages": [
     "128GB",
@@ -16760,6 +19287,10 @@
     "Solar Flame",
     "Midnight Blue"
    ],
+   "colorsAr": [
+    "شمسي لهبي",
+    "أزرق منتصف الليل"
+   ],
    "storages": [
     "128GB",
     "256GB"
@@ -16788,6 +19319,11 @@
     "Dark Blue",
     "Light Blue",
     "Gold"
+   ],
+   "colorsAr": [
+    "أزرق غامق",
+    "أزرق فاتح",
+    "ذهبي"
    ],
    "storages": [
     "128GB",
@@ -16823,6 +19359,13 @@
     "Green",
     "Yellow",
     "Pink"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أزرق",
+    "أخضر",
+    "أصفر",
+    "وردي"
    ],
    "storages": [
     "128GB",
@@ -16866,6 +19409,13 @@
     "Yellow",
     "Pink"
    ],
+   "colorsAr": [
+    "أسود",
+    "أزرق",
+    "أخضر",
+    "أصفر",
+    "وردي"
+   ],
    "storages": [
     "128GB",
     "256GB",
@@ -16906,6 +19456,12 @@
     "White Titanium",
     "Blue Titanium",
     "Natural Titanium"
+   ],
+   "colorsAr": [
+    "تيتانيوم أسود",
+    "تيتانيوم أبيض",
+    "تيتانيوم أزرق",
+    "تيتانيوم طبيعي"
    ],
    "storages": [
     "128GB",
@@ -16951,6 +19507,12 @@
     "Blue Titanium",
     "Natural Titanium"
    ],
+   "colorsAr": [
+    "تيتانيوم أسود",
+    "تيتانيوم أبيض",
+    "تيتانيوم أزرق",
+    "تيتانيوم طبيعي"
+   ],
    "storages": [
     "256GB",
     "512GB",
@@ -16990,6 +19552,13 @@
     "Pink",
     "Teal",
     "Ultramarine"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "وردي",
+    "أزرق مخضر",
+    "أزرق أولترامارين"
    ],
    "storages": [
     "128GB",
@@ -17033,6 +19602,13 @@
     "Teal",
     "Ultramarine"
    ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "وردي",
+    "أزرق مخضر",
+    "أزرق أولترامارين"
+   ],
    "storages": [
     "128GB",
     "256GB",
@@ -17073,6 +19649,12 @@
     "White Titanium",
     "Natural Titanium",
     "Desert Titanium"
+   ],
+   "colorsAr": [
+    "تيتانيوم أسود",
+    "تيتانيوم أبيض",
+    "تيتانيوم طبيعي",
+    "تيتانيوم صحراوي"
    ],
    "storages": [
     "128GB",
@@ -17117,6 +19699,12 @@
     "White Titanium",
     "Natural Titanium",
     "Desert Titanium"
+   ],
+   "colorsAr": [
+    "تيتانيوم أسود",
+    "تيتانيوم أبيض",
+    "تيتانيوم طبيعي",
+    "تيتانيوم صحراوي"
    ],
    "storages": [
     "256GB",
