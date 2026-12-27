@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.164';
+  const APP_VERSION = 'v10.165';
 
   const state = {
     devices: [],
@@ -10069,6 +10069,8 @@
         setBtn(T('backup'), 'btnBackup') +
         setBtn(T('restore'), 'btnRestore') +
         '<input type="file" id="restoreIn" accept="application/json,.json" hidden>') +
+      settingsGroup(T('setGroupLearn'),
+        '<label class="setrow"><span>' + esc(T('learnMode')) + '</span><span class="sw' + (state.learnMode ? ' on' : '') + '"><input type="checkbox" id="swLearn"' + (state.learnMode ? ' checked' : '') + '><i></i></span></label>') +
       settingsGroup(T('setGroupDiag'),
         setRow(T('setDevice'), devLabel()) +
         setBtn(T('logNow'), 'btnLogNow') +
@@ -10113,6 +10115,14 @@
       await checkForUpdate();
       b.textContent = T('checkUpdate');
       if (!updatePending) toast(T('upToDate'));
+    });
+    const swL = $('#swLearn');
+    if (swL) swL.addEventListener('change', (e) => {
+      /* v10.165: نفس سويتش وضع التعلّم اللي في الشاشة — حالة واحدة مشتركة ومحفوظة */
+      learnSetOn(e.target.checked, true);
+      const sw = e.target.closest('.sw');
+      if (sw) sw.classList.toggle('on', e.target.checked);
+      try { toast(e.target.checked ? T('learnOnToast') : T('learnOffToast')); } catch (err) {}
     });
     $('#swRepeat').addEventListener('change', (e) => {
       localStorage.setItem('dl.repeatLast', e.target.checked ? '1' : '0');
