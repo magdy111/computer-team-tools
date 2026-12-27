@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.123';
+  const APP_VERSION = 'v10.124';
 
   const state = {
     devices: [],
@@ -1425,7 +1425,7 @@
       bcBusy = true;
       try {
         const c = document.createElement('canvas');
-        const scale = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight));
+        const scale = Math.min(1, 560 / Math.max(v.videoWidth, v.videoHeight));
         c.width = Math.round(v.videoWidth * scale);
         c.height = Math.round(v.videoHeight * scale);
         c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
@@ -1448,7 +1448,7 @@
         }
       } catch (e) { /* قراءة فاشلة: نحاول تاني في الدورة الجاية */ }
       bcBusy = false;
-    }, 1300);
+    }, 1600);
   }
 
   /* ---------- الباركود = معرّف الفئة ----------
@@ -3854,13 +3854,27 @@
   }
 
   /* قص الصورة الملتقطة على الإطار بس */
+  /* البريفيو بيتعرض بـcover: الجزء اللي باين فعلاً هو جزء من الصورة.
+     بنحوّل إحداثيات الإطار (نسبة من الصندوق الظاهر) لإحداثيات الصورة الأصلية. */
+  function coverSourceRect(still) {
+    const wrap = $('#camWrap');
+    const vw = still.w, vh = still.h;
+    if (!wrap) return { sx: 0, sy: 0, sw: vw, sh: vh };
+    const r = wrap.getBoundingClientRect();
+    const bw = Math.max(1, r.width), bh = Math.max(1, r.height);
+    const scale = Math.max(bw / vw, bh / vh);
+    const sw = bw / scale, sh = bh / scale;
+    return { sx: Math.max(0, (vw - sw) / 2), sy: Math.max(0, (vh - sh) / 2), sw: Math.min(vw, sw), sh: Math.min(vh, sh) };
+  }
+
   function tkCropStill(still) {
     const f = tkState || tkLoad();
     if (!still || !still.src) return still;
-    const sx = Math.max(0, Math.round(f.x * still.w));
-    const sy = Math.max(0, Math.round(f.y * still.h));
-    const sw = Math.max(16, Math.min(still.w - sx, Math.round(f.w * still.w)));
-    const sh = Math.max(16, Math.min(still.h - sy, Math.round(f.h * still.h)));
+    const vis = coverSourceRect(still);
+    const sx = Math.max(0, Math.round(vis.sx + f.x * vis.sw));
+    const sy = Math.max(0, Math.round(vis.sy + f.y * vis.sh));
+    const sw = Math.max(16, Math.min(still.w - sx, Math.round(f.w * vis.sw)));
+    const sh = Math.max(16, Math.min(still.h - sy, Math.round(f.h * vis.sh)));
     if (sw >= still.w - 2 && sh >= still.h - 2) return still;
     try {
       const cv = document.createElement('canvas');
@@ -4240,7 +4254,6 @@
     }
     if (!w || !h) return;
     let asp = w / h;
-    // نسبة معقولة للصندوق (مش طويلة أو عريضة أوي) — والباقي بيتغطى بـcover
     asp = Math.min(1.9, Math.max(0.56, asp));
     wrap.style.setProperty('--cam-ar', String(asp.toFixed(4)));
     wrap.style.aspectRatio = String(asp.toFixed(4));
@@ -9069,6 +9082,8 @@
 
     $('#btnShot').addEventListener('click', async () => {
       if (!Scanner.isActive()) { const st = $('#btnStart'); if (st) st.click(); return; }
+      /* قارئ الباركود اللايف بيقف لحظة التصوير عشان مايزاحمش التحليل */
+      try { bcStopLive(); } catch (e) {}
       haptic('shot');
       const el = $('#camState');
       const shot = $('#btnShot');
