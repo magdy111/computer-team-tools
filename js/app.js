@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.212';
+  const APP_VERSION = 'v10.213';
 
   const state = {
     devices: [],
@@ -6272,8 +6272,18 @@
       const b2 = labelBoxStill(still);
       if (b2 && b2.frac < 0.95) box = b2;
     }
+    /* v10.213: صندوق بيغطي أغلب الفريم = كشف فاشل — ده اللي كان بيخلي OCR ياخد ٢٢ ثانية
+       (لوج أحمد: box = 1440×2301 من 1440×2560). بنستبدله بمنطقة مركزية معقولة. */
+    const boxArea = (b) => (b && b.vw && b.vh) ? (b.vw * b.vh) / (still.w * still.h) : 0;
+    if (box && boxArea(box) > 0.55) {
+      const big0 = boxArea(box);
+      let smaller = null;
+      try { const b3 = labelBoxStill(still); if (b3 && boxArea(b3) < big0 * 0.85) smaller = b3; } catch (e) {}
+      box = smaller || { vx: still.w * 0.07, vy: still.h * 0.14, vw: still.w * 0.86, vh: still.h * 0.62, center: true };
+      dlog('label_cap', { was: +big0.toFixed(2), now: +boxArea(box).toFixed(2) });
+    }
     if (!box) {
-      box = { vx: 0, vy: 0, vw: still.w, vh: still.h, center: true };
+      box = { vx: still.w * 0.07, vy: still.h * 0.14, vw: still.w * 0.86, vh: still.h * 0.62, center: true };
       out.noLabelInside = true;
     }
     out.label = box;
