@@ -146,6 +146,15 @@ main{padding:0 var(--pad) calc(96px + var(--safe-b));max-width:560px;margin:0 au
 .frame .tr{top:-3px;left:-3px;border-right:0;border-bottom:0;border-top-left-radius:14px}
 .frame .bl{bottom:-3px;right:-3px;border-left:0;border-top:0;border-bottom-right-radius:14px}
 .frame .br{bottom:-3px;left:-3px;border-right:0;border-top:0;border-bottom-left-radius:14px}
+.updnotice{position:fixed;left:8px;right:8px;bottom:8px;z-index:9998;display:flex;gap:8px;align-items:center;justify-content:space-between;
+  padding:10px 12px;border-radius:14px;background:rgba(24,32,28,.97);border:1px solid rgba(61,200,100,.45);color:var(--text-1);box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.updnotice[hidden]{display:none}
+.updnotice-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.updnotice-main b{font-size:13px}
+.updnotice-main span{font-size:11.5px;color:var(--text-3);line-height:1.5;max-height:34px;overflow:hidden}
+.updnotice-act{display:flex;gap:6px;align-items:center;flex:0 0 auto}
+.updnotice-act button{background:rgba(61,200,100,.16);color:#3DC864;border:1px solid rgba(61,200,100,.45);border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700}
+.updnotice-act #updNoticeX{background:transparent;border:0;color:var(--text-3);font-size:18px;padding:0 4px}
 .forceupd{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(4,8,6,.92);padding:24px}
 .forceupd[hidden]{display:none}
 .forceupd-card{max-width:320px;text-align:center;display:flex;flex-direction:column;gap:10px;color:var(--text-1)}
