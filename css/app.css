@@ -1778,3 +1778,12 @@ body{line-height:var(--lh-ar);-webkit-font-smoothing:antialiased;text-rendering:
 /* مفيش نص أصغر من ١٢px */
 .camdevlbl,.camhint,.chipsnote,.setdesc,.pill,.updatebar button,.brand-text p{font-size:max(12px,var(--fs-label))}
 .camdevlbl{font-size:12px}
+
+/* v10.173: مؤشر «ثابت ✓» جوه الكادر — تنبيه بس، مش بيمنع التصوير */
+.chip.steady{
+  background: rgba(61,200,100,.16);
+  border-color: rgba(61,200,100,.55);
+  color: #7BE39B;
+  font-weight: 600;
+  letter-spacing: .2px;
+}
