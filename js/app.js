@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.36';
+  const APP_VERSION = 'v10.37';
 
   const state = {
     devices: [],
@@ -5176,7 +5176,7 @@
         '<div class="ostat"><b>' + num(st.dev) + '</b><span>' + esc(T('ownDevices')) + '</span></div>' +
         '<div class="ostat"><b>' + num(st.rec) + '</b><span>' + esc(T('ownRecordsToday')) + '</span></div>' +
       '</div>' +
-      '<div class="ocard"><h3>' + esc(T('ownNeeds')) + '</h3>' + (needs || '<div class="soon">' + esc(T('ownNeedsNone')) + '</div>') + '</div>' +
+      '<div class="ocard"><h3>' + esc(T('ownNeeds')) + '</h3><div id="ownNeeds">' + (needs || '<div class="soon">' + esc(T('ownNeedsNone')) + '</div>') + '</div></div>' +
       '<h4 class="osec">' + esc(T('ownActivity')) + '</h4><div class="ocard" id="ownAct"><div class="soon">' + esc(T('admSaving')) + '</div></div>' +
       '<h4 class="osec">' + esc(T('ownQuick')) + '</h4>' +
       '<div class="oacts"><button class="btn primary" id="ownAddBranch" type="button"><span>' + esc(T('brNewGo')) + '</span></button>' +
@@ -5247,6 +5247,26 @@
     } catch (e) { state.todayReport = null; }
   }
 
+  function paintOwnerStats() {
+    const st = ownerStats();
+    const vals = [st.br, st.mem, st.dev, st.rec];
+    $$('#adminBody .ostat b').forEach((el, i) => { if (i < vals.length) el.textContent = num(vals[i]); });
+  }
+
+  function paintOwnerNeeds() {
+    const box = $('#ownNeeds');
+    if (!box) return;
+    const rep = state.todayReport;
+    const bad = rep && ((rep.readFail || 0) + (rep.readPartial || 0)) > 0;
+    const reqN = (state.admin.requests || []).length;
+    if (!bad && !reqN) { box.innerHTML = '<div class="soon">' + esc(T('ownNeedsNone')) + '</div>'; return; }
+    let html = (state.admin.requests || []).slice(0, 3).map(r => '<div class="row"><span class="pill warn">' + esc(T('ownReqPill')) + '</span><div class="txt"><b>' +
+      esc(r.requestedName || r.employeeCode || T('memberNoName')) + '</b><span>' + esc([r.branchName || r.branchId || '', ago(r.createdAt)].filter(Boolean).join(' · ')) + '</span></div></div>').join('');
+    if (bad) html += '<div class="row"><span class="pill">' + esc(T('ownRepPill')) + '</span><div class="txt"><b>' + esc(T('ownRepToday')) + '</b><span>' +
+      esc(T('admRepLine', { s: num(rep.shots || 0), a: num(rep.readOk || 0), b: num(rep.readPartial || 0), c: num(rep.readFail || 0), d: num(rep.saves || 0), m: num(Math.round(Number(rep.avgMs) || 0)) })) + '</span></div></div>';
+    box.innerHTML = html;
+  }
+
   function wireOwnerPanel() {
     $$('#adminBody [data-otab]').forEach(b => b.addEventListener('click', () => {
       state.ownerTab = b.dataset.otab;
@@ -5261,8 +5281,9 @@
     const t = ownerTab();
     if (t === 'overview') {
       loadOwnerActivity();
-      if (!(state.branches || []).length) { brLoadBranches().then(() => { if (ownerTab() === 'overview') { try { renderAdmin(); } catch (e) {} } }).catch(() => {}); }
-      loadTodayReport().then(() => { if (ownerTab() === 'overview' && state.todayReport) { try { renderAdmin(); } catch (e) {} } }).catch(() => {});
+      /* الأرقام تتحدث في مكانها — ممنوع إعادة رسم كاملة (كانت بتعمل لوب) */
+      if (!(state.branches || []).length) { brLoadBranches().then(paintOwnerStats).catch(() => {}); }
+      loadTodayReport().then(paintOwnerNeeds).catch(() => {});
       const ab = $('#ownAddBranch'); if (ab) ab.addEventListener('click', () => { state.ownerTab = 'branches'; renderAdmin(); });
       const ex = $('#ownExport'); if (ex) ex.addEventListener('click', serverExport);
       const bk = $('#ownBackup'); if (bk) bk.addEventListener('click', serverBackup);
