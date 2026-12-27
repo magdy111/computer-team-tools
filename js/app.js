@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.90';
+  const APP_VERSION = 'v10.91';
 
   const state = {
     devices: [],
@@ -1219,7 +1219,7 @@
       }
       return false;
     };
-    let sx = 0, sy = 0, dx = 0, dy = 0, mode = '', el = null, live = false;
+    let sx = 0, sy = 0, dx = 0, dy = 0, mode = '', el = null, live = false, backDir = 1;
     const reset = () => { if (el) { el.style.transition = 'transform 180ms cubic-bezier(.22,.61,.36,1)'; el.style.transform = ''; el.style.opacity = ''; setTimeout(() => { if (el) { el.style.transition = ''; } }, 200); } el = null; mode = ''; live = false; };
 
     document.addEventListener('touchstart', (e) => {
@@ -1230,7 +1230,8 @@
       const sheet = openSheet();
       const edge = rtl() ? (window.innerWidth - sx) : sx;
       if (sheet) { mode = 'sheet'; el = sheet; return; }
-      if (edge < 26) { mode = 'back'; el = host(); return; }
+      /* v10.91: في العربي الرجوع من الحافة اليمين لليسار (backDir=-1) */
+      if (edge < 26) { mode = 'back'; backDir = rtl() ? -1 : 1; el = host(); return; }
       mode = 'tab'; el = host();
     }, { passive: true });
 
@@ -1270,7 +1271,8 @@
       if (!live) { reset(); return; }
       if (!done) { reset(); return; }
       if (m === 'back') {
-        if (el) { el.style.transition = 'transform 180ms ease-out'; el.style.transform = 'translate3d(' + (rtl() ? w : -w) + 'px,0,0)'; el.style.opacity = '0.6'; }
+        if (dx * backDir <= 0) { reset(); return; }   /* سحب في الاتجاه الغلط = مش رجوع */
+        if (el) { el.style.transition = 'transform 180ms ease-out'; el.style.transform = 'translate3d(' + (backDir < 0 ? -w : w) + 'px,0,0)'; el.style.opacity = '0.6'; }
         setTimeout(() => {
           if (el) { el.style.transition = ''; el.style.transform = ''; el.style.opacity = ''; }
           el = null;
@@ -1285,7 +1287,8 @@
       }
       /* تبديل تاب */
       const i = TABS.indexOf(state.tab);
-      const nextIdx = d < 0 ? i + 1 : i - 1;
+      /* v10.91: في العربي التاب اللي على اليمين هو اللي بييجي بالسحب لليسار */
+      const nextIdx = rtl() ? (d < 0 ? i - 1 : i + 1) : (d < 0 ? i + 1 : i - 1);
       reset();
       if (nextIdx < 0 || nextIdx >= TABS.length) return;
       const target = TABS[nextIdx];
