@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.167';
+  const APP_VERSION = 'v10.170';
 
   const state = {
     devices: [],
@@ -1862,7 +1862,11 @@
   function bcStartLive() {
     bcStopLive();
     bcSeen = '';
-    /* إطار صغير كل ~١.٣ ثانية: كفاية للباركود وخفيف على المعالج */
+    /* v10.169: إطار صغير كل ٢.٥ ثانية — الباركود مش محتاج أكتر، والحمل على الـmain thread بيقل */
+    /* v10.170: فحص باركود واحد بس بعد فتح الكاميرا، وبعدها بنقفل المؤقت —
+       كل فك باركود على الـmain thread بيوقف المعاينة ~١ ثانية، والقراءة الحقيقية
+       بتحصل على اللقطة الثابتة بعد الشاتر */
+    let bcOnce = 0;
     bcTimer = setInterval(async () => {
       if (bcBusy) return;
       if (!Scanner.isActive || !Scanner.isActive()) return;
@@ -1895,6 +1899,7 @@
         }
       } catch (e) { /* قراءة فاشلة: نحاول تاني في الدورة الجاية */ }
       bcBusy = false;
+      if (++bcOnce >= 1) { try { clearInterval(bcTimer); bcTimer = null; } catch (e) {} }
     }, 1600);
   }
 
@@ -2047,6 +2052,107 @@
     const d = devCache || devDetect();
     return d.name + ' · ' + d.w + '×' + d.h + (d.dpr && d.dpr !== 1 ? ' · ' + d.dpr + '×' : '');
   }
+  /* v10.168: كاشف ستيكر عام — مش معتمد على اللون ولا على اتجاه الطباعة.
+     المرحلة ١: «باركود-نس» — خلايا فيها تبديلات سريعة بين فاتح وغامق (زي أعمدة الباركود).
+     المرحلة ٢: أكبر مكوّن متصل من الخلايا دي، وبنوسّعه فوق وتحت عشان سطور النص
+     (الموديل/IMEI/السيريل) اللي فوق الباركود أو تحته.
+     بيشتغل على: ملصق أسود بنص أبيض، ملصق أبيض بنص أسود، وظهر علبة آيفون. */
+  function detectSticker(still) {
+    try {
+      if (!still || !still.src) return null;
+      const maxW = 560;
+      const k = Math.min(1, maxW / still.w);
+      const w = Math.max(80, Math.round(still.w * k));
+      const h = Math.max(80, Math.round(still.h * k));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      if (!ctx) return null;
+      ctx.drawImage(still.src, 0, 0, still.w, still.h, 0, 0, w, h);
+      let d;
+      try { d = ctx.getImageData(0, 0, w, h).data; } catch (e) { return null; }
+      const gray = new Float32Array(w * h);
+      for (let i = 0, j = 0; i < d.length; i += 4, j++) gray[j] = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+      /* خلايا ٦×٦: نعدّ التبديلات القوية جواها */
+      const CS = 6;
+      const gw = Math.floor(w / CS), gh = Math.floor(h / CS);
+      if (gw < 10 || gh < 10) return null;
+      const cell = new Uint8Array(gw * gh);
+      const TR = 22;
+      for (let gy = 0; gy < gh; gy++) {
+        for (let gx = 0; gx < gw; gx++) {
+          let trans = 0;
+          for (let yy = 0; yy < CS; yy++) {
+            const row = (gy * CS + yy) * w + gx * CS;
+            for (let xx = 1; xx < CS; xx++) if (Math.abs(gray[row + xx] - gray[row + xx - 1]) > TR) trans++;
+          }
+          cell[gy * gw + gx] = trans >= 5 ? 1 : 0;
+        }
+      }
+      /* مكوّنات متصلة */
+      const par = new Int32Array(gw * gh);
+      for (let i = 0; i < par.length; i++) par[i] = i;
+      const find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+      const uni = (a, b) => { a = find(a); b = find(b); if (a !== b) par[b] = a; };
+      const R = 2; /* وصل أوسع: الباركود فيه فراغات بين الأعمدة */
+      for (let y2 = 0; y2 < gh; y2++) {
+        for (let x2 = 0; x2 < gw; x2++) {
+          const i = y2 * gw + x2;
+          if (!cell[i]) continue;
+          for (let dy = 0; dy <= R; dy++) {
+            for (let dx = -R; dx <= R; dx++) {
+              const nx = x2 + dx, ny = y2 + dy;
+              if (nx < 0 || nx >= gw || ny < 0 || ny >= gh) continue;
+              if (dy === 0 && dx <= 0) continue;
+              const j = ny * gw + nx;
+              if (cell[j]) uni(i, j);
+            }
+          }
+        }
+      }
+      const comp = {};
+      for (let y2 = 0; y2 < gh; y2++) {
+        for (let x2 = 0; x2 < gw; x2++) {
+          const i = y2 * gw + x2;
+          if (!cell[i]) continue;
+          const r = find(i);
+          const o = comp[r] || (comp[r] = { x0: x2, x1: x2, y0: y2, y1: y2, n: 0 });
+          if (x2 < o.x0) o.x0 = x2; if (x2 > o.x1) o.x1 = x2;
+          if (y2 < o.y0) o.y0 = y2; if (y2 > o.y1) o.y1 = y2;
+          o.n++;
+        }
+      }
+      let best = null;
+      Object.keys(comp).forEach((key) => {
+        const o = comp[key];
+        const cw = (o.x1 - o.x0 + 1) * CS, ch = (o.y1 - o.y0 + 1) * CS;
+        /* شريط باركود: عريض وضعيف الارتفاع نسبيًا */
+        if (cw < w * 0.10) return;
+        if (ch > h * 0.85) return;
+        const score = cw * (o.n > 0 ? 1 : 0);
+        if (!best || score > best.score) best = { o, cw, ch, score };
+      });
+      if (!best) return null;
+      const o = best.o;
+      /* توسيع: النص فوق/تحت الباركود + أعمدة تانية على نفس السطر */
+      const expY = Math.max(Math.round(best.ch * 2.2), Math.round(h * 0.06));
+      const expX = Math.round(w * 0.02);
+      const x0 = Math.max(0, o.x0 * CS - expX);
+      const x1 = Math.min(w - 1, (o.x1 + 1) * CS + expX);
+      const y0 = Math.max(0, o.y0 * CS - expY);
+      const y1 = Math.min(h - 1, (o.y1 + 1) * CS + expY);
+      const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+      const frac = (bw * bh) / (w * h);
+      if (frac < 0.02 || frac > 0.97) return null;
+      const sx = still.w / w, sy = still.h / h;
+      return {
+        vx: x0 * sx, vy: y0 * sy, vw: bw * sx, vh: bh * sy,
+        frac: +frac.toFixed(3), aspect: +(bw / bh).toFixed(2),
+        barH: +best.ch.toFixed(0), center: false, src: 'sticker'
+      };
+    } catch (e) { return null; }
+  }
+
   /* v10.167: الفيو فايندر مربع 1:1 على كل المقاسات — بنقيس المساحة الفاضية الفعلية
      بعد الهيدر والقوايم والشاتر، والمربع بياخد أصغر (عرض متاح، ارتفاع متاح) */
   function layoutCamSquare() {
@@ -5021,6 +5127,47 @@
     } catch (e) { return false; }
   }
 
+  /* v10.169: فك الباركود على نسخة مصغّرة رمادي الأول (أسرع بكتير)، والدقة الكاملة fallback */
+  async function decodeFastStill(still) {
+    const isImei = (v) => /^\d{15}$/.test(String(v || ''));
+    const gray = (src, w, h, maxW) => {
+      const k = Math.min(1, maxW / w);
+      const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const ctx = c.getContext('2d');
+      if (!ctx) return null;
+      ctx.drawImage(src, 0, 0, w, h, 0, 0, W, H);
+      try {
+        const d = ctx.getImageData(0, 0, W, H);
+        const a = d.data;
+        for (let i = 0; i < a.length; i += 4) {
+          const g = a[i] * 0.299 + a[i + 1] * 0.587 + a[i + 2] * 0.114;
+          a[i] = a[i + 1] = a[i + 2] = g;
+        }
+        ctx.putImageData(d, 0, 0);
+      } catch (e) { return null; }
+      return c;
+    };
+    let codes = [];
+    try {
+      /* تمريرة واحدة سريعة الأول — لو جابت إيمي بنكتفي، وإلا بنكمّل بالخطة الكاملة */
+      if (Scanner.decodeFast) codes = await Scanner.decodeFast(still.src, still.w, still.h);
+      if (!codes || !codes.length) {
+        const small = gray(still.src, still.w, still.h, 1280);
+        if (small) codes = await Scanner.decodeSource(small, small.width, small.height);
+      }
+    } catch (e) { codes = []; }
+    const imeiCount = (list) => (list || []).filter(isImei).length;
+    if (imeiCount(codes) < 1) {
+      try {
+        const full = await Scanner.decodeSource(still.src, still.w, still.h);
+        if ((full || []).length > codes.length) codes = full;
+      } catch (e) {}
+    }
+    return codes || [];
+  }
+
   async function analyzeStill(still, onStep) {
     const out = { fields: {}, label: null, rows: [], ms: 0 };
     const t0 = Date.now();
@@ -5545,7 +5692,7 @@
   }
 
   /* حلقة الإرشاد: معاينة + كشف الملصق + تلميح الجودة. مفيش قراءة OCR هنا خالص */
-  let lockN = 0;
+  let lockN = 0, guideSig = 0, guideSigCv = null, guideSawReady = null;
   async function guideTick() {
     if (guideBusy) return;
     if (!Scanner.isActive()) { stopGuide(); return; }
@@ -5555,6 +5702,19 @@
     const cam = $('#cam');
     if (!cam || !cam.videoWidth) return;
     if (++guideTries > 400) { stopGuide(); return; }
+    /* نفس المشهد؟ منعملش الشغل تاني (بصمة صغيرة من ٣٢ بكسل) */
+    try {
+      if (!guideSigCv) { guideSigCv = document.createElement('canvas'); guideSigCv.width = 8; guideSigCv.height = 8; }
+      const sg = guideSigCv.getContext('2d');
+      if (sg) {
+        sg.drawImage(cam, 0, 0, 8, 8);
+        const px = sg.getImageData(0, 0, 8, 8).data;
+        let sig = 0;
+        for (let i = 0; i < px.length; i += 16) sig = (sig * 31 + px[i]) | 0;
+        if (sig === guideSig && guideSawReady !== null) return;
+        guideSig = sig;
+      }
+    } catch (e) {}
     guideBusy = true;
     try {
       const g = grabGray(cam, 220);
@@ -5583,6 +5743,7 @@
       const ready = !!(label && !cut && rows.length >= 2 && sharp);
       if (label) showLabelBox(label, ready);
       /* v10.162: الصندوق «اتقفل» = جاهز ٣ تكات ورا بعض → يظهر زرار إعادة القراءة */
+      guideSawReady = ready;
       lockN = ready ? (lockN + 1) : 0;
       const rb = $('#btnLiveRead');
       if (rb && !liveBusy) {
@@ -5628,7 +5789,21 @@
       if (v) { v.style.transform = ''; v.style.width = '100%'; v.style.height = '100%'; v.style.objectFit = 'cover'; }
       showShotProgress(false);
     } catch (e) {}
-    guideT = setInterval(guideTick, 450);
+    /* v10.170: معالجة الإطارات بـrequestVideoFrameCallback (مفيش تكدّس)، وبحد أقصى كل ٧٠٠ms */
+    try {
+      const v = $('#cam');
+      if (v && typeof v.requestVideoFrameCallback === 'function') {
+        let lastT = 0;
+        const onFrame = (now) => {
+          if (!Scanner.isActive()) return;
+          if (now - lastT >= 700) { lastT = now; guideTick(); }
+          try { v.requestVideoFrameCallback(onFrame); } catch (e) {}
+        };
+        try { v.requestVideoFrameCallback(onFrame); } catch (e) {}
+      } else {
+        guideT = setInterval(guideTick, 700);
+      }
+    } catch (e) { guideT = setInterval(guideTick, 700); }
     setTimeout(guideTick, 300);
   }
 
@@ -10577,15 +10752,32 @@
         const STEP_TXT = { prepare: T('stepPrepare'), label: T('stepLabel'), rows: T('stepRows'), match: T('stepMatch'), done: T('stepDone') };
         showShotProgress(true, 10, STEP_TXT.prepare);
         // ٢) تحليل الصورة (بمراحل حقيقية)
+        /* v10.169: الباركود بيبدأ فورًا بالتوازي مع الـOCR — أول إيمي بيظهر في أقل من ثانية */
+        const tCodes0 = Date.now();
+        let codesApplied = false;
+        const codesPromise = decodeFastStill(still).then((cs) => {
+          const dt = Date.now() - tCodes0;
+          try { dlog('codes_fast', { ms: dt, n: (cs || []).length, imei: (cs || []).filter(v => /^\d{15}$/.test(String(v))).length }); } catch (e) {}
+          if (cs && cs.length && !codesApplied) {
+            codesApplied = true;
+            try {
+              handleCodes(cs);
+              el.className = 'chip live';
+              el.textContent = T('codesFound', { n: cs.length });
+              try { renderCamChips(); } catch (e2) {}
+            } catch (e) {}
+          }
+          return cs || [];
+        }).catch(() => []);
         const res = await analyzeStill(still, (k, p) => {
           showShotProgress(true, p, STEP_TXT[k] || '');
           jobSet('running', p, STEP_TXT[k] || T('jobRunning'));
         });
-        // ٣) الباركودات من نفس الصورة
+        // ٣) الباركودات (لو لسه مجابتش نتيجة، بنستناها هنا)
         let codes = [];
-        try { codes = await Scanner.decodeSource(still.src, still.w, still.h); } catch (e) { codes = []; }
+        try { codes = await codesPromise; } catch (e) { codes = []; }
         if (codes && codes.length) {
-          handleCodes(codes);
+          if (!codesApplied) { handleCodes(codes); }
           el.className = 'chip live';
           el.textContent = T('codesFound', { n: codes.length });
         }
@@ -11874,5 +12066,5 @@
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
   try { devApply(); } catch (e) {}
   window.addEventListener('resize', () => { try { devApply(); } catch (e) {} try { layoutCamSquare(); } catch (e) {} });
-  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
