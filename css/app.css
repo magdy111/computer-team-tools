@@ -1371,3 +1371,23 @@ body.learn-mode .scanhero .hero-scan{box-shadow:0 0 0 2px rgba(245,197,66,.35)}
 .learnhint span{min-width:0;flex:1 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .learnhint button{flex:none;border:1px solid rgba(245,197,66,.55);background:rgba(245,197,66,.16);color:#F5C542;
   font-size:11px;font-weight:800;padding:6px 10px;border-radius:10px}
+
+/* ---------- v10.139: وضع التعلّم — نفس الصفحة، الأوبشنز بتتبدّل ---------- */
+body.learn-mode #scanFormHolder{position:relative;border:1.5px dashed rgba(245,197,66,.55);border-radius:18px;
+  background:rgba(245,197,66,.045);padding:12px 10px 10px;margin-top:4px}
+body.learn-mode #scanFormHolder .scanform{background:transparent;border:0;padding:0}
+.learnstamp{display:inline-block;background:#F5C542;color:#231A00;font-size:10.5px;font-weight:900;
+  padding:3px 11px;border-radius:999px;margin-bottom:8px}
+.learnstamp[hidden]{display:none}
+.learnnote{font-size:11.5px;line-height:1.65;color:#E9D9A6;background:rgba(245,197,66,.08);
+  border:1px solid rgba(245,197,66,.35);border-radius:12px;padding:8px 11px;margin-bottom:10px}
+.learnnote[hidden]{display:none}
+body.learn-mode #btnSave{background:linear-gradient(160deg,#FFD75E,#E8B32A);color:#231A00;
+  box-shadow:0 10px 22px -12px rgba(245,197,66,.9)}
+body.learn-mode #btnSave svg{stroke:#231A00}
+body.learn-mode .tabbar{display:none}
+body.learn-mode #screen-scan{padding-bottom:8px}
+body.learn-mode .scanhero{flex-wrap:nowrap}
+body.learn-mode .scanhero .hero-learn,body.learn-mode .scanhero .hero-pick{padding:0 9px;font-size:11.5px;gap:5px;min-width:0}
+body.learn-mode .scanhero .btn.hero-scan{font-size:12.5px;padding:0 10px;gap:6px;min-width:0}
+body.learn-mode .scanhero .btn.hero-scan span,body.learn-mode .scanhero .hero-learn span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
