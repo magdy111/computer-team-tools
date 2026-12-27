@@ -1,9 +1,10 @@
 {
- "enabled": true,
- "uploadUrl": "/samples",
- "wifiOnly": false,
- "monthlyCapMB": 50,
- "maxSide": 1280,
- "quality": 0.7,
- "modelVersion": "v1"
+  "enabled": true,
+  "uploadUrl": "/samples",
+  "wifiOnly": false,
+  "monthlyCapMB": 200,
+  "maxSide": 1280,
+  "quality": 0.7,
+  "retentionDays": 90,
+  "modelVersion": "v1"
 }
