@@ -1,6 +1,6 @@
 {
  "version": "v10.251",
- "sha256": "c9d2470eefedac536beffd45c46c3252ed8f41282339eb594fd6e309fed65a5f",
+ "sha256": "3313ddb53b2b2efbc79545b3ddb4f9e8e1c991c64e752b15fd5348527b7d2b94",
  "size": 5386591,
  "count": 67,
  "files": [
@@ -12,7 +12,7 @@
   {
    "path": "assets/patch.json",
    "size": 3701,
-   "sha256": "df9584531d1f89f6eae7ba237e6c98fa65c14fdc760d9c60e81ca88956b670c7"
+   "sha256": "9be9638347c5c671c3e7dd658eeb2feb6fe5a416ef527f983cfca688059386dd"
   },
   {
    "path": "brands/apple.json",
