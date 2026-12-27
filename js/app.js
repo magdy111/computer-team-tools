@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.199';
+  const APP_VERSION = 'v10.200';
 
   const state = {
     devices: [],
@@ -2447,57 +2447,81 @@
       /* نطاقات الباركود = اللي ارتفاعها معقول */
       let tall = merged.filter((b) => (b.b - b.a) >= 3);
       if (!tall.length) return null;
-      /* v10.197: ملصقين منفصلين؟ نقسم لمجموعات ونختار اللي فيها الباركود */
-      let multiCount = 0;
+      /* v10.200: صندوق لكل نطاق — بيتحسب لكل مجموعة (ملصق) على حدة */
+      const boxFromBands = (rows) => {
+        const top0 = rows[0].a, bot0 = rows[rows.length - 1].b;
+        const spanH = bot0 - top0 + 1;
+        if (spanH < h * 0.05) return null;
+        const padY = Math.round(spanH * 0.55);
+        let y0 = Math.max(0, top0 - padY), y1 = Math.min(h - 1, bot0 + padY);
+        const colScore = new Float32Array(w);
+        for (let y = y0; y <= y1; y++) {
+          const off = y * w;
+          for (let x = 1; x < w; x++) if (Math.abs(gray[off + x] - gray[off + x - 1]) > TR) colScore[x]++;
+        }
+        let maxCol = 0;
+        for (let x = 0; x < w; x++) if (colScore[x] > maxCol) maxCol = colScore[x];
+        if (maxCol < 4) return null;
+        const cth = maxCol * 0.10;
+        let x0 = -1, x1 = -1;
+        for (let x = 0; x < w; x++) if (colScore[x] >= cth) { if (x0 < 0) x0 = x; x1 = x; }
+        if (x0 < 0) return null;
+        const padX = Math.round((x1 - x0 + 1) * 0.03);
+        x0 = Math.max(0, x0 - padX); x1 = Math.min(w - 1, x1 + padX);
+        const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+        const frac = (bw * bh) / (w * h);
+        if (frac < 0.03 || frac > 0.98) return null;
+        /* كثافة الأعمدة اللي فيها شرايط = مؤشر الباركود */
+        let dense = 0;
+        for (let x = 0; x < w; x++) if (colScore[x] >= cth) dense++;
+        const sx = still.w / w, sy = still.h / h;
+        return {
+          vx: x0 * sx, vy: y0 * sy, vw: bw * sx, vh: bh * sy,
+          frac: +frac.toFixed(3), aspect: +(bw / bh).toFixed(2),
+          bands: rows.length, center: false, src: 'sticker',
+          density: +(dense / w).toFixed(3), multi: 0
+        };
+      };
+      /* v10.197: ملصقين منفصلين؟ نقسم لمجموعات */
+      let groups = [tall];
       if (tall.length > 1) {
         const heights = tall.map((b) => b.b - b.a).sort((x, y) => x - y);
         const medH = heights[Math.floor(heights.length / 2)] || 4;
         const gapMin = Math.max(Math.round(h * 0.05), medH * 3);
-        const groups = [[tall[0]]];
+        groups = [[tall[0]]];
         for (let i = 1; i < tall.length; i++) {
           const prev = groups[groups.length - 1][groups[groups.length - 1].length - 1];
           if (tall[i].a - prev.b > gapMin) groups.push([tall[i]]);
           else groups[groups.length - 1].push(tall[i]);
         }
-        if (groups.length > 1) {
-          multiCount = groups.length;
-          /* نختار المجموعة اللي مجموع عرض شرايطها أكبر (الملصق اللي فيه باركود) */
-          const score = (grp) => grp.reduce((sum, b) => sum + (b.b - b.a), 0);
-          groups.sort((a, b) => score(b) - score(a));
-          tall = groups[0];
-        }
       }
-      const top0 = tall[0].a, bot0 = tall[tall.length - 1].b;
-      const spanH = bot0 - top0 + 1;
-      if (spanH < h * 0.05) return null;
-      /* توسيع فوق/تحت للنص (الموديل/IMEI/السيريل) */
-      const padY = Math.round(spanH * 0.55);
-      let y0 = Math.max(0, top0 - padY), y1 = Math.min(h - 1, bot0 + padY);
-      /* الأعمدة جوه النطاق */
-      const colScore = new Float32Array(w);
-      for (let y = y0; y <= y1; y++) {
-        const off = y * w;
-        for (let x = 1; x < w; x++) if (Math.abs(gray[off + x] - gray[off + x - 1]) > TR) colScore[x]++;
+      const raw = groups.map((g) => ({ g: g, b: boxFromBands(g) }));
+      const valid = raw.filter((x) => x.b);
+      if (!valid.length) return null;
+      /* الملصق اللي فيه باركود = أكتر نطاقات شرايط، وبعدها أعلى كثافة */
+      valid.sort((a, b) => (b.b.bands - a.b.bands) || (b.b.density - a.b.density));
+      const best = valid[0].b;
+      if (groups.length > 1) {
+        const sx = still.w / w, sy = still.h / h;
+        const rough = (g) => {
+          const top0 = g[0].a, bot0 = g[g.length - 1].b;
+          const padY = Math.round((bot0 - top0 + 1) * 0.55);
+          const y0 = Math.max(0, top0 - padY), y1 = Math.min(h - 1, bot0 + padY);
+          const b2 = valid[0].b;
+          return { vx: b2.vx, vy: y0 * sy, vw: b2.vw, vh: (y1 - y0) * sy };
+        };
+        best.multi = groups.length;
+        /* الأكتر كثافة (اللي فيه باركود) الأول — يبقى «ملصق ١» والمتحدد افتراضيًا */
+        const mbs = raw.map((x) => (x.b
+          ? { vx: x.b.vx, vy: x.b.vy, vw: x.b.vw, vh: x.b.vh, d: x.b.density || 0 }
+          : Object.assign(rough(x.g), { d: 0 })));
+        mbs.sort((a, b) => b.d - a.d);
+        /* المتحدد افتراضيًا لازم يبقى «ملصق ١» */
+        const bi = mbs.findIndex((m) => Math.abs(m.vx - best.vx) < 2 && Math.abs(m.vy - best.vy) < 2);
+        if (bi > 0) { const one = mbs.splice(bi, 1)[0]; mbs.unshift(one); }
+        best.multiBoxes = mbs;
       }
-      let maxCol = 0;
-      for (let x = 0; x < w; x++) if (colScore[x] > maxCol) maxCol = colScore[x];
-      if (maxCol < 4) return null;
-      const cth = maxCol * 0.10;
-      let x0 = -1, x1 = -1;
-      for (let x = 0; x < w; x++) if (colScore[x] >= cth) { if (x0 < 0) x0 = x; x1 = x; }
-      if (x0 < 0) return null;
-      const padX = Math.round((x1 - x0 + 1) * 0.03);
-      x0 = Math.max(0, x0 - padX); x1 = Math.min(w - 1, x1 + padX);
-      const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
-      const frac = (bw * bh) / (w * h);
-      if (frac < 0.03 || frac > 0.98) return null;
-      const bw2 = x1 - x0 + 1, bh2 = y1 - y0 + 1;
-      const sx = still.w / w, sy = still.h / h;
-      return {
-        vx: x0 * sx, vy: y0 * sy, vw: bw2 * sx, vh: bh2 * sy,
-        frac: +((bw2 * bh2) / (w * h)).toFixed(3), aspect: +(bw2 / bh2).toFixed(2),
-        bands: tall.length, center: false, src: 'sticker', multi: multiCount
-      };
+      return best;
     } catch (e) { return null; }
   }
 
@@ -4778,6 +4802,16 @@
       if (nw * nh < 0.03 || nw * nh > 0.98 || nw < 0.15 || nh < 0.05) return false;
       cropState.sel = clampRect({ x: (box.vx / c.width) * W, y: (box.vy / c.height) * H, w: nw * W, h: nh * H }, img);
       renderSel();
+      /* v10.200: أكتر من ملصق → أزرار اختيار، وبعدين الباركود يدقّق الاختيار */
+      try {
+        if (box.multiBoxes && box.multiBoxes.length > 1) {
+          paintLabelChoices(box.multiBoxes.map((b) => clampRect({
+            x: (b.vx / c.width) * W, y: (b.vy / c.height) * H,
+            w: (b.vw / c.width) * W, h: (b.vh / c.height) * H
+          }, img)));
+        }
+      } catch (e) {}
+      try { refineLabelChoice(img, still, box, c, W, H); } catch (e) {}
       try {
         const h = $('#cropHint');
         if (h) h.textContent = box.multi > 1 ? T('multiLabelPick') : T('cropHint');
@@ -4786,6 +4820,78 @@
       try { toast(T('cropAutoFound')); } catch (e) {}
       return true;
     } catch (e) { return false; }
+  }
+  /* v10.200: كل باركود في الصورة = ملصق. نفضّل اللي فيه باركود، ولو فيه أكتر من
+     باركود صالح نعرض «ملصق ١/٢» والمستخدم يختار. */
+  async function refineLabelChoice(img, still, box, c, W, H) {
+    try {
+      if (!window.Scanner || !Scanner.decodeMulti) return;
+      const list = (box && box.multiBoxes) || [];
+      if (list.length < 2) return;
+      /* نجرّب نفك باركود كل ملصق لوحده — اللي فيه باركود هو اللي بيتقدّم */
+      const info = [];
+      for (let i = 0; i < list.length && i < 4; i++) {
+        const b = list[i];
+        let codes = [];
+        try { codes = await Scanner.decodeMulti(still, { vx: b.vx, vy: b.vy, vw: b.vw, vh: b.vh }); } catch (e) { codes = []; }
+        const imei = (codes || []).filter((x) => /^\d{15}$/.test(String(x.text)) && luhn(String(x.text))).length;
+        info.push({ b: b, bar: (codes || []).length, imei: imei, i: i });
+      }
+      const withBar = info.filter((x) => x.imei > 0);
+      const order = (withBar.length ? withBar.concat(info.filter((x) => x.imei === 0)) : info);
+      const rects = order.map((x) => clampRect({
+        x: (x.b.vx / c.width) * W, y: (x.b.vy / c.height) * H,
+        w: (x.b.vw / c.width) * W, h: (x.b.vh / c.height) * H
+      }, img));
+      paintLabelChoices(rects);
+      /* ملصق واحد بس فيه باركود؟ نختاره من غير ما نزنّ على المستخدم */
+      if (withBar.length === 1) {
+        cropState.sel = rects[0];
+        renderSel();
+        dlog('multi_label_auto', { n: list.length, imei: withBar.length });
+      } else {
+        const h = $('#cropHint');
+        if (h) h.textContent = T('multiLabelPick');
+        dlog('multi_label_choose', { n: list.length, imei: withBar.length });
+      }
+      try { renderChoiceChips(cropState.multiSel || rects); } catch (e) {}
+    } catch (e) {}
+  }
+
+  /* v10.200: اختيار الملصق لما يكون فيه أكتر من ملصق في الصورة */
+  function paintLabelChoices(rects) {
+    const wrap = $('#cropLabels') || $('#cropResults');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    cropState.multiSel = null;
+    if (!rects || rects.length < 2) return;
+    cropState.multiSel = rects;
+    renderChoiceChips(rects);
+  }
+  /* v10.200: أزرار الملصقات تفضل ظاهرة بعد القراءة كمان */
+  function renderChoiceChips(rects) {
+    const wrap = $('#cropLabels') || $('#cropResults');
+    if (!wrap) return;
+    if (wrap.id === 'cropLabels') wrap.hidden = false;
+    wrap.innerHTML = '';
+    const same = (a, b) => a && b && Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2 && Math.abs(a.w - b.w) < 2;
+    rects.forEach((r, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip lab';
+      b.textContent = T('labelN', { n: num(i + 1) });
+      if (same(cropState.sel, r)) b.classList.add('on');
+      b.addEventListener('click', () => {
+        cropState.sel = r;
+        renderSel();
+        $$('#cropLabels .chip.lab').forEach((x) => x.classList.remove('on'));
+        b.classList.add('on');
+        const h = $('#cropHint');
+        if (h) h.textContent = T('cropHint');
+        dlog('multi_label_pick', { i: i + 1 });
+      });
+      wrap.appendChild(b);
+    });
   }
   function cropAutoSet(on) {
     cropAutoOn = !!on;
@@ -4829,6 +4935,8 @@
     cropState.url = url;
     cropState.sel = null;
     cropState.angle = 0;
+    cropState.multiSel = null;
+    try { const cl = $('#cropLabels'); if (cl) { cl.hidden = true; cl.innerHTML = ''; } } catch (e) {}
     resetReadState();
     $('#cropResults').innerHTML = '';
     $('#cropSel').hidden = true;
@@ -5590,6 +5698,8 @@
   function retakePhoto() {
     showShotProgress(false);
     const sb = $('#camStable'); if (sb) sb.hidden = true;
+    camFocusLocked = false;
+    try { if (window.Scanner && Scanner.focusReset) Scanner.focusReset(); } catch (e) {}
     const img = $('#shotPreview');
     if (img) { img.hidden = true; img.src = ''; }
     if ($('#btnRetake')) $('#btnRetake').hidden = true;
@@ -6314,6 +6424,15 @@
 
   /* v10.154: الإطار اللايف يتبع التيكت — نفس صندوق الكشف اللي بيتعرض، مع ثبات (hysteresis)
      عشان ما يرفرفش. لو الكشف اختفى ٣ دورات متتالية، الإطار يرجع لمكانه المحفوظ. */
+  /* v10.200: مؤشر «مثبّت على الملصق ✓» بدل «ثابت ✓» العامة */
+  let camFocusLocked = false;
+  function camFocusOn() {
+    camFocusLocked = true;
+    try {
+      const sb = $('#camStable');
+      if (sb && !sb.hidden) { sb.textContent = T('focusOnLabel'); sb.dataset.t = T('focusOnLabel'); }
+    } catch (e) {}
+  }
   let tkFollowLast = null, tkFollowMiss = 0, tkFollowStable = 0;
   function tkFollowReset() { tkFollowLast = null; tkFollowMiss = 0; tkFollowStable = 0; }
   let tkFollowJump = 0;
@@ -6336,6 +6455,14 @@
     const nw = label.vw / VW, nh = label.vh / VH;
     /* v10.155: تيكت بيغطي الطول كله مسموح — الرفض بس لو الصندوق الفريم كله */
     if (!(nw > 0.1 && nh > 0.06 && nw <= 0.995 && nh <= 0.995 && nw * nh <= 0.97)) return false;
+    /* v10.200: الفوكس يثبت على الملصق طول ما هو في الكادر */
+    try {
+      if (window.Scanner && Scanner.focusAt) {
+        Scanner.focusAt(nx + nw / 2, ny + nh / 2).then((ok) => {
+          if (ok) { try { camFocusOn(); } catch (e) {} }
+        });
+      }
+    } catch (e) {}
     const pad = 0.015;
     const next = {
       x: Math.max(0, nx - pad), y: Math.max(0, ny - pad),
@@ -6525,7 +6652,10 @@
       if (sb) {
         const st = Scanner.sharpLive(cam);
         const ok = !!(st && st.score >= (Scanner.STABLE_MIN || 1700));
-        if (ok) { if (!sb.textContent || sb.dataset.t !== T('stableOk')) { sb.textContent = T('stableOk'); sb.dataset.t = T('stableOk'); } }
+        if (ok) {
+          const want = camFocusLocked ? T('focusOnLabel') : T('stableOk');
+          if (!sb.textContent || sb.dataset.t !== want) { sb.textContent = want; sb.dataset.t = want; }
+        }
         if (sb.hidden === ok) sb.hidden = !ok;
       }
     } catch (e) {}
@@ -6624,6 +6754,8 @@
     const box = $('#cropResults');
     if (!box) return;
     box.innerHTML = '';
+    try { if (cropState.multiSel) renderChoiceChips(cropState.multiSel); } catch (e) {}
+    /* أزرار الملصقات مكانها فوق (cropChips) */
     const d = state.draft;
     const items = [d.imei1, d.imei2, d.serial, d.barcode, d.code].filter(Boolean);
     items.forEach(v => {
@@ -6719,6 +6851,26 @@
         } catch (e) {}
       }
 
+      /* v10.200: قصّ سطر IMEI 2 (ملصقات سامسونج العريضة)؟ نوسّع المنطقة وبعدها الفريم كامل */
+      try {
+        if (state.draft.imei1 && !state.draft.imei2) {
+          const gx = Math.max(0, sel.x - sel.w * 0.06), gy = Math.max(0, sel.y - sel.h * 0.35);
+          const gw = Math.min((img.naturalWidth || 1) - gx, sel.w * 1.12);
+          const gh = Math.min((img.naturalHeight || 1) - gy, sel.h * 1.7);
+          const gf = Math.max(1, Math.min(6, 1500 / Math.max(1, gw)));
+          const big = cropCanvas(img, gx, gy, gw, gh, gf);
+          const o2 = await window.OCR.recognize(big, () => {}, { rotations: false, target: Math.min(1800, Math.max(1200, big.width)) });
+          if (o2 && o2.fields) applyOcrFields(o2.fields, o2.confidence, true);
+          dlog('imei2_expand', { f: +gf.toFixed(2), got: !!state.draft.imei2 });
+        }
+        if (state.draft.imei1 && !state.draft.imei2) {
+          const nw2 = img.naturalWidth || 1;
+          const full2 = cropCanvas(img, 0, 0, nw2, img.naturalHeight || 1, Math.min(1, 1600 / nw2));
+          const o3 = await window.OCR.recognize(full2, () => {}, { rotations: false });
+          if (o3 && o3.fields) applyOcrFields(o3.fields, o3.confidence, true);
+          dlog('imei2_fullframe', { got: !!state.draft.imei2 });
+        }
+      } catch (e) {}
       try { await applyKnowledge(); } catch (e) {}
       showAppliedChips();
       const filledAny = JSON.stringify(state.draft) !== before;
@@ -11736,8 +11888,59 @@
           return;
         }
         /* الوضع التلقائي: نظبط الإطار على التيكت المكتشف، وبعدها نقص على الإطار بس */
-        try { tkAutoFit(shot0); } catch (e) {}
-        let still = tkCropStill(shot0);
+        /* v10.200: القص من صندوق الكاشف على الفريم كامل — الكادر للعرض بس.
+           قبل كده كنا بنقص على الكادر، فسطر IMEI 2 اللي تحت الكادر كان بيتوه. */
+        let still = null;
+        try {
+          const full0 = { src: shot0.c, w: shot0.w, h: shot0.h };
+          let lb = null;
+          try { lb = detectSticker(full0); } catch (e) { lb = null; }
+          if (!lb || !lb.vw || !lb.vh) { try { lb = detectLabelAdaptive(full0); } catch (e) { lb = null; } }
+          if (lb && lb.vw > 40 && lb.vh > 30) {
+            const px = Math.round(lb.vw * 0.04), py = Math.round(lb.vh * 0.08);
+            const x0 = Math.max(0, Math.round(lb.vx - px)), y0 = Math.max(0, Math.round(lb.vy - py));
+            const x1 = Math.min(shot0.w, Math.round(lb.vx + lb.vw + px)), y1 = Math.min(shot0.h, Math.round(lb.vy + lb.vh + py));
+            const cw = x1 - x0, ch = y1 - y0;
+            if (cw > 60 && ch > 40 && cw * ch > shot0.w * shot0.h * 0.05) {
+              const cv = document.createElement('canvas');
+              cv.width = cw; cv.height = ch;
+              cv.getContext('2d').drawImage(shot0.c, x0, y0, cw, ch, 0, 0, cw, ch);
+              still = capStill({ src: cv, w: cw, h: ch, kind: 'label', cropped: true });
+              dlog('shot_label_box', { box: [cw, ch], frame: [shot0.w, shot0.h], multi: lb.multi || 0 });
+              /* الملصق لامس حدود الصورة؟ يبقى مش كامل في الكادر */
+              try {
+                if (lb.vy < shot0.h * 0.02 || lb.vy + lb.vh > shot0.h * 0.98) showHint(T('labelCut'), 'warn');
+              } catch (e) {}
+            }
+          }
+        } catch (e) {}
+        /* الكاشف فشل؟ نوسّع الكادر رأسيًا بدل ما نقص عليه — سطر IMEI 2 تحت الكادر */
+        if (!still) {
+          try {
+            try { tkAutoFit(shot0); } catch (e) {}
+            const f0 = tkState || tkLoad();
+            if (f0 && (f0.manual || f0.autoFound)) {
+              const vis = coverSourceRect(shot0);
+              const gw = Math.round(vis.sw * 0.10);
+              const bx = Math.max(0, Math.round(vis.sx + f0.x * vis.sw) - gw);
+              const bw = Math.max(40, Math.min(shot0.w - bx, Math.round(f0.w * vis.sw) + gw * 2));
+              const by0 = Math.round(vis.sy + f0.y * vis.sh);
+              const bh0 = Math.max(40, Math.round(f0.h * vis.sh));
+              const grow = Math.round(bh0 * 0.75);
+              const y0 = Math.max(0, by0 - grow);
+              const y1 = Math.min(shot0.h, by0 + bh0 + grow);
+              const ch = y1 - y0;
+              if (ch > bh0 * 1.1 && ch < shot0.h * 0.98) {
+                const cv = document.createElement('canvas');
+                cv.width = Math.min(shot0.w - bx, bw); cv.height = ch;
+                cv.getContext('2d').drawImage(shot0.src, bx, y0, cv.width, ch, 0, 0, cv.width, ch);
+                still = capStill({ src: cv, w: cv.width, h: ch, kind: 'frameGrow', cropped: true });
+                dlog('shot_frame_grow', { crop: [cv.width, ch], frame: [shot0.w, shot0.h] });
+              }
+            }
+          } catch (e) {}
+        }
+        if (!still) { try { tkAutoFit(shot0); } catch (e) {} still = tkCropStill(shot0); }
         /* v10.188: القص فاضي (مفيش حواف)؟ نرجع للفريم كامل قبل أي قراءة */
         try {
           const st0 = Scanner.sharpStats(still.src, still.w, still.h, 320);
@@ -11826,6 +12029,26 @@
           el.className = 'chip live';
           el.textContent = T('codesFound', { n: codes.length });
         }
+        /* v10.200: الإيمي ١ اتقرأ والإيمي ٢ ناقص (قص أو زحمة)؟ نقرا الفريم كامل مرة */
+        try {
+          const got = (res && res.fields) || {};
+          const draftImei1 = got.imei1 || (state.draft && state.draft.imei1);
+          const draftImei2 = got.imei2 || (state.draft && state.draft.imei2);
+          if (draftImei1 && !draftImei2 && shot0) {
+            const fullRes = await analyzeStill(capStill(shot0), () => {});
+            const ff = (fullRes && fullRes.fields) || {};
+            if (ff.imei2 && !got.imei2) got.imei2 = ff.imei2;
+            if (!got.imei1 && ff.imei1) got.imei1 = ff.imei1;
+            if (!got.serial && ff.serial) got.serial = ff.serial;
+            if (!got.name && ff.name) got.name = ff.name;
+            if (!got.storage && ff.storage) got.storage = ff.storage;
+            if (!got.ram && ff.ram) got.ram = ff.ram;
+            if (!got.colour && ff.colour) got.colour = ff.colour;
+            if (ff.imeiUnsure) got.imeiUnsure = ff.imeiUnsure;
+            res = fullRes && fullRes.fields ? Object.assign({}, res, { fields: got }) : res;
+            dlog('imei2_recover', { got: !!got.imei2 });
+          }
+        } catch (e) {}
         const f = res.fields || {};
         if (f.imeiUnsure) { state.unsure = state.unsure || {}; state.unsure.imei1 = !!f.imeiUnsure.imei1; state.unsure.imei2 = !!f.imeiUnsure.imei2; }
         applyOcrFields({
