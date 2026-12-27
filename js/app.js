@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.178';
+  const APP_VERSION = 'v10.179';
 
   const state = {
     devices: [],
@@ -320,7 +320,10 @@
     /* كل نص ثابت بيتبع اللغة: الـplaceholder وعناوين الأزرار المخفية */
     const setPh = (sel, val) => { const el = $(sel); if (el) el.setAttribute('placeholder', val); };
     const setAria = (sel, val) => { const el = $(sel); if (el) el.setAttribute('aria-label', val); };
-    ['#fName', '#fImei1', '#fImei2', '#fSerial', '#fColour', '#fCode', '#fBarcode'].forEach((sel) => setPh(sel, T('phNotRead')));
+    /* v10.178: الخانات الاختيارية مكتوب جنبها «اختياري» — ومفيش «لم يتم التعرف» مكررة */
+    [['#fName', 'phNotRead'], ['#fImei1', 'phNotRead'], ['#fCode', 'phNotRead'],
+     ['#fImei2', 'phNotReadOpt'], ['#fSerial', 'phNotReadOpt'], ['#fColour', 'phNotReadOpt'], ['#fBarcode', 'phNotReadOpt']]
+      .forEach((pair) => setPh(pair[0], T(pair[1])));
     /* المساحة والرام عنوانهم فوقهم — الـplaceholder شرطة قصيرة بدل تكرار العنوان */
     setPh('#fStorage', '-');
     setPh('#fRam', '-');
@@ -904,6 +907,22 @@
     const raw = tacModel(d.imei1) || tacModel(d.imei2);
     if (!raw) return;
     const m = tacCanon(raw);
+    /* v10.179: اسم الكتالوج من كود الملصق يكسب دايمًا.
+       كود موجود ومش في الكتالوج؟ مفيش اسم تلقائي من الـTAC — اقتراح بس. */
+    if (d.code) {
+      const fromCode = baseModelCode(d.code);
+      const codeName = fromCode ? modelFromCode(fromCode) : '';
+      if (codeName) {
+        if (normName(codeName) !== normName(m)) {
+          tacBusy = true; setDraftField('name', codeName); tacBusy = false;
+          refreshFields();
+        }
+        return;
+      }
+      state.suggestName = m;
+      try { $('#suggestBox').hidden = !m; updateSuggestion(); } catch (e) {}
+      return;
+    }
     tacBusy = true;
     setDraftField('name', m);
     tacBusy = false;
@@ -11660,7 +11679,7 @@
   /* v10.178: إحصاءات القراءة — الإجمالي الأول، وتحته تفصيل لكل موديل */
   function openReadStats() {
     const o = logRead();
-    const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0) + '%';
+    const pct = (a, b) => num(b ? Math.round((a / b) * 100) : 0) + '٪';
     const total = o.shots || 0;
     const avg = o.msN ? Math.round(o.msSum / o.msN) : 0;
     let html = '<div class="stats-wrap">';
@@ -11670,7 +11689,7 @@
       '<div class="stat mid"><b>' + pct(o.readPartial || 0, total) + '</b><span>' + esc(T('statsPartial')) + '</span></div>' +
       '<div class="stat bad"><b>' + pct(o.readFail || 0, total) + '</b><span>' + esc(T('statsFail')) + '</span></div>' +
       '</div>';
-    if (avg) html += '<div class="stats-line">' + esc(T('statsAvg')) + ': <b>' + num(avg) + ' ms</b></div>';
+    if (avg) html += '<div class="stats-line">' + esc(T('statsAvg')) + ': <b>' + num(avg) + ' ' + esc(T('statsMs')) + '</b></div>';
     const reasons = logTop(o.reasons);
     if (reasons.length) {
       html += '<div class="stats-sub">' + esc(T('statsReasons')) + '</div><ul class="stats-list">';
