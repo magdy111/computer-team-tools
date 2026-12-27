@@ -21,7 +21,13 @@
   --gap:12px;
   --safe-b:env(safe-area-inset-bottom,0px);
   --safe-t:env(safe-area-inset-top,0px);
-  --font:'Noto Sans Arabic',-apple-system,BlinkMacSystemFont,'SF Arabic','Segoe UI',system-ui,sans-serif;
+  --font:'IBM Plex Sans Arabic','Noto Sans Arabic',-apple-system,BlinkMacSystemFont,'SF Arabic','Segoe UI',system-ui,sans-serif;
+  /* v10.171: سلّم أحجام واحد لكل الشاشات */
+  --fs-title:clamp(18px,5vw,20px);
+  --fs-sub:clamp(14px,3.8vw,16px);
+  --fs-body:14px;
+  --fs-label:12px;
+  --lh-ar:1.65;
   --mono:'Roboto Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1750,3 +1756,25 @@ body.camfull-open .cam{
 @media (min-width:900px){
   body.camfull-open .cam{width:min(calc(100% - 48px), 560px, var(--cam-max, 9999px)) !important;max-width:560px !important}
 }
+
+/* ===== v10.171: الخطوط والسلّم الطباعي ===== */
+body{line-height:var(--lh-ar);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+.brand-text h1{font-size:var(--fs-title);line-height:1.25;font-weight:600;letter-spacing:0}
+.brand-text p{font-size:var(--fs-label);font-weight:400}
+.setgroup h3,.card>h3,.sec-t{font-size:var(--fs-label);font-weight:600;letter-spacing:.2px}
+.field label,.field>label,.fchip,.cc,.setrow>span:first-child,.camshutter-lbl{font-size:var(--fs-label);font-weight:600;line-height:1.5}
+.field input,.field textarea,.field select{font-size:var(--fs-body);line-height:1.5}
+.btn,.camhead-btn,.chip,.fchip,.cc{font-size:var(--fs-label);font-weight:600}
+/* أرقام موحّدة العرض عشان الأعمدة تتساوى وIMEI يتقرا */
+.mono,.vrow b,.ik b,.dfield b,.fimeta b,table.sheet td.mono,input.mono,.field input.mono,.admcode,
+.cc .v,.fchip .v,.ik b,.dev-foot .code{font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1}
+/* IMEI/السيريال: أكبر شوية وحروف متباعدة، وبيتقلّص على SE من غير ما يتقص */
+.field input.mono,input.mono{
+  font-size:clamp(14px,4.1vw,16px) !important;
+  letter-spacing:.55px !important;
+  font-weight:400 !important;
+  line-height:1.45 !important;
+}
+/* مفيش نص أصغر من ١٢px */
+.camdevlbl,.camhint,.chipsnote,.setdesc,.pill,.updatebar button,.brand-text p{font-size:max(12px,var(--fs-label))}
+.camdevlbl{font-size:12px}
