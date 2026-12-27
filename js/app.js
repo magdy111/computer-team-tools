@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.192';
+  const APP_VERSION = 'v10.193';
 
   const state = {
     devices: [],
@@ -2880,13 +2880,25 @@
     }, 1600);
   }
 
+  /* v10.193: أرقام الواجهة عربي-هندي — والقيمة المخزنة تفضل لاتينية دايمًا */
+  const AR_DIGITS = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+  function toLatinDigits(v) {
+    return String(v == null ? '' : v).replace(/[٠-٩]/g, (c) => String(AR_DIGITS.indexOf(c)))
+      .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06F0));
+  }
+  function toArabicDigits(v) {
+    return String(v == null ? '' : v).replace(/[0-9]/g, (c) => AR_DIGITS[+c]);
+  }
+  function isArUI() { try { return I18N && I18N.lang === 'ar'; } catch (e) { return true; } }
+  const NUMERIC_FIELDS = { imei1: 1, imei2: 1, storage: 1, ram: 1, barcode: 1 };
+
   const FIELD_IDS = { code: '#fCode', name: '#fName', imei1: '#fImei1', imei2: '#fImei2', serial: '#fSerial', storage: '#fStorage', ram: '#fRam', colour: '#fColour', barcode: '#fBarcode' };
 
   function bindInputs() {
     Object.keys(FIELD_IDS).forEach(k => {
       const el = $(FIELD_IDS[k]);
       el.addEventListener('input', () => {
-        let v = el.value;
+        let v = toLatinDigits(el.value);
         if (k === 'imei1' || k === 'imei2') v = v.replace(/[^\d]/g, '').slice(0, 15);
         if (k === 'storage' || k === 'ram') v = v.replace(/[^\d]/g, '').slice(0, 4);
         if (el.value !== v) el.value = v;
@@ -2910,7 +2922,9 @@
     state.forceDup = false;
     state.draft[k] = v;
     const el = $(FIELD_IDS[k]);
-    if (el && el.value !== v) el.value = v;
+    /* v10.193: العرض عربي-هندي في الواجهة العربية، والقيمة المخزنة لاتينية */
+    const show = (isArUI() && NUMERIC_FIELDS[k]) ? toArabicDigits(v) : v;
+    if (el && el.value !== show && document.activeElement !== el) el.value = show;
   }
 
   function isIphone() {
@@ -3077,10 +3091,32 @@
       const want = imeiGrouped(raw) || raw;
       if (el.value !== want) el.value = want;
     });
+    /* v10.193: عرض الأرقام عربي-هندي في الواجهة العربية — من غير ما نلمس القيمة المخزنة */
+    try {
+      if (isArUI()) {
+        Object.keys(NUMERIC_FIELDS).forEach((k) => {
+          const el = FIELD_IDS[k] ? $(FIELD_IDS[k]) : null;
+          if (!el || document.activeElement === el) return;
+          const ar = toArabicDigits(state.draft[k] || '');
+          if (el.value !== ar) el.value = ar;
+        });
+      }
+    } catch (e) {}
   }
 
   function refreshFields() {
     fixAppleSerial();
+    /* v10.193: مزامنة عرض الأرقام مع الحالة */
+    try {
+      if (isArUI()) {
+        Object.keys(NUMERIC_FIELDS).forEach((k) => {
+          const el = FIELD_IDS[k] ? $(FIELD_IDS[k]) : null;
+          if (!el || document.activeElement === el) return;
+          const ar = toArabicDigits(state.draft[k] || '');
+          if (el.value !== ar) el.value = ar;
+        });
+      }
+    } catch (e) {}
     const d = state.draft;
     if (d.serial) {
       state.unsure = state.unsure || {};
@@ -4587,7 +4623,11 @@
     if (!on) return;
     /* v10.181: مسار الصورة الكاملة مالوش علاقة بـ«المنطقة المحددة» */
     const t = $('#cropFailT'), b = $('#cropFailB');
-    if (mode === 'whole') {
+    if (mode === 'decode') {
+      if (t) t.textContent = T('imgUnsupportedT');
+      if (b) b.textContent = T('imgUnsupported');
+      const pk = $('#cropFailPick'); if (pk) pk.hidden = false;
+    } else if (mode === 'whole') {
       if (t) t.textContent = T('cropFailWholeT');
       if (b) b.textContent = T('cropFailWholeB');
     } else {
@@ -4690,16 +4730,39 @@
     $('#cropResults').innerHTML = '';
     $('#cropSel').hidden = true;
     const img = $('#cropImg');
-    img.onload = () => { fitCrop(); try { setTimeout(autoDetectCrop, 60); } catch (e) {} };
+    cropState.loadFailed = false;
+    img.onload = () => {
+      if (!img.naturalWidth) { cropImgFail(); return; }
+      fitCrop();
+      try { setTimeout(autoDetectCrop, 60); } catch (e) {}
+    };
+    img.onerror = () => cropImgFail();
     img.src = url;
     $('#crop').hidden = false;
     showCropFail(false);
+    try {
+      const cw = $('#cropWhole'); if (cw) cw.disabled = false;
+      const cs = $('#cropScan'); if (cs) cs.disabled = false;
+      const pk = $('#cropFailPick'); if (pk) pk.hidden = true;
+    } catch (e) {}
     $('#cropHint').textContent = T('cropHint');
     $('#cropCancel').textContent = T('cropCancel');
     $('#cropScan').textContent = T('cropScan');
     $('#cropWhole').textContent = T('cropWhole');
     const ca = $('#cropAuto');
     if (ca) { ca.classList.toggle('on', cropAutoOn); ca.textContent = cropAutoOn ? T('cropAutoOn') : T('cropAutoOff'); }
+  }
+
+  /* v10.193: صورة مش قابلة للفك (HEIC) — رسالة حقيقية مش «مفيش نص» */
+  function cropImgFail() {
+    cropState.loadFailed = true;
+    try {
+      showCropFail(true, 'decode');
+      const cw = $('#cropWhole'); if (cw) cw.disabled = true;
+      const cs = $('#cropScan'); if (cs) cs.disabled = true;
+      const pk = $('#cropFailPick'); if (pk) pk.hidden = false;
+    } catch (e) {}
+    try { dlog('img_decode_fail', { type: (cropState.fileType || '') }); } catch (e) {}
   }
 
   function closeCrop() {
@@ -6628,7 +6691,8 @@
       /* ٥) النتيجة */
       const got = JSON.stringify(state.draft) !== before;
       if (!got && !(codes && codes.length)) {
-        if (timedOut) toast(T('readSlow'), true);
+        if (cropState.loadFailed) { showCropFail(true, 'decode'); }
+        else if (timedOut) toast(T('readSlow'), true);
         else showCropFail(true, 'whole');
       }
       showAppliedChips();
@@ -12951,5 +13015,5 @@
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
   try { devApply(); } catch (e) {}
   window.addEventListener('resize', () => { try { devApply(); } catch (e) {} try { layoutCamSquare(); } catch (e) {} });
-  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnPull, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnPull, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
