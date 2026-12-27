@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.257';
+  const APP_VERSION = 'v10.258';
 
   const state = {
     devices: [],
@@ -8528,7 +8528,7 @@
         const st = await teamStatus();
         if (st.status === 'approved') {
           const prevM = myMember() || {};
-          setMember({ memberId: st.memberId, name: st.name || '', role: st.role || prevM.role || '', branchName: st.branchName || prevM.branchName || '', canEnterAdminCode: st.canEnterAdminCode === true, permissions: st.permissions || prevM.permissions || null, at: Date.now() });
+          setMember({ memberId: st.memberId, name: st.name || '', nameEn: st.nameEn || '', role: st.role || prevM.role || '', branchName: st.branchName || prevM.branchName || '', canEnterAdminCode: st.canEnterAdminCode === true, permissions: st.permissions || prevM.permissions || null, at: Date.now() });
           setJoinPending(false);
           await adoptLocalRecords(myMember());
         } else if (adminCode()) {
@@ -11576,7 +11576,18 @@
   function finishEnter(d) {
     try {
       applyServerSettings(d.settings);
-      setMember({ memberId: d.memberId, name: d.name || '', role: d.role || '', branchName: d.branchName || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
+      /* v10.258: لو السيرفر قال pending:true → شاشة انتظار. pending:false → دخول على طول */
+      if (d && d.pending === true) {
+        joinState = 'pending';
+        setJoinPending(true);
+        gateCtx = null;
+        brClose('#branchEnter');
+        brClose('#gatePin');
+        startJoinPoll();
+        renderTeamScreen();
+        return;
+      }
+      setMember({ memberId: d.memberId, name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
       setJoinPending(false);
       gateCtx = null;
       state.teamTab = isHeadMember(myMember()) ? 'admin' : 'team';
@@ -11614,7 +11625,7 @@
         renderGatePin(true, gateCtx.info);
         return;
       }
-      setMember({ memberId: d.memberId, name: d.name || '', role: d.role || '', branchName: d.branchName || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
+      setMember({ memberId: d.memberId, name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
       setJoinPending(false);
       state.teamTab = isHeadMember(myMember()) ? 'admin' : 'team';
       try { localStorage.setItem('dl.teamTab', state.teamTab); } catch (e) {}
@@ -14345,7 +14356,7 @@
       let d = null;
       try { d = await res.json(); } catch (e) {}
       if (!res.ok) { brStat('#brEnterStat', brErrMsg(res.status, d), true); return; }
-      setMember({ memberId: d.memberId, name: d.name || '', role: d.role || '', branchName: d.branchName || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
+      setMember({ memberId: d.memberId, name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
       setJoinPending(false);
       brClose('#branchEnter');
       toast(T('brWelcome', { n: d.name || '' }));
@@ -14374,6 +14385,18 @@
       let d = null;
       try { d = await res.json(); } catch (e) {}
       if (!res.ok) { brStat('#brJoinStat', brErrMsg(res.status, d), true); return; }
+      /* v10.258: لو السيرفر رجّع pending:false يبقى اتقبل على طول — من غير شاشة انتظار */
+      if (d && d.pending === false && (d.memberId || d.member)) {
+        const mm = d.member || d;
+        setMember({ memberId: mm.memberId || '', name: mm.name || name, nameEn: mm.nameEn || '', role: mm.role || '', branchName: mm.branchName || '', canEnterAdminCode: mm.canEnterAdminCode === true, permissions: mm.permissions || null, at: Date.now() });
+        setJoinPending(false);
+        brClose('#branchJoin');
+        toast(T('brWelcome', { n: mm.name || name }));
+        if (isHeadMember(myMember())) { state.teamTab = 'admin'; try { localStorage.setItem('dl.teamTab', 'admin'); } catch (e) {} }
+        renderTeamScreen();
+        syncNow(null, null, true);
+        return;
+      }
       joinState = 'pending';
       setJoinPending(true);
       brClose('#branchJoin');
