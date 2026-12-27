@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.145';
+  const APP_VERSION = 'v10.147';
 
   const state = {
     devices: [],
@@ -1389,7 +1389,6 @@
     } catch (e) {}
     const sIT = $('#learnSumInlineT'); if (sIT) sIT.textContent = T('learnSumT');
     const lIT = $('#learnLogInlineT'); if (lIT) lIT.textContent = T('learnLogT');
-    if (on) { try { learnRender(); } catch (e) {} }
     const sw = $('#learnToggle'); if (sw) sw.checked = on;
     const swt = $('#learnSwitchTxt'); if (swt) swt.textContent = on ? T('learnSwitchOn') : T('learnSwitchOff');
     const sBtn = $('#btnSave');
@@ -1402,6 +1401,7 @@
     state.learnMode = !!on;
     try { localStorage.setItem(LEARN_ON_KEY, on ? '1' : '0'); } catch (e) {}
     learnPaint();
+    try { learnRender(); } catch (e) {}
     /* نصوص الوضع بتتكتب كذا مرة من مسارات مختلفة (refreshFields/applyStatic) — نأكدها بعدهم */
     try { setTimeout(learnPaint, 0); setTimeout(learnPaint, 400); } catch (e) {}
     if (!quiet) { haptic('tap'); toast(on ? T('learnOnToast') : T('learnOffToast')); }
@@ -1478,6 +1478,121 @@
     return pct(fr.w) + ' × ' + pct(fr.h);
   }
 
+  /* ---------- v10.146: نظامان للتعلّم بالتوازي ----------
+     تلقائي: نفس الجهاز + نفس الموديل، وقيمة اتكررت في عينتين أو أكثر بنفس الشكل → تتعلم لوحدها.
+     يدوي: أي قيمة انت صحّحتها بنفسك → مرجع، وبتغلب التلقائي دايمًا.
+     IMEI والسيريل مستثنيين: دول لكل جهاز لوحده، ومينفعش يتعلموا لموديل كامل. */
+  const LEARN_REF_KEY = 'dl.learnRef';
+  const LEARN_REF_FIELDS = ['name', 'code', 'storage', 'ram', 'colour', 'barcode'];
+
+  function learnRefAll() { try { return JSON.parse(localStorage.getItem(LEARN_REF_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function learnRefWrite(o) { try { localStorage.setItem(LEARN_REF_KEY, JSON.stringify(o)); } catch (e) {} }
+
+  /* تجميع العينات: لكل موديل على كل جهاز، ولكل حقل: مين اللي كسب ولية */
+  function learnAggregate(list) {
+    const map = new Map();
+    const sorted = (list || []).slice().sort((a, b) => (a.at || 0) - (b.at || 0));
+    for (const s of sorted) {
+      const k = learnDeviceKey(s) + '|' + (String(s.code || s.model || '').trim() || '—');
+      let e = map.get(k);
+      if (!e) { e = { key: k, model: s.model || s.code || '—', code: s.code || '', barcode: s.barcode || '', dev: learnDeviceName(s), mine: learnDeviceKey(s) === learnMyId(), n: 0, at: 0, fields: {} }; map.set(k, e); }
+      e.n++;
+      if ((s.at || 0) > e.at) e.at = s.at || 0;
+      if (!e.barcode && s.barcode) e.barcode = s.barcode;
+      if (!e.code && s.code) e.code = s.code;
+      const fin = s.final || {};
+      const fixed = {};
+      (s.diffs || []).forEach((d) => { fixed[d.k] = 1; });
+      for (const f of LEARN_REF_FIELDS) {
+        const v = String(fin[f] == null ? '' : fin[f]).trim();
+        if (!v) continue;
+        const cell = e.fields[f] || (e.fields[f] = { manual: {}, read: {} });
+        const bucket = fixed[f] ? cell.manual : cell.read;
+        bucket[v] = (bucket[v] || 0) + 1;
+      }
+    }
+    map.forEach((e) => {
+      for (const f of LEARN_REF_FIELDS) {
+        const cell = e.fields[f];
+        if (!cell) continue;
+        const pick = (o) => {
+          let best = '', n = 0;
+          Object.keys(o).forEach((v) => { if (o[v] > n) { n = o[v]; best = v; } });
+          return { v: best, n: n, uniq: Object.keys(o).length };
+        };
+        const man = pick(cell.manual);
+        const rd = pick(cell.read);
+        if (man.v) e.fields[f] = { v: man.v, src: 'manual', n: man.n + rd.n };
+        else if (rd.v && rd.n >= 2 && rd.uniq === 1) e.fields[f] = { v: rd.v, src: 'auto', n: rd.n };
+        else if (rd.v) e.fields[f] = { v: rd.v, src: rd.uniq > 1 ? 'conflict' : 'single', n: rd.n };
+        else delete e.fields[f];
+      }
+    });
+    return Array.from(map.values()).sort((a, b) => (b.at || 0) - (a.at || 0));
+  }
+
+  /* المرجع المحفوظ: نفس الموديل/الباركود على نفس الجهاز — اليدوي والتلقائي بس */
+  function learnRefRebuild(list) {
+    const out = {};
+    for (const e of learnAggregate(list)) {
+      const devId = String(e.key).split('|')[0];
+      const fields = {};
+      Object.keys(e.fields).forEach((f) => {
+        const c = e.fields[f];
+        if (c.src === 'manual' || c.src === 'auto') fields[f] = { v: c.v, src: c.src, n: c.n };
+      });
+      if (!Object.keys(fields).length) continue;
+      const ck = codeKey(e.code || e.model), bk = codeKey(e.barcode);
+      const keys = [];
+      if (ck) keys.push('d:' + devId + ':c:' + ck);
+      if (bk) keys.push('d:' + devId + ':b:' + bk);
+      keys.forEach((k) => { out[k] = { model: e.model, fields: fields, at: e.at || Date.now() }; });
+    }
+    learnRefWrite(out);
+    return out;
+  }
+
+  function learnRefMerge(a, b) {
+    if (!a) return b; if (!b) return a;
+    const fields = {};
+    LEARN_REF_FIELDS.forEach((f) => {
+      const x = a.fields && a.fields[f], y = b.fields && b.fields[f];
+      if (!x) { if (y) fields[f] = y; return; }
+      if (!y) { fields[f] = x; return; }
+      if (x.src === 'manual' && y.src !== 'manual') fields[f] = x;
+      else if (y.src === 'manual' && x.src !== 'manual') fields[f] = y;
+      else fields[f] = (x.n || 0) >= (y.n || 0) ? x : y;
+    });
+    return { model: a.model || b.model, fields: fields, at: Math.max(a.at || 0, b.at || 0) };
+  }
+
+  /* المرجع اللي بيتطبق على القراءة: نفس الجهاز الأول، وبعدين أي جهاز تاني */
+  function learnRefFor(code, barcode) {
+    const ref = learnRefAll();
+    const dev = learnMyId();
+    const ck = codeKey(code), bk = codeKey(barcode);
+    const want = [];
+    if (ck) want.push('c:' + ck);
+    if (bk) want.push('b:' + bk);
+    if (!want.length) return null;
+    let hit = null;
+    for (const w of want) { if (ref['d:' + dev + ':' + w]) hit = learnRefMerge(hit, ref['d:' + dev + ':' + w]); }
+    if (!hit) {
+      for (const w of want) {
+        Object.keys(ref).forEach((k) => { if (k.slice(-w.length - 1) === ':' + w) hit = learnRefMerge(hit, ref[k]); });
+      }
+    }
+    return hit;
+  }
+
+  function learnSrcLbl(src) {
+    if (src === 'manual') return T('learnSrcManual');
+    if (src === 'auto') return T('learnSrcAuto');
+    if (src === 'conflict') return T('learnSrcConflict');
+    if (src === 'single') return T('learnSrcSingle');
+    return T('learnSrcRead');
+  }
+
   /* --- شاشة التعلّم --- */
   function learnOpenScreen() {
     try { Scanner.stop(); } catch (e) {}
@@ -1494,12 +1609,14 @@
     for (const s of list) {
       const k = dkey(s);
       let e = map.get(k);
-      if (!e) { e = { model: s.model || s.code || '—', code: s.code || '', dev: learnDeviceName(s), mine: learnDeviceKey(s) === learnMyId(), n: 0, colours: [], storages: [], frame: null, at: 0 }; map.set(k, e); }
+      if (!e) { e = { key: k, model: s.model || s.code || '—', code: s.code || '', dev: learnDeviceName(s), mine: learnDeviceKey(s) === learnMyId(), n: 0, frame: null, at: 0, fields: {} }; map.set(k, e); }
       e.n++;
-      if (s.colour && e.colours.indexOf(s.colour) < 0) e.colours.push(s.colour);
-      const sr = s.storage ? (s.storage + (s.ram ? '|' + s.ram : '')) : '';
-      if (sr && e.storages.indexOf(sr) < 0) e.storages.push(sr);
       if (s.frame && (s.at || 0) >= e.at) { e.frame = s.frame; e.at = s.at || 0; }
+    }
+    /* القيم ومصدرها من التجميع: يدوي / متعلم تلقائيًا / قراءة واحدة */
+    for (const a of learnAggregate(list)) {
+      const e = map.get(a.key);
+      if (e) e.fields = a.fields;
     }
     return Array.from(map.values()).sort((a, b) => b.n - a.n);
   }
@@ -1508,7 +1625,14 @@
 
   let learnFilter = 'mine';   /* عينات الموبايل ده بس — أو كل الأجهزة */
 
+  let learnRendering = false;
+  /* v10.147: رسمة واحدة في المرة — مفيش تسابق بين رسمتين على نفس العناصر */
   async function learnRender() {
+    if (learnRendering) return;
+    learnRendering = true;
+    try { await learnRenderInner(); } catch (e) { try { console.error('learnRender', e && e.message, e && e.stack); } catch (e2) {} } finally { learnRendering = false; }
+  }
+  async function learnRenderInner() {
     try {
       const nEl = $('#learnNote'); if (nEl) nEl.textContent = T('learnNote');
       const tEl = $('#learnTitle'); if (tEl) tEl.textContent = T('learnTitle');
@@ -1538,12 +1662,24 @@
       const sum = learnSummary(list);
       if (!sum.length) sumEls.forEach((el) => { el.innerHTML = '<div class="lempty">' + learnEsc(T('learnNoSamples')) + '</div>'; });
       else {
+        const srcBadge = (c) => {
+          const cls = c.src === 'manual' ? 'lsrc-manual' : (c.src === 'auto' ? 'lsrc-auto' : 'lsrc-single');
+          return '<i class="lsrc ' + cls + '">' + learnEsc(learnSrcLbl(c.src)) + '</i>';
+        };
         const sumHtml = sum.map((e) => {
           const parts = [];
-          if (e.colours.length) parts.push('<div class="lsumrow">' + learnEsc(T('learnColours')) + ': <em>' + e.colours.slice(0, 6).map(learnEsc).join(' · ') + '</em></div>');
-          if (e.storages.length) parts.push('<div class="lsumrow">' + learnEsc(T('learnStorages')) + ': <em>' + e.storages.slice(0, 6).map(learnEsc).join(' · ') + '</em></div>');
-          if (e.frame) parts.push('<div class="lsumrow">' + learnEsc(T('learnSize')) + ': <em>' + learnEsc(learnFrameText(e.frame)) + '</em></div>');
-          const devTag = '<div class="lsumrow">' + learnEsc(T('learnDevice')) + ': <em>' + learnEsc(e.dev) + (e.mine ? ' (' + learnEsc(T('learnThisPhone')) + ')' : '') + '</em></div>';
+          const val = (f) => (e.fields && e.fields[f] && e.fields[f].v) || '';
+          const rowFor = (f) => {
+            const c = e.fields && e.fields[f];
+            if (!c || !c.v) return;
+            let v = c.v;
+            if (f === 'storage') v = c.v + (val('ram') ? '|' + val('ram') : '');
+            parts.push('<div class="lsumrow"><span class="lk">' + learnEsc(lf(f)) + '</span><em>' + learnEsc(v) + '</em>' + srcBadge(c) + '</div>');
+          };
+          rowFor('name'); rowFor('code'); rowFor('storage'); rowFor('colour'); rowFor('barcode');
+          if (!parts.length) parts.push('<div class="lsumrow"><span class="lk">' + learnEsc(T('learnSrcNone')) + '</span></div>');
+          if (e.frame) parts.push('<div class="lsumrow"><span class="lk">' + learnEsc(T('learnSize')) + '</span><em>' + learnEsc(learnFrameText(e.frame)) + '</em></div>');
+          const devTag = '<div class="lsumrow"><span class="lk">' + learnEsc(T('learnDevice')) + '</span><em>' + learnEsc(e.dev) + (e.mine ? ' (' + learnEsc(T('learnThisPhone')) + ')' : '') + '</em></div>';
           return '<div class="lsumcard"><div class="lsumtop"><b>' + learnEsc(e.model) + '</b><span>' + learnEsc(T('learnCountN', { n: num(e.n) })) + '</span></div>' + devTag + parts.join('') + '</div>';
         }).join('');
         sumEls.forEach((el) => { el.innerHTML = sumHtml; });
@@ -1572,14 +1708,17 @@
             const old = now && now !== d.to ? ' <i>' + learnEsc(now) + '</i>' : '';
             return learnEsc(lf(d.k)) + ': ' + (d.from ? learnEsc(d.from) + ' → ' : '') + learnEsc(d.to) + old;
           });
+          const when = (() => { try { return new Date(s.at || Date.now()).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } })();
           const meta = [];
+          if (when) meta.push(learnEsc(when));
           meta.push(learnEsc(T('learnDevice')) + ': ' + learnEsc(learnDeviceName(s)));
           if (s.frame) meta.push(learnEsc(T('learnSize')) + ': ' + learnEsc(learnFrameText(s.frame)));
           if (s.barcode) meta.push(learnEsc(lf('barcode')) + ': ' + learnEsc(s.barcode));
-          const when = (() => { try { return new Date(s.at || Date.now()).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } })();
           const thumb = s.thumb ? '<img src="' + s.thumb + '" alt="">' : '<span class="lnoimg"><svg width="16" height="16"><use href="#i-image"/></svg></span>';
+          const srcTag = diffs.length ? 'lsrc-manual' : 'lsrc-single';
+          const srcLbl = diffs.length ? T('learnSrcManual') : T('learnSrcRead');
           return '<div class="litem" data-id="' + learnEsc(s.id) + '">' + thumb +
-            '<div class="lbody"><div class="ltop"><b>' + learnEsc(s.model || s.code || '—') + '</b><span>' + learnEsc(when) + '</span></div>' +
+            '<div class="lbody"><div class="ltop"><b>' + learnEsc(s.model || s.code || '—') + '</b><i class="lsrc ' + srcTag + '">' + learnEsc(srcLbl) + '</i></div>' +
             ((s.read && s.read.any === false) ? '<div class="lmeta"><i>' + learnEsc(T('learnAllMine')) + '</i></div>'
               : (diffs.length ? '<div class="lmeta">' + diffs.join(' · ') + '</div>' : '<div class="lmeta">' + learnEsc(T('learnSame')) + '</div>')) +
             (meta.length ? '<div class="lmeta">' + meta.join(' · ') + '</div>' : '') +
@@ -1606,13 +1745,19 @@
       '<div>' + learnEsc(T('learnSize')) + ': <b>' + learnEsc(learnFrameText(fr)) + '</b><br>' +
       (fr.auto ? learnEsc(T('tkAuto')) + ' · ' : '') + learnEsc(T('learnWinNote')) + '</div></div>');
     if (!read.any) rows.push('<div class="lcrow chg"><span class="lk">' + learnEsc(T('learnRead')) + '</span><span class="lv">' + learnEsc(T('learnNoRead')) + '</span></div>');
+    /* v10.146: لو القراءة الحالية بتخالف اللي اتعلمناه للموديل ده، نقولها بصراحة */
+    let ref = null;
+    try { ref = learnRefFor(fin.code || read.code, fin.barcode || read.barcode); } catch (e) { ref = null; }
     for (const k of LEARN_FIELDS) {
       const a = String(read[k] || '').trim(), b = String(fin[k] || '').trim();
       if (!a && !b) continue;
+      const rv = (ref && ref.fields && ref.fields[k]) ? ref.fields[k] : null;
+      const refNote = (rv && rv.v && b && rv.v !== b && LEARN_REF_FIELDS.indexOf(k) >= 0)
+        ? '<i class="lref">' + learnEsc(T('learnRefIs', { v: rv.v, s: learnSrcLbl(rv.src) })) + '</i>' : '';
       if (a && b && a !== b) {
-        rows.push('<div class="lcrow chg"><span class="lk">' + learnEsc(lf(k)) + '</span><span><span class="lold">' + learnEsc(a) + '</span> <span class="lnew">' + learnEsc(b) + '</span></span></div>');
+        rows.push('<div class="lcrow chg"><span class="lk">' + learnEsc(lf(k)) + '</span><span><span class="lold">' + learnEsc(a) + '</span> <span class="lnew">' + learnEsc(b) + '</span>' + refNote + '</span></div>');
       } else {
-        rows.push('<div class="lcrow"><span class="lk">' + learnEsc(lf(k)) + '</span><span class="lv">' + learnEsc(b || a) + '</span></div>');
+        rows.push('<div class="lcrow"><span class="lk">' + learnEsc(lf(k)) + '</span><span class="lv">' + learnEsc(b || a) + '</span>' + refNote + '</div>');
       }
     }
     body.innerHTML = rows.join('');
@@ -1657,6 +1802,8 @@
     toast(T('learnSaved'));
     try { closeReviewSheet(); } catch (e) {}
     try { retakePhoto(); } catch (e) {}
+    /* v10.146: بعد كل عينة نعيد بناء المرجع (يدوي > تلقائي) */
+    try { learnRefRebuild(await learnAll()); } catch (e) {}
     await learnRefreshCount();
     learnRender();
   }
@@ -2812,12 +2959,29 @@
     const learned = learnedFor(d.code, d.barcode);
     const seed = seedFor(d.code);
     const src = learned || seed;
-    if (!src) return 0;
     let n = 0;
-    if (src.name && !d.name) { setDraftField('name', src.name); n++; }
-    if (src.storage && src.storage.length === 1 && !d.storage) { setDraftField('storage', String(src.storage[0])); n++; }
-    if (src.ram && src.ram.length === 1 && !d.ram && !isIphone()) { setDraftField('ram', String(src.ram[0])); n++; }
-    if (src.colours && src.colours.length === 1 && !d.colour) { setDraftField('colour', src.colours[0]); n++; }
+    if (src) {
+      if (src.name && !d.name) { setDraftField('name', src.name); n++; }
+      if (src.storage && src.storage.length === 1 && !d.storage) { setDraftField('storage', String(src.storage[0])); n++; }
+      if (src.ram && src.ram.length === 1 && !d.ram && !isIphone()) { setDraftField('ram', String(src.ram[0])); n++; }
+      if (src.colours && src.colours.length === 1 && !d.colour) { setDraftField('colour', src.colours[0]); n++; }
+    }
+    /* v10.146: المرجع المتعلَّم (يدوي بيغلب التلقائي) يكمّل اللي فاضي */
+    try {
+      const ref = learnRefFor(d.code, d.barcode);
+      if (ref && ref.fields) {
+        state.learnSrc = {};
+        LEARN_REF_FIELDS.forEach((f) => {
+          const c = ref.fields[f];
+          if (!c || !c.v) return;
+          if (f === 'name' && !d.name) { setDraftField('name', c.v); state.learnSrc.name = c.src; n++; }
+          if (f === 'code' && !d.code) { setDraftField('code', c.v); state.learnSrc.code = c.src; n++; }
+          if (f === 'storage' && !d.storage) { setDraftField('storage', c.v); state.learnSrc.storage = c.src; n++; }
+          if (f === 'ram' && !d.ram && !isIphone()) { setDraftField('ram', c.v); state.learnSrc.ram = c.src; n++; }
+          if (f === 'colour' && !d.colour) { setDraftField('colour', c.v); state.learnSrc.colour = c.src; n++; }
+        });
+      }
+    } catch (e) {}
     if (n) refreshFields();
     return n;
   }
@@ -9602,6 +9766,7 @@
         if (!confirm(T('learnDelQ'))) return;
         await learnDelRec(id);
         toast(T('learnDeleted'));
+        try { learnRefRebuild(await learnAll()); } catch (e) {}
         learnRender();
       });
     } catch (e) {}
