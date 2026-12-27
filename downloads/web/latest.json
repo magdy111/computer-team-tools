@@ -1,13 +1,13 @@
 {
- "version": "v10.170",
- "sha256": "81902606bc7db2df76136edceb695dcaa72066fece3e30b4ef374331ca779634",
- "size": 5193037,
- "count": 60,
+ "version": "v10.171",
+ "sha256": "2c6d21363ba5d5730b593da538a7fc877e9b147ae5768f2689530e29e9e14db9",
+ "size": 5322607,
+ "count": 64,
  "files": [
   {
    "path": "app-version.json",
    "size": 45,
-   "sha256": "0ce277ca85db06c6af3e650925ee71ce9cb4962ff838e2179473c2a543a0bedc"
+   "sha256": "3eb197f4cb796e12a9861a7423d683d9f9a2286ba85a4e210cc14048ed5dd30e"
   },
   {
    "path": "brands/apple.json",
@@ -111,13 +111,13 @@
   },
   {
    "path": "css/app.css",
-   "size": 126352,
-   "sha256": "1df075a95a71bf5300b0100523323bde4d4e771fc2b9e862d18b4f12a799c52f"
+   "size": 128064,
+   "sha256": "251920ed78365be109a5fbdcfc5361705c2f47e486162adc6de483f0ed42fb46"
   },
   {
    "path": "css/fonts.css",
-   "size": 1498,
-   "sha256": "63b41ad6b920d606cee8cb40b3da9c4052bb83f76b652aa3fa0e00b8d4ae65b7"
+   "size": 2880,
+   "sha256": "2f4b9cc447449cc459be6c270342159920f75c1ddf6bf6020b06c1d9d25f6c39"
   },
   {
    "path": "fonts/noto-sans-arabic-arabic.woff2",
@@ -128,6 +128,26 @@
    "path": "fonts/noto-sans-arabic-latin.woff2",
    "size": 31368,
    "sha256": "20d51311e187e0ff5be9d6fe24f099e97be6cc583078d6f271c74d68920cd1e0"
+  },
+  {
+   "path": "fonts/plex-arabic-400.woff2",
+   "size": 42848,
+   "sha256": "6010e7fd0dce5d527583951750728cbe3c895efbd16aa0f809ab8c824878c9d8"
+  },
+  {
+   "path": "fonts/plex-arabic-600.woff2",
+   "size": 45688,
+   "sha256": "16734a5adb27b0f363e566cbbeacec480da0dc0baa19c8f0053251c2e2bc0eac"
+  },
+  {
+   "path": "fonts/plex-latin-400.woff2",
+   "size": 19164,
+   "sha256": "9ed8dcb02e6c7246de4c120295fafa39a7bb73085f4951a4524a07dc911069f2"
+  },
+  {
+   "path": "fonts/plex-latin-600.woff2",
+   "size": 20500,
+   "sha256": "63f4757271e403f7baec0862f284ffaa4560ea6096ba9fe8bc6e585ca656e724"
   },
   {
    "path": "fonts/roboto-mono-latin.woff2",
@@ -167,7 +187,7 @@
   {
    "path": "js/app.js",
    "size": 582059,
-   "sha256": "380ea25ce8192b582bec33329cd953d05d889836a66eb1794c2e8868bd6833da"
+   "sha256": "5ccea744f5c1cc0d239f82ae3fc383416132a462b09be9a028670004be23cc84"
   },
   {
    "path": "js/brands.js",
@@ -211,8 +231,8 @@
   },
   {
    "path": "sw.js",
-   "size": 4711,
-   "sha256": "6d521fb50f53dd3fe0686ec39ef8b6dfdd76365b54b2628d2abcab3e33451057"
+   "size": 4849,
+   "sha256": "b988b3d9f0b675520af5cc974b6e58a9d0ab54f13639e014210eca9617209d94"
   },
   {
    "path": "tac/apple.json",
@@ -331,6 +351,10 @@
   "css/fonts.css",
   "fonts/noto-sans-arabic-arabic.woff2",
   "fonts/noto-sans-arabic-latin.woff2",
+  "fonts/plex-arabic-400.woff2",
+  "fonts/plex-arabic-600.woff2",
+  "fonts/plex-latin-400.woff2",
+  "fonts/plex-latin-600.woff2",
   "fonts/roboto-mono-latin.woff2",
   "icons/apple-touch-icon.png",
   "icons/favicon-32.png",
