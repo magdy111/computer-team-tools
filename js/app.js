@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.118';
+  const APP_VERSION = 'v10.119';
 
   const state = {
     devices: [],
@@ -1267,6 +1267,39 @@
     }).join('');
   }
 
+  /* البحث عن الباركود على السيرفر (خريطة الفئات) مع كاش محلي */
+  const BC_CACHE_KEY = 'dl.bcServer';
+  function bcCacheGet(code) {
+    try { const m = JSON.parse(localStorage.getItem(BC_CACHE_KEY) || '{}'); return m[code] || null; } catch (e) { return null; }
+  }
+  function bcCachePut(code, variant) {
+    try {
+      const m = JSON.parse(localStorage.getItem(BC_CACHE_KEY) || '{}');
+      m[code] = variant;
+      const keys = Object.keys(m);
+      if (keys.length > 400) keys.slice(0, keys.length - 400).forEach((k) => delete m[k]);
+      localStorage.setItem(BC_CACHE_KEY, JSON.stringify(m));
+    } catch (e) {}
+  }
+
+  async function bcLookupServer(code) {
+    const k = bcKey(String(code || '').replace(/\D/g, ''));
+    if (!k) return null;
+    const cached = bcCacheGet(k);
+    if (cached) return cached;
+    const cfg = syncCfg && syncCfg();
+    if (!cfg || !cfg.code) return null;
+    try {
+      const r = await fetch(SYNC_BASE + '/catalog/barcode/' + encodeURIComponent(k), {
+        headers: { 'x-team-code': cfg.code, 'x-device-id': cfg.deviceId }
+      });
+      if (!r.ok) return null;
+      const d = await r.json();
+      if (d && d.found && d.variant) { bcCachePut(k, d.variant); return d.variant; }
+    } catch (e) {}
+    return null;
+  }
+
   /* ---------- قراية الباركود لايف أثناء المعاينة ---------- */
   let bcTimer = null;
   let bcSeen = '';
@@ -1300,10 +1333,12 @@
           const k = bcKey(String(raw).replace(/\D/g, ''));
           if (!k || k === bcSeen) continue;
           const map = bcMap();
-          if (map[k]) {
+          let variant = map[k] || null;
+          if (!variant) variant = await bcLookupServer(k);
+          if (variant) {
             bcSeen = k;
             setDraftField('barcode', k);
-            bcFill(k);
+            bcApplyVariant(k, variant);
             haptic('snap');
             bcStopLive();
             break;
@@ -1334,6 +1369,25 @@
     (state.devices || []).forEach(add);
     try { (state.teamRecords || []).forEach(add); } catch (e) {}
     return map;
+  }
+
+  /* تعبئة الحقول من فئة جاية من السيرفر أو من الخريطة المحلية */
+  function bcApplyVariant(code, v) {
+    if (!v) return false;
+    const d = state.draft;
+    const model = v.model || v.name || '';
+    if (model) d.name = model;
+    if (v.storage) d.storage = String(v.storage);
+    if (v.ram) d.ram = String(v.ram);
+    if (v.color || v.colour) d.colour = v.color || v.colour;
+    if (v.modelCode && !d.code) d.code = v.modelCode;
+    if (v.brand && !d.name) d.name = v.brand + ' ' + model;
+    d.barcode = code;
+    state.fromBarcode = true;
+    refreshFields();
+    try { syncPickOnly(); } catch (e) {}
+    try { toast(T('bcFilled')); } catch (e) {}
+    return true;
   }
 
   /* لو الباركود معروف: نعبّي الموديل والمساحة/الرام واللون ونعلّمهم «من الباركود» */
@@ -4510,6 +4564,30 @@
     setInterval(checkAppVersion, 10 * 60 * 1000);
   }
 
+  /* ---------- أخطاء JS تروح السيرفر (صف واحد لكل خطأ متكرر) ---------- */
+  let jsErrSent = {};
+  function reportJsError(message, stack, path) {
+    try {
+      const msg = String(message || '').slice(0, 300);
+      if (!msg) return;
+      const cfg = syncCfg && syncCfg();
+      if (!cfg || !cfg.code) return;
+      const key = msg + '|' + APP_VERSION;
+      const now = Date.now();
+      if (jsErrSent[key] && now - jsErrSent[key] < 60000) return;   /* مرة كل دقيقة لنفس الخطأ */
+      jsErrSent[key] = now;
+      fetch(SYNC_BASE + '/log', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-team-code': cfg.code, 'x-device-id': cfg.deviceId },
+        body: JSON.stringify({
+          kind: 'js_error', message: msg, stack: String(stack || '').slice(0, 600),
+          path: path || location.pathname, ver: APP_VERSION, platform: 'web'
+        }),
+        keepalive: true
+      }).catch(() => {});
+    } catch (e) {}
+  }
+
   /* ---------------- الإعدادات ---------------- */
 
   /* ---------------- مزامنة الفريق ---------------- */
@@ -5272,6 +5350,9 @@
 
   async function syncNow(btn, statusEl, silent, attempt) {
     if (previewOn()) { if (!silent) toast(T('pvReadOnly'), true); return; }
+    /* ممنوع أي /pull أو /push قبل ما الجهاز يبقى معتمد */
+    if (joinState === 'pending') { if (!silent) toast(T('joinPendingMsg'), true); return; }
+    if (joinState === 'rejected') { if (!silent) toast(T('joinRejectedMsg'), true); return; }
     attempt = attempt || 0;
     const codeEl = $('#teamCode');
     const nameEl = $('#teamName');
@@ -8866,6 +8947,15 @@
       const el = $('#fImei1');
       if (el) { el.scrollIntoView({ block: 'center' }); }
     });
+    try {
+      window.addEventListener('error', (e) => {
+        try { reportJsError(e.message || (e.error && e.error.message), (e.error && e.error.stack) || (e.filename + ':' + e.lineno), e.filename); } catch (err) {}
+      });
+      window.addEventListener('unhandledrejection', (e) => {
+        const r = e && e.reason;
+        try { reportJsError((r && r.message) || String(r), r && r.stack, ''); } catch (err) {}
+      });
+    } catch (e) {}
     try { tkLoad(); tkWire(); tkApply(); } catch (e) {}
     try { wireFieldChips(); } catch (e) {}
 
