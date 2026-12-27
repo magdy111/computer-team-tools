@@ -1066,3 +1066,8 @@ body.pv-on .topbar{top:52px}
 /* v10.92: السكرول الرأسي ليه الأولوية في كل القوايم — الإيماءة الأفقية بس للتابات */
 #listBody,#memListWrap,#brOwnerList,#repList,#ownNeeds,#ownAct,#searchOut,#adminBody,#teamScreenBody{overscroll-behavior:contain}
 #screen-list,#screen-team,.screen{touch-action:pan-y}
+
+/* v10.94: بانر الوضع الوهمي — سطر واحد والزرار ثابت */
+#previewBar{gap:8px;padding:8px 12px}
+#previewBar .pvtxt{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:800;color:#FFD79A;line-height:1.2}
+#previewBar button{flex:0 0 auto;white-space:nowrap;line-height:1.2}
