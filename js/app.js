@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.209';
+  const APP_VERSION = 'v10.210';
 
   const state = {
     devices: [],
@@ -4000,6 +4000,18 @@
 
   let saveBusy = false;
   /* v10.207: عدد لقطات البيرست حسب سرعة الجهاز (فريم > ٦٠ مللي = جهاز بطيء) */
+  /* v10.210: قفل مسار التصوير بعد قراءة ناجحة من الفريم كامل */
+  function finishShotFromFields() {
+    try { applyKnowledge(); } catch (e) {}
+    try { showAppliedChips(); } catch (e) {}
+    try { refreshFields(); } catch (e) {}
+    try { setCropBusy(false); } catch (e) {}
+    try { openReviewSheet && openReviewSheet(); } catch (e) {}
+  }
+
+  function androidDevice() {
+    try { return !!(window.Scanner && Scanner.isAndroid && Scanner.isAndroid()); } catch (e) { return false; }
+  }
   function burstN(base) {
     let ms = 0, android = false;
     try { ms = (window.Scanner && Scanner.perf) ? Scanner.perf() : 0; } catch (e) { ms = 0; }
@@ -5051,6 +5063,29 @@
     try { refreshFields(); } catch (e) {}
     try { showAppliedChips(); } catch (e) {}
   }
+
+  /* v10.210: صورة جاهزة من الغلاف الأندرويد (كاميرا النظام) تدخل مسار الصور مباشرة */
+  function receiveNativePhoto(dataUrl) {
+    try {
+      const s = String(dataUrl || '');
+      const m = s.match(/^data:([^;,]+)?(;base64)?,(.*)$/);
+      let blob = null, type = 'image/jpeg';
+      if (m) {
+        type = m[1] || 'image/jpeg';
+        blob = m[2] ? (function () { const bin = atob(m[3]); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new Blob([u8], { type: type }); })() : new Blob([decodeURIComponent(m[3])], { type: type });
+      } else if (s) {
+        blob = (function () { const bin = atob(s); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return new Blob([u8], { type: type }); })();
+      }
+      if (!blob || !blob.size) { toast(T('nativePhotoFail'), true); return false; }
+      const ext = type.indexOf('png') >= 0 ? 'png' : (type.indexOf('webp') >= 0 ? 'webp' : 'jpg');
+      const f = new File([blob], 'native-' + Date.now() + '.' + ext, { type: type });
+      dlog('native_photo', { bytes: blob.size, type: type });
+      openCrop(f);
+      return true;
+    } catch (e) { try { toast(T('nativePhotoFail'), true); } catch (e2) {} return false; }
+  }
+  try { window.__receiveNativePhoto = receiveNativePhoto; } catch (e) {}
+  try { window.addEventListener('devicelog:native-photo', (ev) => { receiveNativePhoto(ev && ev.detail && (ev.detail.dataUrl || ev.detail)); }); } catch (e) {}
 
   function openCrop(file) {
     const url = URL.createObjectURL(file);
@@ -6246,8 +6281,13 @@
       });
     };
     const breathe = () => new Promise((r) => setTimeout(r, 0));
-    // ٣) قراءة عمودين (يسار/يمين) جوه الملصق — أنسب من السطور لما فيه باركودات
-    const cols = [[0, 0, 0.55, 1], [0.5, 0, 1, 1]];
+    /* v10.210: مهلة ٣ ثواني لأي OCR — الجهاز البطيء مايعلّقش التحليل */
+    const ocrT = (cv, opt) => Promise.race([
+      window.OCR.recognize(cv, null, opt).catch(() => null),
+      new Promise((r) => setTimeout(() => r(null), 3000))
+    ]);
+    /* v10.210: عندنا سطور مقروءة؟ نقراها بس ونلغي تمريرات الأعمدة (كانت أغلى جزء) */
+    const cols = pick.length >= 3 ? [] : [[0, 0, 0.55, 1], [0.5, 0, 1, 1]];
     for (let ci = 0; ci < cols.length; ci++) {
       await breathe();
       const cc = cols[ci];
@@ -6260,7 +6300,7 @@
       cx2.imageSmoothingQuality = 'high';
       try { cx2.drawImage(still.src, box.vx + cc[0] * box.vw, box.vy + cc[1] * box.vh, cw, ch, 0, 0, c2.width, c2.height); } catch (e) { continue; }
       try {
-        const o = await window.OCR.recognize(c2, null, { rotations: false, confirm: false, target: Math.min(1600, Math.max(1300, c2.width)) });
+        const o = await ocrT(c2, { rotations: false, confirm: false, target: 1200 });
         merge(o && o.fields);
       } catch (e) {}
     }
@@ -6271,7 +6311,7 @@
       const r = pick[i];
       const w = r.x1 - r.x0, h = r.y1 - r.y0;
       if (w < 24 || h < 6) continue;
-      const target = Math.min(1700, Math.max(900, w * 1.6));
+      const target = Math.min(1200, Math.max(900, w * 1.6));
       const sc = Math.min(3, Math.max(1, target / w));
       const c = document.createElement('canvas');
       c.width = Math.round(w * sc); c.height = Math.round(h * sc);
@@ -6279,7 +6319,7 @@
       ctx.imageSmoothingQuality = 'high';
       try { ctx.drawImage(still.src, r.x0, r.y0, w, h, 0, 0, c.width, c.height); } catch (e) { continue; }
       try {
-        const o = await window.OCR.recognize(c, null, { rotations: false, confirm: false, target: Math.min(1700, Math.max(1000, c.width)) });
+        const o = await ocrT(c, { rotations: false, confirm: false, target: 1200 });
         merge(o && o.fields);
       } catch (e) { /* سطر واحد فشل مش يوقف الباقي */ }
     }
@@ -6945,7 +6985,10 @@
       } catch (e) {}
       // حقول ناقصة على المنطقة؟ محاولة تانية بتكبير أكبر
       const missF = () => !state.draft.storage || !state.draft.ram || !state.draft.name || !state.draft.serial || !state.draft.code;
-      if (missF() && sel.w > 60) {
+      /* v10.210: الإيمي جه من الباركود؟ بلاش تمريرات OCR زيادة — السرعة أهم */
+      const imeiOk = !!(state.draft.imei1 && luhn(state.draft.imei1));
+      if (imeiOk) dlog('skip_extra_ocr', { imei1: true });
+      if (!imeiOk && missF() && sel.w > 60) {
         try {
           const f2 = Math.max(2, Math.min(9, 1700 / Math.max(1, sel.w)));
           const big = cropCanvas(img, sel.x, sel.y, sel.w, sel.h, f2);
@@ -6954,7 +6997,7 @@
         } catch (e) {}
       }
 
-      if (!state.draft.code || !state.draft.name) {
+      if (!imeiOk && (!state.draft.code || !state.draft.name)) {
         try {
           const ocr3 = await window.OCR.recognize(cropCanvas(img, sel.x, sel.y, sel.w, sel.h, 1.4), () => {});
           if (ocr3 && ocr3.fields) applyOcrFields(ocr3.fields, ocr3.confidence, true);
@@ -12263,7 +12306,8 @@
         try { await Scanner.prepareShot(); } catch (e) {}
         let earlyCodes = null, earlyStarted = false;
         try {
-          shot0 = await Scanner.captureSharpest($('#cam'), burstN(4), (cand) => {
+          shot0 = await Scanner.captureSharpest($('#cam'), burstN(4), null);   /* v10.210: شيلنا codes_early — كانت بتضيع ~١.٢ ثانية وترجع صفر */
+          if (false) {
             /* v10.176: فك الباركود يبدأ من أول لقطة، مش بعد ما البيرست كله يخلص */
             if (earlyStarted || !cand) return;
             earlyStarted = true;
@@ -12276,7 +12320,7 @@
                 try { if (state.draft.imei1 && !window.__firstImeiMs) window.__firstImeiMs = Date.now() - window.__tShot; } catch (e) {}
               }
             }).catch(() => {});
-          });
+          }
           /* إضاءة ضعيفة؟ فلاش مساعد (لو الاختيار متفعّل) ولقطة تانية */
           try {
             if (shot0 && shot0.mean != null && shot0.mean < 70 && torchAssistOn() && Scanner.torchAvailable() && !Scanner.isTorchOn()) {
@@ -12292,7 +12336,7 @@
         } catch (e) {}
         try { await Scanner.unlockShot(); } catch (e) {}
         /* صورة مش واضحة؟ محاولة تلقائية واحدة، وبعدها نطلب منه يثبّت إيده */
-        const SHARP_MIN = (Scanner.BLUR_MIN || 1200);
+        const SHARP_MIN = androidDevice() ? 600 : (Scanner.BLUR_MIN || 1200);
         if (shot0 && shot0.sharp != null && shot0.sharp < SHARP_MIN) {
           dlog('shot_blur_try', { sharp: shot0.sharp, th: SHARP_MIN, scores: shot0.scores || null });
           el.textContent = T('blurRetakeShort');
@@ -12453,12 +12497,29 @@
               new Promise((r) => setTimeout(() => r(null), 900))
             ]);
             if (!(quick && quick.length)) {
-              dlog('no_label_bail');
+              /* v10.210: قبل الخروج، محاولة واحدة على الفريم كامل — ممكن الملصق مش متكشف بس مقروء */
+              let fullOk = false;
+              try {
+                const fr0 = await analyzeStill(capStill(shot0), () => {});
+                const ff0 = (fr0 && fr0.fields) || {};
+                if (ff0.imei1 && luhn(ff0.imei1)) {
+                  fullOk = true;
+                  dlog('no_label_full_read', { imei: true });
+                  try { applyOcrFields(ff0, fr0.confidence, true); } catch (e) {}
+                }
+              } catch (e) {}
+              if (!fullOk) {
+                dlog('no_label_bail');
+                try { showShotProgress(false); } catch (e) {}
+                try { jobSet('idle', 0, ''); } catch (e) {}
+                try { Scanner.stop(); } catch (e) {}
+                try { retakePhoto(); } catch (e) {}
+                try { toast(T('noLabelBail'), true, T('retakeNow'), () => { try { retakePhoto(); } catch (e) {} }); } catch (e) {}
+                return;
+              }
               try { showShotProgress(false); } catch (e) {}
               try { jobSet('idle', 0, ''); } catch (e) {}
-              try { Scanner.stop(); } catch (e) {}
-              try { retakePhoto(); } catch (e) {}
-              try { toast(T('noLabelBail'), true, T('retakeNow'), () => { try { retakePhoto(); } catch (e) {} }); } catch (e) {}
+              try { finishShotFromFields(); } catch (e) {}
               return;
             }
           }
