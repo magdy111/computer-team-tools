@@ -1071,3 +1071,7 @@ body.pv-on .topbar{top:52px}
 #previewBar{gap:8px;padding:8px 12px}
 #previewBar .pvtxt{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:800;color:#FFD79A;line-height:1.2}
 #previewBar button{flex:0 0 auto;white-space:nowrap;line-height:1.2}
+/* v10.96: «غير محدد» رمادي + شيب «محتاج تحديد» */
+.pill.unsetm{background:rgba(150,165,180,.16);border:1px solid rgba(150,165,180,.45);color:#C3CEDA;font-weight:700}
+#brandChips .unsetchip{border-color:rgba(150,165,180,.5);color:#C3CEDA}
+#brandChips .unsetchip.on{background:rgba(150,165,180,.18);border-color:#9FB0C0}
