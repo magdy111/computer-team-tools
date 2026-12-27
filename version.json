@@ -1,32 +1,32 @@
 {
- "version": "1.7.30",
- "versionCode": 61,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.30.apk",
- "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.30.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.30.apk",
+ "version": "1.7.31",
+ "versionCode": 62,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.31.apk",
+ "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.31.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.31.apk",
  "size": 7226477,
- "sha256": "6e56d6f7a7018c8c8fc5733c6e9d67e07fe4139069730a6db9820ae506232921",
+ "sha256": "0445d8bcfe8627c5a982c010fa99fa54be0e32ba1801e4c8a970db0d18e658f8",
  "minVersion": 60,
  "assetsVersion": "v10.206",
  "patchFrom": 44,
- "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.30.patch",
- "patchSize": 2078963,
- "patchSha256": "e3689f1b68a66ffa97287d563dc09e777af90732c6bd27e4c9553b19604e86da",
- "notes": "تحديث بضغطة: إذن التثبيت مرة واحدة + إرشاد حسب الماركة + إكمال تلقائي عند الرجوع. هوية الجهاز من Build مباشرة للويب. تقرير يومي تلقائي كل 24 ساعة + طابور ومسار احتياطي.",
- "notes_en": "One-tap updates: the install permission once, brand-specific guidance, automatic continuation on return. Device identity comes from Build straight to the web. Plus a daily report every 24 hours with an on-device queue and a stand-by endpoint.",
+ "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.31.patch",
+ "patchSize": 2078552,
+ "patchSha256": "698df398a0fb397aba23cc04ea8d31751addc1502f89927b7d818825e42d3e60",
+ "notes": "بيلد استقرار: فحص النسخة بعد استعادة الحالة، تحديث ويب واحد في المرة، المؤقّت بيرجع بعد الرجوع للتطبيق، مفيش تقرير يومي والتطبيق مقفول، وسجل الأحداث بقى بيعد السطور في الذاكرة بدل قراءة الملف كل مرة.",
+ "notes_en": "Stability build: the gate also runs after a state restore, one web update at a time, the ticker restarts after returning to the app, no daily report while gated, and the event log counts lines in memory instead of re-reading the file on every entry.",
  "published": "2026-12-27",
  "patches": [
   {
-   "from": "1.7.29",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.29-to-1.7.30.patch",
-   "size": 1822047,
-   "sha256": "2179c4571582e37a22dacbfe1a58b035803a7d0e59900e700441468a7acf614f"
+   "from": "1.7.30",
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.30-to-1.7.31.patch",
+   "size": 1818637,
+   "sha256": "bf052cb25fcace02ece9910f5f338804af0c97c20218dbec006f1fc657068201"
   },
   {
    "from": "1.7.13",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.30.patch",
-   "size": 2078963,
-   "sha256": "e3689f1b68a66ffa97287d563dc09e777af90732c6bd27e4c9553b19604e86da"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.31.patch",
+   "size": 2078552,
+   "sha256": "698df398a0fb397aba23cc04ea8d31751addc1502f89927b7d818825e42d3e60"
   }
  ]
 }
