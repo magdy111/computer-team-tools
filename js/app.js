@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.259';
+  const APP_VERSION = 'v10.260';
 
   const state = {
     devices: [],
@@ -13536,8 +13536,17 @@
      الشغل بيكمل على آخر نسخة محلية من غير أي رسالة أو توقف. */
   function mlConfigUrls() {
     const out = [];
-    try { if (typeof SYNC_BASE === 'string' && SYNC_BASE) out.push(String(SYNC_BASE).replace(/\/+$/, '') + '/ml-config.json'); } catch (e) {}
-    out.push('ml-config.json');
+    const add = (u) => { u = String(u || '').trim(); if (u && out.indexOf(u) < 0) out.push(u); };
+    /* v10.260: المسار الصح للموقع الأول. الغلاف بيفتح الصفحة من جذر الدومين،
+       فـ«ml-config.json» النسبي كان بيروح على /ml-config.json وياخد 404. */
+    const SITE = 'https://magdy111.github.io/computer-team-tools/ml-config.json';
+    add(SITE);
+    try {
+      const rel = new URL('ml-config.json', document.baseURI).href;
+      /* نتجاهل مسار جذر الدومين (404 دايمًا) ونسيب المسار الصح اللي فوق */
+      if (!/^https?:\/\/[^/]+\/ml-config\.json$/.test(rel)) add(rel);
+    } catch (e) {}
+    try { if (typeof SYNC_BASE === 'string' && SYNC_BASE) add(String(SYNC_BASE).replace(/\/+$/, '') + '/ml-config.json'); } catch (e) {}
     return out;
   }
   async function mlLoadConfig() {
@@ -13553,7 +13562,7 @@
           ('enabled' in d || 'monthlyCapMB' in d || 'uploadUrl' in d || 'wifiOnly' in d || 'modelVersion' in d || 'reportFallbackUrl' in d);
         if (okCfg) {
           try { localStorage.setItem(MLCFG_KEY, JSON.stringify(d)); } catch (e) {}
-          dlog('ml_config', { enabled: d.enabled !== false, model: String(d.modelVersion || '').slice(0, 20), src: i ? 'site' : 'server' });
+          dlog('ml_config', { enabled: d.enabled !== false, model: String(d.modelVersion || '').slice(0, 20), src: String(urls[i] || '').replace(/\?.*$/, '').slice(0, 90) });
           mlPaintRow();
           return mlCfg();
         }
