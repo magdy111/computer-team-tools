@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.188';
+  const APP_VERSION = 'v10.189';
 
   const state = {
     devices: [],
@@ -11403,10 +11403,24 @@
           }
           return cs || [];
         }).catch(() => []);
-        const res = await analyzeStill(still, (k, p) => {
+        dlog('analyzed_size', { w: still.w, h: still.h, frame: shot0 ? [shot0.w, shot0.h] : null, cropped: still !== shot0 });
+        let res = await analyzeStill(still, (k, p) => {
           showShotProgress(true, p, STEP_TXT[k] || '');
           jobSet('running', p, STEP_TXT[k] || T('jobRunning'));
         });
+        /* v10.189: صفر حقول من القصاصة؟ نعيد على الفريم كامل مرة واحدة */
+        try {
+          const f0 = res && res.fields || {};
+          const none = !f0.imei1 && !f0.imei2 && !f0.serial && !f0.name && !f0.code;
+          if (none && shot0 && still !== shot0) {
+            dlog('analyze_full_fallback', { crop: [still.w, still.h], full: [shot0.w, shot0.h] });
+            still = capStill(shot0);
+            res = await analyzeStill(still, (k, p) => {
+              showShotProgress(true, p, STEP_TXT[k] || '');
+              jobSet('running', p, STEP_TXT[k] || T('jobRunning'));
+            });
+          }
+        } catch (e) {}
         // ٣) الباركودات (لو لسه مجابتش نتيجة، بنستناها هنا)
         let codes = [];
         try { codes = await codesPromise; } catch (e) { codes = []; }
