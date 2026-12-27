@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.166';
+  const APP_VERSION = 'v10.167';
 
   const state = {
     devices: [],
@@ -236,6 +236,8 @@
     document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
 
     $('#appTitle').textContent = T('appTitle');
+    if ($('#updateNow')) $('#updateNow').textContent = T('updateNow');
+    if ($('#btnCamFallback span')) $('#btnCamFallback span').textContent = T('camFallback');
     try { paintBell(); } catch (e) {}
     if (!$('#updateBar').hidden) $('#updateTxt').textContent = T('updateReady');
     $('#btnLang').textContent = T('langBtn');
@@ -2035,7 +2037,7 @@
     try { ua = String(navigator.userAgent || ''); } catch (e) {}
     const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
     return {
-      name: exact ? best.name : ((isIOS ? 'iPhone' : 'جهاز') + ' غير معروف'),
+      name: exact ? best.name : (isIOS ? 'iPhone' : T('devUnknown')),
       known: exact,
       w: w, h: h, dpr: dpr, src: src, cls: cls,
       profile: DEV_CLASS[cls] || DEV_CLASS.mid
@@ -2045,6 +2047,26 @@
     const d = devCache || devDetect();
     return d.name + ' · ' + d.w + '×' + d.h + (d.dpr && d.dpr !== 1 ? ' · ' + d.dpr + '×' : '');
   }
+  /* v10.167: الفيو فايندر مربع 1:1 على كل المقاسات — بنقيس المساحة الفاضية الفعلية
+     بعد الهيدر والقوايم والشاتر، والمربع بياخد أصغر (عرض متاح، ارتفاع متاح) */
+  function layoutCamSquare() {
+    try {
+      const scr = $('#camScreen');
+      if (!scr) return;
+      const head = scr.querySelector('.camhead');
+      const chips = $('#camChips');
+      const ctl = scr.querySelector('.camctl');
+      const cs = getComputedStyle(scr);
+      const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      const gap = (parseFloat(cs.rowGap) || 0) * 3;
+      const h = (head ? head.getBoundingClientRect().height : 0) +
+                (chips ? chips.getBoundingClientRect().height : 0) +
+                (ctl ? ctl.getBoundingClientRect().height : 0);
+      const avail = Math.max(120, Math.round(window.innerHeight - h - padY - gap - 6));
+      document.documentElement.style.setProperty('--cam-max', avail + 'px');
+    } catch (e) {}
+  }
+
   function devApply() {
     let d = null;
     try { d = JSON.parse(localStorage.getItem('dl.dev') || 'null'); } catch (e) {}
@@ -5596,6 +5618,8 @@
 
   function startGuide() {
     stopGuide();
+    try { layoutCamSquare(); } catch (e) {}
+    try { setTimeout(layoutCamSquare, 350); } catch (e) {}
     try { liveReadReset(true); } catch (e) {}
     guideTries = 0;
     try { tkFollowReset(); } catch (e) {}
@@ -11849,6 +11873,6 @@
   document.addEventListener('DOMContentLoaded', boot);
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
   try { devApply(); } catch (e) {}
-  window.addEventListener('resize', () => { try { devApply(); } catch (e) {} });
+  window.addEventListener('resize', () => { try { devApply(); } catch (e) {} try { layoutCamSquare(); } catch (e) {} });
   window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
