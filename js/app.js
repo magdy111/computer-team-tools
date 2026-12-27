@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.39';
+  const APP_VERSION = 'v10.41';
 
   const state = {
     devices: [],
@@ -4802,8 +4802,20 @@
     return m + ' · ' + d + ' · ' + r;
   }
 
+  async function loadBranchesOnly() {
+    try {
+      const out = await adminCall('/admin/branches');
+      state.branches = (out && out.branches) || [];
+      state.brAuthErr = '';
+    } catch (e) {
+      state.branches = [];
+      state.brAuthErr = (e && (e.status === 401 || e.status === 403)) ? T('admNeedCode') : '';
+    }
+    paintOwnerStats();
+  }
+
   async function brLoadBranches() {
-    if (!$('#brOwnerList')) return;
+    if (!$('#brOwnerList')) return loadBranchesOnly();
     try {
       const out = await adminCall('/admin/branches');
       state.branches = (out && out.branches) || [];
@@ -5282,7 +5294,7 @@
     if (t === 'overview') {
       loadOwnerActivity();
       /* الأرقام تتحدث في مكانها — ممنوع إعادة رسم كاملة (كانت بتعمل لوب) */
-      if (!(state.branches || []).length) { brLoadBranches().then(paintOwnerStats).catch(() => {}); }
+      if (!(state.branches || []).length) { loadBranchesOnly().catch(() => {}); }
       loadTodayReport().then(paintOwnerNeeds).catch(() => {});
       const ab = $('#ownAddBranch'); if (ab) ab.addEventListener('click', () => { state.ownerTab = 'branches'; renderAdmin(); });
       const ex = $('#ownExport'); if (ex) ex.addEventListener('click', serverExport);
