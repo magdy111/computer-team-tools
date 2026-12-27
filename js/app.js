@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.186';
+  const APP_VERSION = 'v10.187';
 
   const state = {
     devices: [],
@@ -6395,9 +6395,33 @@
           if (v.length >= 8 && /[A-Z]/.test(v) && /\d/.test(v)) out.serial = v;
         }
       });
-      if (out.imei.length) {
+      /* v10.187: النص جنب الرقم هو الحكم — «IMEI 1:» و«IMEI 2:» */
+      const labelled = { imei1: '', imei2: '' };
+      lines.forEach((l) => {
+        const m1 = l.match(/IMEI\s*1\D{0,4}(\d[\d\s]{12,20}\d)/i);
+        const m2 = l.match(/IMEI\s*2\D{0,4}(\d[\d\s]{12,20}\d)/i);
+        if (m1) { const v = m1[1].replace(/\s+/g, ''); if (v.length === 15 && luhn(v)) labelled.imei1 = v; }
+        if (m2) { const v = m2[1].replace(/\s+/g, ''); if (v.length === 15 && luhn(v)) labelled.imei2 = v; }
+      });
+      if (labelled.imei1 && labelled.imei2) {
+        setDraftField('imei1', labelled.imei1);
+        setDraftField('imei2', labelled.imei2);
+      } else if (labelled.imei1 || labelled.imei2) {
+        /* نص واحد بس واضح؟ نكتبه ونعلّم إن الترتيب مش متأكد */
+        if (labelled.imei1) setDraftField('imei1', labelled.imei1);
+        if (labelled.imei2) setDraftField('imei2', labelled.imei2);
+        state.unsure = state.unsure || {};
+        state.unsure.imei1 = true;
+        state.unsure.imei2 = true;
+        state.imeiOrderUnsure = true;
+      } else if (out.imei.length) {
         if (!state.draft.imei1) setDraftField('imei1', out.imei[0]);
         if (!state.draft.imei2 && out.imei[1] && out.imei[1] !== state.draft.imei1) setDraftField('imei2', out.imei[1]);
+        if (out.imei.length > 1) {
+          state.unsure = state.unsure || {};
+          state.unsure.imei1 = true; state.unsure.imei2 = true;
+          state.imeiOrderUnsure = true;
+        }
       }
       if (out.serial && !state.draft.serial) setDraftField('serial', out.serial);
     } catch (e) {}
@@ -6473,6 +6497,12 @@
           } else if (ocr3 === 'TIMEOUT') { timedOut = true; }
         } catch (e) {}
       }
+      /* v10.187: نفس الرقم في الخانتين؟ IMEI 2 يفضل فاضي (مفيش تخمين) */
+      try {
+        const a = String(state.draft.imei1 || '').replace(/\D/g, '');
+        const b2 = String(state.draft.imei2 || '').replace(/\D/g, '');
+        if (a && b2 && a === b2) { setDraftField('imei2', ''); state.dupImei = true; }
+      } catch (e) {}
       /* ٥) النتيجة */
       const got = JSON.stringify(state.draft) !== before;
       if (!got && !(codes && codes.length)) {
