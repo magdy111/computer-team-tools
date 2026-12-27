@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.258';
+  const APP_VERSION = 'v10.259';
 
   const state = {
     devices: [],
@@ -11687,7 +11687,7 @@
       '<div class="syncbox">' +
       syncNoteHtml() +
       (myMember()
-        ? '<div class="lockedname"><b>' + esc(myMember().name || cfg.name || '') + '</b><span>' + esc(T('nameLocked')) + '</span></div>'
+        ? '<div class="lockedname"><b>' + esc(personName(myMember()) || cfg.name || '') + '</b><span>' + esc(T('nameLocked')) + '</span></div>'
         : '<input id="teamName" type="text" autocomplete="off" placeholder="' + esc(T('teamNamePh')) + '" value="' + esc(cfg.name) + '">') +
       '<button class="btn primary" id="btnSync" type="button"><span>' + esc(T('syncNow')) + '</span></button>' +
       (linked ? '' : '<button class="btn primary" id="btnBrEnter" type="button"><svg width="16" height="16"><use href="#i-check"/></svg><span>' + esc(T('brEnterTitle')) + '</span></button>' +
