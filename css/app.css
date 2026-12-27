@@ -1327,14 +1327,21 @@ html[dir=ltr] .lswitch input:checked + i::after{transform:translateX(18px)}
 .lsumtop{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .lsumtop b{font-size:14px;font-weight:800}
 .lsumtop span{font-size:11.5px;color:var(--text-2);font-weight:700}
-.lsumrow{font-size:11.5px;color:var(--text-2);display:flex;gap:6px;flex-wrap:wrap}
+.lsumrow{font-size:11.5px;color:var(--text-2);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .lsumrow em{font-style:normal;color:#9BE9B8;font-weight:700}
+.lsumrow .lk{color:var(--muted);font-weight:700;flex:none}
+/* v10.146: مصدر كل قيمة — يدوي / متعلَّم تلقائيًا / قراءة واحدة */
+.lsrc{font-style:normal;font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:999px;border:1px solid var(--line);line-height:1.6;flex:none;white-space:nowrap}
+.lsrc-manual{color:#3DC864;border-color:rgba(61,200,100,.45);background:rgba(61,200,100,.12)}
+.lsrc-auto{color:#8FD3FF;border-color:rgba(143,211,255,.4);background:rgba(143,211,255,.1)}
+.lsrc-single{color:var(--muted);border-color:var(--line);background:rgba(255,255,255,.03)}
+.lref{font-style:normal;display:block;font-size:10.5px;color:#F5C542;margin-top:3px}
 .llog{display:flex;flex-direction:column;gap:8px}
 .litem{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.025);padding:9px;display:flex;gap:9px;align-items:flex-start}
 .litem img{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none;background:#0B1116;border:1px solid var(--line)}
 .litem .lbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.litem .ltop{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.litem .ltop b{font-size:12.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.litem .ltop{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.litem .ltop b{font-size:12.5px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
 .litem .ltop span{font-size:10.5px;color:var(--muted);flex:none}
 .litem .lmeta{font-size:11px;color:var(--text-2);display:flex;gap:8px;flex-wrap:wrap}
 .litem .lmeta i{font-style:normal;color:#F5C542;font-weight:700}
@@ -1441,3 +1448,158 @@ body.learn-mode main:has(#screen-scan:not([hidden])){padding-bottom:24px}
 /* v10.145: بلاش إطار منقّط حوالين الفورم — الكارت العادي بحاله + الشارة والنوتة فوقه */
 body.learn-mode #scanFormHolder{border:0;background:transparent;padding:0;margin-top:6px}
 body.learn-mode #scanFormHolder .scanform{background:transparent;border:0}
+
+/* =====================================================================
+   v10.147 — لفة تنضيف بصرية
+   شبكة مسافات واحدة (٤/٨)، زوايا وأحجام موحّدة، حدود سادة (مفيش منقّط)،
+   لون واحد للوضع (كهرماني) + لون الأكسنت للأفعال، وحركة ناعمة ١٨٠ms.
+   ===================================================================== */
+:root{
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px;
+  --r-lg:18px; --r-md:14px; --r-sm:10px; --r-pill:999px;
+  --fs-xs:10.5px; --fs-s:12px; --fs-m:13.5px; --fs-l:15.5px;
+  --h-btn:50px; --h-btn-2:44px; --h-chip:32px;
+  --dur:180ms; --ease:cubic-bezier(.2,.7,.3,1);
+}
+
+/* ---------- ١) الزوايا: تدرّج واحد لكل حاجة ---------- */
+.btn,.actrow .btn,.btn.hero-scan,.btn.camopen,.hero-pick,.hero-learn,
+.camhead-btn,.camctl .btn,.camctl .pickbtn2,.dtoggle,.lsecbtn,.ldev,
+.ldevrow .ldev,.tab,.chip,.fchip,.camchips .cc,.pickbtn,.pickbtn2{
+  border-radius:var(--r-md) !important;
+}
+.chip,.fchip,.camchips .cc,.pickbtn,.pickbtn2,.tab,.ldev{border-radius:var(--r-sm) !important}
+.card,.lsumcard,.litem,.learninline,.rvcard,.cam{border-radius:var(--r-lg) !important}
+.rvcard{border-radius:var(--r-lg) var(--r-lg) 0 0 !important}
+.cnt-badge,.lsrc,.learnstamp,.learncnt,.hero-learn .learncnt,.lsecbtn b,.lsumtop span{
+  border-radius:var(--r-pill) !important;
+}
+
+/* ---------- ٢) الشبكة الرأسية على شاشة السكان ---------- */
+#screen-scan{gap:var(--s3)}
+#screen-scan:not([hidden]){gap:var(--s3)}
+.scanhero{gap:var(--s2);row-gap:var(--s2);margin:0 0 var(--s2)}
+.btn.hero-scan{height:var(--h-btn);border-radius:var(--r-md);font-size:var(--fs-l)}
+.hero-pick{height:var(--h-btn);border-radius:var(--r-md);font-size:var(--fs-s);padding:0 var(--s4);flex:0 0 auto}
+.hero-learn{
+  flex:1 1 100%;order:3;height:var(--h-btn-2);justify-content:center;
+  border-radius:var(--r-md);font-size:var(--fs-m);font-weight:700;
+  background:var(--surface);border:1px solid var(--line);color:var(--text-2);
+}
+body.learn-mode .scanhero .hero-learn,body.learn-mode .scanhero .hero-pick{height:var(--h-btn-2);font-size:var(--fs-s);padding:0 var(--s3)}
+body.learn-mode .scanhero .btn.hero-scan{height:var(--h-btn);font-size:var(--fs-m);padding:0 var(--s3)}
+body.learn-mode .scanhero{flex-wrap:wrap;row-gap:var(--s2)}
+#scanFormHolder{gap:var(--s3)}
+#fieldsCard{padding:var(--s1) var(--s3) var(--s2)}
+
+/* شيبس الحقول: شبكة ٣ أعمدة متساوية بدل صفوف مبعوّجة */
+.fchips-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2);padding:0}
+.fchips-top .fchip{
+  height:var(--h-chip);display:inline-flex;align-items:center;justify-content:center;gap:var(--s1);
+  padding:0 var(--s2);font-size:11.5px;font-weight:700;border-radius:var(--r-sm);
+  border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text-2);
+  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+
+/* «تفاصيل»: زر عادي بحد سادة */
+.dtoggle{height:var(--h-btn-2);margin-top:var(--s2);border:1px solid var(--line);background:rgba(255,255,255,.035);font-size:var(--fs-s)}
+
+/* شارة العدّاد + عنوان الكارت */
+.cardhead{padding:var(--s2) var(--s1) var(--s1)}
+.cardhead-t{font-size:var(--fs-m)}
+.cnt-badge{font-size:var(--fs-s);padding:3px var(--s2)}
+
+/* ---------- ٣) وضع التعلّم: بدون منقّط وبدون فراغات ميتة ---------- */
+.learninline{
+  margin-top:var(--s3);padding:0;gap:var(--s2);
+  border:0 !important;background:transparent !important;
+}
+.lsecwrap{gap:var(--s2)}
+.lsecbtn{
+  padding:var(--s3);border-radius:var(--r-md);font-size:var(--fs-m);
+  background:var(--surface);border:1px solid var(--line);color:var(--text);
+}
+.lsecbtn b{margin-inline-start:auto;background:rgba(245,197,66,.16);color:#F5C542;border:1px solid rgba(245,197,66,.35);
+  font-size:var(--fs-xs);padding:0 var(--s2);height:20px;display:inline-flex;align-items:center}
+.lsecbtn .lchev{color:var(--muted)}
+.lsecbtn.closed + .lsub{display:none}
+.lsub{font-size:var(--fs-s);line-height:1.6;color:var(--muted);padding:0 var(--s2)}
+.ldevrow{gap:var(--s2)}
+.ldev{height:var(--h-chip);padding:0 var(--s2);font-size:11.5px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text-2)}
+.ldev.on{background:var(--accent-dim);border-color:rgba(61,220,132,.5);color:var(--accent)}
+.lsum{gap:var(--s2)}
+.lsumcard{padding:var(--s3);gap:var(--s1)}
+.lsumtop b{font-size:var(--fs-m)}
+.lsumtop span{font-size:var(--fs-xs)}
+.lsumrow{font-size:var(--fs-s);gap:var(--s2)}
+.litem{padding:var(--s2);gap:var(--s2)}
+.litem img{width:48px;height:48px;border-radius:var(--r-sm)}
+.learninline{padding-bottom:0 !important}
+body.learn-mode #screen-scan{padding-bottom:var(--s5) !important}
+.learnstamp{margin:var(--s2) 0 var(--s1);font-size:var(--fs-xs);padding:3px var(--s3)}
+.learnnote{font-size:var(--fs-s);background:var(--surface);border:1px solid var(--line);color:var(--text-2);border-radius:var(--r-md);padding:var(--s3)}
+.learnhint{border-radius:var(--r-md);font-size:var(--fs-s);padding:var(--s2) var(--s3)}
+
+/* ---------- ٤) الهيدر والتنقّل ---------- */
+.learnpill{display:none !important}
+.tab{padding:var(--s2) var(--s1);font-size:var(--fs-xs);gap:var(--s1)}
+.tab.active{background:rgba(61,220,132,.12)}
+.tabbar{padding:var(--s2) var(--pad) calc(var(--s2) + var(--safe-b))}
+
+/* ---------- ٥) الكاميرا ---------- */
+.camhead-btn{
+  height:40px;min-width:88px;padding:0 var(--s3);justify-content:center;
+  font-size:var(--fs-s);font-weight:700;border-radius:var(--r-sm) !important;
+}
+.camctl .btn,.camctl .pickbtn2{height:var(--h-btn);border-radius:var(--r-md) !important;font-size:var(--fs-m)}
+.camchips .cc{height:var(--h-chip);padding:0 var(--s3);font-size:var(--fs-s);border-radius:var(--r-sm) !important}
+.chip{font-size:var(--fs-s);padding:var(--s1) var(--s3);border-radius:var(--r-sm) !important}
+
+/* ---------- ٦) حركة ناعمة وثابتة (١٨٠ms) ---------- */
+.btn,.hero-pick,.hero-learn,.camhead-btn,.tab,.chip,.fchip,.camchips .cc,
+.lsecbtn,.dtoggle,.ldev,.lsumcard,.litem,.card,.pickbtn,.pickbtn2,.cnt-badge,.lsrc{
+  transition:background-color var(--dur) var(--ease),border-color var(--dur) var(--ease),
+             color var(--dur) var(--ease),transform var(--dur) var(--ease),opacity var(--dur) var(--ease);
+  will-change:auto;
+}
+.btn:active:not(:disabled),.camhead-btn:active,.fchip:active,.lsecbtn:active,.hero-learn:active,.hero-pick:active{
+  transform:scale(.985);
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
+}
+
+/* ---------- v10.147b: تصحيحات بعد المراجعة البصرية ---------- */
+.lsecbtn b:empty{display:none}
+.camchips,#camChips,#cropChips{
+  display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s2) !important;
+  overflow:visible !important;padding:0 !important;align-items:stretch;
+}
+.camchips .cc{justify-content:center;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.field.pick .pickbtn{width:28px;height:28px;border-radius:var(--r-sm);background:transparent;border:1px solid var(--line);color:var(--muted)}
+.field.pick .pickbtn svg{width:16px;height:16px}
+/* مقابض الإطار: وزن واحد للدواير والشرايط */
+.tkh{width:20px;height:20px;border-width:2px}
+.tkh-n,.tkh-s{height:18px;border-radius:6px;inset-inline:24px}
+.tkh-e,.tkh-w{width:18px;border-radius:6px;top:24px;bottom:24px}
+/* ---------- v10.147c ---------- */
+.chips button,.chips.tight button,.chips.cols button,.chips.brands button{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  height:var(--h-chip);padding:0 var(--s3);font-size:var(--fs-s);font-weight:700;
+  white-space:nowrap;border-radius:var(--r-sm) !important;
+  background:var(--surface-2);border:1px solid var(--line);color:var(--text-2);
+}
+.chips button.on{background:var(--accent-dim);border-color:rgba(61,220,132,.5);color:var(--accent)}
+.chips.tight{padding:0 0 var(--s2);gap:var(--s2)}
+.rvbody{padding-bottom:calc(var(--rvfoot-h, 84px) + var(--s5))}
+.field input{text-align:start}
+.field.pick input{padding-inline-end:40px}
+.fchips-top{grid-template-columns:repeat(2,minmax(0,1fr))}
+.chips.tight{justify-content:flex-start;align-items:center}
+.tkh-n,.tkh-s{width:auto;height:18px;inset-inline:24px;border-radius:6px}
+.tkh-e,.tkh-w{height:auto;width:18px;top:24px;bottom:24px;border-radius:6px}
+.lsecbtn b{width:auto;min-width:20px;height:20px;line-height:18px;font-size:var(--fs-xs);padding:0 6px;display:inline-flex;align-items:center;justify-content:center}
+/* عناصر السجل: زرار حذف هادي، ومكان الصورة بحد سادة */
+.ldel{width:34px;height:34px;border-radius:var(--r-sm);background:transparent;border:1px solid var(--line);color:var(--muted)}
+.ldel:active{color:var(--danger);border-color:rgba(255,110,110,.45)}
+.litem .lnoimg,.lnoimg{width:48px;height:48px;border-radius:var(--r-sm);border:1px solid var(--line);background:rgba(255,255,255,.03);display:grid;place-items:center;color:var(--muted)}
