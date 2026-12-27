@@ -1644,3 +1644,7 @@ body.learn-mode .scanhero .btn.hero-scan span{white-space:nowrap;overflow:hidden
 .camfull .cam .cam-top{position:absolute;top:8px;inset-inline-start:10px;z-index:8}
 .camfull .cam .camhint{bottom:8px}
 body.camfull-open .cam{aspect-ratio:1/1 !important;height:auto !important;max-height:none !important;width:calc(100% - 24px) !important;margin:0 12px !important}
+/* v10.159: الشاتر في النص تحت خالص زي كاميرا الموبايل */
+.camfull .camctl{margin-top:auto;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 14px)}
+.camfull .camshutter{width:86px;height:86px}
+.camfull .camshutter .shut-in{width:70px;height:70px}
