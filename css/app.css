@@ -1205,3 +1205,8 @@ body:not(.has-draft) #screen-scan{padding-bottom:6px}
 #storageChips,#ramChips,#colourChips{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-bottom:6px}
 #storageChips::-webkit-scrollbar,#ramChips::-webkit-scrollbar,#colourChips::-webkit-scrollbar{display:none}
 #storageChips button,#ramChips button,#colourChips button{flex:0 0 auto}
+/* صف المساحة والرام في حقل واحد */
+.srfield .srwrap{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
+.srfield .srwrap input{flex:1 1 0;min-width:0;text-align:center}
+.srfield .srslash{color:#5F7284;font-weight:700}
+.srfield .fhint b{color:#9BE9B8;font-weight:800;text-decoration:underline;cursor:pointer}
