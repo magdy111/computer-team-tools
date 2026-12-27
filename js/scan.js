@@ -200,7 +200,8 @@
 
   async function openStream() {
     const md = navigator.mediaDevices;
-    const base = { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } };
+    /* v10.153: معاينة خفيفة — 720p بـ15 إطار/ثانية كفاية للمعاينة، واللقطة بتاخد أعلى دقة متاحة من ImageCapture */
+    const base = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 15, max: 20 } };
     const tries = [
       { audio: false, video: Object.assign({ facingMode: { exact: 'environment' } }, base) },
       { audio: false, video: Object.assign({ facingMode: 'environment' }, base) },
@@ -389,12 +390,27 @@
   /* صورة ثابتة بأقصى دقة: takePhoto الأول (دقة السينسور)، وبعده grabFrame، وبعده إطار الفيديو */
   /* صورة ثابتة بدقة السينسور بس. مفيش بديل من فريم الفيديو — القراءة من صورة حقيقية */
   async function captureStill(el) {
+    /* v10.153: لقطة واحدة — ImageCapture الأول، ولو فشل canvas من الفيديو (مفيش رجوع بـnull) */
     if (imageCapture && imageCapture.takePhoto) {
       try {
+        const t0 = Date.now();
         const blob = await imageCapture.takePhoto();
         const bmp = await createImageBitmap(blob);
-        if (bmp && bmp.width) return { src: bmp, w: bmp.width, h: bmp.height, kind: 'photo' };
-      } catch (e) { return null; }
+        if (bmp && bmp.width) {
+          debug.still = { kind: 'photo', w: bmp.width, h: bmp.height, bytes: blob.size || 0, ms: Date.now() - t0 };
+          return { src: bmp, w: bmp.width, h: bmp.height, kind: 'photo' };
+        }
+      } catch (e) { debug.stillErr = (e && e.name) || 'photo-failed'; }
+    }
+    const video = el || videoEl;
+    if (video && video.videoWidth) {
+      const t1 = Date.now();
+      const w = video.videoWidth, h = video.videoHeight;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.getContext('2d').drawImage(video, 0, 0, w, h);
+      debug.still = { kind: 'canvas', w: w, h: h, bytes: 0, ms: Date.now() - t1 };
+      return { src: c, w: w, h: h, kind: 'canvas' };
     }
     return null;
   }
