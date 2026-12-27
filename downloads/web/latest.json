@@ -1,8 +1,356 @@
 {
  "version": "v10.89",
- "sha256": "df6047503ff3b96a08884a6a5fd265dfcd602df6b2c17461768b7c2601485a88",
- "size": 5135716,
+ "sha256": "265e462ac69d9a93cbfa23681003e0073d040c81998e7a2bc141224347bc7ee3",
+ "size": 5135678,
+ "count": 69,
  "files": [
+  {
+   "path": "app-version.json",
+   "size": 48,
+   "sha256": "d1dd495ca8d0bed91f19643bd93fe8af844080f2bc964a5251742a5787a2d7e6"
+  },
+  {
+   "path": "brands/apple.json",
+   "size": 579,
+   "sha256": "0dc7c9f5d4ae0b3165736a6948482263db07ac07f4f3fe021a5fcfe68ed34022"
+  },
+  {
+   "path": "brands/google.json",
+   "size": 543,
+   "sha256": "2c7bd3bfad90a274b7416eb3c9153a0b5d8fdc5a21a226ccf55989c511c17ef8"
+  },
+  {
+   "path": "brands/honor.json",
+   "size": 509,
+   "sha256": "308adda00b12fd1edd64cfe9063c0cddd90bac333e21376173a95ce719aad2c1"
+  },
+  {
+   "path": "brands/huawei.json",
+   "size": 570,
+   "sha256": "1c6ee10558599ef739dbc15344c6fb2d1527ec05260ed71ad3833df21dd3c0db"
+  },
+  {
+   "path": "brands/index.json",
+   "size": 296,
+   "sha256": "354c3ca960bb4fba17145e4b9b9b75836bf9bcc174ab51076fb151788bf8cd22"
+  },
+  {
+   "path": "brands/infinix.json",
+   "size": 534,
+   "sha256": "3efa2223d67bc5cb717232aead75b1f2a1af1cfc86d423106e48703197bda873"
+  },
+  {
+   "path": "brands/itel.json",
+   "size": 588,
+   "sha256": "7d76d1426870505bf7e24da69ae538827f5d714d5afce9dcd7796bcd8952f08d"
+  },
+  {
+   "path": "brands/lg.json",
+   "size": 491,
+   "sha256": "0b496993c358e883e1569b0be185eea23a0358fe8ef828b2591c7917f0007d7f"
+  },
+  {
+   "path": "brands/motorola.json",
+   "size": 545,
+   "sha256": "abf1090bd5840428feafbd1a33742dcdf531c61f4cc7dd79b8232669f25a900f"
+  },
+  {
+   "path": "brands/nokia.json",
+   "size": 474,
+   "sha256": "12029e365364cdad8671e85427c27bd7b631c67732f4e748592f509c179e2ef4"
+  },
+  {
+   "path": "brands/oneplus.json",
+   "size": 530,
+   "sha256": "1c7d72e20c88c5ceef33095e99f04cec901825002c67b2c7bd7999603c91073d"
+  },
+  {
+   "path": "brands/oppo.json",
+   "size": 550,
+   "sha256": "97302058af51ee9ef1c2388aeaf58febc050f7d0b7c53e6b4b8a6d7a2c744301"
+  },
+  {
+   "path": "brands/realme.json",
+   "size": 524,
+   "sha256": "8a4fa93d75cfffc0b616ebe1b0ea9e18252ce241af54170dc34c8da4363438cc"
+  },
+  {
+   "path": "brands/samsung.json",
+   "size": 628,
+   "sha256": "dc92372a2d12a212af42718431cd998da63148dcd779e5a9c3d3c5cbbcf104e0"
+  },
+  {
+   "path": "brands/sony.json",
+   "size": 497,
+   "sha256": "1ab4503797742245adf6dc976f27d70493a1368941120791f89cfb5439a29d92"
+  },
+  {
+   "path": "brands/tecno.json",
+   "size": 610,
+   "sha256": "893a6967724f449b8c368b8e79ac1060a1df84191a2d0d5d7e5853a7c776f310"
+  },
+  {
+   "path": "brands/vivo.json",
+   "size": 530,
+   "sha256": "4fcd978bffa326a824d8249eb7304db5de52e19bccd4e447d26fb69b29676018"
+  },
+  {
+   "path": "brands/xiaomi.json",
+   "size": 642,
+   "sha256": "a7766c2840485f1617f5ebe202328c34ef5e881b848ea0fb7097ee7695620254"
+  },
+  {
+   "path": "catalog/phones.json",
+   "size": 137513,
+   "sha256": "a7d1722ecb06b01839ca3c98faf6642824dcf6de7a7a4126521be81839169ba4"
+  },
+  {
+   "path": "catalog/version.json",
+   "size": 93,
+   "sha256": "c52c30c28da00741cb4bc175f8e0ba5c5cc6b4ef67d0960af994fd216488569a"
+  },
+  {
+   "path": "css/app.css",
+   "size": 79407,
+   "sha256": "568ae2eff56d1f1168b95ac0554139c0e1de4196e07ba23b597ca85512484c1c"
+  },
+  {
+   "path": "css/fonts.css",
+   "size": 1498,
+   "sha256": "63b41ad6b920d606cee8cb40b3da9c4052bb83f76b652aa3fa0e00b8d4ae65b7"
+  },
+  {
+   "path": "fonts/noto-sans-arabic-arabic.woff2",
+   "size": 166152,
+   "sha256": "69cdf0bf005fdc9cc13fb5a8581697eb9ba8f761aeaf255fc717d14c62c38891"
+  },
+  {
+   "path": "fonts/noto-sans-arabic-latin.woff2",
+   "size": 31368,
+   "sha256": "20d51311e187e0ff5be9d6fe24f099e97be6cc583078d6f271c74d68920cd1e0"
+  },
+  {
+   "path": "fonts/roboto-mono-latin.woff2",
+   "size": 32752,
+   "sha256": "2ed6ac9efae6d21f51b2946176a0eef79a4043d643f9ac976e66d7fc4d57803a"
+  },
+  {
+   "path": "icons/apple-touch-icon.png",
+   "size": 9817,
+   "sha256": "557711a1b8ebd844b47a046eb88341706731611920c225eb1f21120e5501fb6f"
+  },
+  {
+   "path": "icons/favicon-32.png",
+   "size": 1762,
+   "sha256": "c8f2751667d5b5690b0245b04619e798d0ea619c4d2774e33d9a739474c76e25"
+  },
+  {
+   "path": "icons/icon-192.png",
+   "size": 31436,
+   "sha256": "7858efcdf2a08f45e421351e61d9237dd0c768c5d6bd73e3b41dc7108fee6267"
+  },
+  {
+   "path": "icons/icon-512.png",
+   "size": 176311,
+   "sha256": "5b3a4f5a0c0c533f546d86a480a928f1b37a8130cc5cc17a37f726aba08586bd"
+  },
+  {
+   "path": "icons/icon-maskable-512.png",
+   "size": 33823,
+   "sha256": "12c11aeed47fb9f1e015a4b5728a8aec8140c3b17de4a46b0504afac90f094ea"
+  },
+  {
+   "path": "index.html",
+   "size": 29114,
+   "sha256": "00b62e9dabe2c2d6ec277c0338d62edacbaea5eb759bacb649994ad5304253fb"
+  },
+  {
+   "path": "js/app.js",
+   "size": 438224,
+   "sha256": "4e3820eebb0939c90657d87bcbbbb3c70bd256a7c9802ed6c90a606f8c42e5c2"
+  },
+  {
+   "path": "js/brands.js",
+   "size": 5172,
+   "sha256": "fd25633b705e86bda93f47c53059204454ed4e7103aff7ec0ff9ffe5d6d88d3a"
+  },
+  {
+   "path": "js/db.js",
+   "size": 2669,
+   "sha256": "fce9dc44885d49db25d90127de32fbb9d10f85aeac164f996d73fa06761730b4"
+  },
+  {
+   "path": "js/i18n.js",
+   "size": 77848,
+   "sha256": "0e45e84010272c8e4fc1b2fcaffee8a18a920c4383f4f12af125e9798b3a3f76"
+  },
+  {
+   "path": "js/label.js",
+   "size": 8454,
+   "sha256": "e1b844e551ccddf216a213c0609901d174decbca43a5925812fa917317b3f8d6"
+  },
+  {
+   "path": "js/ocr.js",
+   "size": 38930,
+   "sha256": "710b9867ee924115e8ac7cf130e18c50f44d18de60961e3db493b41b285b6166"
+  },
+  {
+   "path": "js/scan.js",
+   "size": 17581,
+   "sha256": "63d4e6a70687a94dcd4e5cda668aa6c15676f6bf444af7c5ae51730058061cfe"
+  },
+  {
+   "path": "js/xlsx.js",
+   "size": 10042,
+   "sha256": "3dd3469197b415beb01c315936b43083ea02214a0bc9cc7eb063c4030038c194"
+  },
+  {
+   "path": "manifest.webmanifest",
+   "size": 955,
+   "sha256": "3c543a459dd9ec783946dfa3843c1c66dd17b7f897d45d4e38e0642824f89495"
+  },
+  {
+   "path": "sw.js",
+   "size": 4711,
+   "sha256": "616b27618449f96290f65c7be6ef70c4a255cd28bc5e29a44c4f755410f895e1"
+  },
+  {
+   "path": "tac/apple.json",
+   "size": 44603,
+   "sha256": "25822d71263411b2c485dd3ca9cda46381821ca82c4370ff0476ba52ad5da8e7"
+  },
+  {
+   "path": "tac/era-2020-plus.json",
+   "size": 71110,
+   "sha256": "95637943ffce1caabf75a4680f2f75733abab858178d341e12b6bf9e750d624d"
+  },
+  {
+   "path": "tac/huawei-old.json",
+   "size": 3229,
+   "sha256": "f8647b63c3057689a2dc286bcd8aec79ea9ad04880d3e189a3096570037e9b3d"
+  },
+  {
+   "path": "tac/index.json",
+   "size": 701,
+   "sha256": "a66a1d7b38a1af062c9dd3fc585ddf6cf838075ad72753cd526f780962e7a44c"
+  },
+  {
+   "path": "tac/motorola-old.json",
+   "size": 344,
+   "sha256": "9ba954c33c134d4dffcc0dceaf03d67571cd65d4e6ed060d36804f0488c867b5"
+  },
+  {
+   "path": "tac/nokia-old.json",
+   "size": 945,
+   "sha256": "ba93a06b7ed80ac66f9c9eb70c231ebbcd5b2f351de3bf5a12fe258741a232e8"
+  },
+  {
+   "path": "tac/oppo-old.json",
+   "size": 2267,
+   "sha256": "54415efb04ba3bc64844c3c319b234d1bd682adcb023773f034313c02449cf98"
+  },
+  {
+   "path": "tac/others-old.json",
+   "size": 3698,
+   "sha256": "31a15fae5a3a7b9e6d44add0e415bd5b5cefaea1dbc0ee06ed25c1830e17c3e7"
+  },
+  {
+   "path": "tac/others.json",
+   "size": 38110,
+   "sha256": "f99562ea52ebc2dd2229ec0e480858941d78d79daaa96b1707dcdbbd8e1e84a9"
+  },
+  {
+   "path": "tac/samsung-2017-2018.json",
+   "size": 13389,
+   "sha256": "f8b0338c78b64b2a0ac6ed9885619fa126ef5c92153151360a9e205289c02aee"
+  },
+  {
+   "path": "tac/samsung-2019-2020.json",
+   "size": 33720,
+   "sha256": "7f3d7cf0d6bed73c3739a2b58d79b5773a9de30230df7d4855fe438e798dd7d1"
+  },
+  {
+   "path": "tac/samsung-legacy.json",
+   "size": 13341,
+   "sha256": "08fad13224d542d7b6cd085d0d34004e1fd58d600a940c1a155928011256a394"
+  },
+  {
+   "path": "tac/samsung.json",
+   "size": 88498,
+   "sha256": "7897874b48076e637f7261034c9ae2abfa873ce45fd3565de73614b7ce3dbc70"
+  },
+  {
+   "path": "tac/tac.json",
+   "size": 60167,
+   "sha256": "54a6b1e40bf6d1433211bad226ea7fa01fb429b215826d58b9af6d798e9a18f6"
+  },
+  {
+   "path": "tac/transsion.json",
+   "size": 59157,
+   "sha256": "e17af9bff0c3085e23ecb7c015c06a59a93bea6b54bf6d85f475edb95508d3d7"
+  },
+  {
+   "path": "tac/xiaomi-old.json",
+   "size": 17691,
+   "sha256": "dbb9323f107a0e5032f5a261a04fcd88ffe500717ee54b71ca5afac88da82e08"
+  },
+  {
+   "path": "tac/xiaomi.json",
+   "size": 25185,
+   "sha256": "f7cef2a5ec216a7aa06fb1456b99034a48928cf3d2f7d5e9f14b7e6e7dd5cec3"
+  },
+  {
+   "path": "vendor/bwip-qr.min.js",
+   "size": 1112458,
+   "sha256": "7b0d2d1ca2f1cfcbb20383acc9f22991bd0c0aca6fd5b80828d37922cb0c1cd6"
+  },
+  {
+   "path": "vendor/qr.min.js",
+   "size": 757,
+   "sha256": "568d0cffe7a106b0ac4a140ad11958668fe7e08082e68dcf95586048fe17200f"
+  },
+  {
+   "path": "vendor/tesseract/core.js",
+   "size": 3938657,
+   "sha256": "ce20eda9533cbed1e6c2b4276fbae1e0adc61b6754b5513084be601787b457cf"
+  },
+  {
+   "path": "vendor/tesseract/eng.traineddata",
+   "size": 4113088,
+   "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2"
+  },
+  {
+   "path": "vendor/tesseract/tesseract.min.js",
+   "size": 66695,
+   "sha256": "a8e29918d098b2b06e1012bdaeffb4aec0445c5d5654709023e0bd1f442a80e8"
+  },
+  {
+   "path": "vendor/tesseract/worker.min.js",
+   "size": 123724,
+   "sha256": "aca1229639fc9907d86f96e825955a2b7c5716d17f3bc3acd71f9c7ab66181fc"
+  },
+  {
+   "path": "vendor/zxing.min.js",
+   "size": 336008,
+   "sha256": "d7cc8f69dd70bdcf3ac00c9ae572bf2acb9f4132ba379c72df842e4db918652d"
+  },
+  {
+   "path": "vendor/zxingwasm/reader.js",
+   "size": 44273,
+   "sha256": "456a27a109cfc6019695f19de634e8aac9e92b0b984757036de467a3c4f31057"
+  },
+  {
+   "path": "vendor/zxingwasm/zxing_reader.wasm",
+   "size": 958792,
+   "sha256": "98354cd653ca45dd875673c34ab4b0e995672f3eda758d6ab79a1ed8b77811f1"
+  },
+  {
+   "path": "version.json",
+   "size": 1099,
+   "sha256": "2ea1087b0c3c6efcc2367b8a5bcacf502b977c955a86a18499cfde5ffae9de86"
+  }
+ ],
+ "paths": [
   "app-version.json",
   "brands/apple.json",
   "brands/google.json",
@@ -73,6 +421,5 @@
   "vendor/zxingwasm/zxing_reader.wasm",
   "version.json"
  ],
- "count": 69,
  "published": "2026-12-27"
 }
