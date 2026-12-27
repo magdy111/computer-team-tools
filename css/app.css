@@ -1805,3 +1805,8 @@ body{line-height:var(--lh-ar);-webkit-font-smoothing:antialiased;text-rendering:
 .stats-model summary{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;font-size:12.5px;cursor:pointer}
 .stats-model summary b{color:#7BE39B;font-weight:600}
 .stats-mbody{padding:0 12px 10px;font-size:12px;color:#A9B7C4}
+
+/* v10.194: زرار التدوير وشريط الاختيار المتعدد */
+.crop-rot,.crop-batch-stop{border:1px solid var(--line-2);background:rgba(255,255,255,.05);color:#CFF7E0;border-radius:10px;padding:7px 10px;font-size:12px;font-weight:600}
+.crop-rot:active,.crop-batch-stop:active{background:rgba(61,200,100,.18)}
+.crop-batch{font-size:12px;font-weight:700;color:#7BE39B;background:rgba(61,200,100,.14);border:1px solid rgba(61,200,100,.4);border-radius:10px;padding:6px 10px}
