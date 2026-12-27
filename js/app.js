@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.56';
+  const APP_VERSION = 'v10.57';
 
   const state = {
     devices: [],
@@ -4974,8 +4974,9 @@
   function memberRowHtml(m) {
     const me = deviceId();
     const badges = [];
-    const isHeadNow = !!(m.isHead || (m.permissions && m.permissions.admin) || m.ownerMember);
-    const roleText = isHeadNow ? T('roleAdmin') : (m.role ? roleLabel(m.role) : '');
+    const isHeadNow = !!(m.isHead || (m.permissions && m.permissions.admin));
+    /* v10.57: المالك ليه شيب «المالك» بس — ومش رئيس قسم */
+    const roleText = m.ownerMember ? T('roleOwner') : (isHeadNow ? T('roleAdmin') : (m.role ? roleLabel(m.role) : ''));
     /* الـbadge مايتكررش لو هو نفسه الدور أو فاضي */
     const norm = (v) => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
     const ROLE_ALIASES = ['رئيس قسم', 'مسؤول قسم', 'head of department', 'team leader', 'admin', 'manager'];
@@ -5535,7 +5536,7 @@
       rows.push({ key: 'reports', title: T('needReport'), detail: T('admRepLine', { s: num(rep.shots || 0), a: num(rep.readOk || 0), b: num(rep.readPartial || 0), c: num(rep.readFail || 0), d: num(rep.saves || 0), m: num(Math.round(Number(rep.avgMs) || 0)) }) });
     }
     const heads = {};
-    members.forEach(m => { if (isHeadMember(m)) heads[m.branchId || ''] = 1; });
+    members.forEach(m => { if (!m.ownerMember && isHeadMember(m)) heads[m.branchId || ''] = 1; });
     const noHead = branches.filter(b => !heads[b.branchId || '']).length;
     if (noHead) rows.push({ key: 'branches', title: T('needNoHead'), detail: arCount(noHead, ['فرع واحد من غير رئيس قسم', 'فرعان من غير رئيس قسم', '{n} فروع من غير رئيس قسم', '{n} فرعًا من غير رئيس قسم'], 'branch without a head', 'branches without a head') });
     const susp = members.filter(m => m.suspended === true || String(m.status || '') === 'suspended').length;
@@ -6679,7 +6680,7 @@
     const rows = list.map(m => {
       const nm = m.owner || m.name || T('memberNoName');
       const emp = m.employeeCode || '';
-      const st = memberStateText(m);
+      const st = m.ownerMember ? T('roleOwner') : memberStateText(m);
       return '<div class="member ro"><div class="mmain"><b>' + esc(nm) + '</b>' +
         (emp ? ' <i class="mbadge">' + esc(emp) + '</i>' : '') +
         ' <i class="mrole">' + esc(st) + '</i>' +
@@ -6752,7 +6753,7 @@
   function pinErrorMsg(status, d) {
     const code = (d && d.error) || '';
     const left = d && Number(d.attemptsLeft);
-    if (code === 'pin_invalid' || code === 'unknown_code' || status === 401) {
+    if (code === 'pin_invalid' || code === 'unknown_code' || code === 'invalid_credentials' || status === 401) {
       /* عمرنا ما بنقول الكود غلط ولا الرقم السري غلط — رسالة واحدة */
       return T('pinWrong') + (left > 0 ? ' · ' + T('pinLeft', { n: num(left) }) : '');
     }
