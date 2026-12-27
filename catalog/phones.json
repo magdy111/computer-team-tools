@@ -11787,7 +11787,7 @@
     "أزرق سماوي",
     "أسود",
     "أبيض",
-    "فضي ظلّي",
+    "فضي رماديّي",
     "وردي ذهبي"
    ],
    "storages": [
@@ -11882,7 +11882,7 @@
     "أزرق سماوي",
     "أسود",
     "أبيض",
-    "فضي ظلّي",
+    "فضي رماديّي",
     "وردي ذهبي"
    ],
    "storages": [
@@ -11935,7 +11935,7 @@
     "أزرق سماوي",
     "أسود",
     "أبيض",
-    "فضي ظلّي",
+    "فضي رماديّي",
     "وردي ذهبي"
    ],
    "storages": [
@@ -12293,7 +12293,7 @@
    ],
    "colorsAr": [
     "أزرق ظلّي",
-    "فضي ظلّي",
+    "فضي رماديّي",
     "أسود",
     "نعناعي"
    ],
@@ -21059,6 +21059,217 @@
    ],
    "code": "SM-M556B",
    "spec_source": "GSMArena spec page (colors) + Samsung SM- model numbers"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy S25 Ultra",
+   "network": "5G",
+   "storage": [
+    "256",
+    "512",
+    "1TB"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2025",
+   "colors": [
+    "Titanium Silver Blue",
+    "Titanium Black",
+    "Titanium White Silver",
+    "Titanium Gray",
+    "Titanium Jade Green",
+    "Titanium Jet Black",
+    "Titanium Pink Gold"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "SM-S938B",
+    "SM-S938B/DS",
+    "SM-S938U",
+    "SM-S938U1",
+    "SM-S938W",
+    "SM-S938N",
+    "SM-S9380",
+    "SM-S938E",
+    "SM-S938E/DS"
+   ],
+   "code": "SM-S938B",
+   "source": "gsmarena",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_s25_ultra-13322.php",
+   "colorsAr": [
+    "تيتانيوم أزرق فضي",
+    "تيتانيوم أسود",
+    "تيتانيوم أبيض فضي",
+    "تيتانيوم رمادي",
+    "تيتانيوم أخضر جادي",
+    "تيتانيوم أسود حالك",
+    "تيتانيوم ذهبي وردي"
+   ]
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy S25+",
+   "network": "5G",
+   "storage": [
+    "256",
+    "512"
+   ],
+   "ram": [
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2025",
+   "colors": [
+    "Icy Blue",
+    "Mint",
+    "Navy",
+    "Silver Shadow",
+    "Pink Gold",
+    "Coral Red",
+    "Blue Black"
+   ],
+   "storages": [
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "12GB"
+   ],
+   "model_codes": [
+    "SM-S936B",
+    "SM-S936B/DS",
+    "SM-S936U",
+    "SM-S936U1",
+    "SM-S936W",
+    "SM-S936N",
+    "SM-S9360",
+    "SM-S936E",
+    "SM-S936E/DS"
+   ],
+   "code": "SM-S936B",
+   "source": "gsmarena",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_s25_plus-13609.php",
+   "colorsAr": [
+    "أزرق ثلجي",
+    "نعناعي",
+    "كحلي",
+    "فضي رمادي",
+    "ذهبي وردي",
+    "أحمر مرجاني",
+    "أسود مزرق"
+   ]
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy S25",
+   "network": "5G",
+   "storage": [
+    "128",
+    "256",
+    "512"
+   ],
+   "ram": [
+    "8",
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2025",
+   "colors": [
+    "Icy Blue",
+    "Mint",
+    "Navy",
+    "Silver Shadow",
+    "Pink Gold",
+    "Coral Red",
+    "Blue Black"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "SM-S931B",
+    "SM-S931B/DS",
+    "SM-S931U",
+    "SM-S931U1",
+    "SM-S931W",
+    "SM-S931N",
+    "SM-S9310",
+    "SM-S931E",
+    "SM-S931E/DS"
+   ],
+   "code": "SM-S931B",
+   "source": "gsmarena",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_s25-13610.php",
+   "colorsAr": [
+    "أزرق ثلجي",
+    "نعناعي",
+    "كحلي",
+    "فضي رمادي",
+    "ذهبي وردي",
+    "أحمر مرجاني",
+    "أسود مزرق"
+   ]
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A06",
+   "network": "4G",
+   "storage": [
+    "64",
+    "128"
+   ],
+   "ram": [
+    "4",
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2024",
+   "colors": [
+    "Blue",
+    "Gold",
+    "White"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "SM-A065F",
+    "SM-A065F/DS",
+    "SM-A065M",
+    "SM-A065M/DS"
+   ],
+   "code": "SM-A065F",
+   "source": "gsmarena",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a06-13212.php",
+   "colorsAr": [
+    "أزرق",
+    "ذهبي",
+    "أبيض"
+   ]
   }
  ]
 }
