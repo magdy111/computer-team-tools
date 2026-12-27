@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.171';
+  const APP_VERSION = 'v10.172';
 
   const state = {
     devices: [],
@@ -10086,6 +10086,10 @@
 
   /* جسر غلاف الأندرويد: بيظهر صف «إعداد الجهاز / التوجيه» بس لو الجسر موجود.
      على الويب في المتصفح مفيش جسر، فالصف مش بيظهر خالص. */
+  function shellDiagReady() {
+    try { return !!(window.DeviceLogShell && typeof window.DeviceLogShell.openDiagnostics === 'function'); } catch (e) { return false; }
+  }
+
   function shellReady() {
     try {
       return !!(window.DeviceLogShell && typeof window.DeviceLogShell.openSetup === 'function');
@@ -10273,6 +10277,7 @@
         '<div class="setdesc">' + esc(T('learnModeDesc')) + '</div>') +
       settingsGroup(T('setGroupDiag'),
         setRow(T('setDevice'), devLabel()) +
+        (shellDiagReady() ? setBtn(T('diagApp'), 'btnDiagApp') : '') +
         setBtn(T('logNow'), 'btnLogNow') +
         setBtn(T('logDownload'), 'btnDlog')) +
       (shellReady() ? settingsGroup(T('setGroupDevice'), setBtn(T('setupRow'), 'btnSetup')) : '') +
@@ -10298,6 +10303,10 @@
     if (pinBtn) pinBtn.addEventListener('click', () => openPinForm(pinBtn));
     const lnBtn = $('#btnLogNow');
     if (lnBtn) lnBtn.addEventListener('click', () => { sendLogNow(lnBtn); });
+    const diagBtn = $('#btnDiagApp');
+    if (diagBtn) diagBtn.addEventListener('click', () => {
+      try { window.DeviceLogShell.openDiagnostics(); } catch (e) {}
+    });
     const dlBtn = $('#btnDlog');
     if (dlBtn) dlBtn.addEventListener('click', dlogExport);
     /* صفحة مزامنة الفريق اتشالت من الإعدادات — المزامنة مكانها شاشة الفريق */
