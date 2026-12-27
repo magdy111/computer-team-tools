@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.112';
+  const APP_VERSION = 'v10.113';
 
   const state = {
     devices: [],
@@ -1216,17 +1216,42 @@
       { k: 'imei1', label: 'IMEI 1' },
       { k: 'imei2', label: 'IMEI 2' },
       { k: 'serial', label: lab('#lSerial', T('lSerial')) },
-      { k: 'storage', label: T('lSR') }
+      { k: 'storage', label: T('lSR') },
+      { k: 'colour', label: lab('#lColour', T('lColour')) }
     ];
     el.innerHTML = rows.map(r => {
       const conf = r.k === 'name' ? nameConfidence() : null;
-      const unsure = (state.unsure && state.unsure[r.k]) || (conf && conf.level === 'conflict');
-      const val = r.k === 'storage' ? d.storage : d[r.k];
+      let unsure = (state.unsure && state.unsure[r.k]) || (conf && conf.level === 'conflict');
+      let val = r.k === 'storage' ? (d.storage || d.ram) : d[r.k];
+      /* نفس قواعد الكارت بالظبط: IMEI لازم Luhn، والسيريل الملتبس «مش متأكد»، وفئة غلط تبقى برتقالي */
+      if (r.k === 'imei1' || r.k === 'imei2') { if (val && !luhn(val)) { val = ''; unsure = false; } }
+      if (r.k === 'serial' && val && serialAmbiguous(val)) unsure = true;
+      if (r.k === 'storage' && val) { const chk = srCheck(d); if (chk && !chk.ok) unsure = true; }
       const soft = conf && conf.level === 'single';
       const cls = !val ? 'empty' : (unsure ? 'unsure' : (soft ? 'soft' : 'ok'));
       const txt = r.label + (unsure ? ' · ' + T('unsure') : '');
-      return '<span class="fchip ' + cls + '">' + esc(txt) + '</span>';
+      return '<button type="button" class="fchip ' + cls + '" data-goto="' + r.k + '">' + esc(txt) + '</button>';
     }).join('');
+  }
+
+  /* الضغط على شيب الحقل يوديك للحقل على طول */
+  function wireFieldChips() {
+    const el = $('#fieldChips');
+    if (!el || el.dataset.wired === '1') return;
+    el.dataset.wired = '1';
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-goto]');
+      if (!b) return;
+      const k = b.dataset.goto;
+      const target = k === 'storage' ? $('#srField') : (FIELD_IDS[k] ? $(FIELD_IDS[k]).closest('.field') : null);
+      if (!target) return;
+      haptic('tap');
+      try { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) {}
+      const inp = target.querySelector('input');
+      if (inp) setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (err) {} }, 260);
+      target.classList.add('rvfocus');
+      setTimeout(() => target.classList.remove('rvfocus'), 1500);
+    });
   }
 
   /* شريط شاشة الكاميرا: إيه اللي اتقطع خلاص، وإيه اللي ناقص، وإيه المشكوك فيه */
@@ -3480,6 +3505,9 @@
     const el = $('#tkFrame');
     if (!el) return;
     el.hidden = !on;
+    /* إطار واحد بس على الشاشة: المستطيل المرسوم القديم بيتشال طول ما إطار المقابض ظاهر */
+    const old = $('#camLabelBox');
+    if (on && old) old.hidden = true;
     if (on) tkApply();
   }
 
@@ -3795,6 +3823,8 @@
   }
 
   function showLabelBox(rect, ready, hold) {
+    /* الإطار الجديد (بمقابض) هو الوحيد اللي بيترسم — المستطيل القديم بيتشال */
+    if ($('#tkFrame') && !$('#tkFrame').hidden) { const old = $('#camLabelBox'); if (old) old.hidden = true; return; }
     const el = $('#camLabelBox');
     if (!el) return;
     const cam = $('#cam');
@@ -8686,6 +8716,7 @@
       if (el) { el.scrollIntoView({ block: 'center' }); }
     });
     try { tkLoad(); tkWire(); tkApply(); } catch (e) {}
+    try { wireFieldChips(); } catch (e) {}
 
     $('#btnShot').addEventListener('click', async () => {
       if (!Scanner.isActive()) { const st = $('#btnStart'); if (st) st.click(); return; }
