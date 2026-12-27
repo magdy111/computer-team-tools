@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.50';
+  const APP_VERSION = 'v10.51';
 
   const state = {
     devices: [],
@@ -5306,13 +5306,13 @@
         esc(r.requestedName || r.employeeCode || T('memberNoName')) + '</b><span>' + esc([r.branchName || r.branchId || '', ago(r.createdAt)].filter(Boolean).join(' · ')) + '</span></div></div>').join('') +
       (repBad ? '<div class="row"><span class="pill">' + esc(T('ownRepPill')) + '</span><div class="txt"><b>' + esc(T('ownRepToday')) + '</b><span>' +
         esc(T('admRepLine', { s: num(rep.shots || 0), a: num(rep.readOk || 0), b: num(rep.readPartial || 0), c: num(rep.readFail || 0), d: num(rep.saves || 0), m: num(Math.round(Number(rep.avgMs) || 0)) })) + '</span></div></div>' : '');
-    return '<div class="ogrid">' +
+    return '<div class="ocard" id="ownNeedsCard"><h3>' + esc(T('ownNeeds')) + '</h3><div id="ownNeeds">' + ownerNeedsHtml() + '</div></div>' +
+      '<div class="ogrid">' +
         '<div class="ostat"><b>' + num(st.br) + '</b><span>' + esc(T('ownBranches')) + '</span></div>' +
         '<div class="ostat"><b>' + num(st.mem) + '</b><span>' + esc(T('ownMembers')) + '</span></div>' +
         '<div class="ostat"><b>' + num(st.dev) + '</b><span>' + esc(T('ownDevices')) + '</span></div>' +
         '<div class="ostat"><b>' + num(st.rec) + '</b><span>' + esc(T('ownRecordsToday')) + '</span></div>' +
       '</div>' +
-      '<div class="ocard"><h3>' + esc(T('ownNeeds')) + '</h3><div id="ownNeeds">' + (needs || '<div class="soon">' + esc(T('ownNeedsNone')) + '</div>') + '</div></div>' +
       '<h4 class="osec">' + esc(T('ownActivity')) + '</h4><div class="ocard" id="ownAct"><div class="soon">' + esc(T('admSaving')) + '</div></div>' +
       '<h4 class="osec">' + esc(T('ownQuick')) + '</h4>' +
       '<div class="oacts"><button class="btn primary" id="ownAddBranch" type="button"><span>' + esc(T('brNewGo')) + '</span></button>' +
@@ -5390,18 +5390,89 @@
     $$('#adminBody .ostat b').forEach((el, i) => { if (i < vals.length) el.textContent = num(vals[i]); });
   }
 
+  const NEED_ICONS = { errors: 'i-x', requests: 'i-users', reports: 'i-list', branch: 'i-gear', suspended: 'i-x', nopin: 'i-check' };
+
+  /* v10.51: «محتاج تصرف» — شاشة واحدة، سطر لكل حاجة، بالأهمية، من غير تكرار */
+  function ownerNeedsRows() {
+    const rows = [];
+    const members = state.admin.members || [];
+    const branches = state.branches || [];
+    const reqs = state.admin.requests || [];
+    const rep = state.todayReport;
+    const errs = state.errReports || [];
+    const seen = Number(localStorage.getItem('dl.errSeenAt') || 0);
+    const newErrs = errs.filter(r => (Number(r.ts || r.at || 0) || 0) > seen);
+
+    if (newErrs.length) {
+      const last = newErrs.reduce((a, b) => Math.max(a, Number(b.ts || b.at || 0) || 0), 0);
+      rows.push({ key: 'errors', title: T('needErrors'), detail: arCount(newErrs.length, ['خطأ واحد جديد', 'خطأان جديدان', '{n} أخطاء جديدة', '{n} خطأ جديد'], 'new error', 'new errors') + (last ? ' · ' + ago(last) : '') });
+    }
+    if (reqs.length) {
+      const oldest = reqs.reduce((a, b) => Math.min(a, Number(b.createdAt || 0) || Date.now()), Date.now());
+      rows.push({ key: 'requests', title: T('needRequests'), detail: arCount(reqs.length, ['طلب واحد مستني', 'طلبان مستنيان', '{n} طلبات مستنية', '{n} طلبًا مستنيًا'], 'request', 'requests') + ' · ' + ago(oldest) });
+    }
+    if (rep && ((Number(rep.readFail) || 0) + (Number(rep.readPartial) || 0)) > 0) {
+      rows.push({ key: 'reports', title: T('needReport'), detail: T('admRepLine', { s: num(rep.shots || 0), a: num(rep.readOk || 0), b: num(rep.readPartial || 0), c: num(rep.readFail || 0), d: num(rep.saves || 0), m: num(Math.round(Number(rep.avgMs) || 0)) }) });
+    }
+    const heads = {};
+    members.forEach(m => { if (isHeadMember(m)) heads[m.branchId || ''] = 1; });
+    const noHead = branches.filter(b => !heads[b.branchId || '']).length;
+    if (noHead) rows.push({ key: 'branches', title: T('needNoHead'), detail: arCount(noHead, ['فرع واحد من غير رئيس قسم', 'فرعان من غير رئيس قسم', '{n} فروع من غير رئيس قسم', '{n} فرعًا من غير رئيس قسم'], 'branch without a head', 'branches without a head') });
+    const susp = members.filter(m => m.suspended === true || String(m.status || '') === 'suspended').length;
+    if (susp) rows.push({ key: 'suspended', title: T('needSuspended'), detail: arCount(susp, ['عضو واحد موقوف', 'عضوان موقوفان', '{n} أعضاء موقوفين', '{n} عضوًا موقوفًا'], 'suspended member', 'suspended members') });
+    const noPin = members.filter(m => m.pinSet === false && m.deviceId).length;
+    if (noPin) rows.push({ key: 'members', title: T('needNoPin'), detail: arCount(noPin, ['عضو واحد لسه من غير رقم سري', 'عضوان من غير رقم سري', '{n} أعضاء من غير رقم سري', '{n} عضوًا من غير رقم سري'], 'member without a PIN', 'members without a PIN') });
+    state.needsRows = rows;
+    state.needsCount = rows.length;
+    return rows;
+  }
+
+  function ownerNeedsHtml() {
+    const rows = ownerNeedsRows();
+    if (!rows.length) return '<div class="soon" id="ownNeedsEmpty">' + esc(T('ownNeedsNone')) + '</div>';
+    return rows.map(r => '<button type="button" class="needrow" data-need="' + esc(r.key) + '">' +
+      '<span class="nicon"><svg width="16" height="16"><use href="#' + (NEED_ICONS[r.key] || 'i-bell') + '"/></svg></span>' +
+      '<span class="ntext"><b>' + esc(r.title) + '</b><span class="nbody">' + esc(r.detail) + '</span></span>' +
+      '<svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>').join('');
+  }
+
+  function needOpen(key) {
+    if (key === 'errors') { state.ownerTab = 'log'; state.ownerInner = 'errors'; }
+    else if (key === 'requests') { state.ownerTab = 'members'; state.ownerInner = 'req'; }
+    else if (key === 'reports') { state.ownerTab = 'reports'; }
+    else if (key === 'branches') { state.ownerTab = 'branches'; }
+    else if (key === 'suspended' || key === 'members') { state.ownerTab = 'members'; state.ownerInner = 'list'; }
+    try { localStorage.setItem('dl.ownerTab', state.ownerTab); localStorage.setItem('dl.ownerInner', state.ownerInner || ''); } catch (e) {}
+    if (key === 'errors') { try { localStorage.setItem('dl.errSeenAt', String(Date.now())); } catch (e) {} }
+    renderAdmin();
+  }
+
+  async function loadOverviewNeeds() {
+    try {
+      const jobs = [];
+      if (!(state.admin.members || []).length) jobs.push(adminCall('/admin/members').then(o => { state.admin.members = (o && (o.members || o.items)) || []; }).catch(() => {}));
+      if (!(state.branches || []).length) jobs.push(adminCall('/admin/branches').then(o => { state.branches = (o && o.branches) || []; }).catch(() => {}));
+      jobs.push(adminCall('/admin/error-reports').then(o => {
+        const l = (o && (o.items || o.reports || o.errors || o.rows)) || [];
+        state.errReports = Array.isArray(l) ? l : [];
+      }).catch(() => {}));
+      await Promise.all(jobs);
+    } catch (e) {}
+    paintOwnerNeeds();
+    paintOwnerStats();
+  }
+
   function paintOwnerNeeds() {
     const box = $('#ownNeeds');
     if (!box) return;
-    const rep = state.todayReport;
-    const bad = rep && ((rep.readFail || 0) + (rep.readPartial || 0)) > 0;
-    const reqN = (state.admin.requests || []).length;
-    if (!bad && !reqN) { box.innerHTML = '<div class="soon">' + esc(T('ownNeedsNone')) + '</div>'; return; }
-    let html = (state.admin.requests || []).slice(0, 3).map(r => '<div class="row"><span class="pill warn">' + esc(T('ownReqPill')) + '</span><div class="txt"><b>' +
-      esc(r.requestedName || r.employeeCode || T('memberNoName')) + '</b><span>' + esc([r.branchName || r.branchId || '', ago(r.createdAt)].filter(Boolean).join(' · ')) + '</span></div></div>').join('');
-    if (bad) html += '<div class="row"><span class="pill">' + esc(T('ownRepPill')) + '</span><div class="txt"><b>' + esc(T('ownRepToday')) + '</b><span>' +
-      esc(T('admRepLine', { s: num(rep.shots || 0), a: num(rep.readOk || 0), b: num(rep.readPartial || 0), c: num(rep.readFail || 0), d: num(rep.saves || 0), m: num(Math.round(Number(rep.avgMs) || 0)) })) + '</span></div></div>';
-    box.innerHTML = html;
+    box.innerHTML = ownerNeedsHtml();
+    $$('#ownNeeds [data-need]').forEach(b => b.addEventListener('click', () => needOpen(b.dataset.need)));
+    const seg = document.querySelector('#adminBody [data-otab="overview"]');
+    if (seg) {
+      const old = seg.querySelector('.obadge');
+      if (old) old.remove();
+      if (state.needsCount) seg.insertAdjacentHTML('beforeend', ' <b class="obadge">' + num(state.needsCount) + '</b>');
+    }
   }
 
   function wireOwnerPanel() {
@@ -5421,6 +5492,8 @@
       /* الأرقام تتحدث في مكانها — ممنوع إعادة رسم كاملة (كانت بتعمل لوب) */
       if (!(state.branches || []).length) { loadBranchesOnly().catch(() => {}); }
       loadTodayReport().then(paintOwnerNeeds).catch(() => {});
+      loadOverviewNeeds().catch(() => {});
+      $$('#ownNeeds [data-need]').forEach(b => b.addEventListener('click', () => needOpen(b.dataset.need)));
       const ab = $('#ownAddBranch'); if (ab) ab.addEventListener('click', () => { state.ownerTab = 'branches'; renderAdmin(); });
       const ex = $('#ownExport'); if (ex) ex.addEventListener('click', serverExport);
       const bk = $('#ownBackup'); if (bk) bk.addEventListener('click', serverBackup);
