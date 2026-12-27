@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.194';
+  const APP_VERSION = 'v10.195';
 
   const state = {
     devices: [],
@@ -1990,6 +1990,47 @@
     } catch (e) { return { ok: false, reason: String((e && e.message) || e) }; }
   }
 
+  /* v10.195: طابور رفع التعلّم — دفعة كل ٣٠ ثانية أو ٦٠ عنصر */
+  const LEARN_Q_KEY = 'dl.learnQ';
+  let learnFlushBusy = false;
+  function learnQueueAll() {
+    try { return JSON.parse(localStorage.getItem(LEARN_Q_KEY) || '[]') || []; } catch (e) { return []; }
+  }
+  function learnQueueWrite(q) { try { localStorage.setItem(LEARN_Q_KEY, JSON.stringify(q || [])); } catch (e) {} }
+  function learnQueueAdd(rec) {
+    try {
+      const q = learnQueueAll();
+      q.push({ model: rec.model || '', final: rec.final || {}, cond: rec.cond || '', at: Date.now() });
+      while (q.length > 200) q.shift();
+      learnQueueWrite(q);
+      if (q.length >= 60) learnFlush().catch(() => {});
+    } catch (e) {}
+  }
+  async function learnFlush() {
+    if (learnFlushBusy) return { ok: false, reason: 'busy' };
+    const q = learnQueueAll();
+    if (!q.length) return { ok: false, reason: 'empty' };
+    learnFlushBusy = true;
+    try {
+      const chunk = q.slice(0, 60);
+      const r = await learnUploadBatch(chunk);
+      if (r && r.ok) {
+        const rest = learnQueueAll().slice(chunk.length);
+        learnQueueWrite(rest);
+        dlog('learn_flush', { sent: chunk.length, left: rest.length, res: r.res && r.res.learningVersion });
+        return { ok: true, sent: chunk.length, left: rest.length, res: r.res };
+      }
+      return { ok: false, res: r };
+    } finally { learnFlushBusy = false; }
+  }
+  function learnQueueStart() {
+    try {
+      setInterval(() => { learnFlush().catch(() => {}); }, 30000);
+      window.addEventListener('online', () => { learnFlush().catch(() => {}); });
+      setTimeout(() => { learnFlush().catch(() => {}); }, 8000);
+    } catch (e) {}
+  }
+
   /* v10.191: تنزيل التعلّم من السيرفر (GET /learning?since=) وتطبيقه محليًا */
   const LEARN_VER_KEY = 'dl.learnVer';
   async function learnPull(force) {
@@ -2104,7 +2145,7 @@
     /* v10.146: بعد كل عينة نعيد بناء المرجع (يدوي > تلقائي) */
     try { learnRefRebuild(await learnAll()); } catch (e) {}
     /* v10.186: نرفع العينات للسيرفر في الخلفية — لو فشل تفضل محفوظة محليًا */
-    try { learnUploadBatch([rec]).then((u) => { if (u && u.ok) dlog('learn_uploaded', { n: u.sent }); }); } catch (e) {}
+    try { learnQueueAdd(rec); } catch (e) {}
     await learnRefreshCount();
     learnRender();
   }
@@ -12025,6 +12066,7 @@
 
   async function boot() {
     try { learnPullStart(); } catch (e) {}
+    try { learnQueueStart(); } catch (e) {}
     /* v10.192: تحذير مسبق مرة واحدة لو مساحة التخزين قربت تخلص */
     try {
       setTimeout(async () => {
@@ -13096,5 +13138,5 @@
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
   try { devApply(); } catch (e) {}
   window.addEventListener('resize', () => { try { devApply(); } catch (e) {} try { layoutCamSquare(); } catch (e) {} });
-  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
