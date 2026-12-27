@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.27';
+  const APP_VERSION = 'v10.28';
 
   const state = {
     devices: [],
@@ -4669,7 +4669,11 @@
       const err = new Error((data && data.error) || String(res.status));
       err.status = res.status;
       err.data = data;
-      if (res.ok && adminCode()) setAdminOk(true);
+      if (res.ok && adminCode()) {
+        setAdminOk(true);
+        /* كود شغال = بلاش نفضل طالبين كود */
+        if (state.admin.needCode) { state.admin.needCode = false; try { localStorage.removeItem('dl.needCode'); } catch (e) {} }
+      }
       if (res.status === 401 && (data && data.error) === 'bad_admin_code') {
         setAdminOk(false);
         localStorage.removeItem('dl.adminCode');
