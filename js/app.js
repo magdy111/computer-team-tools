@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.122';
+  const APP_VERSION = 'v10.123';
 
   const state = {
     devices: [],
@@ -959,9 +959,10 @@
   async function loadCatalog() {
     const idx = await catalogIndexGet();
     const fromIdx = expandCatalogIndex(idx);
-    if (fromIdx) { catalog = fromIdx; return; }
+    if (fromIdx) { catalog = fromIdx; try { buildCodeIndex(); } catch (e) {} return; }
     const ls = catalogFromStorage();
     if (ls) { catalog = ls; }
+    try { buildCodeIndex(); } catch (e) {}
   }
 
   function catalogFromStorage() {
@@ -1002,6 +1003,8 @@
       else localStorage.removeItem(CATALOG_KEY);
       localStorage.setItem(CATALOG_VER_KEY, JSON.stringify(v));
       catalog = expandCatalogIndex(idx) || d;
+      /* الكتالوج اتغيّر: فهرس الأكواد لازم يتبني تاني عشان كل الأكواد الإقليمية تتطابق */
+      try { buildCodeIndex(); } catch (e) {}
       if (state.tab === 'team') renderTeamScreen();
       renderFieldChips();
     } catch (e) { /* offline or bad file: keep the stored copy */ }
