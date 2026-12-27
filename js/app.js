@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.26';
+  const APP_VERSION = 'v10.27';
 
   const state = {
     devices: [],
@@ -4714,9 +4714,16 @@
   function memberRowHtml(m) {
     const me = deviceId();
     const badges = [];
-    if (m.badge) badges.push('<i class="mbadge">' + esc(m.badge) + '</i>');
-    if (m.isHead || (m.permissions && m.permissions.admin) || m.ownerMember) badges.push('<i class="mrole">' + esc(T('roleAdmin')) + '</i>');
-    else if (m.role) badges.push('<i class="mrole">' + esc(roleLabel(m.role)) + '</i>');
+    const isHeadNow = !!(m.isHead || (m.permissions && m.permissions.admin) || m.ownerMember);
+    const roleText = isHeadNow ? T('roleAdmin') : (m.role ? roleLabel(m.role) : '');
+    /* الـbadge مايتكررش لو هو نفسه الدور أو فاضي */
+    const norm = (v) => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
+    const ROLE_ALIASES = ['رئيس قسم', 'مسؤول قسم', 'head of department', 'team leader', 'admin', 'manager'];
+    const bTxt = String(m.badge || '').trim();
+    const bKey = norm(bTxt);
+    const dupBadge = !bTxt || bKey === norm(roleText) || bKey === norm(m.role) || (roleText && ROLE_ALIASES.indexOf(bKey) >= 0);
+    if (bTxt && !dupBadge) badges.push('<i class="mbadge">' + esc(bTxt) + '</i>');
+    if (roleText) badges.push('<i class="mrole">' + esc(roleText) + '</i>');
     if (m.disabled) badges.push('<i class="moff">' + esc(T('admDisabled')) + '</i>');
     if (!m.deviceId) badges.push('<i class="mready">' + esc(T('admReady')) + '</i>');
     if (m.deviceId === me) badges.push('<i class="myou">' + esc(T('admYou')) + '</i>');
