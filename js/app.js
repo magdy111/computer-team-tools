@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.260';
+  const APP_VERSION = 'v10.261';
 
   const state = {
     devices: [],
@@ -4122,6 +4122,20 @@
   async function saveDeviceInner() {
     const d = state.draft;
     const errEl = $('#scanErr');
+    /* v10.261: IMEI 2 = IMEI 1 مش بيتسجل صامت — تحذير واضح ووقف الحفظ */
+    try {
+      const a1 = String(d.imei1 || '').replace(/\D/g, ''), a2 = String(d.imei2 || '').replace(/\D/g, '');
+      if (a1 && a2 && a1 === a2) {
+        d.imei2 = '';
+        state.unsure = state.unsure || {};
+        state.unsure.imei2 = true;
+        try { dlog('imei_dup_block', { v: a1.slice(-4) }); } catch (e) {}
+        try { refreshFields(); } catch (e) {}
+        try { toast(T('imeiDupWarn'), true); } catch (e) {}
+        try { showHint(T('imeiDupWarn'), 'warn'); } catch (e) {}
+        return;
+      }
+    } catch (e) {}
     const fail = (msg, sel) => {
       errEl.textContent = msg; errEl.hidden = false;
       if (sel) { const f = $(sel); if (f) { try { f.scrollIntoView({ block: 'center' }); f.focus(); } catch (e) {} } }
@@ -7309,7 +7323,7 @@
       dlog('whole_read', { img: [nw, nh], base: [still.w, still.h], crop: [cropStill.w, cropStill.h], box: !!box });
       /* ٣) الباركود على القصاصة (في الـworker) */
       let codes = [];
-      try { codes = await Scanner.decodeFast(cropStill.src, cropStill.w, cropStill.h); } catch (e) { codes = []; }
+      try { codes = await Scanner.decodeFast(cropStill.src, cropStill.w, cropStill.h, 0); } catch (e) { codes = []; }
       if (codes && codes.length) { handleCodes(codes); }
       /* ٤) OCR على القصاصة بس — بسقف ٥ ثواني */
       btn.textContent = T('cropBusy');
