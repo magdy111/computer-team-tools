@@ -1062,3 +1062,7 @@ body.pv-on .topbar{top:52px}
 .pill.appr:active{transform:scale(.97)}
 #brandChips .newchip{border-color:rgba(255,196,84,.55);color:#FFD79A}
 #brandChips .newchip.on{background:rgba(255,196,84,.18);border-color:#FFC454}
+
+/* v10.92: السكرول الرأسي ليه الأولوية في كل القوايم — الإيماءة الأفقية بس للتابات */
+#listBody,#memListWrap,#brOwnerList,#repList,#ownNeeds,#ownAct,#searchOut,#adminBody,#teamScreenBody{overscroll-behavior:contain}
+#screen-list,#screen-team,.screen{touch-action:pan-y}
