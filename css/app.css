@@ -916,6 +916,8 @@ body.camfull-open{overflow:hidden}
 #teamGate .card-title{font-size:15px}
 .offbar{position:fixed;left:0;right:0;top:0;z-index:60;background:rgba(255,196,0,.16);color:#FFD79A;border-bottom:1px solid rgba(255,196,0,.35);font-size:12.5px;font-weight:700;text-align:center;padding:7px 12px;backdrop-filter:blur(6px)}
 body.offline{padding-top:32px}
+#teamScreenBody{padding-bottom:calc(var(--tabH) + 18px)}
+#teamScreenBody .ttab-body{padding-bottom:8px}
 ::selection{background:rgba(61,220,132,.30);color:var(--text)}
 .brrow{display:flex;flex-direction:column;gap:6px;padding:11px 12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);margin-bottom:8px}
 .brhead{display:flex;align-items:center;gap:8px;min-width:0}
