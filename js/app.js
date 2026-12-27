@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.58';
+  const APP_VERSION = 'v10.59';
 
   const state = {
     devices: [],
@@ -4090,7 +4090,8 @@
   function paintPreviewBar() {
     const p = previewCfg();
     let bar = document.getElementById('previewBar');
-    if (!p || !p.mode) { if (bar) bar.remove(); return; }
+    if (!p || !p.mode) { if (bar) bar.remove(); document.body.classList.remove('pv-on'); return; }
+    document.body.classList.add('pv-on');
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'previewBar';
@@ -5473,7 +5474,7 @@
       (canEnterAdmin() ? '<button class="btn ghost" id="ownAdminCode" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('admRelogin')) + '</span></button>' : '') +
       '<div class="mfield" style="margin-top:10px"><label>' + esc(T('admName')) + '</label><input id="ownTeamName" type="text" maxlength="60" value="' + esc(teamName()) + '"></div>' +
       '<button class="btn ghost" id="ownTeamNameSave" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('teamNameSave')) + '</span></button>' +
-      '<button class="btn ghost" id="ownRotate" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('admRotate')) + '</span></button>' +
+
       '<button class="btn ghost" id="ownLogNow" type="button" style="width:100%;margin-bottom:12px"><span>' + esc(T('logNow')) + '</span></button>' +
       '<div class="admlabel" style="margin-top:6px">' + esc(T('pvTitle')) + '</div>' +
       '<div class="soon" style="margin:0 0 8px">' + esc(T('pvNote')) + '</div>' +
@@ -5695,7 +5696,7 @@
       const b1 = $('#ownBackup2'); if (b1) b1.addEventListener('click', serverBackup);
       const b2 = $('#ownAdminCode'); if (b2) b2.addEventListener('click', focusAdminCode);
       const b3 = $('#ownTeamNameSave'); if (b3) b3.addEventListener('click', () => saveTeamName((($('#ownTeamName') || {}).value || '')));
-      const b4 = $('#ownRotate'); if (b4) b4.addEventListener('click', rotateTeamCode);
+
       const b5 = $('#ownLogNow'); if (b5) b5.addEventListener('click', () => { sendLogNow(b5); });
       const pd = $('#pvDemoHead'); if (pd) pd.addEventListener('click', () => startPreview('demo', 'head', 'demo-branch', T('pvDemoBranch')));
       const pm = $('#pvDemoMember'); if (pm) pm.addEventListener('click', () => startPreview('demo', 'member', 'demo-branch', T('pvDemoBranch')));
