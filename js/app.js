@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.162';
+  const APP_VERSION = 'v10.163';
 
   const state = {
     devices: [],
@@ -2128,6 +2128,69 @@
     if (noRam && d.ram) { d.ram = ''; const f = $('#fRam'); if (f) f.value = ''; }
   }
 
+  /* v10.163: موديل مش معروف → أقرب لون من الكتالوج، ومكتوب صريح إنه تخمين */
+  let catColourVocab = null;
+  function normColour(s) {
+    return String(s || '').toLowerCase()
+      .replace(/[\u064B-\u0652\u0640]/g, '')
+      .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+      .replace(/[^a-z0-9\u0600-\u06FF]/g, '');
+  }
+  function lev(a, b) {
+    const m = a.length, n = b.length;
+    if (!m) return n; if (!n) return m;
+    let prev = new Array(n + 1), cur = new Array(n + 1);
+    for (let j = 0; j <= n; j++) prev[j] = j;
+    for (let i = 1; i <= m; i++) {
+      cur[0] = i;
+      for (let j = 1; j <= n; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      }
+      const t = prev; prev = cur; cur = t;
+    }
+    return prev[n];
+  }
+  function colourVocab() {
+    if (catColourVocab) return catColourVocab;
+    const seen = {}, out = [];
+    try {
+      ((catalog && catalog.models) || []).forEach((m) => {
+        const en = m.colors || [], ar = m.colorsAr || [];
+        en.forEach((c, i) => {
+          const e = String(c || '').trim();
+          if (!e) return;
+          const a = String(ar[i] || '').trim();
+          const key = e.toLowerCase();
+          if (seen[key]) { if (a && !seen[key].ar) seen[key].ar = a; return; }
+          const item = { en: e, ar: a, norm: normColour(e), normAr: normColour(a) };
+          seen[key] = item; out.push(item);
+        });
+      });
+    } catch (e) {}
+    catColourVocab = out;
+    return out;
+  }
+  /* أقرب لون من الكتالوج لنص مقروء/مكتوب. بيرجّع null لو مفيش تطابق معقول */
+  function colourSuggest(text) {
+    const q = normColour(text);
+    if (!q || q.length < 3) return null;
+    let best = null, bs = 0;
+    colourVocab().forEach((c) => {
+      [c.norm, c.normAr].forEach((cd) => {
+        if (!cd) return;
+        let sc;
+        if (cd === q) sc = 1;
+        else if (cd.indexOf(q) === 0 || q.indexOf(cd) === 0) sc = 0.85;
+        else if (cd.indexOf(q) >= 0 || q.indexOf(cd) >= 0) sc = 0.72;
+        else sc = 1 - (lev(q, cd) / Math.max(q.length, cd.length));
+        if (sc > bs) { bs = sc; best = c; }
+      });
+    });
+    if (!best || bs < 0.62) return null;
+    const ar = best.ar || colourAr(best.en) || best.en;
+    return { en: best.en, ar: ar, label: (I18N.lang === 'en' ? best.en : ar), score: +bs.toFixed(2) };
+  }
+
   /* ألوان الموديل المختار بس؛ لو الموديل مش عندنا ألوانه، بنعرض قايمة عامة ومكتوب عليها */
   function renderColourChips() {
     const el = $('#colourChips');
@@ -2139,10 +2202,19 @@
     const list = exact ? own.slice() : [];
     const cur = String(state.draft.colour || '').trim();
     if (cur && list.indexOf(cur) < 0) list.push(cur);
-    el.innerHTML = list.length ? list.map(c => '<button type="button" class="' + (c === cur ? 'on' : '') + '" data-col="' + esc(c) + '">' + esc(c) + '</button>').join('') : '';
-    el.hidden = !list.length;
+    /* موديل مش معروف: نقترح أقرب لون من الكتالوج ونقول إنه تخمين */
+    let guess = null;
+    if (!exact && cur) { try { guess = colourSuggest(cur); } catch (e) { guess = null; } }
+    const guessSame = !!(guess && list.some(c => normColour(c) === normColour(guess.label)));
+    el.innerHTML = list.map(c => '<button type="button" class="' + (c === cur ? 'on' : '') + '" data-col="' + esc(c) + '">' + esc(c) + '</button>').join('') +
+      (guess && !guessSame ? '<button type="button" class="guess" data-col="' + esc(guess.label) + '">' + esc(guess.label) + ' · ' + esc(T('colourGuessShort')) + '</button>' : '');
+    el.hidden = !list.length && !(guess && !guessSame);
     const note = $('#colourNote');
-    if (note) { note.hidden = exact; note.textContent = T('colourNone'); }
+    if (note) {
+      if (exact) { note.hidden = true; note.textContent = T('colourNone'); }
+      else if (guess) { note.hidden = false; note.textContent = T('colourGuessNote', { c: guess.label }); }
+      else { note.hidden = false; note.textContent = T('colourNone'); }
+    }
     const mu = $('#modelUnknown');
     if (mu) {
       const t = String(state.draft.name || '').trim();
@@ -11771,5 +11843,5 @@
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
   try { devApply(); } catch (e) {}
   window.addEventListener('resize', () => { try { devApply(); } catch (e) {} });
-  window.__app = { devDetect, devApply, devLabel, liveReadPass, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
