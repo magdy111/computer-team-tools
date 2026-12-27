@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.61';
+  const APP_VERSION = 'v10.63';
 
   const state = {
     devices: [],
@@ -5283,9 +5283,39 @@
       '</div>';
   }
 
+  /* v10.62: قايمة الأعضاء مقسّمة بالفروع */
+  function memberGroupCount(n) {
+    return arCount(n, ['عضو واحد', 'عضوان', '{n} أعضاء', '{n} عضوًا'], 'member', 'members');
+  }
+
+  function membersGroupedHtml(list) {
+    const q = String(state.memQuery || '').trim().toLowerCase();
+    const hit = (m) => !q || [m.name, m.owner, m.employeeCode, m.branchName].some(x => String(x || '').toLowerCase().indexOf(q) >= 0);
+    const brName = {};
+    (state.branches || []).forEach(b => { brName[b.branchId] = b.name || b.branchId; });
+    const groups = new Map();
+    (list || []).filter(hit).forEach(m => {
+      const k = m.branchId || '';
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(m);
+    });
+    if (!groups.size) return '<div class="soon">' + esc(q ? T('memNoMatch') : T('membersEmpty')) + '</div>';
+    const order = (state.branches || []).map(b => b.branchId).concat(['']);
+    const keys = [...groups.keys()].sort((a, b) => {
+      const ia = order.indexOf(a), ib = order.indexOf(b);
+      return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+    });
+    return keys.map(k => {
+      const arr = groups.get(k).slice().sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+      const title = k ? (brName[k] || k) : T('brNoBranch');
+      return '<div class="memgroup"><div class="grph' + (k ? '' : ' none') + '"><b>' + esc(title) + '</b><span class="cnt2">' + esc(memberGroupCount(arr.length)) + '</span></div>' +
+        '<div class="memlist">' + arr.map(memberRowHtml).join('') + '</div></div>';
+    }).join('');
+  }
+
   function membersListHtml() {
     const list = (state.admin.members || []).slice().sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
-    const rows = list.length ? list.map(memberRowHtml).join('') : '<div class="soon">' + esc(T('membersEmpty')) + '</div>';
+    const grouped = membersGroupedHtml(list);
     return headProfileHtml() + (isOwnerNow()
         ? '<div class="admrow brfilter"><span class="admcount">' + esc(T('brFilter')) + '</span><select id="admBranchFilter">' +
           '<option value="">' + esc(T('brAll')) + '</option>' +
@@ -5294,7 +5324,8 @@
         : '') +
       '<div class="admrow"><span class="admcount">' + esc(T('admMembers')) + ' \u00b7 ' + num(list.length) + '</span>' +
       '<button class="admrefresh" id="admRefresh" type="button">' + esc(T('admRefresh')) + '</button></div>' +
-      '<div class="memlist">' + rows + '</div>' +
+      '<div class="msearch"><input id="memSearch" type="search" autocomplete="off" placeholder="' + esc(T('memSearchPh')) + '" value="' + esc(state.memQuery || '') + '"></div>' +
+      '<div id="memListWrap">' + grouped + '</div>' +
       '<div class="recentbox"><div class="admrow"><span class="admcount">' + esc(T('recentTitle')) + '</span></div>' +
       ((state.devices || []).filter(d => !d.deleted).slice(0, 5).map(d =>
         '<div class="recentrow"><div><b>' + esc(d.name || d.code || '\u2014') + '</b><span>' + esc(d.savedBy || T('memberNoName')) + '</span></div>' +
@@ -6023,10 +6054,45 @@
     renderAdmin();
   }
 
+  /* ربط سطور الأعضاء — بيتنادى بعد كل رسم (بما فيه البحث) */
+  function wireMemberRows() {
+    $$('#adminBody .mrow').forEach(row => {
+      if (row.dataset.wired === '1') return;
+      row.dataset.wired = '1';
+      row.addEventListener('click', () => {
+        const mid = row.dataset.mid || '';
+        const dev = row.dataset.dev || '';
+        state.admin.current = (state.admin.members || []).find(m => (mid && m.memberId === mid) || (dev && m.deviceId === dev)) || null;
+        state.admin.view = 'member';
+        renderAdmin();
+      });
+    });
+    $$('#adminBody .mdots').forEach(b => {
+      if (b.dataset.wired === '1') return;
+      b.dataset.wired = '1';
+      b.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        openMemberMenu(b.dataset.menu || '');
+      });
+    });
+  }
+
   function wireMembersList() {
     try { wireBrOwner(); } catch (e) {}
     const flt = $('#admBranchFilter');
     if (flt) flt.addEventListener('change', () => { state.admBranch = flt.value || ''; loadMembers(true); });
+    const ms = $('#memSearch');
+    if (ms) {
+      let tmr = 0;
+      ms.addEventListener('input', () => {
+        state.memQuery = ms.value || '';
+        clearTimeout(tmr);
+        tmr = setTimeout(() => {
+          const wrap = $('#memListWrap');
+          if (wrap) { wrap.innerHTML = membersGroupedHtml((state.admin.members || []).slice()); wireMemberRows(); }
+        }, 120);
+      });
+    }
     const tn = $('#btnTeamName');
     if (tn) tn.addEventListener('click', () => saveTeamName((($('#teamNameIn') || {}).value || '')));
     const relog = $('#admRelogin');
@@ -6041,15 +6107,7 @@
       setTimeout(() => { const i = $('#admCodeIn'); if (i) i.focus(); }, 150);
     });
 
-    $$('#adminBody .mrow').forEach(row => {
-      row.addEventListener('click', () => {
-        const mid = row.dataset.mid || '';
-        const dev = row.dataset.dev || '';
-        state.admin.current = (state.admin.members || []).find(m => (mid && m.memberId === mid) || (dev && m.deviceId === dev)) || null;
-        state.admin.view = 'member';
-        renderAdmin();
-      });
-    });
+    wireMemberRows();
     const rf = $('#admRefresh');
     if (rf) rf.addEventListener('click', () => loadMembers());
     $$('#adminBody .mdel').forEach(b => b.addEventListener('click', (ev) => {
