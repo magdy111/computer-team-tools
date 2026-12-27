@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.108';
+  const APP_VERSION = 'v10.109';
 
   const state = {
     devices: [],
@@ -572,6 +572,7 @@
     const cat = catalogSpec(t);
     if (cat && cat.colours && cat.colours.length) {
       /* colorsAr من الكتالوج لو موجود، وإلا خريطة التعريب، وإلا الاسم زي ما هو */
+      if (I18N.lang === 'en') return cat.colours.slice();
       return cat.colours.map((c, i) => {
         const ar = cat.coloursAr && cat.coloursAr[i];
         return (ar && String(ar).trim()) ? String(ar).trim() : (colourAr(c) || c);
@@ -875,7 +876,8 @@
   function buildCatalogIndex(d, ver) {
     const models = (d.models || []).map((m) => ({
       b: m.brand || '', n: m.name || '', c: m.code || '', s: m.storage || '', r: m.ram || '',
-      col: m.colors || m.colours || [], sts: m.storages || [], rms: m.rams || [], mc: m.model_codes || []
+      col: m.colors || m.colours || [], colAr: m.colorsAr || m.coloursAr || [],
+      sts: m.storages || [], rms: m.rams || [], mc: m.model_codes || []
     }));
     return { v: Number(ver && ver.version) || 0, built: Date.now(), models: models };
   }
@@ -885,7 +887,7 @@
     return {
       models: idx.models.map((m) => ({
         brand: m.b, name: m.n, code: m.c, storage: m.s, ram: m.r,
-        colors: m.col || [], storages: m.sts || [], rams: m.rms || [], model_codes: m.mc || []
+        colors: m.col || [], colorsAr: m.colAr || [], storages: m.sts || [], rams: m.rms || [], model_codes: m.mc || []
       }))
     };
   }
