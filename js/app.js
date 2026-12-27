@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.239';
+  const APP_VERSION = 'v10.240';
 
   const state = {
     devices: [],
@@ -11343,6 +11343,10 @@
     }
     if (st === 'pin_exists') return T('pinExists');
     if (st === 'blocked' || st === 'device_blocked') return T('pinDeviceBlocked');
+    if (st === 'already_claimed' || st === 'claimed' || st === 'device_claimed') return T('errAlreadyClaimed');
+    if (st === 'not_approved') return T('syncNotApproved');
+    if (st === 'upload_quota') return T('errUploadQuota');
+    if (st === 'bad_invite' || st === 'invite_invalid' || st === 'unknown_invite') return T('brInviteBad');
     if (st === 'member_suspended') return T('pinSuspended');
     if (st === 'branch_disabled') return T('brUnavailable');
     if (st === 'not_approved') return T('notApprovedMsg');
@@ -14103,6 +14107,12 @@
     if (code === 'bad_invite') return T('brInviteBad');
     if (code === 'employee_code_taken') return T('joinEmpTaken');
     if (code === 'already_claimed') return T('brAlready');
+    if (code === 'upload_quota') return T('errUploadQuota');
+    if (code === 'not_approved') return T('syncNotApproved');
+    if (code === 'device_blocked' || code === 'blocked') return T('pinDeviceBlocked');
+    if (code === 'pin_required') return T('pinNeedEnter');
+    if (code === 'missing_permission') return T('admNoPerm', { p: permNameAr((d && d.permission) || '') });
+    if (code === 'rate_limited' || status === 429) return T('admBusyRetry', { s: (d && d.retryAfter) || 5 });
     return T('admErrGeneric');
   }
 
