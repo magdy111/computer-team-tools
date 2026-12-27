@@ -63,43 +63,41 @@
 
   <!-- ===== SCAN ===== -->
   <section class="screen" id="screen-scan">
-    <div class="camopenrow">
-      <button class="btn camopen" id="btnOpenCam" type="button"><svg width="18" height="18"><use href="#i-cam"/></svg><span>تشغيل الكاميرا</span></button>
-      <label class="btn camopen camopen-pick" id="btnPickMain"><svg width="17" height="17"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileInMain" accept="image/*" hidden></label>
+    <!-- v10.99: عنصر واحد مسيطر (الكاميرا) + زر أساسي واحد + «من الصور» صغير -->
+    <div class="scanhero" id="scanHero">
+      <button class="btn hero-scan" id="btnOpenCam" type="button"><svg width="20" height="20"><use href="#i-cam"/></svg><span>امسح التيكيت</span></button>
+      <label class="hero-pick" id="btnPickMain" aria-label="من الصور"><svg width="17" height="17"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileInMain" accept="image/*" hidden></label>
       <button class="btn camopen" id="btnCamFallback" type="button" hidden><svg width="18" height="18"><use href="#i-cam"/></svg><span>التقاط بالكاميرا</span></button>
       <input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
     </div>
 
+    <div id="scanFormHolder">
     <div class="scanform" id="scanForm">
     <div class="editbar" id="editBar" hidden><span id="editBarTxt">تعديل جهاز محفوظ</span><button type="button" id="btnCancelEdit">إلغاء التعديل</button></div>
     <pre class="camdebug" id="camDebug" hidden></pre>
 
-    <div class="progress">
-      <div class="progress-head">
-        <span id="progTxt">اكتملت ٠ من ٣</span>
-        <span class="dots" id="progDots"><i></i><i></i><i></i></span>
-      </div>
+    <!-- شريط التقدّم القديم: مخفي، عناصره لسه بتتحدّث من الكود -->
+    <div class="progress" id="progWrap" hidden>
+      <div class="progress-head"><span id="progTxt">اكتملت ٠ من ٣</span><span class="dots" id="progDots"><i></i><i></i><i></i></span></div>
       <div class="bar"><span id="progBar" style="width:0%"></span></div>
     </div>
 
-    <div class="chips fchips" id="fieldChips"></div>
-
-    <div class="card fields">
-      <div class="field" data-f="code">
-        <label for="fCode" id="lCode">كود الموديل</label>
-        <input id="fCode" dir="ltr" inputmode="text" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف">
-        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+    <div class="card fields" id="fieldsCard" data-split="1">
+      <div class="cardhead">
+        <span class="cardhead-t" id="fieldsCardT">بيانات الجهاز</span>
+        <span class="cnt-badge" id="progBadge">٠ من ٦</span>
       </div>
-      <div class="suggest" id="suggestBox" hidden>
-        <span id="suggestTxt"></span>
-        <button type="button" id="suggestUse">استخدام</button>
-      </div>
+      <div class="chips fchips" id="fieldChips"></div>
       <div class="field pick" data-f="name">
         <label for="fName" id="lName">الاسم السوقي</label>
         <input id="fName" autocomplete="off" placeholder="لم يتم التعرف">
         <button type="button" class="pickbtn" id="namePick" aria-label="اختر من القائمة"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
         <div class="fhint" id="hName" hidden></div>
+      </div>
+      <div class="suggest" id="suggestBox" hidden>
+        <span id="suggestTxt"></span>
+        <button type="button" id="suggestUse">استخدام</button>
       </div>
       <div class="field" data-f="imei1">
         <label for="fImei1" id="lImei1">IMEI 1</label>
@@ -124,12 +122,6 @@
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
       </div>
       <div class="chips tight" id="storageChips"></div>
-      <div class="field" data-f="ram" id="ramField">
-        <label for="fRam" id="lRam">الرام</label>
-        <input id="fRam" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="لم يتم التعرف">
-        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
-      </div>
-      <div class="chips tight" id="ramChips"></div>
       <div class="field" data-f="colour">
         <label for="fColour" id="lColour">اللون</label>
         <input id="fColour" autocomplete="off" placeholder="لم يتم التعرف">
@@ -137,10 +129,25 @@
       </div>
       <div class="chips tight" id="colourChips"></div>
       <div class="chipsnote" id="colourNote" hidden></div>
-      <div class="field" data-f="barcode">
-        <label for="fBarcode" id="lBarcode">الباركود</label>
-        <input id="fBarcode" class="mono" dir="ltr" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف">
-        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+
+      <button class="dtoggle" id="btnDetails" type="button" aria-expanded="false"><span>تفاصيل</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="dbody" id="detailsBody" hidden>
+        <div class="field" data-f="code">
+          <label for="fCode" id="lCode">كود الموديل</label>
+          <input id="fCode" dir="ltr" inputmode="text" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف">
+          <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+        </div>
+        <div class="field" data-f="ram" id="ramField">
+          <label for="fRam" id="lRam">الرام</label>
+          <input id="fRam" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="لم يتم التعرف">
+          <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+        </div>
+        <div class="chips tight" id="ramChips"></div>
+        <div class="field" data-f="barcode">
+          <label for="fBarcode" id="lBarcode">الباركود</label>
+          <input id="fBarcode" class="mono" dir="ltr" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف">
+          <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+        </div>
       </div>
     </div>
 
@@ -160,6 +167,7 @@
       <button class="btn primary" id="btnSave" type="button" disabled><svg width="20" height="20"><use href="#i-check"/></svg><span>حفظ</span></button>
       <button class="btn ghost" id="btnClear" type="button"><svg width="17" height="17"><use href="#i-x"/></svg><span>إلغاء</span></button>
     </div>
+    </div><!-- /scanFormHolder -->
   </section>
 
   <!-- ===== LIST ===== -->
@@ -419,13 +427,11 @@
       <div class="cam" id="camWrap">
         <video id="cam" playsinline muted autoplay></video>
         <div class="camhead">
+          <button class="camhead-btn cam-back" id="camToggle" type="button"><span id="camBackLbl">رجوع</span></button>
           <span class="camhead-t" id="camHeadTxt">الكاميرا</span>
           <div class="camhead-b">
-            <button class="camhead-btn" id="btnZoomOut" type="button" aria-label="تصغير">−</button>
-            <span class="camhead-btn" id="zoomLbl">1×</span>
-            <button class="camhead-btn" id="btnZoomIn" type="button" aria-label="تكبير">+</button>
+            <label class="camhead-btn cam-pick" id="btnPick"><svg width="15" height="15"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileIn" accept="image/*" hidden></label>
             <button class="camhead-btn" id="btnTorch" type="button" hidden><span>فلاش</span></button>
-            <button class="camhead-btn" id="camToggle" type="button">إغلاق</button>
           </div>
         </div>
         <img class="shotpreview" id="shotPreview" alt="" hidden>
@@ -452,10 +458,21 @@
       </div>
 
       <div class="camctl">
-        <button class="btn primary" id="btnShot" type="button" disabled><svg width="18" height="18"><use href="#i-cam"/></svg><span>التقاط صورة</span></button>
-        <button class="btn ghost" id="btnStart" type="button"><span>تشغيل الكاميرا</span></button>
+        <button class="camshutter" id="btnShot" type="button" aria-label="التقاط صورة" disabled><span class="shut-in"></span></button>
+        <div class="camshutter-lbl" id="shotLbl">صوّر التيكيت</div>
         <button class="btn ghost" id="btnRetake" type="button" hidden><span>إعادة التصوير</span></button>
-        <label class="cambtn ghost pickbtn2" id="btnPick"><svg width="17" height="17"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileIn" accept="image/*" hidden></label>
+        <button class="btn ghost" id="btnStart" type="button" hidden><span>تشغيل الكاميرا</span></button>
+      </div>
+
+      <!-- v10.99: شيت المراجعة بيطلع من تحت فوق الكاميرا -->
+      <div class="rvsheet" id="reviewSheet" hidden>
+        <div class="rvbd" id="rvBd"></div>
+        <div class="rvcard" id="rvCard">
+          <div class="rvgrip" id="rvGrip"></div>
+          <div class="rvhead"><b id="rvTitle">مراجعة البيانات</b><span class="cnt-badge" id="rvCount">٠ من ٦</span></div>
+          <div class="rvbody" id="sheetBody"></div>
+          <div class="rvfoot" id="rvFoot"></div>
+        </div>
       </div>
 </div>
 
