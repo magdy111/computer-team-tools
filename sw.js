@@ -1,5 +1,5 @@
 /* أوفلاين: تخزين التطبيق كامل على الجهاز بعد أول فتح */
-const CACHE = 'imei-log-v347';
+const CACHE = 'imei-log-v348';
 const ASSETS = [
   './',
   './index.html',
@@ -38,6 +38,7 @@ const ASSETS = [
   './js/scan.js',
   './js/label.js',
   './js/app.js',
+  './js/bcworker.js',
   './vendor/bwip-qr.min.js',
   './vendor/qr.min.js',
   './vendor/zxing.min.js',
