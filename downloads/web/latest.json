@@ -1,13 +1,18 @@
 {
  "version": "v10.218",
- "sha256": "e68633729e3b16acf1a75b64f6244384c7274c098335f885bb638b5f38bc3476",
- "size": 5366898,
- "count": 65,
+ "sha256": "e6539daa94531da7e1cda04245fe97997bab6614b3e5c9767cb02aee76900694",
+ "size": 5368530,
+ "count": 66,
  "files": [
   {
    "path": "app-version.json",
    "size": 49,
    "sha256": "6b4296536dc769278d2ee44217c89ca9ed6e454c10417e948f9ad7b31ed10eaa"
+  },
+  {
+   "path": "assets/patch.json",
+   "size": 3561,
+   "sha256": "1ef14d1e3cd9854c7340cd9d42d5605e66051ad23cfdda91f6a073e03ea98a8d"
   },
   {
    "path": "brands/apple.json",
@@ -332,6 +337,7 @@
  ],
  "paths": [
   "app-version.json",
+  "assets/patch.json",
   "brands/apple.json",
   "brands/google.json",
   "brands/honor.json",
