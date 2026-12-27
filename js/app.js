@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.93';
+  const APP_VERSION = 'v10.94';
 
   const state = {
     devices: [],
@@ -4258,7 +4258,9 @@
       document.body.appendChild(bar);
     }
     const who = p.role === 'member' ? T('pvRoleMember') : T('pvRoleHead');
-    bar.innerHTML = '<span>' + esc((p.mode === 'demo' ? T('pvDemo') + ' — ' : '') + T('pvViewing', { r: who, b: p.branchName || T('pvDemoBranch') })) + '</span>' +
+    /* v10.94: سطر واحد للنص + زرار ثابت على جنب */
+    const txt = T('pvViewingShort', { r: who });
+    bar.innerHTML = '<span class="pvtxt" title="' + esc(txt) + '">' + esc(txt) + '</span>' +
       '<button type="button" id="pvExit">' + esc(T('pvExit')) + '</button>';
     const ex = document.getElementById('pvExit');
     if (ex) ex.addEventListener('click', () => {
