@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.77';
+  const APP_VERSION = 'v10.78';
 
   const state = {
     devices: [],
@@ -5093,7 +5093,7 @@
       state.repCompare = rows;
       if (sum && d && d.total) sum.innerHTML = repSumHtml(d.total);
       if (st) { st.hidden = !!rows.length; st.className = 'admstat'; st.textContent = rows.length ? '' : T('admReportsEmpty'); }
-      if (box) box.innerHTML = rows.length ? '<div class="admlabel">' + esc(T('repCompareTitle', { m: month })) + '</div>' + rows.map(r =>
+      if (box) box.innerHTML = rows.length ? '<div class="admlabel">' + esc(T('repCompareTitle', { m: monthLabel(month) })) + '</div>' + rows.map(r =>
         '<div class="brow"><span class="btxt"><b>' + esc(r.name || r.branchId || '') + '</b><span>' +
         esc(T('repCmpLine', { d: num(r.days || 0), p: num(r.reports || 0), s: num(r.shots || 0), a: num(r.readOk || 0), f: num(r.readFail || 0), v: num(r.saves || 0) })) +
         '</span></span></div>').join('') : '<div class="soon">' + esc(T('admReportsEmpty')) + '</div>';
