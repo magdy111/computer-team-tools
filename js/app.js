@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.216';
+  const APP_VERSION = 'v10.217';
 
   const state = {
     devices: [],
@@ -7413,6 +7413,25 @@
       const d = await r.json();
       const min = Number(d && d.minVersion) || 0;
       const mine = nativeCode();
+      const remoteCode = Number(d && d.versionCode) || 0;
+      /* v10.217: تحديث جاي — نبلّغ الأعضاء قبل التنزيل (مرة واحدة لكل نسخة) */
+      try {
+        if (mine && remoteCode > mine && min <= mine) {
+          const key = 'dl.updSeen.' + remoteCode;
+          const el = $('#updNotice');
+          if (el && !localStorage.getItem(key)) {
+            const t = $('#updNoticeT'); if (t) t.textContent = T('updComing');
+            const b = $('#updNoticeB'); if (b) b.textContent = String((d && (d.notes || d.notes_en)) || '').slice(0, 200);
+            const go = $('#updNoticeGo');
+            if (go) { go.textContent = T('updDownload'); go.onclick = () => { try { location.href = d.apk || d.url || d.downloadUrl || ''; } catch (e) {} }; }
+            const x = $('#updNoticeX');
+            if (x) x.onclick = () => { try { el.hidden = true; } catch (e) {} };
+            el.hidden = false;
+            try { localStorage.setItem(key, '1'); } catch (e) {}
+            logEvent('upd_notice_seen', { remote: remoteCode, mine: mine, notes: String((d && d.notes) || '').slice(0, 80) });
+          }
+        }
+      } catch (e) {}
       if (!min || !mine || mine >= min) return;
       const apk = d.apk || d.url || d.downloadUrl || '';
       const el = $('#forceUpd');
