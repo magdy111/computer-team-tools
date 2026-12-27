@@ -491,7 +491,7 @@
     admDevDelete: 'حذف الجهاز',
     admDevDeleteAsk: 'هتحذف صف الجهاز ده من السيرفر؟ السجلات هتفضل مكانها.',
     admDevDeleted: 'اتحذف الجهاز',
-    admRepLine: '{s} صورة · {a} تمام · {b} جزئي · {c} فشل · {d} حفظ · {m}مث',
+    admRepLine: '{s} صورة · {a} تمام · {b} جزئي · {c} فشل · {d} حفظ · متوسط {m} مث',
     syncOffline: 'مفيش نت دلوقتي — جرّب لما النت يرجع',
     admActHeadClaim: 'دخول رئيس قسم بجهازه',
     admActHeadDenied: 'رفض دخول رئيس قسم من جهاز تاني',
