@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.251';
+  const APP_VERSION = 'v10.252';
 
   const state = {
     devices: [],
@@ -11675,11 +11675,21 @@
   const REQ_TYPES = [['edit', 'reqTypeEdit'], ['question', 'reqTypeAsk'], ['complaint', 'reqTypeComplaint'], ['other', 'reqTypeOther']];
   const REQ_SEEN_KEY = 'dl.reqSeen';
 
+  /* v10.252: أي نداء شبكة في مسار الطلبات ليه سقف زمن — ممنوع زرار يعلّق للأبد */
+  function withTimeout(p, ms, tag) {
+    return new Promise((resolve, reject) => {
+      let done = false;
+      const t = setTimeout(() => { if (done) return; done = true; reject(new Error('timeout:' + (tag || ''))); }, ms);
+      Promise.resolve(p).then((v) => { if (done) return; done = true; clearTimeout(t); resolve(v); },
+        (e) => { if (done) return; done = true; clearTimeout(t); reject(e); });
+    });
+  }
+
   async function reqCall(path, body) {
     const headers = authHeaders(body ? { 'content-type': 'application/json' } : {});
-    const res = await fetch(SYNC_BASE + path, { method: body ? 'POST' : 'GET', headers: headers, body: body ? JSON.stringify(body) : undefined });
+    const res = await withTimeout(fetch(SYNC_BASE + path, { method: body ? 'POST' : 'GET', headers: headers, body: body ? JSON.stringify(body) : undefined }), 15000, 'req');
     let d = null;
-    try { d = await res.json(); } catch (e) {}
+    try { d = await withTimeout(res.json(), 5000, 'reqjson'); } catch (e) { d = null; }
     if (res.status === 404 && d && d.error === 'not_found') { const e = new Error('not_enabled'); e.code = 'not_enabled'; throw e; }
     if (!res.ok) { const e = new Error((d && (d.error || d.status)) || String(res.status)); e.status = res.status; e.data = d; throw e; }
     return d || {};
@@ -11765,10 +11775,11 @@
     try {
       const body = { type: type, text: text };
       if (rid) { body.recordId = rid; body.ref = rid; }
-      await reqCall('/requests', body);
+      await withTimeout(reqCall('/requests', body), 15000, 'reqsend');
       toast(T('reqSent'));
       const f = $('#reqForm'); if (f) { f.hidden = true; f.innerHTML = ''; }
-      loadMyReqs();
+      /* التحديث مش بنستناه — لو الشبكة بطيئة الزرار ما يعلّقش */
+      try { loadMyReqs().catch(() => {}); } catch (e2) {}
     } catch (e) {
       const st = (e && e.status) || 0;
       try { dlog('req_send_fail', { status: st, code: String((e && e.code) || '').slice(0, 30) }); } catch (e2) {}
