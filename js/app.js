@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.53';
+  const APP_VERSION = 'v10.55';
 
   const state = {
     devices: [],
@@ -4033,7 +4033,95 @@
   }
 
   /* ---------- الانضمام: طلب موافقة + قايمة أسماء جاهزة ---------- */
+  /* ---------- v10.54: وضع «شوف كـ» — معاينة للقراءة بس (وهمية أو فرع حقيقي) ---------- */
+  const PREVIEW_KEY = 'dl.preview';
+
+  function previewCfg() { try { return JSON.parse(localStorage.getItem(PREVIEW_KEY) || 'null'); } catch (e) { return null; } }
+  function previewOn() { const p = previewCfg(); return !!(p && p.mode); }
+
+  function demoMembers() {
+    const names = ['عضو تجريبي ١', 'عضو تجريبي ٢', 'عضو تجريبي ٣', 'عضو تجريبي ٤', 'عضو تجريبي ٥'];
+    return names.map((n, i) => ({
+      memberId: 'demo-' + (i + 1), name: n, owner: n, branchId: 'demo-branch', branchName: 'فرع تجريبي',
+      deviceId: i < 4 ? 'demo-dev-' + (i + 1) : '', isHead: i === 0, pinSet: i !== 3, suspended: false,
+      permissions: i === 0 ? { view: true, edit: true, export: true, addMembers: true, viewTeam: true, admin: true } : { view: true, edit: true, export: true },
+      records: 4 + i * 3, lastSeen: Date.now() - (i + 1) * 3600000
+    }));
+  }
+
+  function demoCall(path) {
+    const p = String(path || '');
+    if (p.indexOf('/admin/members') === 0) return { members: demoMembers() };
+    if (p.indexOf('/admin/branches') === 0) return { branches: [{ branchId: 'demo-branch', name: 'فرع تجريبي', members: 5, devices: 4 }] };
+    if (p.indexOf('/admin/requests') === 0 || p.indexOf('/admin/join') === 0) return { items: [
+      { requestId: 'demo-r1', requestedName: 'متقدم تجريبي ١', branchName: 'فرع تجريبي', employeeCode: 'EMP-9001', createdAt: Date.now() - 1800000 },
+      { requestId: 'demo-r2', requestedName: 'متقدم تجريبي ٢', branchName: 'فرع تجريبي', employeeCode: 'EMP-9002', createdAt: Date.now() - 7200000 }
+    ] };
+    if (p.indexOf('/admin/needs-action') === 0) return { count: 2, items: [
+      { kind: 'join_request', severity: 'high', title: 'طلبات انضمام مستنية', detail: 'طلبان مستنيان · من ٣٠ دقيقة', action: { type: 'join_request', label: 'افتح الطلبات' } },
+      { kind: 'no_pin', severity: 'low', title: 'أعضاء من غير رقم سري', detail: 'عضو واحد لسه ما عملش رقم سري', action: { type: 'members', label: 'افتح الأعضاء' } }
+    ] };
+    if (p.indexOf('/admin/activity') === 0) return { events: [
+      { action: 'member_added', actorName: 'اختبار آلي', targetName: 'عضو تجريبي ٢', ts: Date.now() - 900000 },
+      { action: 'branch_created', actorName: 'اختبار آلي', targetName: 'فرع تجريبي', ts: Date.now() - 86400000 }
+    ] };
+    if (p.indexOf('/reports') === 0) return { reports: [{ shots: 14, readOk: 12, readPartial: 1, readFail: 1, saves: 11, avgMs: 1400 }] };
+    if (p.indexOf('/admin/branch/invite') === 0) return { url: 'https://example.invalid/join?t=DEMO', uses: 3, maxUses: 30, expiresAt: Date.now() + 604800000 };
+    if (p.indexOf('/admin/error-reports') === 0) return { items: [] };
+    return {};
+  }
+
+  function pvBlock() {
+    if (!previewOn()) return false;
+    toast(T('pvReadOnly'), true);
+    return true;
+  }
+
+  function previewMember() {
+    const p = previewCfg() || {};
+    if (p.role === 'member') {
+      return { memberId: 'demo-member', name: 'عضو تجريبي ١', role: 'عضو', branchId: 'demo-branch', branchName: p.branchName || 'فرع تجريبي',
+        permissions: { view: true, edit: true, export: true }, preview: true };
+    }
+    return { memberId: 'demo-head', name: 'رئيس قسم تجريبي', role: 'رئيس قسم', isHead: true, branchId: p.branchId || 'demo-branch',
+      branchName: p.branchName || 'فرع تجريبي', permissions: { view: true, edit: true, export: true, addMembers: true, viewTeam: true, admin: true }, preview: true };
+  }
+
+  function paintPreviewBar() {
+    const p = previewCfg();
+    let bar = document.getElementById('previewBar');
+    if (!p || !p.mode) { if (bar) bar.remove(); return; }
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'previewBar';
+      document.body.appendChild(bar);
+    }
+    const who = p.role === 'member' ? T('pvRoleMember') : T('pvRoleHead');
+    bar.innerHTML = '<span>' + esc((p.mode === 'demo' ? T('pvDemo') + ' — ' : '') + T('pvViewing', { r: who, b: p.branchName || T('pvDemoBranch') })) + '</span>' +
+      '<button type="button" id="pvExit">' + esc(T('pvExit')) + '</button>';
+    const ex = document.getElementById('pvExit');
+    if (ex) ex.addEventListener('click', () => {
+      try { localStorage.removeItem(PREVIEW_KEY); } catch (e) {}
+      paintPreviewBar();
+      try { renderTeamScreen(); } catch (e) {}
+      try { if (state.teamTab === 'admin') renderAdmin(); } catch (e) {}
+      try { renderList(); renderSend(); } catch (e) {}
+      toast(T('pvExited'));
+    });
+  }
+
+  function startPreview(mode, role, branchId, branchName) {
+    if (!isOwnerNow() && !previewOn()) { toast(T('pvOwnerOnly'), true); return; }
+    try { localStorage.setItem(PREVIEW_KEY, JSON.stringify({ mode: mode, role: role || 'head', branchId: branchId || '', branchName: branchName || '', at: Date.now() })); } catch (e) {}
+    state.teamTab = role === 'member' ? 'team' : 'admin';
+    paintPreviewBar();
+    setTab('team');
+    renderTeamScreen();
+    toast(T('pvStarted'));
+  }
+
   function myMember() {
+    if (previewOn()) return previewMember();
     try { return JSON.parse(localStorage.getItem('dl.member') || 'null'); } catch (e) { return null; }
   }
   function setMember(m) {
@@ -4283,6 +4371,7 @@
   }
 
   async function syncNow(btn, statusEl, silent, attempt) {
+    if (previewOn()) { if (!silent) toast(T('pvReadOnly'), true); return; }
     attempt = attempt || 0;
     const codeEl = $('#teamCode');
     const nameEl = $('#teamName');
@@ -4437,6 +4526,7 @@
   }
 
   function autoSync() {
+    if (previewOn()) return;
     if (!localStorage.getItem('dl.teamCode') && !(myMember() || deviceToken())) return;
     if (!navigator.onLine || document.hidden) return;
     syncNow(null, null, true);
@@ -4486,9 +4576,11 @@
   function setYou(u) { try { localStorage.setItem('dl.you', JSON.stringify(u || null)); } catch (e) {} }
   function adminCode() { return localStorage.getItem('dl.adminCode') || ''; }
   function needCodeNow() {
+    if (previewOn()) return false;
     try { return state.admin.needCode || localStorage.getItem('dl.needCode') === '1'; } catch (e) { return !!state.admin.needCode; }
   }
   function amOwner() {
+    if (previewOn()) return false;
     const m = myMember();
     if (m && m.ownerMember) return true;
     const y = youInfo();
@@ -4499,9 +4591,10 @@
      كود قديم/مرفوض مايفتحش شاشات المالك — عشان مفيش شاشة «كل الفروع» تظهر وتفضل فاضية */
   function adminOk() { try { return localStorage.getItem('dl.adminOk') === '1'; } catch (e) { return false; } }
   function setAdminOk(on) { try { if (on) localStorage.setItem('dl.adminOk', '1'); else localStorage.removeItem('dl.adminOk'); } catch (e) {} }
-  function isOwnerNow() { return !!(amOwner() || (adminCode() && adminOk())); }
+  function isOwnerNow() { if (previewOn()) return false; return !!(amOwner() || (adminCode() && adminOk())); }
   /* زرار «دخول بكود الإدارة» لمالك الجهاز بس — الفلاج جاي من السيرفر */
   function canEnterAdmin() {
+    if (previewOn()) return false;
     if (amOwner() || isOwnerNow()) return true;
     const m = myMember();
     return !!(m && m.canEnterAdminCode === true);
@@ -4572,7 +4665,7 @@
       last_admin: 'admLastAdmin', unknown_device: 'admUnknown', nothing_to_change: 'admNothing',
       bad_code_format: 'admBadFormat', bad_permission: 'admBadPerm', rate_limited: 'syncBusy',
       cannot_modify_owner: 'admOwnerLocked', admin_code_changed: 'admCodeChanged',
-      claimed: 'admClaimed', already_claimed: 'admClaimed', device_claimed: 'admClaimed', not_allowed: 'noAddPerm',
+      claimed: 'admClaimed', already_claimed: 'admClaimed', device_claimed: 'admClaimed', not_allowed: 'noAddPerm', preview_only: 'pvReadOnly',
       duplicate_name: 'admDupName', employee_code_taken: 'joinEmpTaken',
       invite_used: 'admInvUsed', invite_revoked: 'admInvRevoked', invite_expired: 'admInvExpired',
       invite_invalid: 'admInvInvalid', employee_code_mismatch: 'admEmpMismatch',
@@ -4809,6 +4902,12 @@
   }
 
   async function adminCall(path, body) {
+    if (previewOn()) {
+      const pv = previewCfg() || {};
+      if (body) { const e = new Error('preview_only'); e.code = 'preview_only'; throw e; }
+      if (pv.mode === 'demo') return demoCall(path);
+      /* فرع حقيقي: قراءة بس، ومحصورة على الفرع */
+    }
     const cfg = syncCfg();
     const headers = {};
     if (adminCode()) headers['x-admin-code'] = adminCode();
@@ -5373,7 +5472,13 @@
       '<div class="mfield" style="margin-top:10px"><label>' + esc(T('admName')) + '</label><input id="ownTeamName" type="text" maxlength="60" value="' + esc(teamName()) + '"></div>' +
       '<button class="btn ghost" id="ownTeamNameSave" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('teamNameSave')) + '</span></button>' +
       '<button class="btn ghost" id="ownRotate" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('admRotate')) + '</span></button>' +
-      '<button class="btn ghost" id="ownLogNow" type="button" style="width:100%"><span>' + esc(T('logNow')) + '</span></button></div>';
+      '<button class="btn ghost" id="ownLogNow" type="button" style="width:100%;margin-bottom:12px"><span>' + esc(T('logNow')) + '</span></button>' +
+      '<div class="admlabel" style="margin-top:6px">' + esc(T('pvTitle')) + '</div>' +
+      '<div class="soon" style="margin:0 0 8px">' + esc(T('pvNote')) + '</div>' +
+      '<button class="btn ghost" id="pvDemoHead" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('pvDemoHead')) + '</span></button>' +
+      '<button class="btn ghost" id="pvDemoMember" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('pvDemoMember')) + '</span></button>' +
+      '<div class="mfield"><label>' + esc(T('pvRealLabel')) + '</label><select id="pvBranchSel">' + (state.branches || []).map(b => '<option value="' + esc(b.branchId || '') + '">' + esc(b.name || b.branchId || '') + '</option>').join('') + '</select></div>' +
+      '<button class="btn ghost" id="pvRealGo" type="button" style="width:100%"><span>' + esc(T('pvRealGo')) + '</span></button></div>';
   }
 
   async function loadOwnerActivity() {
@@ -5590,6 +5695,15 @@
       const b3 = $('#ownTeamNameSave'); if (b3) b3.addEventListener('click', () => saveTeamName((($('#ownTeamName') || {}).value || '')));
       const b4 = $('#ownRotate'); if (b4) b4.addEventListener('click', rotateTeamCode);
       const b5 = $('#ownLogNow'); if (b5) b5.addEventListener('click', () => { sendLogNow(b5); });
+      const pd = $('#pvDemoHead'); if (pd) pd.addEventListener('click', () => startPreview('demo', 'head', 'demo-branch', T('pvDemoBranch')));
+      const pm = $('#pvDemoMember'); if (pm) pm.addEventListener('click', () => startPreview('demo', 'member', 'demo-branch', T('pvDemoBranch')));
+      const pr = $('#pvRealGo'); if (pr) pr.addEventListener('click', () => {
+        const sel = $('#pvBranchSel');
+        const id = sel ? sel.value : '';
+        const br = (state.branches || []).find(b => (b.branchId || '') === id);
+        if (!id) { toast(T('pvPickBranch'), true); return; }
+        startPreview('branch', 'head', id, (br && (br.name || br.branchId)) || id);
+      });
     }
   }
 
@@ -8507,6 +8621,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    try { paintPreviewBar(); } catch (e) {}
     const ok = document.getElementById('admSheetOk');
     const cancel = document.getElementById('admSheetCancel');
     const inp = document.getElementById('admSheetIn');
