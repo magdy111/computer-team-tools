@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.125';
+  const APP_VERSION = 'v10.126';
 
   const state = {
     devices: [],
@@ -52,10 +52,12 @@
 
   function longDay(d) {
     const lang = I18N.lang === 'en' ? 'en-GB' : 'ar-EG';
+    const dt = (d instanceof Date) ? d : new Date(d);
+    if (!dt || isNaN(dt.getTime())) return '';
     try {
-      return new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+      return new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(dt);
     } catch (e) {
-      return fmtDMY(d.toISOString());
+      try { return fmtDMY(dt.toISOString()); } catch (err) { return ''; }
     }
   }
   /* v10.80: كل الأرقام بشكل واحد — عربي هندي في الواجهة العربية، وفواصل عربية */
@@ -2753,6 +2755,7 @@
       if (state.brand !== '*' && brandOf(d) !== state.brand) return false;
       if (state.newOnly && d.modelStatus !== 'new') return false;
       if (state.needsSet && d.modelStatus !== 'unset') return false;
+      if (state.reviewFilter === true && d.reviewed !== false) return false;
       if (!q) return true;
       return [d.name, d.code, d.imei1, d.imei2, d.barcode, d.colour].some(v => v && String(v).toLowerCase().indexOf(q) >= 0);
     });
@@ -2863,6 +2866,7 @@
   }
 
   function renderList() {
+    renderReviewChip();
     renderStats();
     renderSub();
     renderBrandChips();
@@ -2977,10 +2981,59 @@
     if (clear !== false) clearDraft();
   }
 
+  /* «اتراجع» على السيرفر: الحالة مش محلية، فمش بترجع بعد تحديث أو تثبيت */
+  async function postReview(ids, reviewed) {
+    const list = (ids || []).filter(Boolean).slice(0, 200);
+    if (!list.length) return false;
+    const cfg = syncCfg && syncCfg();
+    if (!cfg || !cfg.code) return false;
+    try {
+      let hdrs = { 'content-type': 'application/json', 'x-team-code': cfg.code, 'x-device-id': cfg.deviceId };
+      try { if (typeof authHeaders === 'function') hdrs = Object.assign(hdrs, authHeaders()); } catch (e) {}
+      const r = await fetch(SYNC_BASE + '/records/review', {
+        method: 'POST',
+        headers: hdrs,
+        body: JSON.stringify({ ids: list, reviewed: reviewed !== false })
+      });
+      if (!r.ok) return false;
+      /* نحدّث النسخة المحلية كمان عشان القايمة تتفلتر صح على طول */
+      const flag = reviewed !== false;
+      list.forEach((id) => {
+        const d = (state.devices || []).find((x) => x.id === id);
+        if (d) { d.reviewed = flag; d.reviewedAt = flag ? Date.now() : 0; }
+      });
+      try { renderList(); } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* فلتر «للمراجعة» في القايمة: بيعرض السجلات اللي reviewed = false بس */
+  function renderReviewChip() {
+    const host = $('#brandChips');
+    if (!host || !host.parentNode) return;
+    let btn = $('#reviewFilter');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'reviewFilter';
+      btn.className = 'chip';
+      host.parentNode.insertBefore(btn, host);
+      btn.addEventListener('click', () => {
+        state.reviewFilter = !state.reviewFilter;
+        haptic('tap');
+        renderList();
+      });
+    }
+    const n = (state.devices || []).filter((d) => d.reviewed === false).length;
+    btn.textContent = T('reviewOnly') + (n ? ' · ' + num(n) : '');
+    btn.classList.toggle('on', state.reviewFilter === true);
+  }
+
   function openDetail(id) {
     const d = state.devices.find(x => x.id === id);
     if (!d) return;
     state.detailId = id;
+    /* «اتراجع» على السيرفر: متوقف لحد ما النداء يتأكد في اختبار حقيقي */
     const rows = [
       ['IMEI 1', d.imei1, true],
       ['IMEI 2', d.imei2 || T('dNone'), true],
@@ -10435,5 +10488,5 @@
   document.addEventListener('DOMContentLoaded', () => setTimeout(ensureSheetCloseHook, 500));
   document.addEventListener('DOMContentLoaded', boot);
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
-  window.__app = { state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
