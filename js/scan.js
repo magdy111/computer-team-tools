@@ -389,29 +389,68 @@
 
   /* صورة ثابتة بأقصى دقة: takePhoto الأول (دقة السينسور)، وبعده grabFrame، وبعده إطار الفيديو */
   /* صورة ثابتة بدقة السينسور بس. مفيش بديل من فريم الفيديو — القراءة من صورة حقيقية */
+  /* v10.154: وقت اللقطة بس بنرفع دقة التراك لأقصى دقة يدعمها، وبعدها بنرجع للخفيف */
+  function withTimeout(pr, ms, label) {
+    return Promise.race([pr, new Promise((res, rej) => setTimeout(() => rej(new Error(label || 'timeout')), ms))]);
+  }
+  async function bumpTrackForPhoto() {
+    try {
+      const t = stream && stream.getVideoTracks()[0];
+      if (!t || !t.applyConstraints) return null;
+      const caps = (t.getCapabilities && t.getCapabilities()) || {};
+      const maxW = caps.width && caps.width.max ? caps.width.max : 1920;
+      const maxH = caps.height && caps.height.max ? caps.height.max : 1080;
+      const wantW = Math.min(maxW, 2560);
+      const wantH = Math.min(maxH, 1440);
+      const before = (t.getSettings && t.getSettings()) || {};
+      const t0 = Date.now();
+      await withTimeout(t.applyConstraints({ width: { ideal: wantW }, height: { ideal: wantH } }), 700, 'bump-timeout');
+      /* نستنى لحد ما الفيديو نفسه يعلن المقاس الجديد (بحد أقصى 350 مللي) */
+      const v = videoEl;
+      const w0 = v ? v.videoWidth : 0;
+      const t1 = Date.now();
+      while (v && v.videoWidth <= w0 && Date.now() - t1 < 350) await new Promise((r) => setTimeout(r, 30));
+      const after = (t.getSettings && t.getSettings()) || {};
+      debug.photoBump = { from: (before.width || 0) + 'x' + (before.height || 0), to: (after.width || 0) + 'x' + (after.height || 0), video: v ? v.videoWidth + 'x' + v.videoHeight : '', ms: Date.now() - t0 };
+      return before;
+    } catch (e) { debug.photoBumpErr = (e && e.message) || (e && e.name) || 'bump-failed'; return null; }
+  }
+  async function restoreTrack(prev) {
+    try {
+      const t = stream && stream.getVideoTracks()[0];
+      if (!t || !prev || !t.applyConstraints) return;
+      await withTimeout(t.applyConstraints({ width: { ideal: prev.width || 1280 }, height: { ideal: prev.height || 720 }, frameRate: { ideal: 15, max: 20 } }), 600, 'restore-timeout');
+    } catch (e) {}
+  }
+
   async function captureStill(el) {
-    /* v10.153: لقطة واحدة — ImageCapture الأول، ولو فشل canvas من الفيديو (مفيش رجوع بـnull) */
+    /* v10.153/154: لقطة واحدة بدقة عالية — ImageCapture الأول، ولو اتأخر أو فشل canvas من الفيديو */
+    const tAll = Date.now();
+    const prevC = await bumpTrackForPhoto();
+    const video = el || videoEl;
     if (imageCapture && imageCapture.takePhoto) {
       try {
         const t0 = Date.now();
-        const blob = await imageCapture.takePhoto();
+        const blob = await withTimeout(imageCapture.takePhoto(), 1500, 'photo-timeout');
         const bmp = await createImageBitmap(blob);
         if (bmp && bmp.width) {
-          debug.still = { kind: 'photo', w: bmp.width, h: bmp.height, bytes: blob.size || 0, ms: Date.now() - t0 };
+          debug.still = { kind: 'photo', w: bmp.width, h: bmp.height, bytes: blob.size || 0, ms: Date.now() - t0, totalMs: Date.now() - tAll, preview: video ? video.videoWidth + 'x' + video.videoHeight : '' };
+          await restoreTrack(prevC);
           return { src: bmp, w: bmp.width, h: bmp.height, kind: 'photo' };
         }
-      } catch (e) { debug.stillErr = (e && e.name) || 'photo-failed'; }
+      } catch (e) { debug.stillErr = (e && e.message) || (e && e.name) || 'photo-failed'; }
     }
-    const video = el || videoEl;
     if (video && video.videoWidth) {
       const t1 = Date.now();
       const w = video.videoWidth, h = video.videoHeight;
       const c = document.createElement('canvas');
       c.width = w; c.height = h;
       c.getContext('2d').drawImage(video, 0, 0, w, h);
-      debug.still = { kind: 'canvas', w: w, h: h, bytes: 0, ms: Date.now() - t1 };
+      debug.still = { kind: 'canvas', w: w, h: h, bytes: 0, ms: Date.now() - t1, totalMs: Date.now() - tAll };
+      await restoreTrack(prevC);
       return { src: c, w: w, h: h, kind: 'canvas' };
     }
+    await restoreTrack(prevC);
     return null;
   }
 
