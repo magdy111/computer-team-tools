@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.22';
+  const APP_VERSION = 'v10.24';
 
   const state = {
     devices: [],
@@ -4664,6 +4664,7 @@
       err.data = data;
       if (res.status === 401 && (data && data.error) === 'bad_admin_code') {
         localStorage.removeItem('dl.adminCode');
+        state.admin.needCode = true;
         state.admin.members = [];
         state.admin.requests = [];
         state.admin.view = 'list';
@@ -4687,12 +4688,13 @@
     el.hidden = !msg;
   }
 
-  function adminBodyHtml() {
-    if (!canAdmin()) {
+  function adminBodyHtml(force) {
+    if (force || !canAdmin()) {
       return '<div class="adm-login">' +
         '<input id="admCodeIn" type="password" autocomplete="off" spellcheck="false" placeholder="' + esc(T('admCodePh')) + '">' +
         '<button class="btn primary" id="admLoginBtn" type="button"><span>' + esc(T('admLogin')) + '</span></button>' +
-        '<div class="soon">' + esc(T('admNote')) + '</div>' +
+        (force ? '<button class="btn ghost" id="admAltEnter" type="button"><span>' + esc(T('brEnterTitle')) + '</span></button>' : '') +
+        '<div class="soon">' + esc(T(force ? 'admNeedCode' : 'admNote')) + '</div>' +
         '<div class="admstat bad" id="admStat" hidden></div>' +
         '</div>';
     }
@@ -4761,7 +4763,11 @@
     try {
       const out = await adminCall('/admin/branches');
       state.branches = (out && out.branches) || [];
-    } catch (e) { state.branches = []; }
+      state.brAuthErr = '';
+    } catch (e) {
+      state.branches = [];
+      state.brAuthErr = (e && (e.status === 401 || e.status === 403)) ? T('admNeedCode') : '';
+    }
     /* الشاشة بتترسم تاني بعد تحميل الأعضاء، فبناخد العناصر بعد الانتظار */
     const box = $('#brOwnerList');
     if (!box) return;
@@ -4776,7 +4782,7 @@
           '<button class="brmini" type="button" data-br-rename="' + esc(b.branchId) + '">' + esc(T('brRename')) + '</button>' +
           '<button class="brmini' + (b.active === false ? '' : ' off') + '" type="button" data-br-toggle="' + esc(b.branchId) + '" data-br-active="' + (b.active === false ? '0' : '1') + '">' + esc(b.active === false ? T('brEnable') : T('brDisable')) + '</button>' +
           '</div></div>').join('')
-      : '<div class="soon">' + esc(T('brOwnerEmpty')) + '</div>';
+      : '<div class="soon">' + esc(state.brAuthErr || T('brOwnerEmpty')) + '</div>';
     wireBrRows();
     const sel = $('#brHeadBranch');
     if (sel) sel.innerHTML = state.branches.map(x => '<option value="' + esc(x.branchId) + '">' + esc(x.name || x.branchId) + '</option>').join('');
@@ -5072,7 +5078,12 @@
   function renderAdmin() {
     const box = $('#adminBody');
     if (!box) return;
-    if (!canAdmin()) { box.innerHTML = adminBodyHtml(); wireAdminLogin(); return; }
+    if (!canAdmin() || state.admin.needCode) {
+      box.innerHTML = adminBodyHtml(state.admin.needCode);
+      wireAdminLogin();
+      if (state.admin.needCode) adminStatus(T('codeChangedAdmin'), true);
+      return;
+    }
     if (state.admin.approving) { box.innerHTML = approveProfileHtml(); wireApproveProfile(); return; }
     if (state.admin.view === 'member' && state.admin.current) {
       box.innerHTML = memberEditorHtml(state.admin.current);
@@ -5099,6 +5110,8 @@
   }
 
   function wireAdminLogin() {
+    const alt = $('#admAltEnter');
+    if (alt) alt.addEventListener('click', () => { try { openBrEnter(); } catch (e) {} });
     const btn = $('#admLoginBtn');
     if (!btn) return;
     btn.addEventListener('click', async () => {
@@ -5108,6 +5121,7 @@
       adminStatus(T('admSaving'));
       try {
         const out = await adminCall('/admin/members');
+        state.admin.needCode = false;
         state.admin.members = out.members || [];
         renderAdmin();
         await adminSelfProvision();
@@ -5929,6 +5943,7 @@
     if (st) { st.hidden = false; st.className = 'admstat'; st.textContent = T('admSaving'); }
     try {
       const out = await adminCall('/admin/members');
+      state.admin.needCode = false;
       state.admin.members = out.members || [];
       closeAdminCodeSheet();
       await adminSelfProvision();
