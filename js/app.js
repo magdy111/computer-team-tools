@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.73';
+  const APP_VERSION = 'v10.74';
 
   const state = {
     devices: [],
@@ -4236,6 +4236,9 @@
     toast(T('pvStarted'));
   }
 
+  /* v10.74: هوية الجهاز بقت الأساس — كود الفريق اتشال من المسارات */
+  function deviceLinked() { return !!(myMember() || localStorage.getItem('dl.deviceToken') || adminCode()); }
+
   function myMember() {
     if (previewOn()) return previewMember();
     try { return JSON.parse(localStorage.getItem('dl.member') || 'null'); } catch (e) { return null; }
@@ -4285,7 +4288,7 @@
   async function openJoinSheet(force) {
     if (BRANCHES_ON) return;          /* v7: الانضمام بلينك الفرع بس */
     if (myMember() && !force) return;
-    if (!syncCfg().code) return;
+    if (!deviceLinked()) return;
     const sheet = $('#joinSheet');
     if (!sheet) return;
     sheet.hidden = false;
@@ -4348,7 +4351,7 @@
 
   async function refreshJoin() {
     const cfg = syncCfg();
-    if (!cfg.code) return;
+    if (!deviceLinked()) return;
     try {
       const st = await teamStatus();
       joinState = st.status || 'none';
@@ -4618,7 +4621,7 @@
   async function fullResync(silent) {
     try { paintBell(); } catch (e) {}
     const cfg = syncCfg();
-    if (!cfg.code) {
+    if (!deviceLinked()) {
       if (!silent) {
         toast(T('resyncNoCode'), true);
         try { localStorage.setItem('dl.teamOpen', '1'); } catch (e) {}
@@ -5353,7 +5356,7 @@
         '<span class="rtime">' + esc(fmtDMY(d.createdAt).slice(0, 5)) + '</span></div>').join('') || '<div class="soon">' + esc(T('recentEmpty')) + '</div>') +
       '</div>' +
       brOwnerCardHtml() +
-      (BRANCHES_ON ? '' : '<div class="adminrow"><button class="btn ghost jsShare" type="button"><svg width="16" height="16"><use href="#i-send"/></svg><span>' + esc(T('shareCode')) + '</span></button></div>') +
+
       '<div class="addmember"><input id="newMemberName" type="text" autocomplete="off" placeholder="' + esc(T('addMemberPh')) + '"><button class="btn ghost" id="btnAddMember" type="button"><span>' + esc(T('addMember')) + '</span></button></div>' +
       '<div class="admreqbox"><div class="admrow"><span class="admcount">' + esc(T('admRequests')) + ' \u00b7 ' + num((state.admin.requests || []).length) + '</span></div>' +
       ((state.admin.requests || []).length
@@ -5364,7 +5367,7 @@
         : '<div class="soon">' + esc(T('noRequests')) + '</div>') +
       '</div>' +
       (isOwnerNow() ? '<div class="admnamebox"><input id="teamNameIn" type="text" autocomplete="off" maxlength="60" value="' + esc(teamName()) + '" placeholder="' + esc(T('teamNamePh')) + '"><button class="btn ghost" id="btnTeamName" type="button"><span>' + esc(T('teamNameSave')) + '</span></button></div>' : '') +
-      (isOwnerNow() ? '<button class="btn ghost" id="admRotate" type="button"><span>' + esc(T('admRotate')) + '</span></button>' : '') +
+
       '<button class="btn ghost" id="btnActivity" type="button"><span>' + esc(T('admActivity')) + '</span></button>' +
       (canExport() ? '<button class="btn ghost" id="btnAdmReports" type="button"><span>' + esc(T('admReports')) + '</span></button>' : '') +
       (canExport() ? '<button class="btn ghost" id="btnAdmExport" type="button"><span>' + esc(T('admExport')) + '</span></button>' : '') +
@@ -6150,9 +6153,6 @@
       ev.preventDefault();
       deleteMember(b.dataset.del, b.dataset.delname);
     }));
-    $$('#adminBody .jsShare').forEach(b => b.addEventListener('click', shareTeamCode));
-    const rot = $('#admRotate');
-    if (rot) rot.addEventListener('click', rotateTeamCode);
     const addBtn = $('#btnAddMember');
     if (addBtn) addBtn.addEventListener('click', addMember);
     const btnAct = $('#btnActivity');
@@ -6729,7 +6729,7 @@
   }
 
   function teamName() {
-    if (!syncCfg().code) return T('teamNameDefault');
+    if (!deviceLinked()) return T('teamNameDefault');
     return localStorage.getItem('dl.teamName') || T('teamNameDefault');
   }
 
@@ -6741,7 +6741,7 @@
 
   async function loadTeamName() {
     const cfg = syncCfg();
-    if (!cfg.code && !(myMember() || deviceToken())) return;
+    if (!deviceLinked()) return;
     try {
       const res = await fetch(SYNC_BASE + '/team', { headers: authHeaders() });
       if (!res.ok) return;
@@ -6762,7 +6762,7 @@
 
   function teamChipHtml(cfg) {
     cfg = cfg || syncCfg();
-    if (!cfg.code && !(myMember() || deviceToken())) return '<i class="conn off">' + esc(T('teamOffline')) + '</i>';
+    if (!deviceLinked()) return '<i class="conn off">' + esc(T('teamOffline')) + '</i>';
     const st = syncStateGet();
     const t = cfg.last ? cfg.last.slice(11, 16) : '';
     if (!myMember() && localStorage.getItem('dl.joinState') === 'pending') return '<i class="conn warn">' + esc(T('syncPendingChip')) + '</i>';
@@ -6831,7 +6831,7 @@
   function teamMembersCache() { try { return JSON.parse(localStorage.getItem('dl.teamMembers') || '[]') || []; } catch (e) { return []; } }
   let teamMembersAt = 0;
   async function refreshTeamMembers(force) {
-    if (!syncCfg().code && !(myMember() || deviceToken())) return 0;
+    if (!deviceLinked()) return 0;
     if (!force && Date.now() - teamMembersAt < 20000) return teamMembersCache().length;
     try {
       const list = await teamMembers();
@@ -8063,9 +8063,9 @@
     if (notice === 'codeChanged') setTimeout(() => toast(T('codeChangedReset'), true), 400);
     setTimeout(checkStaleCodes, 1500);
     applyTeamName(localStorage.getItem('dl.teamName') || '');
-    if (syncCfg().code) setTimeout(loadTeamName, 900);
+    if (deviceLinked()) setTimeout(loadTeamName, 900);
     if (myMember()) adoptLocalRecords(myMember());
-    if (!state.devices.length && syncCfg().code) setTimeout(() => fullResync(true), 1200);
+    if (!state.devices.length && deviceLinked()) setTimeout(() => fullResync(true), 1200);
     setInterval(snapshot, 5 * 60 * 1000);
     syncCatalog();
     setInterval(syncCatalog, 24 * 60 * 60 * 1000);
