@@ -893,7 +893,7 @@ body.camfull-open{overflow:hidden}
 .notifacts{display:flex;gap:8px;margin:4px 0 10px}
 .notifacts .btn{flex:1;height:40px;font-size:12.5px;border-radius:12px}
 .notifstate{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--text-2);font-size:12px;line-height:1.6}
-.notiflist{display:block;width:100%;max-height:52vh;overflow:auto}
+.notiflist{display:block;width:100%;max-height:52dvh;overflow:auto}
 .notifrow{display:flex;align-items:flex-start;gap:10px;width:100%;padding:11px 4px;border:0;border-bottom:1px solid var(--line);background:transparent;text-align:start;color:var(--text);font:inherit;cursor:pointer}
 .notifrow.unread{background:rgba(61,200,100,.06)}
 .notifrow .nicon{flex:0 0 auto;width:28px;height:28px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.07);color:var(--text-2)}
@@ -904,7 +904,7 @@ body.camfull-open{overflow:hidden}
 .notifrow .ndot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#3DC864;margin-top:6px}
 
 .notifcard{height:auto;max-height:82dvh;overflow:hidden}
-.notifcard .notiflist{max-height:min(52vh,420px);overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
+.notifcard .notiflist{max-height:min(52dvh,420px);overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
 .notifcard .notiflist::-webkit-scrollbar{width:0;height:0}
 .notifcard .notiflist.noscroll{overflow:visible;max-height:none}
 
@@ -1034,7 +1034,7 @@ body.pv-on .topbar{top:52px}
 .msearch input{width:100%;padding:9px 12px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface);color:var(--text);font:inherit;font-size:12.5px}
 
 /* v10.67: شيت البحث السريع */
-.searchcard{max-height:78vh;display:flex;flex-direction:column}
+.searchcard{max-height:78dvh;display:flex;flex-direction:column}
 #searchOut{overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:8px}
 .sgrp{margin-bottom:10px}
 .sgrph{font-size:11px;font-weight:800;color:var(--muted);margin:4px 2px 6px}
