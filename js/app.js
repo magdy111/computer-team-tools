@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.201';
+  const APP_VERSION = 'v10.202';
 
   const state = {
     devices: [],
@@ -11931,6 +11931,7 @@
         /* v10.200: القص من صندوق الكاشف على الفريم كامل — الكادر للعرض بس.
            قبل كده كنا بنقص على الكادر، فسطر IMEI 2 اللي تحت الكادر كان بيتوه. */
         let still = null;
+        let labelBoxFound = false;
         try {
           const full0 = { src: shot0.c, w: shot0.w, h: shot0.h };
           let lb = null;
@@ -11946,6 +11947,7 @@
               cv.width = cw; cv.height = ch;
               cv.getContext('2d').drawImage(shot0.c, x0, y0, cw, ch, 0, 0, cw, ch);
               still = capStill({ src: cv, w: cw, h: ch, kind: 'label', cropped: true });
+              labelBoxFound = true;
               dlog('shot_label_box', { box: [cw, ch], frame: [shot0.w, shot0.h], multi: lb.multi || 0 });
               /* الملصق لامس حدود الصورة؟ يبقى مش كامل في الكادر */
               try {
@@ -12044,6 +12046,24 @@
           return cs || [];
         }).catch(() => []);
         dlog('analyzed_size', { w: still.w, h: still.h, frame: shot0 ? [shot0.w, shot0.h] : null, cropped: still !== shot0 });
+        /* v10.201: صورة غلط (سقف/إيد/وجه)؟ مفيش ملصق ومفيش باركود بعد ٩٠٠ مللي → رجوع للكاميرا فورًا */
+        try {
+          if (!labelBoxFound) {
+            const quick = await Promise.race([
+              codesPromise,
+              new Promise((r) => setTimeout(() => r(null), 900))
+            ]);
+            if (!(quick && quick.length)) {
+              dlog('no_label_bail');
+              try { showShotProgress(false); } catch (e) {}
+              try { jobSet('idle', 0, ''); } catch (e) {}
+              try { Scanner.stop(); } catch (e) {}
+              try { retakePhoto(); } catch (e) {}
+              try { toast(T('noLabelBail'), true, T('retakeNow'), () => { try { retakePhoto(); } catch (e) {} }); } catch (e) {}
+              return;
+            }
+          }
+        } catch (e) {}
         let res = await analyzeStill(still, (k, p) => {
           showShotProgress(true, p, STEP_TXT[k] || '');
           jobSet('running', p, STEP_TXT[k] || T('jobRunning'));
