@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.119';
+  const APP_VERSION = 'v10.120';
 
   const state = {
     devices: [],
@@ -581,6 +581,28 @@
     return c;
   }
 
+  /* الكود المطبوع على العلبة: آبل بتطبع Axxxx، والكتالوج فيه كمان المعرّف الداخلي iPhone18,3.
+     الأساسي هو Axxxx، والداخلي مرادف بس. */
+  function primaryCodeFor(name) {
+    const hit = catalogFind ? catalogFind(name) : null;
+    if (!hit) return '';
+    const codes = [].concat(hit.model_codes || [], hit.code ? [hit.code] : []).map((c) => String(c || '').trim());
+    const printed = codes.find((c) => /^A\d{4}[A-Z]?$/i.test(c));
+    return printed || String(hit.code || codes[0] || '');
+  }
+
+  /* لو الكود المقروء معرّف داخلي (iPhone18,3) نعرض الكود المطبوع بدله */
+  function normalizeModelCode(code, name) {
+    const c = String(code || '').trim();
+    if (!c) return '';
+    if (/^iPhone\d+,\d+$/i.test(c) || /^iPad\d+,\d+$/i.test(c)) {
+      const nm = name || modelFromCode(c);
+      const p = nm ? primaryCodeFor(nm) : '';
+      return p || c;
+    }
+    return c;
+  }
+
   function modelFromCode(code) {
     if (!codeIndex) buildCodeIndex();
     const k = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -1118,6 +1140,10 @@
       b.addEventListener('click', () => {
         state.manualName = false;
         setDraftField('name', b.dataset.name);
+        if (!state.draft.code) {
+          const pc = primaryCodeFor(b.dataset.name);
+          if (pc) setDraftField('code', pc);
+        }
         fixAppleSerial();
         refreshFields();
         try { syncPickOnly(); } catch (e) {}
@@ -2081,7 +2107,7 @@
       if (isSerial) {
         if (!d.serial) { setDraftField('serial', c.v); flash('#fSerial'); }
       } else if (isModel || !d.code) {
-        if (!d.code) { setDraftField('code', c.v); flash('#fCode'); }
+        if (!d.code) { setDraftField('code', normalizeModelCode(c.v, d.name)); flash('#fCode'); }
         else if (!d.serial) { setDraftField('serial', c.v); flash('#fSerial'); }
       } else if (!d.serial) {
         setDraftField('serial', c.v); flash('#fSerial');
