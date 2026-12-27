@@ -998,3 +998,4 @@ body.modal-open .toast{top:calc(var(--topH,56px) + 12px);bottom:auto}
 .needrow .ntext b{font-size:13.5px;font-weight:600}
 .needrow .nbody{font-size:11.5px;opacity:.72;line-height:1.45}
 .needrow .chev{flex:0 0 auto;opacity:.5}
+.needrow.high .nicon{background:rgba(255,120,120,.14);color:#FF8A8A}
