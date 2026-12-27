@@ -1048,3 +1048,7 @@ body.pv-on .topbar{top:52px}
 
 /* v10.71: زرار الحفظ أثناء الحفظ */
 .actrow .btn.primary.busy{opacity:.72;pointer-events:none}
+
+/* v10.83: مفتاح «مع البيانات الشخصية» في التصدير */
+.xpchk{padding:10px 13px;border-radius:12px;background:var(--surface);border:1px solid var(--line);margin:6px 0 4px;font-size:12.5px;line-height:1.35}
+.xpchk span{flex:1}
