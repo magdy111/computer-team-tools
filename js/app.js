@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.228';
+  const APP_VERSION = 'v10.230';
 
   const state = {
     devices: [],
@@ -3030,6 +3030,9 @@
   }
   function isArUI() { try { return I18N && I18N.lang === 'ar'; } catch (e) { return true; } }
   const NUMERIC_FIELDS = { imei1: 1, imei2: 1, storage: 1, ram: 1, barcode: 1 };
+  /* v10.230: الأرقام التعريفية (IMEI/سيريال/باركود/كود) تفضل لاتينية LTR دايمًا،
+     والحسابات (مساحة/رام) هي الوحيدة اللي تتعرض عربي-هندي في الواجهة العربية. */
+  const LATIN_FIELDS = { imei1: 1, imei2: 1, barcode: 1, serial: 1, code: 1 };
 
   const FIELD_IDS = { code: '#fCode', name: '#fName', imei1: '#fImei1', imei2: '#fImei2', serial: '#fSerial', storage: '#fStorage', ram: '#fRam', colour: '#fColour', barcode: '#fBarcode' };
 
@@ -3097,7 +3100,7 @@
     state.draft[k] = v;
     const el = $(FIELD_IDS[k]);
     /* v10.193: العرض عربي-هندي في الواجهة العربية، والقيمة المخزنة لاتينية */
-    const show = (isArUI() && NUMERIC_FIELDS[k]) ? toArabicDigits(v) : v;
+    const show = (isArUI() && NUMERIC_FIELDS[k] && !LATIN_FIELDS[k]) ? toArabicDigits(v) : v;
     if (el && el.value !== show && document.activeElement !== el) el.value = show;
   }
 
@@ -3269,6 +3272,7 @@
     try {
       if (isArUI()) {
         Object.keys(NUMERIC_FIELDS).forEach((k) => {
+          if (LATIN_FIELDS[k]) return;
           const el = FIELD_IDS[k] ? $(FIELD_IDS[k]) : null;
           if (!el || document.activeElement === el) return;
           const ar = toArabicDigits(state.draft[k] || '');
@@ -3284,6 +3288,7 @@
     try {
       if (isArUI()) {
         Object.keys(NUMERIC_FIELDS).forEach((k) => {
+          if (LATIN_FIELDS[k]) return;
           const el = FIELD_IDS[k] ? $(FIELD_IDS[k]) : null;
           if (!el || document.activeElement === el) return;
           const ar = toArabicDigits(state.draft[k] || '');
@@ -4302,8 +4307,8 @@
       (d.modelStatus === 'new' && isOwnerNow() ? '<button type="button" class="pill appr" data-approve-model="' + esc(d.name || '') + '">' + esc(T('mdlApprove')) + '</button>' : '') +
       '</div>' +
       '<div class="dev-imeis">' +
-      '<div class="ik' + (d.imei1 ? '' : ' empty') + '"><span>IMEI 1</span><b>' + esc(d.imei1 || T('noImei')) + '</b></div>' +
-      '<div class="ik' + (d.imei2 ? '' : ' empty') + '"><span>IMEI 2</span><b>' + esc(d.imei2 || T('imeiEmpty')) + '</b></div>' +
+      '<div class="ik' + (d.imei1 ? '' : ' empty') + '"><span>IMEI 1</span><b dir="ltr">' + esc(d.imei1 || T('noImei')) + '</b></div>' +
+      '<div class="ik' + (d.imei2 ? '' : ' empty') + '"><span>IMEI 2</span><b dir="ltr">' + esc(d.imei2 || T('imeiEmpty')) + '</b></div>' +
       '</div>' +
       '</div>';
   }
@@ -14608,5 +14613,158 @@
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
   try { devApply(); } catch (e) {}
   window.addEventListener('resize', () => { try { devApply(); } catch (e) {} try { layoutCamSquare(); } catch (e) {} });
-  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
+  /* ---------------- v10.229: شاشة إرشاد التثبيت ----------------
+     بتظهر لما التثبيت يتوقف بسبب حماية الجهاز، ومحتواها مختلف لكل ماركة.
+     الشاشة كلها في الأصول، فأي تعديل للنصوص أو الرسم بيتنشر من غير APK. */
+  const GI_BRANDS = {
+    samsung: { name: 'سامسونج', why: 'حماية سامسونج «Auto Blocker» بتمنع تثبيت التطبيق.', steps: [
+      { t: 'افتح «الإعدادات»، وبعدها «الأمان والخصوصية».', art: { mode: 'list', label: 'الأمان والخصوصية' } },
+      { t: 'ادخل على «الحماية التلقائية» (Auto Blocker).', art: { mode: 'list', label: 'الحماية التلقائية' } },
+      { t: 'اقفل المفتاح. لو ظهرت رسالة تأكيد اضغط «إيقاف».', art: { mode: 'toggle', label: 'الحماية التلقائية' } },
+      { t: 'ارجع للتطبيق وجرّب التثبيت تاني.', art: { mode: 'done' } }
+    ] },
+    xiaomi: { name: 'شاومي', why: 'شاومي بتمنع التثبيت من برّه المتجر لحد ما تسمح بيه.', steps: [
+      { t: 'افتح «الإعدادات»، وبعدها «الخصوصية».', art: { mode: 'list', label: 'الخصوصية' } },
+      { t: 'ادخل على «التثبيت عبر USB» وفعّل «السماح».', art: { mode: 'toggle', label: 'التثبيت عبر USB' } },
+      { t: 'ارجع للإعدادات وافتح «فحص تطبيقات MIUI» واقفله.', art: { mode: 'toggle', label: 'فحص تطبيقات MIUI' } },
+      { t: 'ارجع للتطبيق وجرّب التثبيت تاني.', art: { mode: 'done' } }
+    ] },
+    oppo: { name: 'أوبو / ريلمي', why: 'فحص التثبيت بيمنع التطبيقات اللي مش من المتجر.', steps: [
+      { t: 'افتح «الإعدادات»، وبعدها «الأمان».', art: { mode: 'list', label: 'الأمان' } },
+      { t: 'ادخل على «فحص التثبيت» واقفله.', art: { mode: 'toggle', label: 'فحص التثبيت' } },
+      { t: 'ارجع للتطبيق وجرّب التثبيت تاني.', art: { mode: 'done' } }
+    ] },
+    vivo: { name: 'فيفو', why: 'فيفو بتسأل إذن لكل مصدر تثبيت.', steps: [
+      { t: 'افتح «الإعدادات»، وبعدها «الأمان».', art: { mode: 'list', label: 'الأمان' } },
+      { t: 'ادخل على «تثبيت التطبيقات» واختار المتصفح أو «الملفات» واسمح.', art: { mode: 'allow', label: 'السماح' } },
+      { t: 'ارجع للتطبيق وجرّب التثبيت تاني.', art: { mode: 'done' } }
+    ] },
+    huawei: { name: 'هواوي', why: '«الوضع النقي» بيمنع تثبيت أي تطبيق مش من متجر هواوي.', steps: [
+      { t: 'افتح «الإعدادات»، وبعدها «الأمان».', art: { mode: 'list', label: 'الأمان' } },
+      { t: 'ادخل على «الوضع النقي» واقفله.', art: { mode: 'toggle', label: 'الوضع النقي' } },
+      { t: 'ارجع للتطبيق وجرّب التثبيت تاني.', art: { mode: 'done' } }
+    ] },
+    stock: { name: 'أندرويد', why: 'التطبيق محتاج إذن «تثبيت تطبيقات غير معروفة».', steps: [
+      { t: 'افتح «الإعدادات»، وبعدها «التطبيقات».', art: { mode: 'list', label: 'التطبيقات' } },
+      { t: 'ادخل على «الوصول الخاص» ثم «تثبيت تطبيقات غير معروفة».', art: { mode: 'list', label: 'تثبيت تطبيقات غير معروفة' } },
+      { t: 'اختار المتصفح أو «الملفات» وفعّل «السماح من هذا المصدر».', art: { mode: 'toggle', label: 'السماح من هذا المصدر' } },
+      { t: 'ارجع للتطبيق وجرّب التثبيت تاني.', art: { mode: 'done' } }
+    ] }
+  };
+  function giBrand(b) {
+    const s = String(b || '').toLowerCase();
+    if (/samsung|sm-/.test(s)) return 'samsung';
+    if (/xiaomi|redmi|poco|mi\b/.test(s)) return 'xiaomi';
+    if (/oppo|realme|oneplus/.test(s)) return 'oppo';
+    if (/vivo|iqoo/.test(s)) return 'vivo';
+    if (/huawei|honor/.test(s)) return 'huawei';
+    return 'stock';
+  }
+  /* رسم توضيحي بسيط: شاشة إعدادات مع صف مضوّي وسهم عليه، والتسمية تحت الإطار */
+  function giArt(a) {
+    const W = 300, H = 156;
+    const label = String((a && a.label) || '');
+    const rowLabel = label.length > 26 ? label.slice(0, 25) + '…' : label;
+    const mode = String((a && a.mode) || 'list');
+    const top = 8, bot = H - 34;
+    const rows = [22, 46, 70, 94];
+    const hit = 1;
+    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="auto" role="img" aria-label="' + label + '">' +
+      '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#0B1116"/>' +
+      '<rect x="26" y="' + top + '" width="' + (W - 52) + '" height="' + (bot - top) + '" rx="14" fill="#111A21" stroke="#22303B"/>';
+    if (mode !== 'done') rows.forEach((y, i) => {
+      const on = i === hit;
+      s += '<rect x="38" y="' + y + '" width="' + (W - 76) + '" height="20" rx="7" fill="' + (on ? 'rgba(61,200,100,.16)' : '#182430') + '"' + (on ? ' stroke="#3DC864"' : '') + '/>';
+      if (on && rowLabel) {
+        const lw = Math.min(150, Math.max(40, rowLabel.length * 4.9));
+        s += '<text x="' + (W - 46) + '" y="' + (y + 13.5) + '" text-anchor="start" font-size="8.8" fill="#E9F5EE" direction="rtl" textLength="' + lw.toFixed(1) + '" lengthAdjust="spacingAndGlyphs">' + rowLabel + '</text>';
+      } else {
+        s += '<rect x="46" y="' + (y + 8) + '" width="' + (on ? 104 : 66) + '" height="4" rx="2" fill="' + (on ? '#3DC864' : '#3C4E5C') + '"/>';
+      }
+      if (on && mode === 'toggle') {
+        const off = !!(a && a.off);
+        s += '<rect x="' + (W - 92) + '" y="' + (y + 4) + '" width="30" height="12" rx="6" fill="' + (off ? '#3C4E5C' : '#3DC864') + '"/>' +
+             '<circle cx="' + (W - 92 + (off ? 6 : 24)) + '" cy="' + (y + 10) + '" r="4.5" fill="#0B1116"/>';
+      }
+    });
+    if (mode === 'allow') {
+      s += '<rect x="' + (W - 104) + '" y="' + (rows[hit] - 3) + '" width="46" height="18" rx="9" fill="rgba(61,200,100,.25)" stroke="#3DC864"/>';
+    }
+    /* سهم بسيط فوق الصف المضوّي */
+    if (mode !== 'done') s += '<path d="M' + (W - 68) + ' ' + (rows[hit] - 20) + ' L' + (W - 68) + ' ' + (rows[hit] - 6) + '" stroke="#3DC864" stroke-width="2.6" stroke-linecap="round"/>' +
+         '<path d="M' + (W - 74) + ' ' + (rows[hit] - 12) + ' L' + (W - 68) + ' ' + (rows[hit] - 5) + ' L' + (W - 62) + ' ' + (rows[hit] - 12) + '" stroke="#3DC864" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+    if (mode === 'done') {
+      s += '<circle cx="' + (W / 2) + '" cy="' + ((top + bot) / 2) + '" r="26" fill="rgba(61,200,100,.16)" stroke="#3DC864"/>' +
+           '<path d="M' + (W / 2 - 11) + ' ' + ((top + bot) / 2) + ' l8 8 l15 -16" stroke="#3DC864" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
+    return s + '</svg>';
+  }
+  function giClose() {
+    const el = document.getElementById('giModal');
+    if (el) el.remove();
+    lockBody(false);
+  }
+  function giOpenSettings(key) {
+    const tries = [window.DeviceLogShell, window.DeviceLogNative];
+    for (let i = 0; i < tries.length; i++) {
+      const b = tries[i];
+      if (b && typeof b.openInstallSettings === 'function') {
+        try { b.openInstallSettings(key); return true; } catch (e) {}
+      }
+    }
+    try { toast(T('giManual')); } catch (e) {}
+    return false;
+  }
+  function giDoneCard() {
+    const box = document.getElementById('giDone');
+    if (!box) return;
+    box.hidden = false;
+    box.scrollIntoView({ block: 'nearest' });
+  }
+  function openInstallGuide(brand, reason) {
+    giClose();
+    const key = giBrand(brand);
+    const g = GI_BRANDS[key] || GI_BRANDS.stock;
+    const wrap = document.createElement('div');
+    wrap.id = 'giModal';
+    wrap.className = 'gi-modal';
+    wrap.innerHTML = '<div class="gi-card" role="dialog" aria-modal="true">' +
+      '<div class="gi-head"><div class="gi-headt"><div class="gi-brand"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 19.5h2"/></svg><span>' + esc(g.name) + '</span></div>' +
+      '<b>' + esc(T('giTitle')) + '</b></div>' +
+      '<button type="button" class="gi-x" id="giX" aria-label="' + esc(T('close')) + '">\u00d7</button></div>' +
+      '<div class="gi-body">' +
+      '<div class="gi-why">' + esc(reason || g.why) + '</div>' +
+      g.steps.map((st, i) => '<div class="gi-step"><div class="gi-num">' + num(i + 1) + '</div>' +
+        '<div class="gi-step-main"><div class="gi-step-t">' + esc(st.t) + '</div>' +
+        '<div class="gi-artwrap"><div class="gi-art">' + giArt(st.art) + '</div></div></div></div>').join('') +
+      '<div class="gi-done" id="giDone" hidden>' + esc(T('giRemind')) +
+      '<button class="btn ghost" type="button" id="giRemindBtn"><span>' + esc(T('giRemindBtn')) + '</span></button></div>' +
+      '</div>' +
+      '<div class="gi-foot">' +
+      '<button class="btn primary" type="button" id="giOpen"><span>' + esc(T('giOpen')) + '</span></button>' +
+      '<button class="btn ghost" type="button" id="giBack"><span>' + esc(T('giBack')) + '</span></button>' +
+      '</div></div>';
+    document.body.appendChild(wrap);
+    lockBody(true);
+    const x = document.getElementById('giX');
+    if (x) x.addEventListener('click', giClose);
+    const op = document.getElementById('giOpen');
+    if (op) op.addEventListener('click', () => { giOpenSettings(key); });
+    const bk = document.getElementById('giBack');
+    if (bk) bk.addEventListener('click', giDoneCard);
+    const rb = document.getElementById('giRemindBtn');
+    if (rb) rb.addEventListener('click', giClose);
+    wrap.addEventListener('click', (ev) => { if (ev.target === wrap) giClose(); });
+    dlog('install_guide', { brand: key });
+    return wrap;
+  }
+  try {
+    window.__dlInstallBlocked = function (payload) {
+      const p = payload || {};
+      try { dlog('install_blocked', { brand: String(p.brand || '').slice(0, 20), reason: String(p.reason || '').slice(0, 40) }); } catch (e) {}
+      return !!openInstallGuide(p.brand, p.reason);
+    };
+  } catch (e) {}
+
+  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
 })();
