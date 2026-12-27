@@ -1211,3 +1211,18 @@ body:not(.has-draft) #screen-scan{padding-bottom:6px}
 .srfield .srwrap input{flex:1 1 0;min-width:0;text-align:center}
 .srfield .srslash{color:#5F7284;font-weight:700}
 .srfield .fhint b{color:#9BE9B8;font-weight:800;text-decoration:underline;cursor:pointer}
+
+/* ---------- إطار التيكت: يتسحب ويتكبّر ويتصغّر بالإيد ---------- */
+.tkframe{position:absolute;border:1.5px solid rgba(61,220,132,.95);border-radius:10px;
+  box-shadow:0 0 0 1px rgba(0,0,0,.35) inset;touch-action:none;z-index:6}
+.tkframe[hidden]{display:none}
+.tkbody{position:absolute;inset:0;cursor:move;touch-action:none}
+.tklbl{position:absolute;top:-22px;inset-inline-start:0;font-size:10.5px;font-weight:700;
+  color:var(--accent);background:rgba(9,14,18,.72);padding:2px 7px;border-radius:7px;white-space:nowrap}
+.tkh{position:absolute;width:20px;height:20px;border-radius:50%;background:var(--accent);
+  border:2px solid rgba(9,14,18,.85);touch-action:none}
+.tkh-nw{top:-11px;inset-inline-start:-11px;cursor:nwse-resize}
+.tkh-ne{top:-11px;inset-inline-end:-11px;cursor:nesw-resize}
+.tkh-sw{bottom:-11px;inset-inline-start:-11px;cursor:nesw-resize}
+.tkh-se{bottom:-11px;inset-inline-end:-11px;cursor:nwse-resize}
+.camhead-btn.cam-auto.on{background:var(--accent-dim);border-color:rgba(61,220,132,.55);color:var(--accent)}
