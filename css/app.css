@@ -49,7 +49,7 @@ input:focus{outline:none}
 
 /* ---------- topbar ---------- */
 .topbar{
-  position:sticky;top:0;z-index:20;background:var(--bg);
+  position:sticky;top:0;z-index:70;background:var(--bg);
   display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:calc(var(--safe-t) + 12px) var(--pad) 12px;
   background:var(--bg);
@@ -1262,3 +1262,6 @@ body.learn-mode .camshutter-lbl{color:#9FD4FF}
 /* شاشة الكاميرا الكاملة: البريفيو يملأ المساحة (cover) — مفيش حواف سودة */
 body.camfull-open .cam{aspect-ratio:auto !important;height:100%;border:0;border-radius:0;background:#000}
 body.camfull-open .cam video{object-fit:cover;object-position:center}
+
+/* الهيدر فوق أي محتوى/فيد جوه الصفحة (شاشة الكاميرا الكاملة لسه فوقه بـ80) */
+.topbar{z-index:70;box-shadow:0 1px 0 var(--line),0 12px 22px -18px rgba(0,0,0,.9)}
