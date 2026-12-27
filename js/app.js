@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.149';
+  const APP_VERSION = 'v10.150';
 
   const state = {
     devices: [],
@@ -584,6 +584,34 @@
       }
     }
     return c;
+  }
+
+  /* v10.150: تصحيح شكل الكود بالقالب — من غير كتالوج.
+     سامسونج: SM-A556E (حرف + ٣ أرقام + حرف). الـOCR بيخلط S↔5 وO↔0 وI↔1 وB↔8 وZ↔2. */
+  const DIGIT_FIX = { S: '5', O: '0', I: '1', B: '8', Z: '2', G: '6', T: '7', L: '1', Q: '0', D: '0', A: '4' };
+  const LETTER_FIX = { '5': 'S', '0': 'O', '1': 'I', '8': 'B', '2': 'Z', '6': 'G', '7': 'T', '4': 'A' };
+  function shapeRepair(code) {
+    const raw = String(code || '').toUpperCase().replace(/\s+/g, '');
+    if (!raw) return raw;
+    /* SM-A556E / SM-A155F / SM-S921B */
+    let m = raw.match(/^SM-?([A-Z0-9])([A-Z0-9]{3})([A-Z0-9])$/);
+    if (m) {
+      const a = LETTER_FIX[m[1]] || m[1];   /* أول حرف بعد SM- حرف سلسلة (A/S/M)، مش رقم */
+      const mid = m[2].split('').map((c) => DIGIT_FIX[c] || c).join('');
+      const last = LETTER_FIX[m[3]] || m[3];
+      return 'SM-' + a + mid + last;
+    }
+    /* Axxxx (آيفون) */
+    m = raw.match(/^A(\d{4})$/);
+    if (m) return raw;
+    return raw;
+  }
+  function codeKnown(code) {
+    const c = String(code || '').toUpperCase();
+    if (!c) return false;
+    if (modelFromCode(c)) return true;
+    const b = c.replace(/\/.*$/, '');
+    return !!modelFromCode(b);
   }
 
   /* الكود المطبوع على العلبة: آبل بتطبع Axxxx، والكتالوج فيه كمان المعرّف الداخلي iPhone18,3.
@@ -1284,7 +1312,8 @@
       { k: 'imei2', label: 'IMEI 2' },
       { k: 'serial', label: lab('#lSerial', T('lSerial')) },
       { k: 'storage', label: T('lSR') },
-      { k: 'colour', label: lab('#lColour', T('lColour')) }
+      { k: 'colour', label: lab('#lColour', T('lColour')) },
+      { k: 'code', label: T('lCode') }        /* v10.150: الكود ليه مؤشر ثقة زي الباقي */
     ];
     el.innerHTML = rows.map(r => {
       const conf = r.k === 'name' ? nameConfidence() : null;
@@ -1294,6 +1323,7 @@
       if (r.k === 'imei1' || r.k === 'imei2') { if (val && !luhn(val)) { val = ''; unsure = false; } }
       if (r.k === 'serial' && val && serialAmbiguous(val)) unsure = true;
       if (r.k === 'storage' && val) { const chk = srCheck(d); if (chk && !chk.ok) unsure = true; }
+      if (r.k === 'code' && val) { unsure = !codeKnown(val); }   /* كود مش في الكتالوج = مش متأكد */
       const soft = conf && conf.level === 'single';
       const cls = !val ? 'empty' : (unsure ? 'unsure' : (soft ? 'soft' : 'ok'));
       const txt = r.label + (unsure ? ' · ' + T('unsure') : '');
@@ -1960,8 +1990,9 @@
       { k: 'ram', label: T('lRam'), val: d.ram },
       { k: 'colour', label: T('lColour'), val: d.colour },
       { k: 'serial', label: T('lSerial'), val: tail(d.serial) },
-      { k: 'barcode', label: T('lBarcode'), val: tail(d.barcode) }
-    ].filter(r => ['imei1', 'imei2', 'name', 'storage', 'colour', 'serial'].indexOf(r.k) >= 0);
+      { k: 'barcode', label: T('lBarcode'), val: tail(d.barcode) },
+      { k: 'code', label: T('lCode'), val: d.code }
+    ].filter(r => ['imei1', 'imei2', 'name', 'storage', 'colour', 'serial', 'code'].indexOf(r.k) >= 0);
     const conf = nameConfidence();
     const html = rows.map(r => {
       const val = r.val || '';
@@ -2017,8 +2048,11 @@
     if (mu) {
       const t = String(state.draft.name || '').trim();
       const known = !!t && !!(catalogSpec(t) || specFor(t) || exact);
-      mu.hidden = !t || known;
-      mu.textContent = T('modelUnknown');
+      const code = String(state.draft.code || '').trim();
+      const codeBad = !!code && !codeKnown(code);
+      /* v10.150: كود مش في الكتالوج = تحذير واضح، مش حفظ صامت */
+      if (codeBad) { mu.hidden = false; mu.textContent = T('codeUnknownNote', { c: code }); }
+      else { mu.hidden = !t || known; mu.textContent = T('modelUnknown'); }
     }
   }
 
@@ -3939,7 +3973,17 @@
       else if (cur !== want && cur.replace(/^S(?=[A-Z0-9]{10}$)/, '') === want) { setDraftField('serial', f.serial); }
     }
     if (f.name && !d.name && f.name.length >= 4) { setDraftField('name', f.name); filled.push(T('lName')); }
-    if (f.model && !d.code && validModelCode(f.model, conf || 0)) { setDraftField('code', f.model); filled.push(T('lCode')); }
+    if (f.model && !d.code && validModelCode(f.model, conf || 0)) {
+      /* v10.150: الكود اللي بيتقرا غلط (S↔5) بيتصلح الأول، وأي كود مش مؤكد بيتعلّم «مش متأكد» */
+      const repaired = repairCode(f.model);
+      const shaped = shapeRepair(repaired || f.model);
+      const pickCode = codeKnown(shaped) ? shaped : (codeKnown(repaired) ? repaired : shaped);
+      setDraftField('code', pickCode);
+      filled.push(T('lCode'));
+      state.unsure = state.unsure || {};
+      state.unsure.code = !codeKnown(pickCode);
+      if (pickCode !== String(f.model).toUpperCase()) state.codeFixedFrom = String(f.model).toUpperCase();
+    }
     if (f.storage && !d.storage) { setDraftField('storage', String(f.storage)); filled.push(T('lStorage')); }
     if (f.ram && !d.ram && !isIphone()) { setDraftField('ram', String(f.ram)); filled.push(T('lRam')); }
     if (f.colour && !d.colour) { setDraftField('colour', f.colour); filled.push(T('lColour')); }
