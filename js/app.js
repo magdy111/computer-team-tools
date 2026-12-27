@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.107';
+  const APP_VERSION = 'v10.108';
 
   const state = {
     devices: [],
@@ -140,6 +140,28 @@
     { ar: 'أحمر', en: 'Red', dot: '#E45757' }
   ];
   const COLOUR_AR = [
+    /* الأسماء المركّبة الأول (الأطول قبل الأعم): الترتيب مهم لأن المطابقة أول تطابق */
+    ['jungle green', 'أخضر غابة'], ['forest green', 'أخضر غامق'], ['emerald green', 'أخضر زمردي'],
+    ['mint green', 'أخضر نعناعي'], ['olive green', 'أخضر زيتي'], ['sea green', 'أخضر بحري'],
+    ['light blue', 'أزرق فاتح'], ['sky blue', 'أزرق سماوي'], ['baby blue', 'أزرق فاتح'],
+    ['dark blue', 'أزرق غامق'], ['deep blue', 'أزرق غامق'], ['navy blue', 'كحلي'],
+    ['royal blue', 'أزرق ملكي'], ['ice blue', 'أزرق ثلجي'], ['ocean blue', 'أزرق بحري'],
+    ['light green', 'أخضر فاتح'], ['dark green', 'أخضر غامق'],
+    ['light grey', 'رمادي فاتح'], ['light gray', 'رمادي فاتح'],
+    ['dark grey', 'رمادي غامق'], ['dark gray', 'رمادي غامق'],
+    ['space grey', 'رمادي فضاء'], ['space gray', 'رمادي فضاء'],
+    ['pearl white', 'أبيض لؤلؤي'], ['pure white', 'أبيض ناصع'], ['snow white', 'أبيض ثلجي'],
+    ['off white', 'أبيض مكسور'], ['ivory white', 'عاجي'],
+    ['dark red', 'أحمر غامق'], ['deep red', 'أحمر غامق'], ['wine red', 'أحمر نبيذي'],
+    ['light pink', 'وردي فاتح'], ['rose gold', 'ذهبي وردي'], ['pink gold', 'ذهبي وردي'],
+    ['light gold', 'ذهبي فاتح'], ['champagne gold', 'ذهبي شمبانيا'],
+    ['dark purple', 'بنفسجي غامق'], ['light purple', 'بنفسجي فاتح'],
+    ['sand stone', 'رملي'], ['sandy gold', 'ذهبي رملي'],
+    ['jet black', 'أسود حالك'], ['matte black', 'أسود مطفي'], ['piano black', 'أسود لامع'],
+    ['carbon black', 'أسود كربوني'], ['midnight black', 'أسود ميدنايت'],
+    ['titanium grey', 'تيتانيوم رمادي'], ['titanium gray', 'تيتانيوم رمادي'],
+    ['titanium blue', 'تيتانيوم أزرق'], ['titanium green', 'تيتانيوم أخضر'],
+    ['titanium violet', 'تيتانيوم بنفسجي'], ['titanium grey', 'تيتانيوم رمادي'],
     ['natural titanium', 'تيتانيوم طبيعي'], ['desert titanium', 'تيتانيوم صحراوي'],
     ['black titanium', 'تيتانيوم أسود'], ['white titanium', 'تيتانيوم أبيض'],
     ['blue titanium', 'تيتانيوم أزرق'], ['silver shadow', 'فضي'],
@@ -158,7 +180,25 @@
     ['bronze', 'برونزي'], ['copper', 'نحاسي'], ['platinum', 'بلاتيني'], ['marble', 'رخامي'],
     ['onyx', 'أسود'], ['obsidian', 'أسود'], ['sierra', 'أزرق'], ['sky', 'أزرق فاتح'],
     ['turquoise', 'تركواز'], ['aqua', 'تركواز'], ['olive', 'زيتي'], ['rose', 'وردي'],
-    ['champagne', 'شمبانيا'], ['starry', 'ستارلايت'], ['blueblack', 'أسود'], ['deepsea', 'أزرق']
+    ['champagne', 'شمبانيا'], ['starry', 'ستارلايت'], ['blueblack', 'أسود'], ['deepsea', 'أزرق'],
+    ['maroon', 'عنابي'], ['magenta', 'أرجواني'], ['mauve', 'موف'], ['emerald', 'زمردي'],
+    ['sand', 'رملي'], ['sandstone', 'رملي'], ['stone', 'حجري'], ['steel', 'فولاذي'],
+    ['charcoal', 'فحمي'], ['slate', 'رمادي داكن'], ['ice', 'ثلجي'], ['snow', 'ثلجي'],
+    ['pearl', 'لؤلؤي'], ['ivory', 'عاجي'], ['wine', 'نبيذي'], ['ruby', 'ياقوتي'],
+    ['sapphire', 'أزرق ياقوتي'], ['amber', 'عنبري'], ['mustard', 'خردلي'], ['khaki', 'كاكي'],
+    ['mocha', 'بني موكا'], ['caramel', 'كراميل'], ['tan', 'بني فاتح'], ['taupe', 'بني رمادي'],
+    ['aquamarine', 'أزرق مائي'], ['cyan', 'سماوي'], ['lime', 'أخضر ليموني'], ['tealgreen', 'أخضر مزرق'],
+    /* أسماء شائعة في الكتالوج (أسماء منتجات تسويقية بتفضل زي ما هي) */
+    ['frost', 'صقيعي'], ['jade', 'يشمي'], ['porcelain', 'بورسليني'], ['fog', 'ضبابي'],
+    ['berry', 'توتي'], ['pistachio', 'فستقي'], ['hibiscus', 'كركديه'], ['iris', 'سوسني'],
+    ['peony', 'فاوانيا'], ['latte', 'لاتيه'], ['cherry', 'كريزي'], ['coal', 'فحمي'],
+    ['cashmere', 'كشميري'], ['lemongrass', 'ليموني عشبي'], ['canyon', 'صحراوي'], ['satin', 'ساتان'],
+    ['guava', 'جوافة'], ['ash', 'رمادي'], ['lily', 'زنبق'], ['cloud', 'سحابي'],
+    ['tea', 'شاي'], ['coffee', 'قهوي'], ['orchid', 'أوركيد'], ['laurel', 'غاري'],
+    ['oak', 'بلوط'], ['zinfandel', 'نبيذي'], ['mocha', 'بني موكا'], ['haze', 'ضبابي'],
+    ['glacier', 'جلاسيير'], ['steel', 'فولاذي'], ['bronze', 'برونزي'], ['coral', 'مرجاني'],
+    ['bordeaux', 'بوردو'], ['nile', 'نيلي'], ['meteorite', 'نيزكي'], ['cilantro', 'أخضر كزبرة'],
+    ['spruce', 'أخضر تنوبي'], ['capri', 'أزرق كابري'], ['regatta', 'أزرق بحري']
   ];
 
   function colourAr(name) {
@@ -531,7 +571,11 @@
     if (!t) return null;
     const cat = catalogSpec(t);
     if (cat && cat.colours && cat.colours.length) {
-      return cat.colours.map(c => colourAr(c) || c);
+      /* colorsAr من الكتالوج لو موجود، وإلا خريطة التعريب، وإلا الاسم زي ما هو */
+      return cat.colours.map((c, i) => {
+        const ar = cat.coloursAr && cat.coloursAr[i];
+        return (ar && String(ar).trim()) ? String(ar).trim() : (colourAr(c) || c);
+      });
     }
     if (MODEL_COLOURS[t]) return MODEL_COLOURS[t];
     const low = t.toLowerCase();
@@ -962,7 +1006,8 @@
     const st = (hit.storages && hit.storages.length ? hit.storages : (hit.storage || [])).map(sizeNum);
     const rm = (hit.rams && hit.rams.length ? hit.rams : (hit.ram || [])).map(sizeNum);
     const col = (hit.colors || hit.colours || []).slice();
-    return { storage: st, ram: rm, network: hit.network || '', colours: col };
+    const colAr = (hit.colorsAr || hit.coloursAr || []).slice();
+    return { storage: st, ram: rm, network: hit.network || '', colours: col, coloursAr: colAr };
   }
 
   /* ---------- شيت اختيار الاسم ---------- */
