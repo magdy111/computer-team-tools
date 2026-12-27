@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.161';
+  const APP_VERSION = 'v10.162';
 
   const state = {
     devices: [],
@@ -1979,10 +1979,103 @@
   }
 
   /* شريط شاشة الكاميرا: إيه اللي اتقطع خلاص، وإيه اللي ناقص، وإيه المشكوك فيه */
+  /* v10.162: بروفايل الجهاز — بنعرف الموبايل من مقاسه وبنظبط التخطيط على مقاسه،
+     من غير أي إعداد من المستخدم. أي مقاس مش في الجدول بياخد أقرب مقاس. */
+  const DEV_TABLE = [
+    { w: 320, h: 568, name: 'iPhone SE (1)', cls: 'xs' },
+    { w: 360, h: 640, name: 'أندرويد صغير', cls: 'xs' },
+    { w: 375, h: 667, name: 'iPhone SE 2/3', cls: 'se' },
+    { w: 375, h: 812, name: 'iPhone X / XS / 11 Pro', cls: 'mid' },
+    { w: 360, h: 780, name: 'Galaxy A / Redmi', cls: 'and' },
+    { w: 360, h: 800, name: 'Galaxy A / Redmi', cls: 'and' },
+    { w: 384, h: 854, name: 'Xiaomi / Redmi', cls: 'and' },
+    { w: 390, h: 844, name: 'iPhone 12 / 13 / 14', cls: 'mid' },
+    { w: 393, h: 852, name: 'iPhone 15 / 16 Pro', cls: 'mid' },
+    { w: 393, h: 873, name: 'Pixel 8', cls: 'and' },
+    { w: 402, h: 874, name: 'iPhone 16 Pro', cls: 'mid' },
+    { w: 412, h: 915, name: 'Pixel 6 / 7', cls: 'and' },
+    { w: 414, h: 736, name: 'أندرويد كبير', cls: 'and' },
+    { w: 414, h: 896, name: 'iPhone 11 / XR', cls: 'large' },
+    { w: 428, h: 926, name: 'iPhone 13/14 Plus · 12 Pro Max', cls: 'large' },
+    { w: 430, h: 932, name: 'iPhone 15/16 Pro Max', cls: 'large' },
+    { w: 440, h: 956, name: 'iPhone 16 Pro Max', cls: 'large' },
+    { w: 768, h: 1024, name: 'iPad', cls: 'tab' },
+    { w: 810, h: 1080, name: 'iPad 10', cls: 'tab' },
+    { w: 820, h: 1180, name: 'iPad Air', cls: 'tab' },
+    { w: 1024, h: 1366, name: 'iPad Pro 12.9', cls: 'tab' }
+  ];
+  const DEV_CLASS = {
+    xs:    { pad: 10, font: 13,   shutter: 58, camRatio: 1.30, cols: 2 },
+    se:    { pad: 12, font: 13.5, shutter: 68, camRatio: 1.08, cols: 3 },
+    and:   { pad: 12, font: 14,   shutter: 70, camRatio: 1.15, cols: 3 },
+    mid:   { pad: 12, font: 14,   shutter: 72, camRatio: 1.15, cols: 3 },
+    large: { pad: 14, font: 14.5, shutter: 78, camRatio: 1.20, cols: 3 },
+    tab:   { pad: 16, font: 15,   shutter: 86, camRatio: 1.00, cols: 4 }
+  };
+  let devCache = null;
+  function devDetect() {
+    let sw = 0, sh = 0, dpr = 1, src = 'screen';
+    try {
+      sw = Math.round(screen.width || 0); sh = Math.round(screen.height || 0);
+      dpr = +(window.devicePixelRatio || 1);
+    } catch (e) {}
+    if (!sw || !sh) {
+      sw = Math.round(window.innerWidth || 0); sh = Math.round(window.innerHeight || 0); src = 'inner';
+    }
+    const w = Math.min(sw, sh), h = Math.max(sw, sh);
+    let best = null, bd = Infinity;
+    DEV_TABLE.forEach((d) => {
+      const dist = Math.abs(d.w - w) * 1.6 + Math.abs(d.h - h) * 1.0;
+      if (dist < bd) { bd = dist; best = d; }
+    });
+    /* فرق كبير عن أي جهاز معروف = «جهاز غير معروف» لكن بياخد أقرب بروفايل */
+    const exact = bd <= 2;
+    const cls = (best && DEV_CLASS[best.cls]) ? best.cls : 'mid';
+    let ua = '';
+    try { ua = String(navigator.userAgent || ''); } catch (e) {}
+    const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+    return {
+      name: exact ? best.name : ((isIOS ? 'iPhone' : 'جهاز') + ' غير معروف'),
+      known: exact,
+      w: w, h: h, dpr: dpr, src: src, cls: cls,
+      profile: DEV_CLASS[cls] || DEV_CLASS.mid
+    };
+  }
+  function devLabel() {
+    const d = devCache || devDetect();
+    return d.name + ' · ' + d.w + '×' + d.h + (d.dpr && d.dpr !== 1 ? ' · ' + d.dpr + '×' : '');
+  }
+  function devApply() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem('dl.dev') || 'null'); } catch (e) {}
+    const now = devDetect();
+    /* الكاش للسرعة بس — لو المقاس اتغير (دوران/نافذة) بنعيد الحساب */
+    if (!d || d.w !== now.w || d.h !== now.h) {
+      d = now;
+      try { localStorage.setItem('dl.dev', JSON.stringify(d)); } catch (e) {}
+    }
+    devCache = d;
+    const pr = d.profile || DEV_CLASS.mid;
+    const root = document.documentElement;
+    try {
+      root.style.setProperty('--dev-pad', pr.pad + 'px');
+      root.style.setProperty('--dev-font', pr.font + 'px');
+      root.style.setProperty('--dev-shutter', pr.shutter + 'px');
+      root.style.setProperty('--dev-camratio', String(pr.camRatio));
+      root.style.setProperty('--dev-cols', String(pr.cols));
+      root.setAttribute('data-dev', d.cls);
+      root.setAttribute('data-dev-name', d.name);
+    } catch (e) {}
+    const lbl = $('#camDevLbl');
+    if (lbl) lbl.textContent = devLabel();
+    return d;
+  }
+
   function renderCamChips() {
     const els = [$('#camChips'), $('#cropChips')].filter(Boolean);
     if (!els.length) return;
-    const d = state.draft;
+    const pv = livePreview;
+    const d = pv ? Object.assign({}, state.draft, pv) : state.draft;
     const tail = (v) => { const t = String(v || '').trim(); return t.length > 6 ? '…' + t.slice(-4) : t; };
     const rows = [
       { k: 'imei1', label: 'IMEI 1', val: tail(d.imei1) },
@@ -1999,7 +2092,7 @@
     const html = rows.map(r => {
       const val = r.val || '';
       let cls = val ? 'ok' : 'empty';
-      const unsure = (state.unsure && state.unsure[r.k]) || (r.k === 'name' && conf.level === 'conflict');
+      const unsure = pv ? !!liveUnsafe[r.k] : ((state.unsure && state.unsure[r.k]) || (r.k === 'name' && conf.level === 'conflict'));
       if (val && unsure) cls = 'unsure';
       if (val && (r.k === 'imei1' || r.k === 'imei2') && !luhn(d[r.k])) cls = 'unsure';
       if (val && r.k === 'serial' && (serialAmbiguous(d.serial || val) || (state.unsure && state.unsure.serial))) cls = 'unsure';
@@ -2007,7 +2100,11 @@
       return '<span class="cc ' + cls + '">' + mark + '<span class="l">' + esc(r.label) + '</span>' +
         (val ? '<span class="v">' + esc(val) + '</span>' : '<span class="v na">' + esc(T('notCaught')) + '</span>') + '</span>';
     }).join('');
-    els.forEach(el => { el.innerHTML = html; });
+    const note = pv ? '<span class="pvnote">' + esc(T('livePreview')) + '</span>' : '';
+    els.forEach(el => {
+      el.innerHTML = html + (el.id === 'camChips' ? note : '');
+      if (el.id === 'camChips') el.classList.toggle('preview', !!pv);
+    });
   }
 
   function renderSizeChips() {
@@ -3983,6 +4080,8 @@
 
   /* ---------- v10.157: قراءات متعددة على نفس اللقطة + دمج بالأغلبية ---------- */
   let lastStill = null, readPasses = [];
+  /* v10.162: قراءة مبدئية من الكاميرا الحية — مش بتتكتب على المسودة */
+  let livePreview = null, livePasses = [], liveBusy = false;
   function normVal(v) { return String(v == null ? '' : v).replace(/[\s\u200f\u200e\-]/g, '').toUpperCase(); }
   function stillVariant(still, k) {
     const filters = ['', 'contrast(1.35)', 'brightness(1.12) contrast(1.12)', 'grayscale(1) contrast(1.5)', 'brightness(0.92) contrast(1.25)'];
@@ -4079,6 +4178,76 @@
     return { merged: merged, rec: rec };
   }
   function reReadReset() { lastStill = null; readPasses = []; }
+
+  /* v10.162: قراءة مبدئية من الكاميرا الحية — كل ضغطة تمريرة بمعالجة مختلفة،
+     والنتيجة تتعرض في شرائح الكاميرا بس (مش بتتكتب على المسودة ولا بتتحفظ) */
+  let liveUnsafe = {};
+  async function liveReadPass() {
+    if (liveBusy) return null;
+    if (!Scanner.isActive()) return null;
+    liveBusy = true;
+    const btn = $('#btnLiveRead'), lbl = $('#btnLiveReadLbl');
+    if (btn) btn.classList.add('busy');
+    if (lbl) lbl.textContent = T('liveReading');
+    try {
+      const shot0 = await Scanner.captureStill($('#cam'));
+      if (!shot0) return null;
+      /* v10.162: القراءة من الصورة الكاملة (دقة أعلى) — analyzeStill بيدوّر الملصق بنفسه جوه الإطار.
+         بنحدّ العرض على ١٢٨٠ عشان القراءة اللايف تخلص بسرعة */
+      let still = shot0;
+      try {
+        const cap = 1280;
+        if (still && still.w > cap) {
+          const k = cap / still.w;
+          const c = document.createElement('canvas');
+          c.width = cap; c.height = Math.round(still.h * k);
+          c.getContext('2d').drawImage(still.src, 0, 0, still.w, still.h, 0, 0, c.width, c.height);
+          still = { src: c, w: c.width, h: c.height, kind: 'canvas' };
+        }
+      } catch (e) {}
+      const pass = livePasses.length;
+      const variant = stillVariant(still, pass % 5);
+      let fields = {};
+      const t0 = Date.now();
+      try { const r = await analyzeStill(variant); fields = (r && r.fields) || {}; } catch (e) { fields = {}; }
+      livePasses.push({ fields: fields, variant: pass % 5, ms: Date.now() - t0 });
+      const merged = mergePasses(livePasses);
+      livePreview = {
+        name: merged.fields.name || '',
+        imei1: merged.fields.imei1 || '',
+        imei2: merged.fields.imei2 || '',
+        serial: merged.fields.serial || '',
+        storage: merged.fields.storage || '',
+        ram: merged.fields.ram || '',
+        colour: merged.fields.colour || '',
+        code: merged.fields.model || ''
+      };
+      liveUnsafe = {};
+      ['imei1', 'imei2', 'serial'].forEach((k) => {
+        const st = merged.stat[k] || {};
+        if (merged.fields[k] && (st.tie || st.agree < 2)) liveUnsafe[k] = true;
+      });
+      if (livePreview.imei1 && !luhn(livePreview.imei1)) liveUnsafe.imei1 = true;
+      if (livePreview.imei2 && !luhn(livePreview.imei2)) liveUnsafe.imei2 = true;
+      if (livePreview.serial && serialAmbiguous(livePreview.serial)) liveUnsafe.serial = true;
+      if (livePreview.code && !codeKnown(livePreview.code)) liveUnsafe.code = true;
+      renderCamChips();
+      if (lbl) lbl.textContent = T('liveRead') + ' · ' + livePasses.length;
+      liveHint(T('livePassN', { n: livePasses.length }), true);
+      try { dlog('live_read', { passes: livePasses.length, variant: pass % 5, fields: merged.fields, ms: Date.now() - t0 }); } catch (e) {}
+      return merged;
+    } catch (e) { return null; }
+    finally {
+      liveBusy = false;
+      if (btn) btn.classList.remove('busy');
+      if (lbl) lbl.textContent = T('liveRead');
+    }
+  }
+  function liveReadReset(repaint) {
+    livePreview = null; livePasses = []; liveUnsafe = {}; lockN = 0;
+    const rb = $('#btnLiveRead'); if (rb) rb.hidden = true;
+    if (repaint !== false) { try { renderCamChips(); } catch (e) {} }
+  }
 
   function applyOcrFields(f, conf, silent) {
     const filled = [];
@@ -5286,6 +5455,7 @@
   }
 
   /* حلقة الإرشاد: معاينة + كشف الملصق + تلميح الجودة. مفيش قراءة OCR هنا خالص */
+  let lockN = 0;
   async function guideTick() {
     if (guideBusy) return;
     if (!Scanner.isActive()) { stopGuide(); return; }
@@ -5322,6 +5492,17 @@
       const sharp = !!(g && g.edge >= 4.5);
       const ready = !!(label && !cut && rows.length >= 2 && sharp);
       if (label) showLabelBox(label, ready);
+      /* v10.162: الصندوق «اتقفل» = جاهز ٣ تكات ورا بعض → يظهر زرار إعادة القراءة */
+      lockN = ready ? (lockN + 1) : 0;
+      const rb = $('#btnLiveRead');
+      if (rb && !liveBusy) {
+        const want = lockN >= 3;
+        if (rb.hidden === want) {
+          rb.hidden = !want;
+          const lb = $('#btnLiveReadLbl');
+          if (lb) lb.textContent = T('liveRead');
+        }
+      }
       if (ready) {
         /* v10.158: مؤشر حجم التيكت جنب «جاهز» */
         let pct = 0;
@@ -5341,10 +5522,13 @@
   function stopGuide() {
     if (guideT) { clearInterval(guideT); guideT = null; }
     guideBusy = false;
+    lockN = 0;
+    const rb = $('#btnLiveRead'); if (rb) rb.hidden = true;
   }
 
   function startGuide() {
     stopGuide();
+    try { liveReadReset(true); } catch (e) {}
     guideTries = 0;
     try { tkFollowReset(); } catch (e) {}
     try {
@@ -9818,6 +10002,7 @@
         setBtn(T('restore'), 'btnRestore') +
         '<input type="file" id="restoreIn" accept="application/json,.json" hidden>') +
       settingsGroup(T('setGroupDiag'),
+        setRow(T('setDevice'), devLabel()) +
         setBtn(T('logNow'), 'btnLogNow') +
         setBtn(T('logDownload'), 'btnDlog')) +
       (shellReady() ? settingsGroup(T('setGroupDevice'), setBtn(T('setupRow'), 'btnSetup')) : '') +
@@ -10119,6 +10304,11 @@
     });
 
     $('#btnRetake').addEventListener('click', () => retakePhoto());
+    if ($('#btnLiveRead')) $('#btnLiveRead').addEventListener('click', async (ev) => {
+      try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
+      try { haptic('tap'); } catch (e) {}
+      try { await liveReadPass(); } catch (e) {}
+    });
     if ($('#btnReread')) $('#btnReread').addEventListener('click', async () => {
       const btn = $('#btnReread');
       if (btn) btn.disabled = true;
@@ -10252,6 +10442,7 @@
         /* الوضع التلقائي: نظبط الإطار على التيكت المكتشف، وبعدها نقص على الإطار بس */
         try { tkAutoFit(shot0); } catch (e) {}
         const still = tkCropStill(shot0);
+        try { liveReadReset(false); } catch (e) {}
         try { lastStill = still; readPasses = []; } catch (e) {}
         dlog('shot_captured', { kind: still.kind, w: still.w, h: still.h, frame: tkState ? { w: +tkState.w.toFixed(3), h: +tkState.h.toFixed(3), auto: !!tkState.auto } : null });
         // نقفل الكاميرا فورًا ونعرض الصورة الملتقطة — كل التحليل من الصورة دي
@@ -11578,5 +11769,7 @@
   document.addEventListener('DOMContentLoaded', () => setTimeout(ensureSheetCloseHook, 500));
   document.addEventListener('DOMContentLoaded', boot);
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
-  window.__app = { state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  try { devApply(); } catch (e) {}
+  window.addEventListener('resize', () => { try { devApply(); } catch (e) {} });
+  window.__app = { devDetect, devApply, devLabel, liveReadPass, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, repairCode, modelFromCode, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
