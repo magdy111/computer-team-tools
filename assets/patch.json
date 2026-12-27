@@ -1,18 +1,18 @@
 {
- "assetsVersion": 10254,
- "minAssetsVersion": 10254,
- "appVersion": "v10.254",
- "generatedAt": "2026-12-27T17:46:52Z",
+ "assetsVersion": 10257,
+ "minAssetsVersion": 10257,
+ "appVersion": "v10.257",
+ "generatedAt": "2026-12-27T18:06:06Z",
  "patch": {
-  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10254.zip",
-  "size": 463730,
-  "sha256": "f06cd273aeaa3e20ad14cd75b69275c279e505c0f7af8127cbcc0f66ea88b2d8"
+  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10257.zip",
+  "size": 465919,
+  "sha256": "84aeac998ac6921b2a1d340c6c4ab63c325bcd0bd019103d08476528e7929e07"
  },
  "files": [
   {
    "path": "app-version.json",
-   "sha256": "8d9ff25e0b69f8eca4a3494247c49da77aebee48f07f09402df50d3808a529ef",
-   "size": 49
+   "sha256": "8203ecb9560680e6adf6e1054bd1826a503b22f0fe11fa6c73598a293d101461",
+   "size": 54
   },
   {
    "path": "catalog/phones.json",
@@ -36,8 +36,8 @@
   },
   {
    "path": "index.html",
-   "sha256": "0281a95d1a30a508e09305d215465a9c7eea7b70fb7e084da471e035964ba6df",
-   "size": 37514
+   "sha256": "3d5a74e62bf0b9458f881a1eda706bcdaab557529443ac75990a23d8b18b4065",
+   "size": 37774
   },
   {
    "path": "ml-config.json",
@@ -46,8 +46,8 @@
   },
   {
    "path": "js/app.js",
-   "sha256": "4aa1a8a4744baf1032be8c09065d07a79d53c4fbbd9d79431609424ac6524ed5",
-   "size": 752063
+   "sha256": "ee9306a4112631049d79293e07b8b0a80409ecf736fefa73df32058672f49663",
+   "size": 757037
   },
   {
    "path": "js/bcworker.js",
@@ -66,8 +66,8 @@
   },
   {
    "path": "js/i18n.js",
-   "sha256": "7c9b1ab5e8ac1c9b1bdfa8eff13cc19286562dd4381ce98d4dac9ec358254615",
-   "size": 110521
+   "sha256": "ebd0bc32190a32c10081aa9fa5001ed7b3a18d2665a8903c8cbe67770843b79c",
+   "size": 112681
   },
   {
    "path": "js/label.js",
@@ -91,7 +91,7 @@
   },
   {
    "path": "sw.js",
-   "sha256": "7b2165647bdaade501ee758704abbd4ff5aef152557affbbcc6c38cac190cddb",
+   "sha256": "d73f8ca0589f47039d70f2286a15ec64f74bf378fb7a76df15f7d4c4ca099709",
    "size": 4871
   },
   {
