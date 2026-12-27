@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.193';
+  const APP_VERSION = 'v10.194';
 
   const state = {
     devices: [],
@@ -3965,6 +3965,7 @@
     afterSaveFlow();
     haptic('save');
     toast(T('btnSaved'));
+    if (state.batch) setTimeout(() => { try { batchNext(); } catch (e) {} }, 300);
     renderList();
     renderSend();
   }
@@ -4627,6 +4628,8 @@
       if (t) t.textContent = T('imgUnsupportedT');
       if (b) b.textContent = T('imgUnsupported');
       const pk = $('#cropFailPick'); if (pk) pk.hidden = false;
+      const wb = $('#cropFailWhole'); if (wb) { wb.hidden = true; wb.disabled = true; }
+      const sb = $('#cropWhole'); if (sb) { sb.hidden = true; sb.disabled = true; }
     } else if (mode === 'whole') {
       if (t) t.textContent = T('cropFailWholeT');
       if (b) b.textContent = T('cropFailWholeB');
@@ -4733,6 +4736,16 @@
     cropState.loadFailed = false;
     img.onload = () => {
       if (!img.naturalWidth) { cropImgFail(); return; }
+      if (!cropState.srcImg || cropState.srcIsRotated) {
+        /* نحتفظ بالصورة الأصلية عشان التدوير يشتغل من غير فقدان جودة */
+        try {
+          const c0 = document.createElement('canvas');
+          c0.width = img.naturalWidth; c0.height = img.naturalHeight;
+          c0.getContext('2d').drawImage(img, 0, 0);
+          cropState.srcImg = c0;
+          cropState.srcIsRotated = false;
+        } catch (e) { cropState.srcImg = null; }
+      }
       fitCrop();
       try { setTimeout(autoDetectCrop, 60); } catch (e) {}
     };
@@ -4741,8 +4754,9 @@
     $('#crop').hidden = false;
     showCropFail(false);
     try {
-      const cw = $('#cropWhole'); if (cw) cw.disabled = false;
+      const cw = $('#cropWhole'); if (cw) { cw.disabled = false; cw.hidden = false; }
       const cs = $('#cropScan'); if (cs) cs.disabled = false;
+      const wb = $('#cropFailWhole'); if (wb) { wb.hidden = false; wb.disabled = false; }
       const pk = $('#cropFailPick'); if (pk) pk.hidden = true;
     } catch (e) {}
     $('#cropHint').textContent = T('cropHint');
@@ -4751,6 +4765,64 @@
     $('#cropWhole').textContent = T('cropWhole');
     const ca = $('#cropAuto');
     if (ca) { ca.classList.toggle('on', cropAutoOn); ca.textContent = cropAutoOn ? T('cropAutoOn') : T('cropAutoOff'); }
+  }
+
+  /* v10.194: اختيار متعدد للصور — صورة ورا صورة مع «٢ من ٥» */
+  function batchPaint() {
+    const el = $('#cropBatch'), st = $('#cropBatchStop');
+    if (!el) return;
+    if (!state.batch) { el.hidden = true; if (st) st.hidden = true; return; }
+    el.hidden = false;
+    el.textContent = T('batchOf', { i: num(state.batch.i + 1), n: num(state.batch.files.length) });
+    if (st) st.hidden = false;
+  }
+  function batchStart(files) {
+    const list = Array.prototype.slice.call(files || []);
+    if (list.length < 2) { state.batch = null; batchPaint(); return false; }
+    state.batch = { files: list, i: 0 };
+    batchPaint();
+    return true;
+  }
+  function batchNext() {
+    if (!state.batch) return false;
+    state.batch.i++;
+    if (state.batch.i >= state.batch.files.length) {
+      state.batch = null; batchPaint();
+      try { toast(T('batchDone')); } catch (e) {}
+      return false;
+    }
+    const f = state.batch.files[state.batch.i];
+    batchPaint();
+    try { openCrop(f); } catch (e) {}
+    return true;
+  }
+  function batchStop() {
+    state.batch = null; batchPaint();
+  }
+
+  /* v10.194: تدوير الصورة في شاشة القص — ٩٠° كل ضغطة */
+  function cropRotate(deg) {
+    try {
+      const img = $('#cropImg');
+      const src = cropState.srcImg;
+      if (!img || !src) return;
+      const a = (((cropState.angle || 0) + (deg || 90)) % 360 + 360) % 360;
+      cropState.angle = a;
+      const w = src.width, h = src.height;
+      const swap = (a === 90 || a === 270);
+      const c = document.createElement('canvas');
+      c.width = swap ? h : w;
+      c.height = swap ? w : h;
+      const x = c.getContext('2d');
+      x.translate(c.width / 2, c.height / 2);
+      x.rotate((a * Math.PI) / 180);
+      x.drawImage(src, -w / 2, -h / 2);
+      cropState.sel = null;
+      $('#cropSel').hidden = true;
+      cropState.srcIsRotated = true;
+      img.src = c.toDataURL('image/jpeg', 0.92);
+      dlog('crop_rotate', { deg: a, w: c.width, h: c.height });
+    } catch (e) {}
   }
 
   /* v10.193: صورة مش قابلة للفك (HEIC) — رسالة حقيقية مش «مفيش نص» */
@@ -6760,11 +6832,19 @@
     $$('#cropZoom button').forEach(b => b.addEventListener('click', () => setZoom(Number(b.dataset.z))));
     $('#cropFailWhole').addEventListener('click', () => { showCropFail(false); scanWholePhoto(); });
     $('#cropFailManual').addEventListener('click', () => { showCropFail(false); closeCrop(); setTimeout(() => $('#fCode').focus(), 120); });
-    $('#cropCancel').addEventListener('click', closeCrop);
+    $('#cropCancel').addEventListener('click', () => {
+      const had = !!state.batch;
+      closeCrop();
+      if (had) setTimeout(() => { try { batchNext(); } catch (e) {} }, 120);
+    });
+    const bs = $('#cropBatchStop');
+    if (bs) bs.addEventListener('click', () => { batchStop(); try { toast(T('batchStopped')); } catch (e) {} });
     const cropAutoBtn = $('#cropAuto');
     if (cropAutoBtn) cropAutoBtn.addEventListener('click', () => { cropAutoSet(cropAutoOn !== true); });
     $('#cropScan').addEventListener('click', scanCrop);
     $('#cropWhole').addEventListener('click', scanWholePhoto);
+    const rotB = $('#cropRot');
+    if (rotB) rotB.addEventListener('click', () => { haptic('tap'); cropRotate(90); });
     window.addEventListener('resize', () => { if (!$('#crop').hidden) fitCrop(); });
   }
 
@@ -11789,9 +11869,10 @@
     });
 
     $('#fileIn').addEventListener('change', (e) => {
-      const f = e.target.files && e.target.files[0];
-      if (!f) return;
-      openCrop(f);
+      const list = e.target.files ? Array.prototype.slice.call(e.target.files) : [];
+      if (!list.length) return;
+      if (list.length > 1) { batchStart(list); openCrop(list[0]); }
+      else { state.batch = null; batchPaint(); openCrop(list[0]); }
       e.target.value = '';
     });
     /* بديل الكاميرا على سفاري/آيفون: input capture يفتح كاميرا الجهاز نفسها */
@@ -13015,5 +13096,5 @@
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
   try { devApply(); } catch (e) {}
   window.addEventListener('resize', () => { try { devApply(); } catch (e) {} try { layoutCamSquare(); } catch (e) {} });
-  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnPull, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
