@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.249';
+  const APP_VERSION = 'v10.251';
 
   const state = {
     devices: [],
@@ -14910,6 +14910,58 @@
       { t: 'ارجع للتطبيق وجرّب التثبيت تاني.', art: { mode: 'done' } }
     ] }
   };
+  const GI_EN = {
+    samsung: ['Samsung', 'Samsung Auto Blocker is blocking the install.', 'This protection comes back on its own after about 30 minutes on Samsung - we are not turning it off for good.', [
+      'Open Settings, then Security and privacy.',
+      'Open Auto Blocker.',
+      'Turn the switch off. If a confirmation appears, tap Turn off.',
+      'Go back to the app and try installing again.'
+    ]],
+    xiaomi: ['Xiaomi', 'Xiaomi blocks installs from outside the store until you allow it.', 'The protection stays off until you turn it back on yourself.', [
+      'Open Settings, then Privacy.',
+      'Open Install via USB and allow it.',
+      'Go back to Settings, open MIUI app scanner and turn it off.',
+      'Go back to the app and try installing again.'
+    ]],
+    oppo: ['Oppo / Realme', 'Install verification blocks apps that do not come from the store.', 'The protection stays off until you turn it back on yourself.', [
+      'Open Settings, then Security.',
+      'Open Install verification and turn it off.',
+      'Go back to the app and try installing again.'
+    ]],
+    vivo: ['Vivo', 'Vivo asks for permission per install source.', 'The protection stays off until you turn it back on yourself.', [
+      'Open Settings, then Security.',
+      'Open App install, pick the browser or Files and allow it.',
+      'Go back to the app and try installing again.'
+    ]],
+    huawei: ['Huawei', 'Pure Mode blocks any app that is not from Huawei AppGallery.', 'The protection stays off until you turn it back on yourself.', [
+      'Open Settings, then Security.',
+      'Open Pure Mode and turn it off.',
+      'Go back to the app and try installing again.'
+    ]],
+    stock: ['Android', 'The app needs the "install unknown apps" permission.', 'The protection stays off until you turn it back on yourself.', [
+      'Open Settings, then Apps.',
+      'Open Special access, then Install unknown apps.',
+      'Pick the browser or Files and allow from this source.',
+      'Go back to the app and try installing again.'
+    ]]
+  };
+  const GI_LABEL_EN = {
+    'الأمان والخصوصية': 'Security and privacy', 'الحماية التلقائية': 'Auto Blocker', 'الخصوصية': 'Privacy',
+    'التثبيت عبر USB': 'Install via USB', 'فحص تطبيقات MIUI': 'MIUI app scanner', 'الأمان': 'Security',
+    'فحص التثبيت': 'Install verification', 'السماح': 'Allow', 'الوضع النقي': 'Pure Mode',
+    'التطبيقات': 'Apps', 'تثبيت تطبيقات غير معروفة': 'Install unknown apps', 'السماح من هذا المصدر': 'Allow from this source'
+  };
+  function giText(key, g) {
+    if (!(I18N && I18N.lang === 'en')) return g;
+    const e = GI_EN[key] || GI_EN.stock;
+    return {
+      name: e[0], why: e[1], note: e[2],
+      steps: g.steps.map((st, i) => ({
+        t: (e[3] && e[3][i]) || st.t,
+        art: Object.assign({}, st.art, { label: GI_LABEL_EN[st.art && st.art.label] || (st.art && st.art.label) || '' })
+      }))
+    };
+  }
   function giBrand(b) {
     const s = String(b || '').toLowerCase();
     if (/samsung|sm-/.test(s)) return 'samsung';
@@ -14983,7 +15035,7 @@
   function openInstallGuide(brand, reason) {
     giClose();
     const key = giBrand(brand);
-    const g = GI_BRANDS[key] || GI_BRANDS.stock;
+    const g = giText(key, GI_BRANDS[key] || GI_BRANDS.stock);
     const wrap = document.createElement('div');
     wrap.id = 'giModal';
     wrap.className = 'gi-modal';
@@ -15077,11 +15129,29 @@
     invite: { t: 'لينك دعوة الفرع', b: 'اللينك ده بيدخل الأعضاء الجدد على فرعك. لو جدّدته، القديم بيقف.' },
     team: { t: 'الفريق', b: 'الأعضاء والأجهزة اللي اتسجلت في الفرع، والطلبات اللي محتاجة موافقة.' }
   };
+  const HELP_EN = {
+    version: ['App version', 'The version running on your phone right now. The app tells you when an update is out.'],
+    devices: ['Saved devices', 'Devices saved on this phone. They sync with the team when there is a network.'],
+    learned: ['What the app learned', 'Names and models it learned from your corrections, so it reads faster next time.'],
+    pin: ['PIN', 'A 4 to 6 digit PIN that locks your account if someone opens the phone. It is stored on the server.'],
+    backup: ['Backup', 'Downloads a file with all your devices. Keep it if you change phones.'],
+    restore: ['Restore', 'Brings devices back from a backup file. It adds what is missing and never deletes anything.'],
+    learnMode: ['Learning mode', 'When on, the app asks you to confirm numbers it is unsure about and learns from your answer.'],
+    samples: ['Sample upload', 'Sends a small photo with the reading and the correction so reading improves. Works on any network with a monthly cap, Wi-Fi first.'],
+    diag: ['Diagnostics', 'Technical details about the phone and version, sent to the server when something goes wrong.'],
+    update: ['App update', 'Checks for a new version and offers it when found.'],
+    reread: ['Read again', 'Takes you back to the camera to shoot the label again. Numbers you edited by hand stay as they are.'],
+    requests: ['My requests', 'Send a request, complaint or question, and the reply arrives here.'],
+    activity: ['Activity log', 'Every action in the team, who did it and when. My activity is for the account owner only; team activity is for everyone.'],
+    invite: ['Branch invite link', 'This link lets new members join your branch. If you renew it, the old one stops working.'],
+    team: ['Team', 'Members and devices registered in the branch, and requests waiting for approval.']
+  };
   function helpText(k) {
     const h = HELP[k];
     if (!h) return null;
-    const tt = T('help_' + k + '_t'); const bb = T('help_' + k + '_b');
-    return { t: (tt && tt.indexOf('help_') !== 0) ? tt : h.t, b: (bb && bb.indexOf('help_') !== 0) ? bb : h.b };
+    const en = I18N && I18N.lang === 'en';
+    if (en && HELP_EN[k]) return { t: HELP_EN[k][0], b: HELP_EN[k][1] };
+    return { t: h.t, b: h.b };
   }
   function helpIcon(k) {
     return '<button class="hlp" type="button" data-help="' + esc(k) + '" aria-label="' + esc(T('help')) + '">؟</button>';
