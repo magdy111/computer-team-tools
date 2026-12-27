@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.80';
+  const APP_VERSION = 'v10.81';
 
   const state = {
     devices: [],
@@ -4833,6 +4833,9 @@
     adminStatus(T('admSaving'));
     try {
       const csv = await adminRaw('/admin/export?format=csv' + (personal ? '&personal=1' : ''));
+      /* v10.81: الرد بيقول personal — بنعرضه زي ما رجع من السيرفر */
+      let usedPersonal = personal;
+      try { const head = String(csv || '').slice(0, 400); const m = /"personal"\s*:\s*(true|false)/.exec(head); if (m) usedPersonal = m[1] === 'true'; } catch (e) {}
       const d = new Date();
       const name = 'DeviceLog-team-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.csv';
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -4842,7 +4845,7 @@
       document.body.appendChild(a);
       a.click();
       setTimeout(() => { try { URL.revokeObjectURL(a.href); a.remove(); } catch (e) {} }, 1500);
-      adminStatus(T('admExportDone'));
+      adminStatus(T(usedPersonal ? 'admExportDonePersonal' : 'admExportDonePlain'));
     } catch (e) { adminStatus(adminErrMsg(e), true); }
   }
 
@@ -5371,11 +5374,28 @@
       const on = b.dataset.brActive === '1';
       const br = (state.branches || []).find(x => x.branchId === id) || {};
       /* v10.66: فرع فيه أعضاء مايتقفلش — انقلهم الأول */
-      if (on && Number(br.members || 0) > 0) { toast(T('brNotEmpty', { n: num(br.members) }), true); return; }
+      if (on && Number(br.members || 0) > 0) { brNotEmptyGo(id, br.members); return; }
       if (!window.confirm(on ? T('brDisableAsk') : T('brEnableAsk'))) return;
       try { await adminCall('/admin/branches/update', { branchId: id, active: !on }); toast(on ? T('brDisabled') : T('brEnabled')); await brLoadBranches(); }
-      catch (e) { toast(adminErrMsg(e), true); }
+      catch (e) {
+        /* v10.81: السيرفر بيرفض القفل ويقول عدد الأعضاء — بنستخدم رقمه وبنوديهم على النقل */
+        const code = (e && e.code) || '';
+        if (code === 'branch_not_empty') { brNotEmptyGo(id, (e && e.data && e.data.members) || br.members); return; }
+        toast(adminErrMsg(e), true);
+      }
     }));
+  }
+
+  /* فرع فيه أعضاء: رسالة برقم السيرفر + طريق النقل على طول */
+  function brNotEmptyGo(branchId, members) {
+    const n = Number(members || 0);
+    toast(T('brNotEmpty', { n: num(n) }), true);
+    state.ownerTab = 'members';
+    state.ownerInner = 'list';
+    state.admBranch = branchId;
+    try { localStorage.setItem('dl.ownerTab', 'members'); localStorage.setItem('dl.ownerInner', 'list'); } catch (e) {}
+    renderAdmin();
+    setTimeout(() => { try { loadMembers(true); } catch (e) {} }, 120);
   }
 
   async function brAddHead() {
