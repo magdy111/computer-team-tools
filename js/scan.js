@@ -173,11 +173,63 @@
     }
   }
 
+  /* ---------- v10.177: Web Worker لفك الباركود ---------- */
+  let bcWorker = null, bcWorkerFailed = false, bcSeq = 0, bcWait = {};
+  let lastPositions = [];
+  function getBcWorker() {
+    if (bcWorker || bcWorkerFailed) return bcWorker;
+    try {
+      if (typeof Worker === 'undefined') { bcWorkerFailed = true; return null; }
+      bcWorker = new Worker('js/bcworker.js');
+      bcWorker.onmessage = (e) => {
+        const d = e.data || {};
+        const w = bcWait[d.id];
+        if (!w) return;
+        delete bcWait[d.id];
+        if (d.ok) w.res(d.codes || []); else w.rej(new Error(d.err || 'worker-error'));
+      };
+      bcWorker.onerror = () => { bcWorkerFailed = true; };
+    } catch (e) { bcWorkerFailed = true; bcWorker = null; }
+    return bcWorker;
+  }
+  function workerReadCanvas(canvas) {
+    return new Promise((resolve, reject) => {
+      const w = getBcWorker();
+      if (!w) { reject(new Error('no-worker')); return; }
+      let img = null;
+      try {
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      } catch (e) { reject(e); return; }
+      const id = ++bcSeq;
+      bcWait[id] = { res: resolve, rej: reject };
+      try {
+        w.postMessage({
+          id: id, buf: img.data.buffer, w: canvas.width, h: canvas.height,
+          opts: { formats: WASM_FORMATS, tryHarder: true, tryRotate: true, maxNumberOfSymbols: 16 }
+        }, [img.data.buffer]);
+      } catch (e) { delete bcWait[id]; reject(e); return; }
+      setTimeout(() => { if (bcWait[id]) { delete bcWait[id]; reject(new Error('worker-timeout')); } }, 5000);
+    });
+  }
+
   /* يرجّع كل الباركودات في الصورة (مش واحد بس) */
   async function readCanvas(canvas) {
     let out = [];
-    try { out = await wasmReadCanvas(canvas); } catch (e) { out = []; }
-    if (out.length) { debug.hit = 'wasm'; return out; }
+    /* v10.177: الـWorker الأول — الفك مابيعلّقش الواجهة */
+    try {
+      const w = await workerReadCanvas(canvas);
+      if (w && w.length) {
+        debug.hit = 'worker'; debug.worker = true;
+        lastPositions = w;
+        out = w.map((x) => x.text);
+      }
+    } catch (e) { out = []; }
+    if (!out.length) {
+      try { out = await wasmReadCanvas(canvas); } catch (e) { out = []; }
+      if (out.length) debug.hit = 'wasm';
+    }
+    if (out.length) return out;
     out = await nativeDetect(canvas);
     if (out.length) { debug.hit = 'native'; return out; }
     out = await zxingReadCanvas(canvas);
@@ -331,6 +383,8 @@
 
   async function start(el, onCode, onState) {
     videoEl = el;
+    /* v10.177: تسخين الـWorker بدري — أول فك بعد التصوير يبقى سريع */
+    try { const w = getBcWorker(); if (w) w.postMessage({ id: 0, warm: true }); } catch (e) {}
     onCodeCb = onCode;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       onState && onState('unsupported');
@@ -806,8 +860,8 @@
         return { w: st.width || 0, h: st.height || 0, aspect: st.width && st.height ? st.width / st.height : 0, facing: st.facingMode || '' };
       } catch (e) { return { w: 0, h: 0, aspect: 0, facing: '' }; }
     },
-    captureStill, captureSharpest, prepareShot, unlockShot, sharpStats, sharpLive, setTorch, decodeMulti, BLUR_MIN, STABLE_MIN,
-    decodeSource, decodeFast,
+    captureStill, captureSharpest, warmWorker: () => { try { const w = getBcWorker(); if (w) w.postMessage({ id: 0, warm: true }); } catch (e) {} }, prepareShot, unlockShot, sharpStats, sharpLive, setTorch, decodeMulti, BLUR_MIN, STABLE_MIN,
+    decodeSource, decodeFast, lastPositions: () => lastPositions.slice(),
     loadZXing, loadWasm, toggleTorch, capture,
     isActive: () => active,
     torchAvailable: () => torchSupported,
