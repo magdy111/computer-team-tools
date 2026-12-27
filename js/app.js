@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.52';
+  const APP_VERSION = 'v10.53';
 
   const state = {
     devices: [],
@@ -4572,7 +4572,7 @@
       last_admin: 'admLastAdmin', unknown_device: 'admUnknown', nothing_to_change: 'admNothing',
       bad_code_format: 'admBadFormat', bad_permission: 'admBadPerm', rate_limited: 'syncBusy',
       cannot_modify_owner: 'admOwnerLocked', admin_code_changed: 'admCodeChanged',
-      claimed: 'admClaimed', already_claimed: 'admClaimed', device_claimed: 'admClaimed',
+      claimed: 'admClaimed', already_claimed: 'admClaimed', device_claimed: 'admClaimed', not_allowed: 'noAddPerm',
       duplicate_name: 'admDupName', employee_code_taken: 'joinEmpTaken',
       invite_used: 'admInvUsed', invite_revoked: 'admInvRevoked', invite_expired: 'admInvExpired',
       invite_invalid: 'admInvInvalid', employee_code_mismatch: 'admEmpMismatch',
@@ -5404,7 +5404,8 @@
     $$('#adminBody .ostat b').forEach((el, i) => { if (i < vals.length) el.textContent = num(vals[i]); });
   }
 
-  const NEED_ICONS = { errors: 'i-x', requests: 'i-users', reports: 'i-list', branch: 'i-gear', suspended: 'i-x', nopin: 'i-check' };
+  const NEED_ICONS = { errors: 'i-x', error: 'i-x', requests: 'i-users', join_request: 'i-users', reports: 'i-list', report_failed: 'i-list',
+    branch: 'i-gear', branch_no_head: 'i-gear', suspended: 'i-x', suspended_member: 'i-x', nopin: 'i-check', no_pin: 'i-check', stale_backup: 'i-sheet' };
 
   /* v10.51: «محتاج تصرف» — شاشة واحدة، سطر لكل حاجة، بالأهمية، من غير تكرار */
   function ownerNeedsRows() {
@@ -5442,12 +5443,52 @@
   }
 
   function ownerNeedsHtml() {
+    if (state.needsLoading && !(state.needsItems || []).length) return '<div class="soon">' + esc(T('admSaving')) + '</div>';
+    if (state.needsItems) return ownerNeedsHtmlServer();
     const rows = ownerNeedsRows();
     if (!rows.length) return '<div class="soon" id="ownNeedsEmpty">' + esc(T('ownNeedsNone')) + '</div>';
     return rows.map(r => '<button type="button" class="needrow" data-need="' + esc(r.key) + '">' +
       '<span class="nicon"><svg width="16" height="16"><use href="#' + (NEED_ICONS[r.key] || 'i-bell') + '"/></svg></span>' +
       '<span class="ntext"><b>' + esc(r.title) + '</b><span class="nbody">' + esc(r.detail) + '</span></span>' +
       '<svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>').join('');
+  }
+
+  function ownerNeedsHtmlServer() {
+    const items = state.needsItems || [];
+    const seen = {};
+    const rows = items.filter(it => {
+      if (!it) return false;
+      const k = String(it.kind || it.action && it.action.type || '');
+      if (!k || seen[k]) return false;
+      seen[k] = 1;
+      return true;
+    });
+    state.needsRows = rows;
+    state.needsCount = rows.length;
+    if (!rows.length) return '<div class="soon" id="ownNeedsEmpty">' + esc(T('ownNeedsNone')) + '</div>';
+    return rows.map(it => {
+      const k = String(it.kind || (it.action && it.action.type) || '');
+      const act = (it.action && it.action.type) || '';
+      const sev = String(it.severity || '');
+      return '<button type="button" class="needrow' + (sev === 'high' ? ' high' : '') + '" data-need="' + esc(k) + '" data-act="' + esc(act) + '" data-target="' + esc((it.action && it.action.targetId) || '') + '">' +
+        '<span class="nicon"><svg width="16" height="16"><use href="#' + (NEED_ICONS[k] || 'i-bell') + '"/></svg></span>' +
+        '<span class="ntext"><b>' + esc(it.title || kindLabel(k)) + '</b>' + (it.detail ? '<span class="nbody">' + esc(it.detail) + '</span>' : '') + '</span>' +
+        '<svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>';
+    }).join('');
+  }
+
+  function needOpenAct(act, target, kind) {
+    const a = String(act || '');
+    if (a === 'errors') { state.ownerTab = 'log'; state.ownerInner = 'errors'; try { localStorage.setItem('dl.errSeenAt', String(Date.now())); } catch (e) {} }
+    else if (a === 'join_request') { state.ownerTab = 'members'; state.ownerInner = 'req'; }
+    else if (a === 'report') { state.ownerTab = 'reports'; }
+    else if (a === 'branch') { state.ownerTab = 'branches'; }
+    else if (a === 'member' || a === 'members') { state.ownerTab = 'members'; state.ownerInner = 'list'; if (target) state.openMemberId = target; }
+    else if (a === 'tools') { state.ownerTab = 'tools'; }
+    else { needOpen(kind); return; }
+    try { localStorage.setItem('dl.ownerTab', state.ownerTab); localStorage.setItem('dl.ownerInner', state.ownerInner || ''); } catch (e) {}
+    renderAdmin();
+    if (a === 'member' && target) { try { openMemberMenu(target); } catch (e) {} }
   }
 
   function needOpen(key) {
@@ -5462,6 +5503,20 @@
   }
 
   async function loadOverviewNeeds() {
+    /* v10.53: السيرفر بيقول «محتاج تصرف» — والأرقام والعناوين منه */
+    state.needsLoading = true;
+    try {
+      const out = await adminCall('/admin/needs-action');
+      const items = (out && (out.items || out.needs)) || [];
+      state.needsItems = Array.isArray(items) ? items : [];
+      state.needsCount = state.needsItems.length;
+    } catch (e) {
+      state.needsItems = null;   /* فشل؟ نرجع للحساب المحلي */
+    }
+    state.needsLoading = false;
+    paintOwnerNeeds();
+    paintOwnerStats();
+    if (state.needsItems) return;
     try {
       const jobs = [];
       if (!(state.admin.members || []).length) jobs.push(adminCall('/admin/members').then(o => { state.admin.members = (o && (o.members || o.items)) || []; }).catch(() => {}));
@@ -5480,7 +5535,10 @@
     const box = $('#ownNeeds');
     if (!box) return;
     box.innerHTML = ownerNeedsHtml();
-    $$('#ownNeeds [data-need]').forEach(b => b.addEventListener('click', () => needOpen(b.dataset.need)));
+    $$('#ownNeeds [data-need]').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.act) needOpenAct(b.dataset.act, b.dataset.target, b.dataset.need);
+      else needOpen(b.dataset.need);
+    }));
     const seg = document.querySelector('#adminBody [data-otab="overview"]');
     if (seg) {
       const old = seg.querySelector('.obadge');
@@ -5507,7 +5565,10 @@
       if (!(state.branches || []).length) { loadBranchesOnly().catch(() => {}); }
       loadTodayReport().then(paintOwnerNeeds).catch(() => {});
       loadOverviewNeeds().catch(() => {});
-      $$('#ownNeeds [data-need]').forEach(b => b.addEventListener('click', () => needOpen(b.dataset.need)));
+      $$('#ownNeeds [data-need]').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.act) needOpenAct(b.dataset.act, b.dataset.target, b.dataset.need);
+      else needOpen(b.dataset.need);
+    }));
       const ab = $('#ownAddBranch'); if (ab) ab.addEventListener('click', () => { state.ownerTab = 'branches'; renderAdmin(); });
       const ex = $('#ownExport'); if (ex) ex.addEventListener('click', serverExport);
       const bk = $('#ownBackup'); if (bk) bk.addEventListener('click', serverBackup);
