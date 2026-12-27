@@ -1,30 +1,36 @@
 {
- "version": "1.7.13",
- "versionCode": 44,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13.apk",
- "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13.apk",
- "size": 7033560,
- "sha256": "71909ec8b9bfa275055f4ad569fa23bde6108c7ff1a0da96e0205835da9f84dc",
- "patchFrom": 30,
- "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.9-to-1.7.13.patch",
- "patchSize": 6914613,
- "patchSha256": "c3b42cd4a1ffb3fb9917e387c279f74ffe0fde65e14431a6b80b9a9156e5be18",
- "notes": "التطبيق بقى ينبّه لو فيه نسخة جديدة ويفتح رابط التنزيل في المتصفح — من غير صلاحية تثبيت.",
- "notes_en": "The app now tells you when a newer build exists and opens the download in the browser, with no install permission.",
+ "version": "1.7.23",
+ "versionCode": 54,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.23.apk",
+ "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.23.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.23.apk",
+ "size": 7205997,
+ "sha256": "2feedf4e42a8c2fc0eb9c061b0e9cd1f2d13e9b0e075f8c0f11d1779f8c6a2df",
+ "patchFrom": 44,
+ "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.23.patch",
+ "patchSize": 2216188,
+ "patchSha256": "e33a75309b8b88a93eb4e1d108223723124b9cf36a41718ec08ebff140d8f1ca",
+ "notes": "النسخة النهائية: ويب v10.206 مدمجة بالكامل (65 ملف، فيها شاشات الـPIN ورسائل الأخطاء) + الكتالوج v28 (542 جهاز) جوّه، وسطر الجهاز اتشال من التقرير المنسوخ.",
+ "notes_en": "Final build: bundled web v10.206 (65 files, includes the PIN screens and the new error messages) with catalog v28 (542 devices); the device name is removed from the copied report.",
  "published": "2026-12-27",
  "patches": [
   {
-   "from": "1.7.12",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.12-to-1.7.13.patch",
-   "size": 1797433,
-   "sha256": "413e313224a710867bfdaed7a894801eef294fc57ca9cb55c1f0ac6c53780b43"
+   "from": "1.7.13",
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.23.patch",
+   "size": 2216188,
+   "sha256": "e33a75309b8b88a93eb4e1d108223723124b9cf36a41718ec08ebff140d8f1ca"
+  },
+  {
+   "from": "1.7.20",
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.20-to-1.7.23.patch",
+   "size": 1894791,
+   "sha256": "2bcc7f0be1cb0f7f7823a962a77a931ae6119cb465ecea0b4f13f8b7a3e63cb1"
   },
   {
    "from": "1.6.9",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.9-to-1.7.13.patch",
-   "size": 6914613,
-   "sha256": "c3b42cd4a1ffb3fb9917e387c279f74ffe0fde65e14431a6b80b9a9156e5be18"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.9-to-1.7.23.patch",
+   "size": 7083952,
+   "sha256": "440a31126fa4a182ebd1c5cf9b5f4eb25b2827d4b861656df79a13886851b792"
   }
  ]
 }
