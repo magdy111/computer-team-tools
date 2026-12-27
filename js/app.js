@@ -4,7 +4,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.175';
+  const APP_VERSION = 'v10.176';
 
   const state = {
     devices: [],
@@ -4307,7 +4307,9 @@
       cx.drawImage(img, 0, 0, c.width, c.height);
       const still = { src: c, w: c.width, h: c.height };
       let box = null;
-      try { box = detectLabelAdaptive(still); } catch (e) { box = null; }
+      /* v10.176: كاشف الملصق (باركود + كثافة حواف) الأول، وبعده الطرق القديمة */
+      try { box = detectSticker(still); } catch (e) { box = null; }
+      if (!box || !box.vw || !box.vh) { try { box = detectLabelAdaptive(still); } catch (e) { box = null; } }
       if (!box || !box.vw || !box.vh) { try { box = labelBoxStill(still); } catch (e) { box = null; } }
       if (!box || !box.vw || !box.vh) return false;
       const nw = box.vw / c.width, nh = box.vh / c.height;
@@ -5275,6 +5277,82 @@
       } catch (e) {}
     }
     return codes || [];
+  }
+
+  /* v10.176: تمريرة مخصصة لسطر «IMEI 2 :» — تكبير + عتبات + تصويت.
+     على ملصقات سامسونج الاتنين على نفس السطر، فالشرايح بعرض الملصق كله. */
+  async function readImei2Targeted(still, box, imei1) {
+    const out = { tried: 0, ms: 0, votes: {}, best: '', threshold: '' };
+    const t0 = Date.now();
+    try {
+      if (!window.OCR || !window.OCR.recognize) return out;
+      const src = still.src, W = still.w, H = still.h;
+      const b = (box && box.vw > 40) ? box : { vx: 0, vy: 0, vw: W, vh: H };
+      const imei1C = String(imei1 || '').replace(/\D/g, '');
+      const vote = {};
+      const scan = async (y0, hh, binar) => {
+        const cv = cropCanvas(src, b.vx, y0, b.vw, hh, 2.5);
+        if (binar) {
+          try {
+            const ctx = cv.getContext('2d', { willReadFrequently: true });
+            const im = ctx.getImageData(0, 0, cv.width, cv.height);
+            const a = im.data;
+            let sum = 0;
+            for (let i = 0; i < a.length; i += 4) sum += (a[i] * 0.299 + a[i + 1] * 0.587 + a[i + 2] * 0.114);
+            const mean = sum / (a.length / 4);
+            for (let i = 0; i < a.length; i += 4) {
+              const g = a[i] * 0.299 + a[i + 1] * 0.587 + a[i + 2] * 0.114;
+              const v = g > mean ? 255 : 0;
+              a[i] = a[i + 1] = a[i + 2] = v;
+            }
+            ctx.putImageData(im, 0, 0);
+          } catch (e) {}
+        }
+        out.tried++;
+        let o = null;
+        try { o = await window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: Math.min(1600, Math.max(1100, cv.width)) }); } catch (e) { return; }
+        const txt = String((o && o.text) || '');
+        const groups = txt.match(/\d[\d\s]{12,22}\d/g) || [];
+        groups.forEach((g) => {
+          const v = g.replace(/\s+/g, '');
+          if (v.length === 15 && luhn(v) && v !== imei1C) vote[v] = (vote[v] || 0) + 1;
+        });
+      };
+      /* ١) من مكان IMEI 1 لو معروف (الباركود)، وإلا فرقعة على أنصاف الملصق */
+      let rows = [0.38, 0.44, 0.5, 0.56];
+      try {
+        if (lastCodesPos && lastCodesPos.length) {
+          const p1 = lastCodesPos
+            .map((m) => ({ v: String(m.text || '').replace(/\D/g, ''), cy: m.cy || 0 }))
+            .filter((x) => x.v.length === 15 && (!imei1C || x.v === imei1C))
+            .sort((a, c) => a.cy - c.cy)[0];
+          if (p1) {
+            const f = (p1.cy / 1.5) / (b.vh || 1);
+            rows = [Math.max(0.05, f - 0.06), Math.max(0.05, f - 0.03), Math.max(0.05, f), Math.max(0.05, f + 0.03)];
+          }
+        }
+      } catch (e) {}
+      let hitRow = -1;
+      for (let r = 0; r < rows.length; r++) {
+        await scan(b.vy + b.vh * rows[r], Math.max(26, b.vh * 0.075), false);
+        if (Object.keys(vote).length) { hitRow = r; await scan(b.vy + b.vh * rows[r], Math.max(26, b.vh * 0.075), true); }
+        if (Object.keys(vote).length && r >= 1) break;
+      }
+      /* تأكيد: تمريرتين إضافيتين على نفس السطر عشان الرقم ياخد تصويت مش قراءة واحدة */
+      const topCount = () => Object.keys(vote).reduce((m, k) => Math.max(m, vote[k]), 0);
+      if (hitRow >= 0 && topCount() < 2) {
+        await scan(b.vy + b.vh * (rows[hitRow] + 0.012), Math.max(26, b.vh * 0.07), false);
+        if (topCount() < 2) await scan(b.vy + b.vh * (rows[hitRow] - 0.012), Math.max(26, b.vh * 0.08), true);
+      }
+      out.votes = vote;
+      let best = '', bn = 0;
+      Object.keys(vote).forEach((k) => { if (vote[k] > bn) { bn = vote[k]; best = k; } });
+      out.best = best;
+      out.threshold = bn >= 2 ? 'voted' : (bn === 1 ? 'single' : '');
+    } catch (e) {}
+    out.ms = Date.now() - t0;
+    try { dlog('imei2_ocr', { tried: out.tried, ms: out.ms, best: out.best, votes: out.votes }); } catch (e) {}
+    return out;
   }
 
   async function analyzeStill(still, onStep) {
@@ -10835,6 +10913,7 @@
       clearHint();
       if (shot) shot.disabled = true;
       // الحالة تظهر فورًا قبل أي شغل
+      try { window.__tShot = Date.now(); window.__firstImeiMs = null; } catch (e) {}
       dlog('shot_click');
       showShotProgress(true, 6, T('stepCapture'));
       jobSet('running', 6, T('stepCapture'));
@@ -10845,8 +10924,22 @@
         // ١) صورة ثابتة بأقصى دقة متاحة — v10.173: قفل فوكس + ٤ لقطات وناخد الأوضح
         let shot0 = null;
         try { await Scanner.prepareShot(); } catch (e) {}
+        let earlyCodes = null, earlyStarted = false;
         try {
-          shot0 = await Scanner.captureSharpest($('#cam'), 4);
+          shot0 = await Scanner.captureSharpest($('#cam'), 4, (cand) => {
+            /* v10.176: فك الباركود يبدأ من أول لقطة، مش بعد ما البيرست كله يخلص */
+            if (earlyStarted || !cand) return;
+            earlyStarted = true;
+            const tEarly = Date.now();
+            Scanner.decodeFast(cand.c, cand.w, cand.h).then((cs) => {
+              earlyCodes = cs || [];
+              dlog('codes_early', { ms: Date.now() - tEarly, n: earlyCodes.length });
+              if (earlyCodes.length) {
+                try { handleCodes(earlyCodes); el.textContent = T('codesFound', { n: earlyCodes.length }); renderCamChips(); } catch (e) {}
+                try { if (state.draft.imei1 && !window.__firstImeiMs) window.__firstImeiMs = Date.now() - window.__tShot; } catch (e) {}
+              }
+            }).catch(() => {});
+          });
           /* إضاءة ضعيفة؟ فلاش مساعد (لو الاختيار متفعّل) ولقطة تانية */
           try {
             if (shot0 && shot0.mean != null && shot0.mean < 70 && torchAssistOn() && Scanner.torchAvailable() && !Scanner.isTorchOn()) {
@@ -10935,6 +11028,11 @@
         const tCodes0 = Date.now();
         let codesApplied = false;
         const codesPromise = decodeFastStill(still).then((cs) => {
+          if (earlyCodes && earlyCodes.length) {
+            const merged = (cs || []).slice();
+            earlyCodes.forEach((c) => { if (merged.indexOf(c) < 0) merged.push(c); });
+            cs = merged;
+          }
           const dt = Date.now() - tCodes0;
           try { dlog('codes_fast', { ms: dt, n: (cs || []).length, imei: (cs || []).filter(v => /^\d{15}$/.test(String(v))).length }); } catch (e) {}
           if (cs && cs.length && !codesApplied) {
@@ -10998,6 +11096,18 @@
           state.unsure = state.unsure || {};
           state.unsure[k] = paths.length < 2;
         });
+        /* v10.176: اختيار السيريال بتصويت الأغلبية من كل تمريرات القراءة (لما مفيش باركود) */
+        try {
+          const votesMap = res.serialVotes || {};
+          const keys = Object.keys(votesMap);
+          if (keys.length && !state.serialFromBarcode) {
+            keys.sort((a, b) => votesMap[b] - votesMap[a] || b.length - a.length);
+            const top = keys[0];
+            const cur = normSerial(state.draft.serial);
+            if (top && (!cur || votesMap[top] > (votesMap[cur] || 0))) setDraftField('serial', top);
+            state.serialVotesTop = votesMap[top] || 0;
+          }
+        } catch (e) {}
         // السيريال: مطابقة مرتين في نفس الصورة = مؤكد. مرة واحدة بس ومعاه O/I = مش متأكد
         if (state.draft.serial) {
           const ser = String(state.draft.serial).toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -11007,6 +11117,21 @@
           state.unsure.serial = !(votes >= 2 || (!ambiguous && res.serialShapeOk));
         }
         if (state.draft.code) {
+        /* v10.176: IMEI 2 ناقص؟ تمريرة OCR مخصصة على سطره */
+        if (!state.draft.imei2 && state.draft.imei1) {
+          try {
+            el.textContent = T('stepImei2');
+            const r2 = await readImei2Targeted(still, res.label, state.draft.imei1);
+            if (r2 && r2.best) {
+              setDraftField('imei2', r2.best);
+              state.unsure = state.unsure || {};
+              state.unsure.imei2 = r2.threshold !== 'voted';
+              state.imei2FromOcr = true;
+              refreshFields();
+              renderCamChips();
+            }
+          } catch (e) {}
+        }
           /* v10.174: التطبيع قبل البحث — SM-A576BZAVMEA = SM-A576B + ZAV + MEA */
           const fixed = repairCode(state.draft.code);
           if (fixed && fixed !== state.draft.code) setDraftField('code', fixed);
@@ -12251,5 +12376,5 @@
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
   try { devApply(); } catch (e) {}
   window.addEventListener('resize', () => { try { devApply(); } catch (e) {} try { layoutCamSquare(); } catch (e) {} });
-  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
+  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved };
 })();
