@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.262';
+  const APP_VERSION = 'v10.264';
 
   const state = {
     devices: [],
@@ -2884,6 +2884,48 @@
   }
 
   /* ---------------- tabs ---------------- */
+  /* v10.262: تنقّل سطح المكتب — كل عنصر بيوصل لشاشة موجودة، مفيش منطق جديد */
+  function wireDesktopNav() {
+    const nav = document.getElementById('dnav');
+    if (!nav) return;
+    const desk = () => { try { return window.matchMedia('(min-width:1024px)').matches; } catch (e) { return false; } };
+    const host = () => document.getElementById('deskAdmin');
+    const leaveDesk = () => {
+      try { document.body.classList.remove('desk-mode'); } catch (e) {}
+      const h = host(); if (h) { h.hidden = true; }
+    };
+    const go = (d) => {
+      const mark = () => { nav.querySelectorAll('.dnav-i').forEach((b) => b.classList.toggle('on', b.dataset.d === d)); };
+      try {
+        if (d === 'send') { leaveDesk(); setTab('send'); mark(); return; }
+        if (d === 'upload') { leaveDesk(); setTab('scan'); mark(); try { const fp = document.getElementById('btnPickMain'); if (fp) fp.focus(); } catch (e) {} return; }
+        const v = (d === 'activity' || d === 'members' || d === 'reqs' || d === 'reports') ? d : 'reports';
+        state.admin = state.admin || {};
+        state.admin.view = v;
+        if (!desk()) { setTab('team'); try { renderAdmin(); } catch (e) {} mark(); return; }
+        /* سطح المكتب: نبني اللوحة وننقل #adminBody جوه المحتوى (نفس الـid فكل الروابط شغالة) */
+        try { openAdminPage(); } catch (e) {}
+        const ab = document.getElementById('adminBody');
+        const h = host();
+        if (ab && h) {
+          h.hidden = false;
+          h.appendChild(ab);
+          document.body.classList.add('desk-mode');
+          try { closeSettings(); } catch (e) {}
+          state.admin.view = v;
+          try { renderAdmin(); } catch (e) {}
+        } else {
+          setTab('team');
+        }
+        mark();
+      } catch (e) {}
+    };
+    nav.querySelectorAll('.dnav-i').forEach((b) => b.addEventListener('click', () => go(b.dataset.d)));
+    try {
+      const vEl = document.getElementById('dnavVer'); if (vEl) vEl.textContent = APP_VERSION;
+    } catch (e) {}
+  }
+
   function setTab(name) {
     if (state.tab !== name) haptic('nav');
     state.tab = name;
@@ -12543,6 +12585,46 @@
     if (canAdmin()) { loadMembers(true); loadRequests(); askNotifPerm(); scheduleReqPoll(); }
   }
 
+  /* v10.262: بصمة محتوى للصورة — SHA-256 لو متاح، وإلا بديل ثابت (مقاس + أول/آخر بايت) */
+  async function fileFingerprint(file) {
+    try {
+      const buf = await file.arrayBuffer();
+      if (window.crypto && window.crypto.subtle && window.crypto.subtle.digest) {
+        const d = await window.crypto.subtle.digest('SHA-256', buf);
+        const a = Array.from(new Uint8Array(d)).slice(0, 16);
+        return a.map((x) => x.toString(16).padStart(2, '0')).join('');
+      }
+      const head = Array.from(new Uint8Array(buf.slice(0, 512)));
+      const tail = Array.from(new Uint8Array(buf.slice(Math.max(0, buf.byteLength - 512))));
+      return 'fb:' + buf.byteLength + ':' + head.join(',') + ':' + tail.join(',');
+    } catch (e) { return ''; }
+  }
+  /* بيرجّع الملفات غير المكررة: لا تكرار جوه نفس الاختيار، ولا مع اللي في الطابور الحالي */
+  async function dedupeFiles(list) {
+    /* البصمات بتتحفظ مع وقتها: بنمنع التكرار جوه نفس الاختيار، ومع اللي في الطابور،
+       ومع أي صورة اتختارت في آخر ١٠ دقايق (بعد كده مسموح لو المستخدم عايز يعيدها بنفسه) */
+    const now = Date.now();
+    const TTL = 10 * 60 * 1000;
+    const seen = {};
+    (state.seenHashes || []).forEach((x) => {
+      const h = (typeof x === 'string') ? x : (x && x.h);
+      const at = (typeof x === 'string') ? now : (x && x.at) || 0;
+      if (h && now - at < TTL) seen[h] = at;
+    });
+    const inQueue = {};
+    try { ((state.batch && state.batch.files) || []).forEach((f) => { if (f && f.__fp) inQueue[f.__fp] = 1; }); } catch (e) {}
+    const out = [];
+    for (const f of list) {
+      const h = await fileFingerprint(f);
+      if (h) { try { Object.defineProperty(f, '__fp', { value: h, configurable: true }); } catch (e) { f.__fp = h; } }
+      if (h && (seen[h] || inQueue[h])) { try { dlog('dup_image_skip', { name: String(f.name || '').slice(0, 40), size: f.size || 0 }); } catch (e) {} continue; }
+      if (h) seen[h] = now;
+      out.push(f);
+    }
+    state.seenHashes = Object.keys(seen).slice(-200).map((h) => ({ h: h, at: seen[h] }));
+    return out;
+  }
+
   /* ---------------- wiring ---------------- */
   function wire() {
     $$('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
@@ -12698,6 +12780,7 @@
     });
 
     $('#btnRetake').addEventListener('click', () => retakePhoto());
+    try { wireDesktopNav(); } catch (e) {}
     if ($('#btnLiveRead')) $('#btnLiveRead').addEventListener('click', async (ev) => {
       try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
       try { haptic('tap'); } catch (e) {}
@@ -13289,14 +13372,19 @@
     if (btnCamFb) btnCamFb.addEventListener('click', () => { const i = $('#fileCam'); if (i) i.click(); });
     try { if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) showCamFallback(); } catch (e) {}
     const fileInMain = $('#fileInMain');
-    if (fileInMain) fileInMain.addEventListener('change', (e) => {
+    if (fileInMain) fileInMain.addEventListener('change', async (e) => {
       const list = e.target.files ? Array.prototype.slice.call(e.target.files) : [];
+      e.target.value = '';
       if (!list.length) return;
       haptic('tap');
+      /* v10.262: منع تكرار الصور ببصمة المحتوى (مش بالاسم) — مع رسالة صغيرة مش اختفاء صامت */
+      let uniq = list;
+      try { uniq = await dedupeFiles(list); } catch (err) { uniq = list; }
+      if (!uniq.length) { try { toast(T('dupImage'), true); } catch (err) {} return; }
+      if (uniq.length < list.length) { try { toast(T('dupImage'), true); } catch (err) {} }
       /* v10.199: الاختيار المتعدد من الشاشة الرئيسية زي الكاميرا */
-      if (list.length > 1) { batchStart(list); openCrop(list[0]); }
-      else { state.batch = null; batchPaint(); openCrop(list[0]); }
-      e.target.value = '';
+      if (uniq.length > 1) { batchStart(uniq); openCrop(uniq[0]); }
+      else { state.batch = null; batchPaint(); openCrop(uniq[0]); }
     });
 
     $('#suggestUse').addEventListener('click', () => {
