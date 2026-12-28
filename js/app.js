@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.421';
+  const APP_VERSION = 'v10.422';
 
   const state = {
     devices: [],
@@ -1693,6 +1693,39 @@
   /* ---------- وضع «تعلّم»: عينات بس، مفيش سجل ولا /push ---------- */
   /* ---------- v10.133: وضع التعلّم — وضع عام، عينات، سجل ---------- */
   const LEARN_ON_KEY = 'dl.learnOn';
+  /* v10.422: ترحيل مفاتيح الإعدادات القديمة — أجهزة عاشت باج الريسِت عندها مفاتيح
+     قديمة جنب الجديدة، وسويتش بيقرا القديم وسويتش بيكتب الجديد = سويتشات بتلخبط بعضها */
+  const LEGACY_SETTINGS = [
+    ['dl.learnMode', 'dl.learnOn'], ['dl.learn', 'dl.learnOn'],
+    ['dl.repeat', 'dl.repeatLast'], ['dl.repeatChoice', 'dl.repeatLast'],
+    ['dl.torch', 'dl.torchAssist'], ['dl.torchOn', 'dl.torchAssist']
+  ];
+  function migrateLegacySettings() {
+    const found = [], mapped = {};
+    LEGACY_SETTINGS.forEach((pair) => {
+      let v = null;
+      try { v = localStorage.getItem(pair[0]); } catch (e) { return; }
+      if (v === null) return;
+      found.push(pair[0]);
+      try {
+        const raw = String(v).trim().toLowerCase();
+        const norm = (raw === '1' || raw === 'true' || raw === 'on' || raw === 'yes') ? '1'
+          : (raw === '0' || raw === 'false' || raw === 'off' || raw === 'no') ? '0' : '';
+        if (norm && localStorage.getItem(pair[1]) === null) {
+          localStorage.setItem(pair[1], norm);
+          mapped[pair[0]] = pair[1] + '=' + norm;
+        } else {
+          mapped[pair[0]] = 'dropped';
+        }
+        localStorage.removeItem(pair[0]);
+      } catch (e) {}
+    });
+    if (found.length) {
+      try { cover('settings_migrate', { found: found.join(','), mapped: JSON.stringify(mapped) }); } catch (e) {}
+      try { dlog('settings_migrate', { n: found.length, keys: found.join(',') }); } catch (e) {}
+    }
+    return found;
+  }
   const LS_PREFIX = 'ls:';
   let learnCount = 0;
   let learnPending = null;
@@ -3062,6 +3095,7 @@
         const b = e.target.closest('button[data-col]');
         if (!b) return;
         haptic('snap');
+        try { cover('edit_colour', { picked: b.dataset.col, was: state.draft.colour || '', edit: !!state.editId }); } catch (er) {}
         $('#fColour').value = b.dataset.col;
         state.draft.colour = b.dataset.col;
         refreshFields();
@@ -4654,6 +4688,7 @@
           const rb = $('#btnRetrySave'); if (rb) rb.hidden = false;
           return;
         }
+        try { cover('edit_save', { id: upd.id, sr: upd.sr, colour: upd.colour, wasSr: cur.sr }); } catch (er) {}
         const ix = state.devices.findIndex(x => x.id === upd.id);
         if (ix >= 0) state.devices[ix] = upd;
         snapshot();
@@ -14445,6 +14480,7 @@
     if (swL) swL.addEventListener('change', (e) => {
       /* v10.165: نفس سويتش وضع التعلّم اللي في الشاشة — حالة واحدة مشتركة ومحفوظة */
       learnSetOn(e.target.checked, true);
+      try { cover('settings_switch', { key: 'dl.learnOn', on: !!e.target.checked }); } catch (er) {}
       const sw = e.target.closest('.sw');
       if (sw) sw.classList.toggle('on', e.target.checked);
       try { toast(e.target.checked ? T('learnOnToast') : T('learnOffToast')); } catch (err) {}
@@ -14454,6 +14490,7 @@
     const swT = $('#swTorch');
     if (swT) swT.addEventListener('change', (e) => {
       localStorage.setItem('dl.torchAssist', e.target.checked ? '1' : '0');
+      try { cover('settings_switch', { key: 'dl.torchAssist', on: !!e.target.checked }); } catch (er) {}
       const w = e.target.closest('.sw'); if (w) w.classList.toggle('on', e.target.checked);
       /* v10.398: كل مفتاح بيقول إنه اتغير */
       try { toast(e.target.checked ? T('swOn') : T('swOff')); } catch (err) {}
@@ -14462,6 +14499,7 @@
     const swR = $('#swRepeat');
     if (swR) swR.addEventListener('change', (e) => {
       localStorage.setItem('dl.repeatLast', e.target.checked ? '1' : '0');
+      try { cover('settings_switch', { key: 'dl.repeatLast', on: !!e.target.checked }); } catch (er) {}
       const sw = e.target.closest('.sw');
       if (sw) sw.classList.toggle('on', e.target.checked);
       if (e.target.checked) { try { applyLastChoices(); } catch (err) {} }
@@ -15618,6 +15656,8 @@
   }
 
   async function boot() {
+    /* v10.422: ترحيل مفاتيح الإعدادات القديمة قبل أي قراءة للإعدادات */
+    try { migrateLegacySettings(); } catch (e) {}
     /* v10.267: السايدبار على الديسكتوب يظهر بس لما يبقى فيه حساب موظف */
     try { syncSessionClass(); } catch (e) {}
     try { applyDataI18n(); } catch (e) {}
