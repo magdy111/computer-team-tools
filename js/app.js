@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.452';
+  const APP_VERSION = 'v10.453';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -464,16 +464,24 @@
     /* v10.452: التعبئة بلون الموبايل بالظبط. النص والحد من هوية اللون نفسه:
        غامق → درجة أفتح منه، فاتح → درجة أغمق منه. مفيش أبيض/أسود ثابت. */
     const mix = (c, k2) => Math.round(c + (255 - c) * k2);
-    let ink;
-    if (L > 0.35) {
-      ink = 'rgb(' + mix(r, -0.55) + ',' + mix(g, -0.55) + ',' + mix(b, -0.55) + ')';
+    const dark = (c, k2) => Math.round(c * (1 - k2));
+    const lum = (R, G, B2) => 0.2126 * lin(R) + 0.7152 * lin(G) + 0.0722 * lin(B2);
+    const lighter = (k0) => {
+      let k2 = k0, tr = mix(r, k2), tg = mix(g, k2), tb = mix(b, k2);
+      for (let i = 0; i < 8 && lum(tr, tg, tb) < 0.45; i++) { k2 += 0.08; tr = mix(r, k2); tg = mix(g, k2); tb = mix(b, k2); }
+      return 'rgb(' + tr + ',' + tg + ',' + tb + ')';
+    };
+    let fill = bg, ink;
+    if (L > 0.55) {
+      /* لون فاتح/مشبع: التعبئة درجة أغمق منه، والنص والحد درجة أفتح */
+      fill = 'rgba(' + dark(r, 0.42) + ',' + dark(g, 0.42) + ',' + dark(b, 0.42) + ',.95)';
+      ink = lighter(0.55);
+    } else if (L > 0.35) {
+      ink = 'rgb(' + dark(r, 0.55) + ',' + dark(g, 0.55) + ',' + dark(b, 0.55) + ')';
     } else {
-      let k2 = 0.45, tr = mix(r, k2), tg = mix(g, k2), tb = mix(b, k2);
-      const lum = (R, G, B2) => 0.2126 * lin(R) + 0.7152 * lin(G) + 0.0722 * lin(B2);
-      for (let i = 0; i < 6 && lum(tr, tg, tb) < 0.42; i++) { k2 += 0.09; tr = mix(r, k2); tg = mix(g, k2); tb = mix(b, k2); }
-      ink = 'rgb(' + tr + ',' + tg + ',' + tb + ')';
+      ink = lighter(0.56);
     }
-    return 'background:' + bg + ';border:1px solid ' + ink + ';color:' + ink;
+    return 'background:' + fill + ';border:1px solid ' + ink + ';color:' + ink;
   }
   function colourPill(name, label) {
     const hex = colourHex(name);
@@ -1016,7 +1024,8 @@
     'أخضر': 'green', 'green': 'green', 'أسود': 'black', 'black': 'black'
   };
   async function migrateLegacyColours() {
-    try { if (localStorage.getItem('dl.colourMigrated') === '1') return; } catch (e) { return; }
+    /* v10.453: النسخة ٢ من الترحيل — بتشغّل التحويل لـ«برا بلو» لأجهزة اترحّلت قبل إضافة القاعدة */
+    try { if (localStorage.getItem('dl.colourMigrated') === '2') return; } catch (e) { return; }
     const startedAt = Date.now();
     let changed = 0, skipped = 0;
     try {
@@ -1044,7 +1053,7 @@
         }
       }
     } catch (e) {}
-    try { localStorage.setItem('dl.colourMigrated', '1'); } catch (e) {}
+    try { localStorage.setItem('dl.colourMigrated', '2'); } catch (e) {}
     try { dlog('colour_migrate_done', { changed: changed, skipped: skipped }); } catch (e) {}
     try { if (changed) { renderList(); renderSend(); } } catch (e) {}
   }
