@@ -2151,3 +2151,9 @@ button.chip,button.pill,.tab{min-height:44px}
 .field{min-width:0}
 .field input,.field select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
 
+
+/* v10.290: شيبس الكاميرا/القص — القيمة بتتقطع بنقط جوه المربع بدل ما تطلع برة */
+.camchips{flex-wrap:wrap;overflow:visible}
+.camchips .cc{flex:0 1 auto;min-width:0;max-width:100%;overflow:hidden}
+.camchips .cc .v{min-width:0;overflow-wrap:anywhere;white-space:normal;text-align:center;line-height:1.15}
+.camchips .cc{align-items:center}
