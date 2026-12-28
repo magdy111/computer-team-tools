@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.404';
+  const APP_VERSION = 'v10.405';
 
   const state = {
     devices: [],
@@ -15698,14 +15698,25 @@
       } catch (e) {}
       const sr = String(rec.sr || '').split('|');
       const fin = { name: rec.name || '', code: rec.code || '', storage: sr[0] || '', ram: sr[1] || '', colour: rec.colour || '', serial: rec.serial || '', imei1: rec.imei1 || '', imei2: rec.imei2 || '', barcode: rec.barcode || '' };
+      /* v10.405: السيرفر بيرفض كل عينة بـ400 — أقرب سبب إن img كان بيتشال كـdata URL
+         كامل («data:image/jpeg;base64,…») والسيرفر بيفك base64 صافي. بنبعت الصافي + نوعه،
+         والحقول الفاضية بتتشال بدل ما تتبعت null. */
+      const imgB64 = String(img || '').replace(/^data:[^,]*,/, '');
+      const imgMime = (String(img || '').match(/^data:([^;,]+)/) || [])[1] || 'image/jpeg';
       const sample = {
         id: hash, ts: Date.now(), app: APP_VERSION, device: deviceId(),
-        img: img,
-        box: (cropState && cropState.sel) ? { x: Math.round(cropState.sel.x), y: Math.round(cropState.sel.y), w: Math.round(cropState.sel.w), h: Math.round(cropState.sel.h) } : null,
+        img: imgB64, imgMime: imgMime, imgDataUrl: img,
         read: read, final: fin, corrections: mlCorrections(read, fin),
-        modelVersion: String(cfg.modelVersion || ''),
-        ms: (function () { try { const b = JSON.parse(localStorage.getItem('dl.dlog') || '[]'); const last = b.filter((x) => x && x.ev === 'read_done').slice(-1)[0]; return last && last.d ? last.d.ms : null; } catch (e) { return null; } })()
+        modelVersion: String(cfg.modelVersion || '')
       };
+      try {
+        if (cropState && cropState.sel) sample.box = { x: Math.round(cropState.sel.x), y: Math.round(cropState.sel.y), w: Math.round(cropState.sel.w), h: Math.round(cropState.sel.h) };
+      } catch (e) {}
+      try {
+        const b = JSON.parse(localStorage.getItem('dl.dlog') || '[]');
+        const last = b.filter((x) => x && x.ev === 'read_done').slice(-1)[0];
+        if (last && last.d && last.d.ms) sample.ms = last.d.ms;
+      } catch (e) {}
       q.push(sample);
       mlSaveQueue(q);
       dlog('ml_sample', { id: hash, bytes: img.length, corr: sample.corrections.length });
@@ -15882,7 +15893,20 @@
         let d = null; try { d = await res.json(); } catch (e) {}
         if (!res.ok) {
           dlog('report_primary_failed', { path: 'samples', status: res.status });
-          dlog('ml_send_fail', { status: res.status, err: String((d && (d.error || d.status)) || '').slice(0, 40) });
+          /* v10.405: بنسجّل رد السيرفر نفسه وشكل الدفعة — الـ400 كان أعمى في اللوج */
+          let raw = '';
+          try { raw = (typeof d === 'object' && d) ? JSON.stringify(d).slice(0, 200) : String(d || '').slice(0, 200); } catch (e) {}
+          dlog('ml_send_fail', {
+            status: res.status,
+            err: String((d && (d.error || d.status)) || '').slice(0, 60),
+            body: raw,
+            n: batch.length,
+            bytes: bytes,
+            keys: Object.keys((batch[0] || {})).join(','),
+            imgLen: String((batch[0] && batch[0].img) || '').length,
+            imgHead: String((batch[0] && batch[0].img) || '').slice(0, 24)
+          });
+          try { cover('samples_upload', { status: res.status, n: batch.length, bytes: bytes, err: String((d && (d.error || d.status)) || '').slice(0, 40) }); } catch (e) {}
           /* v10.297: دفعة مرفوضة (400/413) متوقفش الطابور كله — جرّب عينة واحدة،
              ولو العينة نفسها مرفوضة شيها عشان ما تبقاش زرار سام بيمنع الباقي */
           if (res.status === 400 || res.status === 413 || res.status === 422) {
