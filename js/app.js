@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.425';
+  const APP_VERSION = 'v10.426';
 
   const state = {
     devices: [],
@@ -2649,11 +2649,29 @@
     const p = (uaInfo() || {}).platform || 'desktop';
     return p === 'android' ? T('devAndroid') : (p === 'ios' ? T('devIphone') : T('devDesktop'));
   }
+  /* v10.426: الجهاز الشغال الأول، واسم السيرفر آخر حل — كان العكس فالعضو بيشوف
+     اسم موبايله القديم مهما كان الجهاز اللي في إيده */
+  function platLabel(p) {
+    const s = String(p || '').trim();
+    if (!s) return '';
+    if (/^ios$/i.test(s)) return 'iOS';
+    if (/^ipados$/i.test(s)) return 'iPadOS';
+    if (/^android$/i.test(s)) return 'Android';
+    if (/^windows$/i.test(s)) return 'Windows';
+    if (/^macos$/i.test(s)) return 'macOS';
+    if (/^linux$/i.test(s)) return 'Linux';
+    return s;
+  }
   function devLabel() {
-    const srv = deviceLabelFromServer();
-    if (srv) return srv;
     const di = deviceInfo();
-    if (di.model && di.model !== 'web') return [di.brand, di.model].filter(Boolean).join(' ') + (di.platform ? ' · ' + di.platform : '');
+    if (di.model && di.model !== 'web') {
+      const plat = platLabel(di.platform);
+      try { cover('dev_label', { src: 'device', model: di.model, plat: plat }); } catch (e) {}
+      return [di.brand, di.model].filter(Boolean).join(' ') + (plat ? ' · ' + plat : '');
+    }
+    const srv = deviceLabelFromServer();
+    if (srv) { try { cover('dev_label', { src: 'server' }); } catch (e) {} return srv; }
+    try { cover('dev_label', { src: 'ua', model: String(di.model || '') }); } catch (e) {}
     const d = devCache || devDetect();
     /* v10.185: كل السطر بلغة الواجهة — أسماء أجهزة عربية وأرقام عربي-هندي */
     const ar = (I18N && I18N.lang === 'ar');
