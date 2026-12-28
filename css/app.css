@@ -2206,8 +2206,8 @@ button.chip,button.pill,.tab{min-height:44px}
 .askov .askb.askkeep{border-color:#39413f;background:#181c1e;color:#cfd6d9}
 
 /* v10.349: الـplaceholder يبان غير القيمة الحقيقية */
-input::placeholder,textarea::placeholder{color:#46545e !important;opacity:.85}
-.field:not(.filled) input::placeholder{color:#46545e !important}
+input::placeholder,textarea::placeholder{color:#3f4b55 !important;opacity:.9;font-weight:400 !important;letter-spacing:.2px}
+.field:not(.filled) input::placeholder{color:#3f4b55 !important;font-weight:400 !important}
 /* شيبس الحقول بقت عناوين مش أزرار */
 .fchip{border-color:transparent !important;background:transparent !important;padding:2px 0 !important;border-radius:0 !important;font-weight:700}
 .fchip.ok{color:var(--accent) !important}
