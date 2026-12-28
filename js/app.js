@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.296';
+  const APP_VERSION = 'v10.297';
 
   const state = {
     devices: [],
@@ -5811,6 +5811,15 @@
     if (!d.ram && !isIphone() && d.name) {
       const cs = catalogSpec(d.name);
       if (cs && cs.ram && cs.ram.length === 1) { setDraftField('ram', String(cs.ram[0])); filled.push(T('lRam')); }
+    }
+    /* v10.297: الكاتالوج عنده رام واحدة بس للموديل؟ القراءة الغلط (12 بدل 4) بتتردّ لصحها */
+    if (!isIphone() && d.name) {
+      try {
+        const cs2 = catalogSpec(d.name);
+        if (cs2 && cs2.ram && cs2.ram.length === 1 && String(d.ram || '') !== String(cs2.ram[0])) {
+          setDraftField('ram', String(cs2.ram[0]));
+        }
+      } catch (e) {}
     }
     if (!d.colour && d.name) {
       const cs2 = catalogSpec(d.name);
@@ -14610,6 +14619,14 @@
      تحت السقف) بيتصرف الطابور كله ورا بعضه في نفس النداء، مش عينة عينة. */
   const ML_REQ_MAX = 6 * 1048576;
   let mlFlushing = false;
+  let mlOneOnly = false;
+  /* v10.297: نص الـOCR ممكن يطلع فيه حرف يونيكود مكسور (surrogate وحده) — وقتها
+     JSON بيطلع مش صالح والسيرفر بيرد 400 bad_json. بنشيله قبل الإرسال. */
+  function mlSafeJson(obj) {
+    let t = JSON.stringify(obj);
+    return t.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/g,
+      (m, pre) => (pre === undefined ? '' : pre));
+  }
   async function mlFlush() {
     if (mlFlushing) return;
     mlFlushing = true;
@@ -14625,7 +14642,8 @@
         const budget = Math.min(mlCapLeft(), ML_REQ_MAX);
         const batch = [];
         let bytes = 0;
-        for (let i = 0; i < q.length; i++) {
+        const lim = mlOneOnly ? 1 : q.length;
+        for (let i = 0; i < lim; i++) {
           const sz = mlSampleBytes(q[i]);
           if (batch.length && bytes + sz > budget) break;
           if (!batch.length && sz > budget) break;
@@ -14633,16 +14651,29 @@
           bytes += sz;
         }
         if (!batch.length) { mlCapLog(); break; }
-        const body = JSON.stringify({ samples: batch });
+        const body = mlSafeJson({ samples: batch });
         const res = await fetch(url, { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: body });
         let d = null; try { d = await res.json(); } catch (e) {}
         if (!res.ok) {
           dlog('report_primary_failed', { path: 'samples', status: res.status });
           dlog('ml_send_fail', { status: res.status, err: String((d && (d.error || d.status)) || '').slice(0, 40) });
+          /* v10.297: دفعة مرفوضة (400/413) متوقفش الطابور كله — جرّب عينة واحدة،
+             ولو العينة نفسها مرفوضة شيها عشان ما تبقاش زرار سام بيمنع الباقي */
+          if (res.status === 400 || res.status === 413 || res.status === 422) {
+            if (batch.length > 1) { mlOneOnly = true; continue; }
+            try {
+              const badId = batch[0] && batch[0].id;
+              if (badId) mlSaveQueue(mlQueue().filter((x) => x && x.id !== badId));
+              dlog('ml_poison_drop', { status: res.status, left: mlQueue().length });
+            } catch (e3) {}
+            mlOneOnly = false;
+            continue;
+          }
           fbAfterFail('samples', { samples: batch }, null);
           break;
         }
         fbReset('samples');
+        mlOneOnly = false;
         const ids = batch.map((x) => x && x.id);
         mlSaveQueue(mlQueue().filter((x) => ids.indexOf(x && x.id) < 0));
         mlAddUsage(new Blob([body]).size);
