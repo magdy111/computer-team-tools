@@ -293,6 +293,13 @@
       }
     }
 
+    /* v10.263: ترتيب رأسي + منع تكرار الرقم في الحقلين */
+    const orderedIds = good.slice().sort((a, b) => a.idx - b.idx).map((x) => x.v);
+    if (out.imei1 && out.imei2 && out.imei1 === out.imei2) { out.imei2 = ''; out.imei2dup = true; }
+    if (!out.imei1 && orderedIds.length) out.imei1 = orderedIds[0];
+    if (!out.imei2) { const other = orderedIds.find((v) => v !== out.imei1); if (other) out.imei2 = other; }
+    if (out.imei1 && out.imei2 && out.imei1 === out.imei2) { out.imei2 = ''; out.imei2dup = true; }
+
     // احتياطي أخير: أي سطر فيه IMEI → نشيل كل حاجة مش رقم، ولو طلع ١٥ رقم سليم ناخده
     if (!out.imei1 || !out.imei2) {
       for (let i = 0; i < lines.length; i++) {
