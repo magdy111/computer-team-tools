@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.439';
+  const APP_VERSION = 'v10.440';
 
   const state = {
     devices: [],
@@ -2806,7 +2806,7 @@
     const di = deviceInfo();
     if (di.model && di.model !== 'web') {
       const plat = platLabel(di.platform);
-      try { cover('dev_label', { src: 'device', model: di.model, plat: plat }); } catch (e) {}
+      try { if (window.__devLabelLast !== di.model + '|' + plat) { window.__devLabelLast = di.model + '|' + plat; cover('dev_label', { src: 'device', model: di.model, plat: plat }); } } catch (e) {}
       return [di.brand, di.model].filter(Boolean).join(' ') + (plat ? ' · ' + plat : '');
     }
     const srv = deviceLabelFromServer();
@@ -9267,8 +9267,15 @@
       } catch (e) {}
       return;
     }
+    /* v10.440: إعادة تحميل واحدة لكل نسخة — أي تكرار بعد كده بيوقف اللوب */
+    let lastReload = '';
+    try { lastReload = localStorage.getItem('dl.reloadedFor') || ''; } catch (e) {}
+    const target = String(state.remoteVersion || APP_VERSION);
+    if (lastReload === target) { try { cover('update_reload_blocked', { v: target }); } catch (e) {} return; }
     const n = Number(sessionStorage.getItem('imei.reloads') || '0');
-    if (n >= 3) return;
+    if (n >= 2) return;
+    try { localStorage.setItem('dl.reloadedFor', target); } catch (e) {}
+    try { cover('update_reload', { v: target, n: n + 1 }); } catch (e) {}
     sessionStorage.setItem('imei.reloads', String(n + 1));
     reloading = true;
     location.reload();
