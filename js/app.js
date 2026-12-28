@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.457';
+  const APP_VERSION = 'v10.458';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -426,15 +426,15 @@
   }
   /* v10.455: كلمات الألوان — الأخص الأول (icyblue قبل blue، burgundy قبل red) */
   const COLOUR_KEYWORDS = [
-    [/mist blue|sky blue|powder blue|baby blue|light blue|pale blue/, '#BBD8EE'],
+    [/mist blue|sky blue|powder blue|baby blue|light blue|pale blue/, '#AECFE8'],
     [/icy ?blue|icyblue/, '#A8D4E8'],
-    [/glacier|frost|ice melt|subzero|glacial/, '#DCEAF2'],
+    [/glacier|frost|ice melt|subzero|glacial/, '#C4DEF0'],
     [/burgundy|bordeaux|wine|maroon|zinfandel|malaga|dark ruby|deep cherry/, '#6E1F3B'],
     [/navy|midnight blue|deep blue|ocean blue/, '#1B2A4A'],
     [/titanium/, '#9A9C9E', -30],
     [/graphite|charcoal|charkoal|obsidian|onyx|basalt|hematite|knight/, '#3A4048'],
     [/silver|platinum|chrome|steel|quick silver/, '#C9D2DA'],
-    [/white|pearl|porcelain|snow|ivory|alabaster|opal/, '#EEF3F7'],
+    [/white|pearl|porcelain|snow|ivory|alabaster|opal/, '#E9F0F6'],
     [/black|noir|jetblack|jet black|pitch/, '#1B222A'],
     [/gold|champagne|amber|brass/, '#D9B45B'],
     [/bronze|copper/, '#A9713C'],
@@ -457,13 +457,8 @@
     if (COLOUR_HEX[raw]) return COLOUR_HEX[raw];
     const noAwesome = raw.replace(/^awesome\s+/, '');
     if (COLOUR_HEX[noAwesome]) return COLOUR_HEX[noAwesome];
-    const keys = Object.keys(COLOUR_HEX).sort((a, b) => b.length - a.length);
-    for (let i = 0; i < keys.length; i++) {
-      if (keys[i].length >= 3 && (raw.indexOf(keys[i]) >= 0 || noAwesome.indexOf(keys[i]) >= 0)) return COLOUR_HEX[keys[i]];
-    }
-    /* v10.455: قبل الاشتقاق، بنطابق كلمة اللون في الاسم — عشان «Glacier» يبقى ثلجي مش برتقالي */
-    /* v10.457: الأطول والأدق بيكسب — «mist blue» قبل «blue»، و«titanium» آخر حاجة
-       عشان تبقى لمسة معدنية مش بديل عن اسم اللون */
+    /* v10.458: الكلمات الأول (الأدق بيكسب)، وبعدها مطابقة الجدول الجزئية —
+       الجدول الجزئي كان بيلقط «blue» جوه «mist blue» و«titanium» جوه «black titanium» */
     const KW = COLOUR_KEYWORDS;
     let best = null, bestLen = 0;
     for (let i = 0; i < KW.length; i++) {
@@ -473,6 +468,10 @@
       if (len > bestLen) { bestLen = len; best = KW[i][1]; }
     }
     if (best) return best;
+    const keys = Object.keys(COLOUR_HEX).sort((a, b) => b.length - a.length);
+    for (let i = 0; i < keys.length; i++) {
+      if (keys[i].length >= 3 && (raw.indexOf(keys[i]) >= 0 || noAwesome.indexOf(keys[i]) >= 0)) return COLOUR_HEX[keys[i]];
+    }
     /* آخر حل: لون هادي مشتق من الاسم — مفيش شريحة فاضية */
     return colourFromName(noAwesome || raw);
   }
