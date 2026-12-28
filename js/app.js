@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.419';
+  const APP_VERSION = 'v10.420';
 
   const state = {
     devices: [],
@@ -14447,15 +14447,14 @@
       /* v10.398: كل مفتاح بيقول إنه اتغير */
       try { toast(e.target.checked ? T('swOn') : T('swOff')); } catch (err) {}
     });
+    /* v10.420: ليسنر واحد بس لسويتش «كرر آخر اختيار» — كان متسجل مرتين */
     const swR = $('#swRepeat');
     if (swR) swR.addEventListener('change', (e) => {
-      try { toast(e.target.checked ? T('swOn') : T('swOff')); } catch (err) {}
-    });
-    $('#swRepeat').addEventListener('change', (e) => {
       localStorage.setItem('dl.repeatLast', e.target.checked ? '1' : '0');
       const sw = e.target.closest('.sw');
       if (sw) sw.classList.toggle('on', e.target.checked);
-      if (e.target.checked) applyLastChoices();
+      if (e.target.checked) { try { applyLastChoices(); } catch (err) {} }
+      try { toast(e.target.checked ? T('swOn') : T('swOff')); } catch (err) {}
     });
     $('#btnBackup').addEventListener('click', doBackup);
     $('#btnRestore').addEventListener('click', () => $('#restoreIn').click());
