@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.313';
+  const APP_VERSION = 'v10.314';
 
   const state = {
     devices: [],
@@ -360,12 +360,13 @@
     /* v10.311: الخانة الفاضية بتعرض سامبل بخط خفيف يوضح شكل القيمة — مفيش جُمل */
     const enUI = (I18N.lang === 'en');
     setPh('#fName', 'Galaxy A57');
-    setPh('#fImei1', '351234567890123');
-    setPh('#fImei2', '351234567890124');
-    setPh('#fSerial', 'R58T9012ABC');
+    /* v10.314: سامبل مقنّع — أول ٣ خانات بس والباقي X عشان محدش يستخدمه كرقم حقيقي */
+    setPh('#fImei1', '351XXXXXXXXXXXX');
+    setPh('#fImei2', '352XXXXXXXXXXXX');
+    setPh('#fSerial', 'R58XXXXXXXX');
     setPh('#fColour', enUI ? 'Blue' : 'أزرق');
     setPh('#fCode', 'SM-A576B');
-    setPh('#fBarcode', '8806099049089');
+    setPh('#fBarcode', '880XXXXXXXXXX');
     setPh('#fSR', '256|12');
     setPh('#fStorage', '256');
     setPh('#fRam', '12');
