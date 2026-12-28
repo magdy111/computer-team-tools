@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.384';
+  const APP_VERSION = 'v10.385';
 
   const state = {
     devices: [],
@@ -10021,15 +10021,17 @@
       if (out.you && !out.you.memberId && !myMember()) setJoinPending(true);
       const stamp = new Date().toISOString();
       localStorage.setItem('dl.lastSync', stamp);
-      if (statusEl) statusEl.textContent = T('syncDone', { p: num(pulled), u: num(pushed), t: stamp.slice(11, 16) });
-      syncStateSet('ok');
-      paintConnChip();
-      loadTeamName();
-      const noteEl = document.querySelector('.syncnote');
-      if (noteEl) noteEl.remove();
-      renderList(); renderSend();
-      if (!$('#screen-team').hidden) renderTeamScreen();
-      else if (state.teamTab === 'admin' && $('#adminBody')) { try { renderAdmin(); } catch (e) {} }
+      /* v10.385: المزامنة نجحت — أي خطأ في رسم الواجهة بعد كده ميفشّلش المزامنة */
+      try { if (statusEl) statusEl.textContent = T('syncDone', { p: num(pulled), u: num(pushed), t: stamp.slice(11, 16) }); } catch (e) {}
+      try { syncStateSet('ok'); } catch (e) {}
+      try { paintConnChip(); } catch (e) {}
+      try { loadTeamName(); } catch (e) {}
+      try { const noteEl = document.querySelector('.syncnote'); if (noteEl) noteEl.remove(); } catch (e) {}
+      try { renderList(); } catch (e) { try { dlog('post_sync_render_list', { m: String((e && e.message) || e).slice(0, 80) }); } catch (er) {} }
+      try { renderSend(); } catch (e) { try { dlog('post_sync_render_send', { m: String((e && e.message) || e).slice(0, 80) }); } catch (er) {} }
+      try { if (!$('#screen-team').hidden) renderTeamScreen(); } catch (e) { try { dlog('post_sync_render_team', { m: String((e && e.message) || e).slice(0, 80) }); } catch (er) {} }
+      if (state.teamTab === 'admin' && $('#adminBody')) { try { renderAdmin(); } catch (e) {} }
+      try { refreshTeamMembers(true); } catch (e) {}
       if (!silent) toast(T('syncDoneShort'));
     } catch (e) {
       if (e && e.data && pinGateRequired(e.data)) { enforcePinGate(e.data); state.syncing = false; return; }
@@ -12907,7 +12909,12 @@
         try { localStorage.setItem('dl.teamMembers', JSON.stringify(list.slice(0, 60))); } catch (e) {}
         return list.length;
       }
-    } catch (e) {}
+      try { dlog('team_members_empty', { got: Array.isArray(list) ? list.length : -1 }); } catch (e) {}
+    } catch (e) {
+      /* v10.385: فشل جلب أعضاء التيم كان بيتاكل بصمت — الشاشة تفضل بعضو واحد ومحدش يعرف ليه */
+      try { dlog('team_members_fail', { m: String((e && e.message) || e).slice(0, 90), st: (e && e.status) || 0 }); } catch (er) {}
+      try { syncErrNote('members: ' + String((e && e.message) || e).slice(0, 60)); } catch (er) {}
+    }
     return teamMembersCache().length;
   }
 
