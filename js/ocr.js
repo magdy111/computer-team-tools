@@ -130,7 +130,7 @@
   /* ---------- parsing ---------- */
   const BRANDS = /iphone|ipad|galaxy|redmi|infinix|tecno|oppo|vivo|realme|nokia|honor|huawei|pixel|oneplus|poco|motorola|xiaomi|itel|lenovo|samsung|note|pro max|ultra|\bhot\b|\bsmart\b|\bspark\b|\bpop\b|camon|pova|phantom|\bzero\b|\bedge\b|\bneo\b|reno|xperia|moto|nord|magic|blade|axon|lg|velvet/i;
   const COLOURS = [
-    ['deep blue', 'أزرق'], ['dark blue', 'أزرق'], ['space black', 'أسود'], ['awesome graygreen', 'رمادي'],
+    ['palm green', 'أخضر'], ['deep blue', 'أزرق'], ['dark blue', 'أزرق'], ['space black', 'أسود'], ['awesome graygreen', 'رمادي'],
     ['titanium', 'تيتانيوم'], ['graphite', 'رمادي'], ['silver', 'فضي'], ['gold', 'ذهبي'],
     ['black', 'أسود'], ['blue', 'أزرق'], ['white', 'أبيض'], ['green', 'أخضر'], ['grey', 'رمادي'],
     ['gray', 'رمادي'], ['purple', 'بنفسجي'], ['red', 'أحمر'], ['pink', 'وردي'], ['orange', 'برتقالي'],
