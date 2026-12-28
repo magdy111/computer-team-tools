@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.269';
+  const APP_VERSION = 'v10.270';
 
   const state = {
     devices: [],
@@ -8855,11 +8855,11 @@
     try { return JSON.parse(localStorage.getItem('dl.you') || 'null'); } catch (e) { return null; }
   }
   function setYou(u) { try { localStorage.setItem('dl.you', JSON.stringify(u || null)); } catch (e) {} }
-  function adminCode() { return localStorage.getItem('dl.adminCode') || ''; }
-  function needCodeNow() {
-    if (previewOn()) return false;
-    try { return state.admin.needCode || localStorage.getItem('dl.needCode') === '1'; } catch (e) { return !!state.admin.needCode; }
-  }
+  /* v10.270: مفيش «كود إدارة» — الدخول بكود الموظف والصلاحيات على الحساب */
+  function adminCode() { return ''; }
+  /* توافق مؤقت: لو جهاز عنده كود قديم مخزّن، بنبعته للسيرفر لحد ما يتحول للصلاحيات */
+  function adminCodeLegacy() { try { return localStorage.getItem('dl.adminCode') || ''; } catch (e) { return ''; } }
+  function needCodeNow() { return false; }   /* v10.270: مفيش كود إدارة */
   function amOwner() {
     if (previewOn()) return false;
     const m = myMember();
@@ -8981,7 +8981,7 @@
 
   async function adminRaw(path) {
     const headers = {};
-    if (adminCode()) headers['x-admin-code'] = adminCode();
+    if (adminCodeLegacy()) headers['x-admin-code'] = adminCodeLegacy();
     const t = deviceToken(); if (t) headers['x-member-token'] = t;
     headers['x-device-id'] = deviceId();
     const res = await fetch(SYNC_BASE + path, { headers: headers });
@@ -9367,7 +9367,7 @@
     }
     const cfg = syncCfg();
     const headers = {};
-    if (adminCode()) headers['x-admin-code'] = adminCode();
+    if (adminCodeLegacy()) headers['x-admin-code'] = adminCodeLegacy();
     if (localStorage.getItem('dl.deviceToken')) headers['x-member-token'] = deviceToken();
     headers['x-device-id'] = cfg.deviceId;
     if (body) headers['content-type'] = 'application/json';
@@ -11571,7 +11571,7 @@
   }
 
   /* تاب الفريق مقفول ورا كود الموظف لحد ما الجهاز يدخل */
-  function teamGateNeeded() { return !myMember() && !adminCode(); }
+  function teamGateNeeded() { return !myMember(); }
 
   function teamGateHtml() {
     return '<div class="card" id="teamGate"><div class="card-title">' + esc(T('gateTitle')) + '</div>' +
@@ -12570,7 +12570,9 @@
 
   }
 
-  function openCodeSheet() {
+  function openCodeSheet() { return;   /* v10.270: اتشال */
+  }
+  function openCodeSheetOld() {
     /* v7: مفيش شاشة كود فريق — الشيب بيودّي لتاب الفريق */
     if (BRANCHES_ON) {
       const t = Array.prototype.slice.call(document.querySelectorAll('.tab')).filter(function (b) { return b.dataset.tab === 'team'; })[0];
