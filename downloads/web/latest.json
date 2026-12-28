@@ -1,13 +1,13 @@
 {
- "version": "v10.261",
- "sha256": "0099bb632a63a4f3104291e5847c2dce231c91b5967936770866ae00d9fb6884",
- "size": 5391064,
+ "version": "v10.264",
+ "sha256": "d47331b52adfab66f022212cef94f7b3ce18cf4df1e7ae3fb782bf58910a3c88",
+ "size": 5395904,
  "count": 67,
  "files": [
   {
    "path": "app-version.json",
    "size": 54,
-   "sha256": "44695d91748114e95f8e37f66e806ef97c260a0e7105cb5c29d6879a9c39be26"
+   "sha256": "990dfc03443d7a3b10e96c977ceeb10b5b298dd874b3946eb5ea5b9ab9418eaa"
   },
   {
    "path": "assets/patch.json",
@@ -116,8 +116,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 139207,
-   "sha256": "7801ede64bd2beed88b4796e86636c62a1833c86a1d5c503a5229db9e7dfb365"
+   "size": 149118,
+   "sha256": "ed2ce4934f64f128e1a4a57abec5373a6d62e50d2c95809f2fc1407e898b0b73"
   },
   {
    "path": "css/fonts.css",
@@ -186,13 +186,13 @@
   },
   {
    "path": "index.html",
-   "size": 37774,
-   "sha256": "3d5a74e62bf0b9458f881a1eda706bcdaab557529443ac75990a23d8b18b4065"
+   "size": 38794,
+   "sha256": "2ec40c99828aac266a0cabda0eb2458a0da20f20d323d40b8825109de8e3da0c"
   },
   {
    "path": "js/app.js",
-   "size": 759725,
-   "sha256": "290a33715d46e21c0dc7ca9e6dc196c17b22f877e7d6f1b93f914c49c6a36fc4"
+   "size": 767400,
+   "sha256": "de3dcb413641c16304783c3cdd8fc95d87060731e4be0d014c0e0f965835c34e"
   },
   {
    "path": "js/bcworker.js",
@@ -211,8 +211,8 @@
   },
   {
    "path": "js/i18n.js",
-   "size": 112866,
-   "sha256": "04b55d41c40b6598b946900278fb691b81e290b3c7d1e58a1193efdb6eeecc0e"
+   "size": 113208,
+   "sha256": "f0e455f50853fbf0900f68a6786aed5221ce78b57ef9352e43e9e2e66dcdb7de"
   },
   {
    "path": "js/label.js",
@@ -221,13 +221,13 @@
   },
   {
    "path": "js/ocr.js",
-   "size": 38930,
-   "sha256": "710b9867ee924115e8ac7cf130e18c50f44d18de60961e3db493b41b285b6166"
+   "size": 39794,
+   "sha256": "e72d667c51bcbf92f8196db594f7928461fa9034becb0b52827b06214a2f3d20"
   },
   {
    "path": "js/scan.js",
-   "size": 46678,
-   "sha256": "c9f7d51d676f6f4185c07ea33e9639051caf29449bdd3396c24c23f6c75e3617"
+   "size": 47199,
+   "sha256": "e3a8ad159fd9087aa375f1621a81de9abb69c11c0891d21c8fa9a08c1b658fb9"
   },
   {
    "path": "js/xlsx.js",
@@ -247,7 +247,7 @@
   {
    "path": "sw.js",
    "size": 4871,
-   "sha256": "8c9c755b98f23100291d0c48687d331a1c8ed2f6c0b60f1c19dcdca735537eb8"
+   "sha256": "0acea5ec1ce5a1198fa16b42d9df51e1bdf1d0db16278e51b4e936d0ac0a477b"
   },
   {
    "path": "tac/apple.json",
