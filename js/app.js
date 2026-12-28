@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.463';
+  const APP_VERSION = 'v10.464';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -5582,8 +5582,15 @@
       try { await navigator.clipboard.writeText(txt); toast(T('dCopied')); } catch (e) { toast(T('dCopied')); }
     });
     $('#dDel').addEventListener('click', async () => {
-      /* v10.198: تأكيد قبل الحذف + تراجع ٥ ثواني */
-      if (!confirm(T('delAsk'))) return;
+      /* v10.464 (35z): تأكيد جوه التطبيق بدل confirm() — الـwebview بيمنع الحوار
+         فيبقى الزرار ميت من غير أي رسالة. لو المتصفح رفض الحوار بنكمّل بشيت التطبيق. */
+      let ok = false;
+      try { cover('del_confirm_open', {}); } catch (e) {}
+      await new Promise((res) => {
+        try { askYesNo(T('delAsk'), T('delYes'), () => { ok = true; res(); }); } catch (e) { res(); }
+        setTimeout(res, 20000);
+      });
+      if (!ok) return;
       const rec = state.devices.find(x => x.id === id) || d;
       const ix = state.devices.findIndex(x => x.id === id);
       await markTomb(id);
@@ -16883,12 +16890,22 @@
       sr: String((state.draft || {}).sr || ''),
       learn: (function () { try { return localStorage.getItem('dl.learnOn') === '1'; } catch (e) { return false; } })(),
       repeat: (function () { try { return localStorage.getItem('dl.repeatLast') === '1'; } catch (e) { return false; } })(),
-      torch: (function () { try { return localStorage.getItem('dl.torchAssist') === '1'; } catch (e) { return false; } })()
+      torch: (function () { try { return localStorage.getItem('dl.torchAssist') === '1'; } catch (e) { return false; } })(),
+      syncAt: (function () { try { return String(localStorage.getItem('dl.since') || ''); } catch (e) { return ''; } })(),
+      reqs: (function () { try { return String((state.myReqs || []).length); } catch (e) { return ''; } })(),
+      notifOpen: vis('#notifSheet'),
+      reqForm: vis('#reqForm'),
+      anySheet: vis('#settings') || vis('#detail') || vis('#notifSheet') || vis('#rvSheet')
     };
   }
   /* المتوقع لكل عنصر: اسم الحقل اللي لازم يتغير + شرح بالعربي */
   function actExpect(id) {
+    if (id && id.indexOf('tab:') === 0) return { f: 'scr', say: 'الشاشة تتغير' };
     const map = {
+      btnSync: { f: 'syncAt', say: 'آخر مزامنة يتغير' },
+      btnReqRefresh: { f: 'reqs', say: 'الطلبات تتحدث' },
+      btnBell: { f: 'notifOpen', say: 'شيت الإشعارات يفتح' },
+      btnReqNew: { f: 'reqForm', say: 'فورم الطلب يفتح' },
       btnSave: { f: 'devices', say: 'عدد السجلات يزيد أو السجل يتحدث' },
       btnClear: { f: 'draft', say: 'المسودة تتفضى' },
       btnRec: { f: 'rec', say: 'التسجيل يبدأ أو يقف' },
@@ -16907,50 +16924,56 @@
     Object.keys(a).forEach((k) => { if (String(a[k]) !== String(b[k])) out.push(k + ': ' + b[k] + '→' + a[k]); });
     return out;
   }
+  function actKey(el) {
+    if (!el) return '';
+    if (el.dataset && el.dataset.tab) return 'tab:' + el.dataset.tab;
+    const inner = el.querySelector ? el.querySelector('input[id]') : null;
+    return el.id || (inner ? inner.id : '');
+  }
+  let actLast = { k: '', t: 0 };
   function actWire() {
     if (window.__actWired) return;
     window.__actWired = 1;
     document.addEventListener('click', (e) => {
-      const el = e.target && e.target.closest ? e.target.closest('button,[data-id],.tab,.dnav-i,.setrow,.sw,[data-col],[data-scope]') : null;
-      if (!el) return;
-      /* v10.445: السويتش الداخلي مش عليه id — بناخده من الـinput جواه،
-         وفحص «الدوسة وقعت فين» بيشتغل بس لما يكون فيه إحداثيات حقيقية */
-      const inner = el.querySelector ? el.querySelector('input[id]') : null;
-      const id = el.id || (inner ? inner.id : '');
       const hasPoint = (e.clientX || e.clientY) ? true : false;
       const hit = hasPoint ? document.elementFromPoint(e.clientX, e.clientY) : null;
-      const hitId = hit ? (hit.id || (hit.closest && hit.closest('[id]') ? hit.closest('[id]').id : '')) : '';
+      const SEL = 'button,[data-id],.tab,.dnav-i,.setrow,.sw,[data-col],[data-scope],.pill';
+      /* v10.464 (35d): لو الدوسة وقعت على عنصر مغطّى، بنكتب سطر برضه — مفيش صمت */
+      const el = (e.target && e.target.closest ? e.target.closest(SEL) : null) || (hit && hit.closest ? hit.closest(SEL) : null) || hit || e.target;
+      if (!el) return;
+      const id = actKey(el);
+      const hitId = hit ? actKey(hit) : '';
+      /* 35w: دوسة واحدة على السويتش بتوصل من الـlabel والـinput — بنكتبها مرة */
+      const now = Date.now();
+      if (id && actLast.k === id && now - actLast.t < 320) return;
+      actLast = { k: id, t: now };
       const before = actProbe();
-      const exp = actExpect(id || (el.dataset && el.dataset.col ? 'colourChip' : ''));
-      const t0 = Date.now();
+      const exp = actExpect(id);
+      const wait = (id === 'btnSave' || id === 'btnReqSend' || id === 'btnSync' || id === 'btnReqRefresh') ? 1500 : 420;
       setTimeout(() => {
         const after = actProbe();
         const diff = actDiff(before, after);
         let verdict = 'unchecked', reason = '';
-        if (exp) {
-          const changed = String(after[exp.f]) !== String(before[exp.f]);
-          verdict = changed ? 'pass' : 'fail';
-          if (!changed) reason = 'مفيش تغيير في ' + exp.f;
-        }
-        /* v10.461: عنصر مش في خريطة المتوقع = unchecked دايمًا، والفشل بس لما المتوقع نفسه مايتحققش */
-        if (!exp) { verdict = 'unchecked'; reason = ''; }
-        else if (!diff.length) { verdict = 'fail'; reason = reason || 'مفيش أي تغيير في الشاشة'; }
+        if (!id) { reason = 'مفيش عنصر مستهدف'; }
+        else if (!exp) { reason = ''; }
+        else if (String(after[exp.f]) !== String(before[exp.f])) { verdict = 'pass'; }
+        else { verdict = 'fail'; reason = 'مفيش تغيير في ' + exp.f; }
         if (hasPoint && hitId && id && hitId !== id && hitId !== 'previewBar') {
-          if (verdict === 'fail') reason = (reason ? reason + ' · ' : '') + 'الدوسة وقعت على ' + hitId + ' مش ' + id;
-          else reason = 'الدوسة وقعت على ' + hitId;
+          if (verdict === 'fail') reason = (reason ? reason + ' · ' : '') + 'وقعت على ' + hitId;
+          else reason = 'وقعت على ' + hitId;
         }
         const rec = {
           t: new Date().toISOString().slice(11, 19),
-          ctl: id || String(el.textContent || '').trim().slice(0, 20),
+          ctl: id || String(el.className || el.tagName || '').slice(0, 20),
           exp: exp ? exp.say : '',
           act: diff.slice(0, 4).join(' · ') || 'مفيش تغيير',
-          ms: Date.now() - t0,
+          ms: Date.now() - now,
           verdict: verdict,
           why: reason.slice(0, 90)
         };
         const all = actRead(); all.push(rec); actWrite(all);
         if (verdict === 'fail') { try { cover('action_fail', { ctl: rec.ctl, exp: rec.exp, act: rec.act, why: rec.why }); } catch (er) {} }
-      }, 420);
+      }, wait);
     }, true);
   }
   async function sendLogNow(btn) {
