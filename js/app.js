@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.278';
+  const APP_VERSION = 'v10.279';
 
   const state = {
     devices: [],
@@ -13196,6 +13196,14 @@
         } catch (e) {}
         showShotProgress(true, 14, T('stepAnalyze'));
         jobSet('running', 14, T('stepAnalyze'));
+        /* v10.279: حارس — الحالة لازم تتقفل مهما حصل (٢٥ ثانية) */
+        const shotWd = setTimeout(() => {
+          try { jobSet('failed', 0, T('jobFail')); } catch (e) {}
+          try { showShotProgress(false); } catch (e) {}
+          try { const b = $('#btnShot'); if (b) b.disabled = false; } catch (e) {}
+        }, 25000);
+        try { window.__shotWd && clearTimeout(window.__shotWd); } catch (e) {}
+        window.__shotWd = shotWd;
         // بعد التصوير: نضمن إن المعاينة رجعت بنفس النسبة (بعض المتصفحات بتوقف الفيديو لحظة takePhoto)
         try {
           const camEl = $('#cam');
@@ -13282,7 +13290,10 @@
         } catch (e) {}
         // ٣) الباركودات (لو لسه مجابتش نتيجة، بنستناها هنا)
         let codes = [];
-        try { codes = await codesPromise; } catch (e) { codes = []; }
+        /* v10.279: الباركود ممنوع يعلّق حالة «جارٍ القراءة» — سقف ٤ ثواني */
+        try {
+          codes = await Promise.race([codesPromise, new Promise((r) => setTimeout(() => r([]), 4000))]);
+        } catch (e) { codes = []; }
         if (codes && codes.length) {
           if (!codesApplied) { handleCodes(codes); }
           el.className = 'chip live';
@@ -13400,6 +13411,8 @@
             if (cl) { setDraftField('colour', cl); state.colourFromCode = true; }
           }
           if (!state.draft.name) updateSuggestion();
+          /* v10.279: تصحيح الاسم من الكتالوج في مسار الكاميرا كمان (Galaxy AQ7 → A07) */
+          try { applyKnowledge(); } catch (e) {}
         }
         refreshFields();
         renderCamChips();
@@ -13483,6 +13496,7 @@
         dlog('shot_error', { msg: String((err && err.message) || err) });
         try { const o = logRead(); logCount(o.errors, String((err && err.message) || err).slice(0, 40)); logWrite(o); } catch (e) {}
       } finally {
+        try { if (window.__shotWd) { clearTimeout(window.__shotWd); window.__shotWd = null; } } catch (e) {}
         if (shot) shot.disabled = false;
       }
     });
