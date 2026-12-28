@@ -2217,3 +2217,6 @@ input::placeholder,textarea::placeholder{color:#3f4b55 !important;opacity:.9;fon
 .fchip.unsure{color:#FFD86B !important}
 .fchip.soft{color:#8fa3b5 !important}
 .fchip+.fchip{margin-inline-start:10px}
+
+/* v10.358: شريط المعاينة فوق أي شاشة (الكاميرا/القص/الشيتات) */
+#previewBar{z-index:2147482000 !important}
