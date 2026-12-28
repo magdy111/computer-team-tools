@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.418';
+  const APP_VERSION = 'v10.419';
 
   const state = {
     devices: [],
@@ -9105,6 +9105,89 @@
     } catch (e) { softFail('checkMinVersion', e, 'updCheckFail'); }
   }
 
+  /* v10.419: التحديث الإجباري على الويب — نسخة أقدم من الحد الأدنى بتتقفل بشاشة
+     مالهاش مخرج غير التحديث (وفيه تخطي محلي لجهاز مجدي بالضغط ٥ مرات على العنوان). */
+  const WEB_MIN_DEFAULT = 'v10.340';
+  function cmpVer(a, b) {
+    const pa = String(a || '').replace(/[^0-9.]/g, '').split('.').map(Number);
+    const pb = String(b || '').replace(/[^0-9.]/g, '').split('.').map(Number);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const x = pa[i] || 0, y = pb[i] || 0;
+      if (x !== y) return x > y ? 1 : -1;
+    }
+    return 0;
+  }
+  function skipVal() { try { return String(localStorage.getItem('dl.forceSkip') || ''); } catch (e) { return ''; } }
+  function webMinGate(minRaw) {
+    let min = String(minRaw || '').trim();
+    try {
+      const q = new URLSearchParams(location.search).get('vmin');
+      if (q) min = q;                       /* مفتاح اختبار: ?vmin=v10.500 */
+      if (new URLSearchParams(location.search).get('nou') === '1') {
+        localStorage.setItem('dl.forceSkip', 'v999999');
+      }
+    } catch (e) {}
+    if (!min) min = WEB_MIN_DEFAULT;
+    if (!/^v?\d/.test(min)) return;
+    const skip = skipVal();
+    if (skip && cmpVer(min, skip) <= 0) return;
+    if (cmpVer(APP_VERSION, min) >= 0) return;
+    showWebForce(min);
+  }
+  function showWebForce(min) {
+    const el = $('#forceUpd');
+    if (!el) return;
+    const t = $('#forceUpdT'); if (t) t.textContent = T('forceUpdTitle');
+    const s2 = $('#forceUpdS'); if (s2) s2.textContent = T('forceUpdWebNote', { n: min });
+    const b = $('#forceUpdB'); if (b) b.textContent = T('forceUpdWebBtn');
+    const err = $('#forceUpdErr');
+    const tries = Number(sessionStorage.getItem('dl.fuTry') || '0');
+    if (err && tries > 0) { err.hidden = false; err.textContent = T('forceUpdSame'); }
+    if (b) {
+      b.disabled = false;
+      b.onclick = async () => {
+        b.disabled = true;
+        if (s2) s2.textContent = T('forceUpdWorking');
+        if (err) { err.hidden = true; err.textContent = ''; }
+        try {
+          sessionStorage.setItem('dl.fuTry', String(Number(sessionStorage.getItem('dl.fuTry') || '0') + 1));
+          if ('serviceWorker' in navigator) {
+            const regs = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(regs.map((r) => r.unregister().catch(() => {})));
+          }
+          if (window.caches) {
+            const ks = await caches.keys();
+            await Promise.all(ks.map((k) => caches.delete(k).catch(() => {})));
+          }
+          try { localStorage.removeItem('dl.forceSkip'); } catch (e) {}
+          location.replace(location.pathname + '?u=' + Date.now());
+        } catch (e) {
+          b.disabled = false;
+          if (b) b.textContent = T('forceUpdRetry');
+          if (s2) s2.textContent = T('forceUpdWebNote', { n: min });
+          if (err) { err.hidden = false; err.textContent = T('forceUpdFail') + ' ' + String((e && e.message) || e || '').slice(0, 80); }
+          try { cover('force_update_web_fail', { cur: APP_VERSION, min: min, err: String((e && e.name) || 'x') }); } catch (e2) {}
+        }
+      };
+    }
+    /* مخرج محلي لجهاز مجدي: ٥ ضغطات على العنوان = تخطي */
+    if (t) {
+      let taps = 0, tm = 0;
+      t.onclick = () => {
+        taps += 1;
+        clearTimeout(tm);
+        tm = setTimeout(() => { taps = 0; }, 2200);
+        if (taps >= 5) {
+          try { localStorage.setItem('dl.forceSkip', min); } catch (e) {}
+          el.hidden = true;
+          try { toast(T('forceUpdSkipped')); } catch (e) {}
+        }
+      };
+    }
+    el.hidden = false;
+    try { cover('force_update_web', { cur: APP_VERSION, min: min, tries: tries }); } catch (e) {}
+  }
+
   async function checkAppVersion() {
     try {
       const res = await fetch('app-version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -9112,6 +9195,8 @@
       const data = await res.json();
       const remote = String(data && data.version || '');
       state.remoteVersion = remote;
+      /* v10.419: الحد الأدنى المدعوم — قبل أي حاجة تانية */
+      try { webMinGate(String((data && data.min) || '')); } catch (e) { softFail('webMinGate', e, 'updCheckFail'); }
       if (!remote || remote === APP_VERSION) { verChecked = false; return; }
       if (verChecked) return;
       verChecked = true;
