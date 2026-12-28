@@ -2370,3 +2370,4 @@ input::placeholder,textarea::placeholder{color:#8A9BAA !important;opacity:1 !imp
   border:1px solid var(--line);color:var(--text-2);font-size:12px;font-weight:700;font-family:inherit}
 .fixcol:active{background:rgba(61,220,132,.16);color:var(--accent);border-color:rgba(61,220,132,.4)}
 #colourChips.pickon{outline:2px solid rgba(61,220,132,.55);outline-offset:3px;border-radius:12px}
+/* v10.482: (تصليح بناء) لا تغيير بصري — النشرة دي لاختبار بناء Pages بعد إيقاف رفع الزيب */
