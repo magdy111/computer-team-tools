@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.311';
+  const APP_VERSION = 'v10.313';
 
   const state = {
     devices: [],
@@ -88,10 +88,10 @@
     }
   }
   /* v10.80: كل الأرقام بشكل واحد — عربي هندي في الواجهة العربية، وفواصل عربية */
+  /* v10.312: كل الأرقام لاتينية في الواجهتين (طلب مجدي) — النص العربي يفضل عربي */
   function num(n) {
     const v = Number(n || 0);
-    if (I18N.lang === 'en') return v.toLocaleString('en-US');
-    try { return v.toLocaleString('ar-EG', { useGrouping: true }); }
+    try { return v.toLocaleString('en-US', { useGrouping: true }); }
     catch (e) { return String(v); }
   }
 
@@ -3184,7 +3184,8 @@
       .replace(/[۰-۹]/g, (c) => String(c.charCodeAt(0) - 0x06F0));
   }
   function toArabicDigits(v) {
-    return String(v == null ? '' : v).replace(/[0-9]/g, (c) => AR_DIGITS[+c]);
+    /* v10.312: الأرقام لاتينية — التحويل بقى بلا أثر */
+    return String(v == null ? '' : v);
   }
   function isArUI() { try { return I18N && I18N.lang === 'ar'; } catch (e) { return true; } }
   const NUMERIC_FIELDS = { imei1: 1, imei2: 1, storage: 1, ram: 1, barcode: 1 };
@@ -9767,8 +9768,8 @@
   /* أسماء الشهور بالعربي الفصحى + أرقام عربية */
   const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
   function arDigits(v) {
-    const map = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-    return String(v).replace(/\d/g, (d) => map[Number(d)]);
+    /* v10.312: مفيش تحويل لأرقام عربية-هندية — الأرقام لاتينية في كل الواجهة */
+    return String(v == null ? '' : v);
   }
   function monthLabel(ym) {
     const p = String(ym || '').split('-');
