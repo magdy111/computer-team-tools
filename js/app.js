@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.275';
+  const APP_VERSION = 'v10.276';
 
   const state = {
     devices: [],
@@ -5298,14 +5298,16 @@
 
   /* v10.194: اختيار متعدد للصور — صورة ورا صورة مع «٢ من ٥» */
   function batchPaint() {
-    const el = $('#cropBatch'), st = $('#cropBatchStop'), rv = $('#rvBatch');
+    const el = $('#cropBatch'), st = $('#cropBatchStop'), rv = $('#rvBatch'), nx = $('#cropNext');
     const txt = state.batch ? T('batchOf', { i: num(state.batch.i + 1), n: num(state.batch.files.length) }) : '';
     if (rv) { rv.hidden = !state.batch; rv.textContent = txt; }
     if (!el) return;
-    if (!state.batch) { el.hidden = true; if (st) st.hidden = true; return; }
+    if (!state.batch) { el.hidden = true; if (st) st.hidden = true; if (nx) nx.hidden = true; return; }
     el.hidden = false;
     el.textContent = txt;
     if (st) st.hidden = false;
+    /* v10.276: زرار «حفظ والتالي» — يحفظ الصورة دي ويمشي على اللي بعدها */
+    if (nx) nx.hidden = false;
   }
   function batchStart(files) {
     const list = Array.prototype.slice.call(files || []);
@@ -7574,6 +7576,11 @@
     });
     const bs = $('#cropBatchStop');
     if (bs) bs.addEventListener('click', () => { batchStop(); try { toast(T('batchStopped')); } catch (e) {} });
+    const nx2 = $('#cropNext');
+    if (nx2) nx2.addEventListener('click', () => {
+      /* الحفظ نفسه بيكمّل للصورة اللي بعدها في وضع الدفعة */
+      try { saveDevice(); } catch (e) {}
+    });
     const cropAutoBtn = $('#cropAuto');
     if (cropAutoBtn) cropAutoBtn.addEventListener('click', () => { cropAutoSet(cropAutoOn !== true); });
     $('#cropScan').addEventListener('click', scanCrop);
@@ -8390,6 +8397,25 @@
     el.hidden = !msg;
     el.textContent = msg || '';
     el.className = 'admstat' + (bad ? ' bad' : ' ok');
+  }
+
+  /* v10.276: حساب قديم مخزّن من غير ownerMember — بنحدّثه من /team/status مرة واحدة من غير خروج ودخول.
+     مفيش fallback على permissions.admin (ده هيدي صلاحية مالك لأي أدمن). */
+  async function refreshOwnerFlag() {
+    const m = myMember();
+    if (!m || !m.memberId) return;
+    if (m.ownerMember === true || m.isOwner === true) return;
+    if (m.ownerChecked === true) return;      /* اتأكدنا قبل كده — مفيش لازمة نكرر كل تشغيل */
+    try {
+      const st = await teamStatus();
+      const own = st && (st.ownerMember === true || st.isOwner === true);
+      const nb = st && (st.branchId || m.branchId || '');
+      setMember(Object.assign({}, m, { ownerMember: own, branchId: nb, ownerChecked: true, at: Date.now() }));
+      try { if (own) renderTeamScreen(); } catch (e) {}
+    } catch (e) {
+      /* السيرفر مش متاح — نحاول تاني بعد شوية، ومش بنقفل الخاصية */
+      setTimeout(() => { try { refreshOwnerFlag(); } catch (er) {} }, 20000);
+    }
   }
 
   async function teamStatus() {
@@ -13629,6 +13655,7 @@
         }
       }, 6000);
     } catch (e) {}
+    try { setTimeout(() => { refreshOwnerFlag(); }, 1500); } catch (e) {}
     I18N.set(localStorage.getItem('imeilog.lang') || 'ar');
     try { localizeStatic(); } catch (e) {}
     try { applyDataI18n(); } catch (e) {}   /* v10.268: نصوص السايدبار تتبع اللغة */
