@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.400';
+  const APP_VERSION = 'v10.401';
 
   const state = {
     devices: [],
@@ -8912,11 +8912,40 @@
     tryApplyUpdate(false);
   }
 
+  /* v10.401: الفحص اليدوي بقى يقارن نسخة السيرفر الحقيقية (بكسر الكاش) بالنسخة الشغالة،
+     ويرجّع النتيجة — قبل كده كان بيسأل الـSW بس وبيقول «آخر نسخة» دايمًا */
   async function checkForUpdate() {
+    let remote = '';
+    try {
+      const r = await fetch('app-version.json?t=' + Date.now() + '&r=' + Math.random(), { cache: 'no-store' });
+      if (r.ok) {
+        const d = await r.json();
+        remote = String((d && d.version) || '');
+      }
+    } catch (e) { remote = ''; }
     try {
       if (!swReg) swReg = await navigator.serviceWorker.getRegistration();
       if (swReg) await swReg.update();
     } catch (e) {}
+    state.remoteVersion = remote || state.remoteVersion || '';
+    const cmp = (a, b) => {
+      const pa = String(a || '').replace(/[^0-9.]/g, '').split('.').map(Number);
+      const pb = String(b || '').replace(/[^0-9.]/g, '').split('.').map(Number);
+      for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const x = pa[i] || 0, y = pb[i] || 0;
+        if (x !== y) return x > y ? 1 : -1;
+      }
+      return 0;
+    };
+    const newer = remote && cmp(remote, APP_VERSION) > 0;
+    if (newer) {
+      try { showUpdateBar(true); } catch (e) {}
+      try { dlog('update_manual_found', { cur: APP_VERSION, remote: remote }); } catch (e) {}
+      try { toast(T('updFound', { v: remote })); } catch (e) {}
+      return { newer: true, remote: remote };
+    }
+    try { dlog('update_manual_none', { cur: APP_VERSION, remote: remote || '' }); } catch (e) {}
+    return { newer: false, remote: remote };
   }
 
   let verChecked = false;
@@ -14209,9 +14238,11 @@
     $('#btnCheck').addEventListener('click', async () => {
       const b = $('#btnCheck span');
       b.textContent = T('checking');
-      await checkForUpdate();
+      let out = null;
+      try { out = await checkForUpdate(); } catch (e) { out = null; }
       b.textContent = T('checkUpdate');
-      if (!updatePending) toast(T('upToDate'));
+      /* v10.401: الرسالة على حسب النتيجة الحقيقية — مفيش «آخر نسخة» من غير مقارنة */
+      if (!out || !out.newer) toast(out && out.remote ? T('upToDate') : T('updCheckFailed'), !!(out === null));
     });
     const swL = $('#swLearn');
     if (swL) swL.addEventListener('change', (e) => {
