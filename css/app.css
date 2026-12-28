@@ -2235,3 +2235,6 @@ input::placeholder,textarea::placeholder{color:#3f4b55 !important;opacity:.9;fon
 .memp{display:flex;align-items:center;gap:8px;margin-top:3px;flex-wrap:wrap}
 .copybtn{font:inherit;font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:8px;
   border:1px solid var(--line);background:var(--surface);color:var(--text-2);cursor:pointer}
+
+/* v10.368: زرار «إضافة عضو» اللي بيفتح الفورم */
+.addmemopen{width:100%;margin:10px 0 4px}
