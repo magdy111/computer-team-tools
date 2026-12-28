@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.454';
+  const APP_VERSION = 'v10.455';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -424,6 +424,32 @@
     }
     return colourLabel(v) || v;
   }
+  /* v10.455: كلمات الألوان — الأخص الأول (icyblue قبل blue، burgundy قبل red) */
+  const COLOUR_KEYWORDS = [
+    [/icy ?blue|icyblue/, '#A8D4E8'],
+    [/glacier|frost|ice melt|subzero|glacial/, '#DCEAF2'],
+    [/burgundy|bordeaux|wine|maroon|zinfandel|malaga|dark ruby|deep cherry/, '#6E1F3B'],
+    [/navy|midnight blue|deep blue|ocean blue/, '#1B2A4A'],
+    [/titanium/, '#9A9C9E'],
+    [/graphite|charcoal|charkoal|obsidian|onyx|basalt|hematite|knight/, '#3A4048'],
+    [/silver|platinum|chrome|steel|quick silver/, '#C9D2DA'],
+    [/white|pearl|porcelain|snow|ivory|alabaster|opal/, '#EEF3F7'],
+    [/black|noir|jetblack|jet black|pitch/, '#1B222A'],
+    [/gold|champagne|amber|brass/, '#D9B45B'],
+    [/bronze|copper/, '#A9713C'],
+    [/rose gold|rose/, '#E0B49B'],
+    [/pink|blush|fuchsia|magenta/, '#E7A6C8'],
+    [/lavender|lilac|violet|iris|orchid|purple|plum|mulberry/, '#9B6BE8'],
+    [/green|mint|sage|olive|moss|emerald|jade|forest|cypress|lime|pistachio|spruce/, '#3DDC84'],
+    [/teal|cyan|turquoise|aqua|sky|azure|cerulean|atoll/, '#3FB8C4'],
+    [/blue|ultramarine|indigo|cobalt|sapphire|marine|ocean|surf|wave|ripple|hush|dive/, '#2D6CDF'],
+    [/orange|tangerine|sunset|sunrise|comet|solar|blaze orange/, '#E8893A'],
+    [/red|crimson|ruby|scarlet|vermilion|cherry|passion|flame/, '#E45757'],
+    [/yellow|lemon|canary/, '#E7C24A'],
+    [/brown|coffee|mocha|cocoa|caramel|latte|wood|oak|walnut|umber|chestnut/, '#7A5230'],
+    [/beige|cream|cashmere|sand|sands|linen|oat|peach|fuzz|chicory/, '#D8C7A8'],
+    [/gray|grey|ash|slate|fog|mist|storm|shadow|cloud/, '#8A8F98']
+  ];
   function colourHex(name) {
     const raw = String(name || '').trim().toLowerCase();
     if (!raw) return '';
@@ -434,7 +460,12 @@
     for (let i = 0; i < keys.length; i++) {
       if (keys[i].length >= 3 && (raw.indexOf(keys[i]) >= 0 || noAwesome.indexOf(keys[i]) >= 0)) return COLOUR_HEX[keys[i]];
     }
-    /* v10.439: أي اسم مش في الخريطة بياخد لون ثابت مشتق من الاسم — مفيش شريحة فاضية */
+    /* v10.455: قبل الاشتقاق، بنطابق كلمة اللون في الاسم — عشان «Glacier» يبقى ثلجي مش برتقالي */
+    const KW = COLOUR_KEYWORDS;
+    for (let i = 0; i < KW.length; i++) {
+      if (KW[i][0].test(noAwesome) || KW[i][0].test(raw)) return KW[i][1];
+    }
+    /* آخر حل: لون هادي مشتق من الاسم — مفيش شريحة فاضية */
     return colourFromName(noAwesome || raw);
   }
   function colourFromName(name) {
