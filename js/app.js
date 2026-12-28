@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.376';
+  const APP_VERSION = 'v10.377';
 
   const state = {
     devices: [],
@@ -5363,6 +5363,7 @@
   }
 
   function setZoom(z) {
+    if (cropState.noZoom) z = 1;   /* v10.377: المعرض من غير زووم */
     cropState.scale = z;
     const img = $('#cropImg');
     if (img.naturalWidth) img.style.width = Math.round(img.naturalWidth * (cropState.base || 1) * z) + 'px';
@@ -5387,6 +5388,7 @@
   let cropZoomOn = true;
   function applyCropZoom() {
     try {
+      if (cropState.noZoom) { const w0 = $('#cropWrap'); if (w0) w0.style.transform = ''; return; }
       const wrap = $('#cropWrap'), img = $('#cropImg'), sel = cropState.sel;
       if (!wrap) return;
       if (!cropZoomOn || !sel || !img || !img.naturalWidth) {
@@ -5409,7 +5411,9 @@
     if (!img.naturalWidth) return;
     const sw = Math.max(60, stage.clientWidth - 16);
     const sh = Math.max(60, stage.clientHeight - 16);
-    cropState.base = Math.max(sw / img.naturalWidth, sh / img.naturalHeight);
+    cropState.base = cropState.noZoom
+      ? Math.min(sw / img.naturalWidth, sh / img.naturalHeight)   /* الصورة كاملة جوه الشاشة */
+      : Math.max(sw / img.naturalWidth, sh / img.naturalHeight);
     setZoom(1);
     requestAnimationFrame(() => {
       const dx = (stage.scrollWidth - stage.clientWidth) / 2;
@@ -5673,6 +5677,16 @@
 
   function openCrop(file) {
     const url = URL.createObjectURL(file);
+    /* v10.377: صور المعرض — مفيش زووم خالص: قص وبس */
+    cropState.noZoom = true;
+    try {
+      const zb = $('#cropZoom'); if (zb) zb.hidden = true;
+      const zbtn = $('#cropZoomBtn'); if (zbtn) zbtn.hidden = true;
+      cropZoomOn = false;
+      /* التلميح مايتكلمش عن تكبير مش موجود */
+      const hint = $('#cropHint');
+      if (hint) hint.textContent = T('cropHintNoZoom');
+    } catch (e) {}
     cropState.url = url;
     cropState.sel = null;
     cropState.angle = 0;
