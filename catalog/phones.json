@@ -1816,12 +1816,14 @@
    "colors": [
     "Black",
     "White",
-    "Blue/Red"
+    "Blue",
+    "Red"
    ],
    "colorsAr": [
     "أسود",
     "أبيض",
-    "أزرق / أحمر"
+    "أزرق",
+    "أحمر"
    ],
    "storages": [
     "256GB",
@@ -1855,12 +1857,14 @@
    "colors": [
     "Black",
     "White",
-    "Blue/Red"
+    "Blue",
+    "Red"
    ],
    "colorsAr": [
     "أسود",
     "أبيض",
-    "أزرق / أحمر"
+    "أزرق",
+    "أحمر"
    ],
    "storages": [
     "256GB",
@@ -1894,12 +1898,14 @@
    "colors": [
     "Black",
     "White",
-    "Blue/Red"
+    "Blue",
+    "Red"
    ],
    "colorsAr": [
     "أسود",
     "أبيض",
-    "أزرق / أحمر"
+    "أزرق",
+    "أحمر"
    ],
    "storages": [
     "256GB",
@@ -2233,15 +2239,17 @@
    "source": "https://www.gsmarena.com/honor-phones-121.php",
    "colors": [
     "Black",
-    "Orange/Gold",
+    "Orange",
+    "Gold",
     "Red",
     "Opal White"
    ],
    "colorsAr": [
     "أسود",
-    "برتقالي / ذهبي",
+    "برتقالي",
+    "ذهبي",
     "أحمر",
-    "أبيض"
+    "Opal White"
    ],
    "storages": [
     "128GB",
@@ -2951,12 +2959,12 @@
    "source": "https://www.gsmarena.com/huawei-phones-58.php",
    "colors": [
     "Black",
-    "Black/Purple",
+    "Purple",
     "White"
    ],
    "colorsAr": [
     "أسود",
-    "أسود / بنفسجي",
+    "بنفسجي",
     "أبيض"
    ],
    "storages": [
@@ -3114,13 +3122,15 @@
     "Black",
     "White",
     "Orange",
-    "Pink/Green"
+    "Pink",
+    "Green"
    ],
    "colorsAr": [
     "أسود",
     "أبيض",
     "برتقالي",
-    "وردي / أخضر"
+    "وردي",
+    "أخضر"
    ],
    "storages": [
     "256GB",
@@ -3453,14 +3463,14 @@
    "colors": [
     "Black",
     "White",
-    "Blue/Pink",
-    "Blue"
+    "Blue",
+    "Pink"
    ],
    "colorsAr": [
     "أسود",
     "أبيض",
-    "أزرق / وردي",
-    "أزرق"
+    "أزرق",
+    "وردي"
    ],
    "storages": [
     "256GB",
@@ -3494,14 +3504,14 @@
    "colors": [
     "Black",
     "White",
-    "Blue/Pink",
-    "Blue"
+    "Blue",
+    "Pink"
    ],
    "colorsAr": [
     "أسود",
     "أبيض",
-    "أزرق / وردي",
-    "أزرق"
+    "أزرق",
+    "وردي"
    ],
    "storages": [
     "256GB",
@@ -3614,14 +3624,14 @@
    "colors": [
     "Black",
     "White",
-    "Blue/Pink",
-    "Blue"
+    "Blue",
+    "Pink"
    ],
    "colorsAr": [
     "أسود",
     "أبيض",
-    "أزرق / وردي",
-    "أزرق"
+    "أزرق",
+    "وردي"
    ],
    "storages": [
     "256GB",
@@ -3654,13 +3664,13 @@
    "source": "https://www.gsmarena.com/huawei-phones-58.php",
    "colors": [
     "Black",
-    "Blue/Pink",
-    "Blue"
+    "Blue",
+    "Pink"
    ],
    "colorsAr": [
     "أسود",
-    "أزرق / وردي",
-    "أزرق"
+    "أزرق",
+    "وردي"
    ],
    "storages": [
     "256GB",
@@ -3692,12 +3702,14 @@
    "colors": [
     "Black",
     "White",
-    "Blue/Pink"
+    "Blue",
+    "Pink"
    ],
    "colorsAr": [
     "أسود",
     "أبيض",
-    "أزرق / وردي"
+    "أزرق",
+    "وردي"
    ],
    "storages": [
     "256GB",
@@ -3986,7 +3998,6 @@
     "256GB"
    ],
    "rams": [
-    "6GB",
     "8GB"
    ],
    "model_codes": [
@@ -4097,17 +4108,17 @@
     "Night Pulse",
     "Dive Blue",
     "Silver Dancer",
-    "Thermo Orange",
     "Green Texture",
-    "Quiet Violet"
+    "Quiet Violet",
+    "Thermo Orange"
    ],
    "colorsAr": [
-    "ليلي",
-    "أزرق",
-    "فضي",
-    "برتقالي",
-    "أخضر",
-    "بنفسجي"
+    "نبض ليلي",
+    "أزرق غطس",
+    "فضي راقص",
+    "أخضر نسيجي",
+    "بنفسجي هادئ",
+    "برتقالي حراري"
    ],
    "storages": [
     "128GB",
@@ -4553,12 +4564,14 @@
    "announced": "Jun 2025",
    "source": "https://www.gsmarena.com/infinix-phones-119.php",
    "colors": [
-    "Sleek Black Titanium Silver",
+    "Sleek Black",
+    "Titanium Silver",
     "Iris Blue",
     "Twilight Gold"
    ],
    "colorsAr": [
-    "أسود أنيق تيتانيوم فضي",
+    "أسود أنيق",
+    "فضي تيتانيوم",
     "أزرق",
     "ذهبي غسق"
    ],
@@ -4569,16 +4582,15 @@
    ],
    "rams": [
     "3GB",
-    "4GB",
-    "6GB",
-    "8GB"
+    "4GB"
    ],
    "model_codes": [
     "X6725",
     "X6725D"
    ],
    "code": "X6725",
-   "spec_source": "https://www.gsmarena.com/infinix_smart_10-13933.php"
+   "spec_source": "https://www.gsmarena.com/infinix_smart_10-13933.php",
+   "code_shared": true
   },
   {
    "brand": "Infinix",
@@ -4676,16 +4688,16 @@
    "announced": "Mar 2026",
    "source": "https://www.gsmarena.com/infinix-phones-119.php",
    "colors": [
-    "Shadow Black",
+    "Sunlike Orange",
     "Cloudline Blue",
     "Polaris Titanium",
-    "Sunlike Orange"
+    "Shadow Black"
    ],
    "colorsAr": [
-    "أسود ظلّي",
-    "أزرق",
-    "تيتانيوم",
-    "برتقالي"
+    "برتقالي شمسي",
+    "أزرق سحابي",
+    "تيتانيوم قطبي",
+    "أسود ظلّي"
    ],
    "storages": [
     "64GB",
@@ -4735,7 +4747,8 @@
     "X6725"
    ],
    "code": "X6725",
-   "spec_source": "https://www.gsmarena.com/infinix_smart_20_hd-15079.php"
+   "spec_source": "https://www.gsmarena.com/infinix_smart_20_hd-15079.php",
+   "code_shared": true
   },
   {
    "brand": "Infinix",
@@ -5026,14 +5039,14 @@
    "announced": "Jul 2026",
    "source": "https://www.gsmarena.com/motorola-phones-4.php",
    "colors": [
-    "Onyx Black (Dark Shadow)",
-    "Sage Green (Aqua Gray)",
-    "Glacier Blue (Ice Melt)"
+    "Aqua Gray",
+    "Dark Shadow",
+    "Ice Melt"
    ],
    "colorsAr": [
-    "أسود أونيكس غامق ظلّي",
-    "مريمي أخضر مائي رمادي",
-    "أزرق جليدي ثلجي"
+    "رمادي مائي",
+    "ظلّي",
+    "أزرق جليدي"
    ],
    "storages": [
     "256GB"
@@ -7300,15 +7313,17 @@
    "announced": "Apr 2026",
    "source": "https://www.gsmarena.com/oppo-phones-82.php",
    "colors": [
-    "Blue/Green",
+    "Blue",
+    "Green",
     "Orange",
     "Titanium",
     "White"
    ],
    "colorsAr": [
-    "أزرق / أخضر",
+    "أزرق",
+    "أخضر",
     "برتقالي",
-    "تيتانيوم",
+    "Titanium",
     "أبيض"
    ],
    "storages": [
@@ -7528,13 +7543,15 @@
     "Gray",
     "Silver",
     "Pink",
-    "Black/Gold"
+    "Black",
+    "Gold"
    ],
    "colorsAr": [
-    "رمادي",
+    "Gray",
     "فضي",
     "وردي",
-    "أسود / ذهبي"
+    "أسود",
+    "ذهبي"
    ],
    "storages": [
     "256GB",
@@ -15596,9 +15613,13 @@
    "announced": "Nov 2025",
    "source": "https://www.gsmarena.com/zte-phones-62.php",
    "colors": [
+    "Feather Black",
+    "Petal Gold",
     "White"
    ],
    "colorsAr": [
+    "أسود ريشي",
+    "ذهبي بتلات",
     "أبيض"
    ],
    "storages": [
@@ -15722,10 +15743,14 @@
    "announced": "Feb 2026",
    "source": "https://www.gsmarena.com/zte-phones-62.php",
    "colors": [
-    "Black"
+    "Carbon Black",
+    "Polar Grey",
+    "Sand Gold"
    ],
    "colorsAr": [
-    "أسود"
+    "أسود كربوني",
+    "رمادي قطبي",
+    "ذهبي رملي"
    ],
    "storages": [
     "64GB"
@@ -16036,11 +16061,15 @@
    "announced": "Jan 2025",
    "source": "https://www.gsmarena.com/zte-phones-62.php",
    "colors": [
-    "Yellow/Blue/Red",
+    "Yellow",
+    "Blue",
+    "Red",
     "White"
    ],
    "colorsAr": [
-    "أصفر / أزرق / أحمر",
+    "أصفر",
+    "أزرق",
+    "أحمر",
     "أبيض"
    ],
    "storages": [
@@ -17459,14 +17488,12 @@
    "colors": [
     "Silver",
     "Blue",
-    "Gold",
-    "Silver/Gold"
+    "Gold"
    ],
    "colorsAr": [
     "فضي",
     "أزرق",
-    "ذهبي",
-    "فضي / ذهبي"
+    "ذهبي"
    ],
    "storages": [
     "128GB",
@@ -18210,16 +18237,16 @@
    "announced": "Oct 2026",
    "source": "https://www.gsmarena.com/vivo-phones-98.php",
    "colors": [
-    "Starwish Purple",
     "Sunrise Anthem",
-    "Horizon Blue (Wander Green)",
-    "Stellar Black (Vast Gray)"
+    "Horizon Blue",
+    "Stellar Black",
+    "Starwish Purple"
    ],
    "colorsAr": [
-    "بنفسجي",
-    "شروق",
-    "أزرق أخضر",
-    "أسود رمادي"
+    "برتقالي شروق",
+    "أزرق الأفق",
+    "أسود نجمي",
+    "بنفسجي"
    ],
    "storages": [
     "128GB",
@@ -18252,16 +18279,16 @@
    "announced": "Nov 2026",
    "source": "https://www.gsmarena.com/vivo-phones-98.php",
    "colors": [
-    "Chill Green / Aspire Green / Mist Green",
-    "Sparkling Gold",
-    "Elite Red (Canyon Red)",
-    "Bold Black (Space Black)"
+    "Canyon Red",
+    "Mist Green",
+    "Space Black",
+    "Sparkling Gold"
    ],
    "colorsAr": [
-    "أخضر / أخضر / أخضر ضبابي",
-    "ذهبي",
-    "أحمر وادي",
-    "أسود"
+    "أحمر الوادي",
+    "أخضر ضبابي",
+    "أسود فضائي",
+    "ذهبي"
    ],
    "storages": [
     "128GB",
@@ -19740,10 +19767,16 @@
    "announced": "2026",
    "source": "",
    "colors": [
-    "Palm Green"
+    "Black",
+    "Mist Blue",
+    "Palm Green",
+    "Sunset Orange"
    ],
    "colorsAr": [
-    "أخضر"
+    "أسود",
+    "أزرق ضبابي",
+    "أخضر",
+    "برتقالي غروب"
    ],
    "storages": [
     "128GB"
@@ -19772,9 +19805,11 @@
    "announced": "2026",
    "source": "",
    "colors": [
+    "Sapphire Blue",
     "Aurora Gold"
    ],
    "colorsAr": [
+    "أزرق ياقوتي",
     "ذهبي"
    ],
    "storages": [

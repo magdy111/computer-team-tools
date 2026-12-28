@@ -1,13 +1,18 @@
 {
- "version": "v10.499",
- "sha256": "28092f28709b4608403dba763f17b7df14440e229eb7334d80dcef4ceccd52ac",
- "size": 5477443,
- "count": 68,
+ "version": "v10.500",
+ "sha256": "8f64ec2cf24d690241723de46ffdda11a7229f2b02b2391a6bb050408e979a5f",
+ "size": 5480587,
+ "count": 69,
  "files": [
+  {
+   "path": "PERMANENT-ITEMS.md",
+   "size": 5273,
+   "sha256": "04e2a1ce8a8207fa71567de15bfba46f0859c72cb808961bd0b8b68bc7831aac"
+  },
   {
    "path": "app-version.json",
    "size": 75,
-   "sha256": "0be24c7dcaae6b5a752b2eae2e96c14510eabbcaa59d1cc882a83a5e2314d940"
+   "sha256": "152416499953be7ce2baab693d2537b64512cbb24564504472afcd0d9f2c0212"
   },
   {
    "path": "assets/patch.json",
@@ -106,13 +111,13 @@
   },
   {
    "path": "catalog/COLOUR-SOURCES.md",
-   "size": 6584,
-   "sha256": "48283db24373e90b25a7e8bc4bf6afa49cbf61343ee1799ba6142f5b0ae35d0f"
+   "size": 7942,
+   "sha256": "93c4f6912f28ec83750e75e071d613781b9d6f59aa6d56673bdf7f94be52e185"
   },
   {
    "path": "catalog/phones.json",
-   "size": 338051,
-   "sha256": "743bbe2a746c75e44aa5ccb76ca493ac979371599446f0de4490353313d1bc43"
+   "size": 338132,
+   "sha256": "3aba0316ab76a2241dd98d0115083dfbded928dddc2af92a066eee6b39b5eefe"
   },
   {
    "path": "catalog/version.json",
@@ -192,12 +197,12 @@
   {
    "path": "index.html",
    "size": 41671,
-   "sha256": "3880b9745d2c1418cf41a62312893ec975d54d40679a007a944f20e303989e56"
+   "sha256": "766a8a5e1b5bf76b2b57c9ddb239040248c1b84200b71e4e1a48c0a41a296cad"
   },
   {
    "path": "js/app.js",
-   "size": 974491,
-   "sha256": "94d22e746bebd67d2a687e9158168ac61a1e197339c29f5c1adfe02cc8e25b9e"
+   "size": 975691,
+   "sha256": "f124302c8e9490a8c58873966fd21a22333dc9cf248ff3e380468ce3aa48a3c1"
   },
   {
    "path": "js/bcworker.js",
@@ -252,7 +257,7 @@
   {
    "path": "sw.js",
    "size": 5828,
-   "sha256": "fc033efc8ea51051b996de41ab04c67b12bb9347849a2d48c57ba5f13da71e26"
+   "sha256": "97fbb2ecb050e6ba0b27c759f0365fff1c868b895440b62f8c104132bed05cca"
   },
   {
    "path": "tac/apple.json",
@@ -346,6 +351,7 @@
   }
  ],
  "paths": [
+  "PERMANENT-ITEMS.md",
   "app-version.json",
   "assets/patch.json",
   "brands/apple.json",

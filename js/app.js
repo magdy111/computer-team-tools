@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.499';
+  const APP_VERSION = 'v10.500';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -491,6 +491,24 @@
     if (COLOUR_HEX[noAwesome]) return COLOUR_HEX[noAwesome];
     if (COLOUR_EXPLICIT[raw]) return COLOUR_EXPLICIT[raw];
     if (COLOUR_EXPLICIT[noAwesome]) return COLOUR_EXPLICIT[noAwesome];
+    /* v10.500: في الإنجليزي الكلمة الأخيرة هي اللون الحقيقي: «Iris Blue» أزرق مش بنفسجي،
+       و«Aqua Gray» رمادي مش تركواز. الأول العبارات المركّبة (mist blue)، وبعدها الكلمة الأخيرة. */
+    try {
+      let phrase = null, phraseLen = 0;
+      for (let i = 0; i < COLOUR_KEYWORDS.length; i++) {
+        const m = noAwesome.match(COLOUR_KEYWORDS[i][0]);
+        if (m && /\s/.test(String(m[0] || '')) && m[0].length > phraseLen) { phraseLen = m[0].length; phrase = COLOUR_KEYWORDS[i][1]; }
+      }
+      if (phrase) return phrase;
+      const BASE_HEAD = {
+        black: '#1B222A', white: '#E9F0F6', blue: '#2D6CDF', green: '#3DDC84', gray: '#8A8F98', grey: '#8A8F98',
+        gold: '#D9B45B', silver: '#C9D2DA', red: '#E45757', pink: '#E7A6C8', purple: '#9B6BE8', orange: '#E8893A',
+        yellow: '#E7C24A', brown: '#7A5230', violet: '#9B6BE8', cyan: '#3FB8C4', teal: '#1F7A6B'
+      };
+      const words = noAwesome.split(/[^a-z]+/).filter(Boolean);
+      const head = words.length ? words[words.length - 1] : '';
+      if (BASE_HEAD[head]) return BASE_HEAD[head];
+    } catch (e) {}
     /* v10.458: الكلمات الأول (الأدق بيكسب)، وبعدها مطابقة الجدول الجزئية —
        الجدول الجزئي كان بيلقط «blue» جوه «mist blue» و«titanium» جوه «black titanium» */
     const KW = COLOUR_KEYWORDS;
