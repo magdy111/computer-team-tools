@@ -44,7 +44,7 @@
   /* أكبر مستطيل فاتح (الملصق) — عبر تجميع المناطق الفاتحة بمكوّنات متصلة على نسخة صغيرة */
   function detectLabel(img) {
     const t0 = Date.now();
-    const { canvas, scale } = toCanvas(img, 720);
+    const { canvas, scale } = toCanvas(img, 1400);   /* v10.316: دقة أعلى — الكارتونة الواسعة كانت بتخلي أكبر بقعة فاتحة هي الملصق الغلط */
     const { g, w, h } = gray(canvas);
     const thr = Math.max(120, otsu(g));
     const mask = new Uint8Array(w * h);
