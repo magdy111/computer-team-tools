@@ -378,6 +378,102 @@
        { width: { ideal: 640 }, height: { ideal: 480 } }];
   const WIDE_RE = /ultra.?wide|ultrawide|macro|tele|telephoto|depth|aux|0\.5x|ماكرو|وايد/i;
 
+  /* v10.387: تبديل بين كاميرات الخلف — بس لما يبقى فيه اتنين خلف شغالين فعلًا (طلب مجدي) */
+  let rearUsable = [];
+  let rearProbeStarted = false;
+
+  function isFrontLabel(l) { return /front|user|أمامي|facetime/i.test(l || ''); }
+  function isRearLabel(l) { return /back|rear|environment|خلفي/i.test(l || ''); }
+
+  /* بيفتح الكاميرا فعليًا ويشوف بتبعت فريمات، وبعدين يقفلها على طول */
+  async function probeOne(deviceId, ms) {
+    const md = navigator.mediaDevices;
+    if (!md || !deviceId) return false;
+    let timer = 0;
+    let done = false;
+    const guard = new Promise((res) => { timer = setTimeout(() => { if (!done) { done = true; res(null); } }, ms || 2200); });
+    const open = (async () => {
+      try {
+        const s = await md.getUserMedia({ audio: false, video: { deviceId: { exact: deviceId }, width: { ideal: 1280 } } });
+        return s;
+      } catch (e) { return null; }
+    })();
+    const s = await Promise.race([open, guard]);
+    if (timer) clearTimeout(timer);
+    if (!s) {
+      open.then((x) => { if (x) x.getTracks().forEach((tr) => { try { tr.stop(); } catch (e) {} }); }).catch(() => {});
+      return false;
+    }
+    let ok = false;
+    try {
+      const tr = s.getVideoTracks()[0];
+      const st = (tr && tr.getSettings) ? tr.getSettings() : {};
+      ok = !!(tr && tr.readyState === 'live' && (st.width || 0) >= 320 && (st.height || 0) >= 240);
+    } catch (e) { ok = false; }
+    s.getTracks().forEach((tr) => { try { tr.stop(); } catch (e) {} });
+    return ok;
+  }
+
+  async function probeRearCameras() {
+    if (rearProbeStarted) return rearUsable.length;
+    rearProbeStarted = true;
+    try {
+      const md = navigator.mediaDevices;
+      if (!md || !md.enumerateDevices) return 0;
+      const devs = (await md.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+      const tr0 = stream && stream.getVideoTracks()[0];
+      const st0 = (tr0 && tr0.getSettings) ? tr0.getSettings() : {};
+      const curId = st0.deviceId || '';
+      let cands = devs.filter((d) => !isFrontLabel(d.label || ''));
+      const named = cands.filter((d) => isRearLabel(d.label || ''));
+      if (named.length) cands = named;
+      if (curId && !cands.some((d) => d.deviceId === curId)) {
+        const c = devs.find((d) => d.deviceId === curId);
+        if (c) cands.unshift(c);
+      }
+      cands = cands.slice(0, 6);
+      const ok = [];
+      for (let i = 0; i < cands.length; i++) {
+        if (!active) break;
+        const live = await probeOne(cands[i].deviceId);
+        if (live) ok.push(cands[i].deviceId);
+      }
+      rearUsable = ok;
+      debug.rear = ok.length;
+      try { document.dispatchEvent(new CustomEvent('dl:rearlenses', { detail: { count: ok.length } })); } catch (e) {}
+    } catch (e) { debug.rear = -1; }
+    return rearUsable.length;
+  }
+
+  async function switchRearCamera() {
+    if (!active || !videoEl || rearUsable.length < 2) return false;
+    const tr0 = stream && stream.getVideoTracks()[0];
+    const st0 = (tr0 && tr0.getSettings) ? tr0.getSettings() : {};
+    let idx = rearUsable.indexOf(st0.deviceId);
+    if (idx < 0) idx = 0;
+    for (let n = 1; n < rearUsable.length; n++) {
+      const nextId = rearUsable[(idx + n) % rearUsable.length];
+      let s2 = null;
+      try { s2 = await openWith({ deviceId: { exact: nextId } }); } catch (e) { s2 = null; }
+      if (!s2) continue;
+      const old = stream;
+      stream = s2;
+      try { videoEl.srcObject = s2; await videoEl.play(); } catch (e) {}
+      try { imageCapture = window.ImageCapture ? new window.ImageCapture(s2.getVideoTracks()[0]) : null; } catch (e) { imageCapture = null; }
+      if (old) old.getTracks().forEach((x) => { try { x.stop(); } catch (e) {} });
+      try { tuneTrack(s2.getVideoTracks()[0]); } catch (e) {}
+      try {
+        const st2 = (s2.getVideoTracks()[0].getSettings) ? s2.getVideoTracks()[0].getSettings() : {};
+        debug.res = { w: st2.width || 0, h: st2.height || 0 };
+        debug.rearIdx = (idx + n) % rearUsable.length;
+        debug.track = s2.getVideoTracks()[0].label || '';
+      } catch (e) {}
+      try { await reapplyTorch('lens'); } catch (e) {}
+      return true;
+    }
+    return false;
+  }
+
   /* v10.207: نتأكد إن الستريم بيبعت فريمات فعلًا (بعض الأجهزة بترفض الدقة العالية وتفضل سودة) */
   function streamAlive(s, ms) {
     return new Promise((resolve) => {
@@ -506,6 +602,8 @@
     torchWanted = false;
     torchUser = false;
     torchOn = false;
+    rearProbeStarted = false;
+    rearUsable = [];
     videoEl = el;
     /* v10.177: تسخين الـWorker بدري — أول فك بعد التصوير يبقى سريع */
     try { const w = getBcWorker(); if (w) w.postMessage({ id: 0, warm: true }); } catch (e) {}
@@ -1070,6 +1168,9 @@
     decodeSource, decodeFast, lastPositions: () => lastPositions.slice(),
     loadZXing, loadWasm, toggleTorch, capture,
     isActive: () => active,
+    probeRear: probeRearCameras,
+    rearCount: () => rearUsable.length,
+    switchRear: switchRearCamera,
     torchAvailable: () => torchSupported,
     isTorchOn: () => torchOn,
     isTorchWanted: () => torchWanted,
