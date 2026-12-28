@@ -889,7 +889,7 @@
     const tryRot = !(opts && opts.rotations === false);
     /* v10.316: مفيش IMEI ولا سيريال = قراءة ضعيفة، حتى لو طلع «موديل» مشوّه —
        ساعتها بنجرّب الدوران (١٨٠ الأول: الملصق المقلوب شائع) */
-    const weakRead = !best.fields.imei1 && !best.fields.imei2 && !best.fields.serial;
+    const weakRead = !best.fields.imei1 && !best.fields.imei2 && !best.fields.serial && !best.fields.model;
     if ((!hasFields(best.fields) || weakRead) && tryRot) {
       for (const deg of [180, 90, 270]) {
         if (onProgress) onProgress({ status: 'rotating', progress: 0 });
