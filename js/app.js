@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.444';
+  const APP_VERSION = 'v10.445';
 
   const state = {
     devices: [],
@@ -16804,8 +16804,12 @@
     document.addEventListener('click', (e) => {
       const el = e.target && e.target.closest ? e.target.closest('button,[data-id],.tab,.dnav-i,.setrow,.sw,[data-col],[data-scope]') : null;
       if (!el) return;
-      const id = el.id || '';
-      const hit = document.elementFromPoint(e.clientX || 0, e.clientY || 0);
+      /* v10.445: السويتش الداخلي مش عليه id — بناخده من الـinput جواه،
+         وفحص «الدوسة وقعت فين» بيشتغل بس لما يكون فيه إحداثيات حقيقية */
+      const inner = el.querySelector ? el.querySelector('input[id]') : null;
+      const id = el.id || (inner ? inner.id : '');
+      const hasPoint = (e.clientX || e.clientY) ? true : false;
+      const hit = hasPoint ? document.elementFromPoint(e.clientX, e.clientY) : null;
       const hitId = hit ? (hit.id || (hit.closest && hit.closest('[id]') ? hit.closest('[id]').id : '')) : '';
       const before = actProbe();
       const exp = actExpect(id || (el.dataset && el.dataset.col ? 'colourChip' : ''));
@@ -16819,7 +16823,7 @@
           verdict = changed ? 'pass' : 'fail';
           if (!changed) reason = 'مفيش تغيير في ' + exp.f;
         }
-        if (hitId && id && hitId !== id) { verdict = 'fail'; reason = (reason ? reason + ' · ' : '') + 'الدوسة وقعت على ' + hitId + ' مش ' + id; }
+        if (hasPoint && hitId && id && hitId !== id && hitId !== 'previewBar') { verdict = 'fail'; reason = (reason ? reason + ' · ' : '') + 'الدوسة وقعت على ' + hitId + ' مش ' + id; }
         if (!diff.length && verdict !== 'unchecked') { verdict = 'fail'; reason = reason || 'مفيش أي تغيير في الشاشة'; }
         const rec = {
           t: new Date().toISOString().slice(11, 19),
