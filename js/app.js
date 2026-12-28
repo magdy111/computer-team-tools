@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.393';
+  const APP_VERSION = 'v10.394';
 
   const state = {
     devices: [],
@@ -16737,17 +16737,10 @@
     const ab = $('#btnNotifAll span'); if (ab) ab.textContent = T('notifAll');
     paintPushState();
     await notifLoad();
-    const unread = notifItems.filter(x => !x.read).length;
-    if (unread) {
-      const ok = await notifRead({ all: true });
-      if (ok) {
-        notifItems = notifItems.map(x => Object.assign({}, x, { read: true }));
-        const list0 = $('#notifList');
-        if (list0) list0.querySelectorAll('.notifrow.unread').forEach(r => { r.classList.remove('unread'); const d = r.querySelector('.ndot'); if (d) d.remove(); });
-      }
-      notifUnreadN = 0; paintBell();
-    }
+    /* v10.394: فتح الشيت مش بيعلم كل حاجة مقروءة — التعليم بيحصل لما المستخدم يدوس على الإشعار،
+       وإلا «تحديد الكل كمقروء» بيبقى بلا معنى */
   }
+
 
   function closeNotifSheet() {
     const sheet = $('#notifSheet');
@@ -16765,8 +16758,15 @@
       renderTeamScreen();
       return;
     }
+    /* v10.394: التنقّل بس لمسار جوه التطبيق — أي رابط تاني (أو فاضي) بيتجاهل والشيت بيتقفل.
+       قبل كده location.pathname = url كان بيطلّع المستخدم على 404 بره المشروع. */
     const url = it && it.data && it.data.url;
-    if (url && typeof url === 'string') { try { location.hash = ''; location.pathname = url; } catch (e) {} }
+    if (typeof url !== 'string' || !url) return;
+    const base = '/computer-team-tools/';
+    let p = '';
+    try { p = String(new URL(url, location.origin).pathname || ''); } catch (e) { p = String(url).split('?')[0]; }
+    if (p.indexOf(base) !== 0) { try { dlog('notif_go_ignored', { p: p.slice(0, 40) }); } catch (e) {} return; }
+    try { location.hash = ''; location.pathname = p; } catch (e) {}
   }
 
   /* ---------- v10.67: البحث السريع (فروع / أعضاء / سجلات) ---------- */
