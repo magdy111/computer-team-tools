@@ -1265,6 +1265,8 @@ body:not(.has-draft) #screen-scan{padding-bottom:6px}
 .srfield .srwrap{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
 .srfield .srwrap input{flex:1 1 0;min-width:0;text-align:center}
 .srfield .srslash{color:#5F7284;font-weight:700}
+/* v10.306: الخانات القديمة المخفية (المساحة/الرام) والسلاش ما يظهروش مهما كان display */
+.srfield .srwrap input[hidden],.srfield .srslash[hidden],.srfield .srwrap [hidden]{display:none!important}
 .srfield .fhint b{color:#9BE9B8;font-weight:800;text-decoration:underline;cursor:pointer}
 
 /* ---------- إطار التيكت: يتسحب ويتكبّر ويتصغّر بالإيد ---------- */
