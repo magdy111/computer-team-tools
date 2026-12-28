@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.464';
+  const APP_VERSION = 'v10.465';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4840,7 +4840,11 @@
   }
 
   async function saveDevice() {
-    if (state.learnMode === true) { await learnCapture(); return; }   /* وضع التعلّم: عينة بس */
+    if (state.learnMode === true) {   /* وضع التعلّم: عينة بس */
+      await learnCapture();
+      try { const sh = actProbe().anySheet; actOp('btnSave', sh ? true : null, sh ? 'شيت تأكيد العيّنة فتح' : 'مفيش شيت'); } catch (e) {}
+      return;
+    }
     if (saveBusy) return;                 /* v10.71: قفل على مستوى الدالة — دوسة واحدة بس */
     saveBusy = true;
     const saveBtn0 = $('#btnSave');
@@ -4849,6 +4853,7 @@
     try { await saveDeviceInner(); }
     catch (e) {
       try { dlog('save_throw', { m: String((e && e.message) || e).slice(0, 80) }); } catch (er) {}
+      try { actOp('btnSave', false, 'خطأ: ' + String((e && e.message) || e).slice(0, 50)); } catch (er) {}
       try { toast(T('saveFailed'), true); } catch (er) {}
       try { const rb = $('#btnRetrySave'); if (rb) rb.hidden = false; } catch (er) {}
     }
@@ -4888,10 +4893,12 @@
         try { refreshFields(); } catch (e) {}
         try { toast(T('imeiDupWarn'), true); } catch (e) {}
         try { showHint(T('imeiDupWarn'), 'warn'); } catch (e) {}
+        try { actOp('btnSave', false, 'IMEI ٢ = IMEI ١'); } catch (e) {}
         return;
       }
     } catch (e) {}
     const fail = (msg, sel) => {
+      try { actOp('btnSave', false, 'مرفوض: ' + msg); } catch (e) {}
       errEl.textContent = msg; errEl.hidden = false;
       if (sel) { const f = $(sel); if (f) { try { f.scrollIntoView({ block: 'center' }); f.focus(); } catch (e) {} } }
       try { toast(msg, true); } catch (e) {}
@@ -4918,6 +4925,7 @@
     const dup = findDuplicate();
     if (dup && !state.forceDup) {
       showDupWarn(dup);
+      try { actOp('btnSave', true, 'شيت التكرار فتح'); } catch (e) {}
       return;
     }
     /* v10.50: السيرفر عنده نفس الجهاز؟ بنسأله قبل الحفظ وبنوريه التفاصيل */
@@ -4926,7 +4934,7 @@
       let srv = null;
       try { srv = await serverImeiLookup(d.imei1); }
       catch (e) { try { dlog('srv_dup_fail', { m: String((e && e.message) || e).slice(0, 60) }); } catch (er) {} }
-      if (srv && srv.found) { showServerDupWarn(srv); return; }
+      if (srv && srv.found) { showServerDupWarn(srv); try { actOp('btnSave', true, 'شيت تكرار السيرفر فتح'); } catch (e) {} return; }
       if (!srv) { try { toast(T('dupCheckOffline'), true); } catch (e) {} }
     }
     hideDupWarn();
@@ -4960,11 +4968,13 @@
         });
         try { await DB.update(upd); } catch (e) {
           dlog('save_fail_edit', { reason: String((e && e.message) || e).slice(0, 80) });
+          try { actOp('btnSave', false, 'فشل تعديل التخزين'); } catch (er) {}
           try { toast(T('saveFailed'), true); } catch (er) {}
           const rb = $('#btnRetrySave'); if (rb) rb.hidden = false;
           return;
         }
         try { cover('edit_save', { id: upd.id, sr: upd.sr, colour: upd.colour, wasSr: cur.sr }); } catch (er) {}
+        try { actOp('btnSave', true, 'اتعدّل'); } catch (er) {}
         const ix = state.devices.findIndex(x => x.id === upd.id);
         if (ix >= 0) state.devices[ix] = upd;
         snapshot();
@@ -5022,6 +5032,7 @@
       const code = String((e && e.code) || '');
       const stuck = code === 'idb_blocked' || code === 'idb_open_timeout' || code === 'idb_unavailable' || /_timeout$/.test(code);
       const msg = T(stuck ? 'saveStuck' : 'saveFailed');
+      try { actOp('btnSave', false, msg); } catch (er) {}
       try { errEl.textContent = msg; errEl.hidden = false; } catch (er) {}
       try { toast(msg, true); } catch (er) {}
       const rb = $('#btnRetrySave');
@@ -5030,6 +5041,7 @@
       return;
     }
     if (addOk) { try { const rb = $('#btnRetrySave'); if (rb) rb.hidden = true; } catch (e) {} }
+    try { actOp('btnSave', true, 'اتحفظ: ' + (rec.name || rec.code || '')); } catch (e) {}
     learnSignals(rec);
     learnPairs(rec);
     /* v10.266: التعلّم في الخلفية — الحفظ ما يستناش السيرفر */
@@ -5586,6 +5598,7 @@
          فيبقى الزرار ميت من غير أي رسالة. لو المتصفح رفض الحوار بنكمّل بشيت التطبيق. */
       let ok = false;
       try { cover('del_confirm_open', {}); } catch (e) {}
+      try { actOp('dDel', true, 'شيت التأكيد فتح'); } catch (e) {}
       await new Promise((res) => {
         try { askYesNo(T('delAsk'), T('delYes'), () => { ok = true; res(); }); } catch (e) { res(); }
         setTimeout(res, 20000);
@@ -10643,7 +10656,7 @@
   }
 
   async function syncNow(btn, statusEl, silent, attempt) {
-    if (previewOn()) { if (!silent) toast(T('pvReadOnly'), true); return; }
+    if (previewOn()) { if (!silent) toast(T('pvReadOnly'), true); try { actOp('btnSync', null, 'وضع القراءة بس'); } catch (e) {} return; }
     /* ممنوع أي /pull أو /push قبل ما الجهاز يبقى معتمد */
     if (joinState === 'pending') { if (!silent) toast(T('joinPendingMsg'), true); return; }
     if (joinState === 'rejected') { if (!silent) toast(T('joinRejectedMsg'), true); return; }
@@ -10655,6 +10668,7 @@
     /* v10.393: ممنوع أي تسجيل جهاز على السيرفر قبل ما الشخص يدخل بكود الموظف.
        كود التيم لوحده مش هوية — المعرّف المحلي بيفضل على الجهاز بس. */
     if (!deviceOk) {
+      try { actOp('btnSync', null, 'الجهاز مش متسجل'); } catch (e) {}
       if (!silent) { toast(T('syncNeedJoin'), true); try { if (codeEl) codeEl.blur(); } catch (e) {} }
       try { renderJoin(); } catch (e) {}
       return;
@@ -10677,6 +10691,7 @@
       if (nm !== old) await restampMine(nm);
     }
     if (navigator.onLine === false) {
+      try { actOp('btnSync', null, 'مفيش نت'); } catch (e) {}
       if (statusEl) statusEl.textContent = T('syncOffline');
       if (!silent) toast(T('syncOffline'), true);
       return;
@@ -10742,6 +10757,7 @@
       try { if (!$('#screen-team').hidden) renderTeamScreen(); } catch (e) { try { dlog('post_sync_render_team', { m: String((e && e.message) || e).slice(0, 80) }); } catch (er) {} }
       if (state.teamTab === 'admin' && $('#adminBody')) { try { renderAdmin(); } catch (e) {} }
       try { refreshTeamMembers(true); } catch (e) {}
+      try { actOp('btnSync', true, 'سحب ' + num(pulled) + ' · دفع ' + num(pushed)); } catch (e) {}
       if (!silent) toast(T('syncDoneShort'));
     } catch (e) {
       if (e && e.data && pinGateRequired(e.data)) { enforcePinGate(e.data); state.syncing = false; return; }
@@ -10782,6 +10798,7 @@
         box.insertAdjacentHTML('afterbegin', syncNoteHtml());
         wireSyncNote();
       }
+      try { actOp('btnSync', false, syncErr(e)); } catch (er) {}
     }
     if (btn) btn.disabled = false;
     state.syncing = false;
@@ -14168,6 +14185,7 @@
     const rb = $('#btnReqRefresh');
     if (rb) rb.addEventListener('click', async () => {
       await loadMyReqs();
+      try { actOp('btnReqRefresh', true, 'الطلبات: ' + num((state.myReqs || []).length)); } catch (e) {}
       /* v10.267: تأكيد واضح بدل التحديث الصامت */
       try { toast(T('reqRefreshed', { n: num((state.myReqs || []).length) })); } catch (e) {}
     });
@@ -14856,6 +14874,7 @@
     if (swL) swL.addEventListener('change', (e) => {
       /* v10.165: نفس سويتش وضع التعلّم اللي في الشاشة — حالة واحدة مشتركة ومحفوظة */
       learnSetOn(e.target.checked, true);
+      try { actOp('swLearn', true, 'learn: ' + e.target.checked); } catch (er) {}
       try { cover('settings_switch', { key: 'dl.learnOn', on: !!e.target.checked }); } catch (er) {}
       const sw = e.target.closest('.sw');
       if (sw) sw.classList.toggle('on', e.target.checked);
@@ -14866,6 +14885,7 @@
     const swT = $('#swTorch');
     if (swT) swT.addEventListener('change', (e) => {
       localStorage.setItem('dl.torchAssist', e.target.checked ? '1' : '0');
+      try { actOp('swTorch', true, 'torch: ' + e.target.checked); } catch (er) {}
       try { cover('settings_switch', { key: 'dl.torchAssist', on: !!e.target.checked }); } catch (er) {}
       const w = e.target.closest('.sw'); if (w) w.classList.toggle('on', e.target.checked);
       /* v10.398: كل مفتاح بيقول إنه اتغير */
@@ -14875,6 +14895,7 @@
     const swR = $('#swRepeat');
     if (swR) swR.addEventListener('change', (e) => {
       localStorage.setItem('dl.repeatLast', e.target.checked ? '1' : '0');
+      try { actOp('swRepeat', true, 'repeat: ' + e.target.checked); } catch (er) {}
       try { cover('settings_switch', { key: 'dl.repeatLast', on: !!e.target.checked }); } catch (er) {}
       const sw = e.target.closest('.sw');
       if (sw) sw.classList.toggle('on', e.target.checked);
@@ -16895,7 +16916,8 @@
       reqs: (function () { try { return String((state.myReqs || []).length); } catch (e) { return ''; } })(),
       notifOpen: vis('#notifSheet'),
       reqForm: vis('#reqForm'),
-      anySheet: vis('#settings') || vis('#detail') || vis('#notifSheet') || vis('#rvSheet')
+      anySheet: vis('#settings') || vis('#detail') || vis('#notifSheet') || vis('#rvSheet'),
+      ask: (function () { try { const o = $('#askOv'); return !!(o && !o.hidden); } catch (e) { return false; } })()
     };
   }
   /* المتوقع لكل عنصر: اسم الحقل اللي لازم يتغير + شرح بالعربي */
@@ -16913,7 +16935,11 @@
       swRepeat: { f: 'repeat', say: 'كرر آخر اختيار يتقلب' },
       swTorch: { f: 'torch', say: 'مساعد الإضاءة يتقلب' },
       btnSettings: { f: 'settings', say: 'شاشة الإعدادات تفتح' },
-      btnCloseSettings: { f: 'settings', say: 'شاشة الإعدادات تقفل' }
+      btnCloseSettings: { f: 'settings', say: 'شاشة الإعدادات تقفل' },
+      rec: { f: 'detail', say: 'تفاصيل السجل تفتح' },
+      dDel: { f: 'ask', say: 'شيت التأكيد يفتح' },
+      askB: { f: 'ask', say: 'شيت التأكيد يقفل' },
+      btnReqSend: { f: 'reqForm', say: 'الطلب يتبعت' }
     };
     if (map[id]) return map[id];
     if (/^tab/.test(id)) return { f: 'scr', say: 'الشاشة تتغير' };
@@ -16924,9 +16950,34 @@
     Object.keys(a).forEach((k) => { if (String(a[k]) !== String(b[k])) out.push(k + ': ' + b[k] + '→' + a[k]); });
     return out;
   }
+  /* v10.465 (35a + الفراغ المنطقي): الحكم من نتيجة العملية نفسها.
+     العملية بتنادي actOp(id, ok, detail) وبتكتب السطر بنفسها — مفيش تخمين من تغيّر الحالة. */
+  let actClaim = null;
+  const ACT_OPS = { btnSave: 1, btnSync: 1, btnReqRefresh: 1, btnReqSend: 1 };
+  function actOp(id, ok, detail) {
+    try {
+      if (!actClaim || actClaim.id !== id || actClaim.done) return false;
+      actClaim.done = true;
+      const exp = actExpect(id) || {};
+      const rec = {
+        t: new Date().toISOString().slice(11, 19),
+        ctl: id,
+        exp: exp.say || '',
+        act: String(detail || '').slice(0, 80) || 'مفيش تفاصيل',
+        ms: Date.now() - actClaim.at,
+        verdict: ok === null ? 'unchecked' : (ok ? 'pass' : 'fail'),
+        why: (ok === true ? '' : String(detail || '')).slice(0, 90),
+        src: 'op'
+      };
+      const all = actRead(); all.push(rec); actWrite(all);
+      if (rec.verdict === 'fail') { try { cover('action_fail', { ctl: rec.ctl, exp: rec.exp, act: rec.act, why: rec.why }); } catch (e) {} }
+      return true;
+    } catch (e) { return false; }
+  }
   function actKey(el) {
     if (!el) return '';
     if (el.dataset && el.dataset.tab) return 'tab:' + el.dataset.tab;
+    if (el.dataset && el.dataset.id && el.classList && el.classList.contains('dev')) return 'rec';
     const inner = el.querySelector ? el.querySelector('input[id]') : null;
     return el.id || (inner ? inner.id : '');
   }
@@ -16949,8 +17000,22 @@
       actLast = { k: id, t: now };
       const before = actProbe();
       const exp = actExpect(id);
+      actClaim = { id: id, at: now, done: false };
       const wait = (id === 'btnSave' || id === 'btnReqSend' || id === 'btnSync' || id === 'btnReqRefresh') ? 1500 : 420;
       setTimeout(() => {
+        /* 35a: العملية حكمت على نفسها — مفيش تخمين تاني */
+        if (actClaim && actClaim.id === id && actClaim.done) return;
+        if (ACT_OPS[id]) {
+          /* العملية لسه مكتبتش نتيجتها — بنستناها، وبعدها بنقول إنها مكتبتش */
+          setTimeout(() => {
+            if (actClaim && actClaim.id === id && !actClaim.done) {
+              const all = actRead();
+              all.push({ t: new Date().toISOString().slice(11, 19), ctl: id, exp: (exp || {}).say || '', act: 'العملية مكتبتش نتيجتها', ms: Date.now() - now, verdict: 'unchecked', why: 'مفيش نتيجة من العملية', src: 'timer' });
+              actWrite(all);
+            }
+          }, 8000);
+          return;
+        }
         const after = actProbe();
         const diff = actDiff(before, after);
         let verdict = 'unchecked', reason = '';
