@@ -490,6 +490,7 @@ table.sheet tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
 .toast{
   position:fixed;bottom:calc(92px + var(--safe-b));inset-inline:0;margin:0 auto;width:max-content;max-width:82%;
   padding:11px 16px;border-radius:14px;font-size:13px;font-weight:600;
+  pointer-events:none; /* v10.267: التوست ممنوع يبلع دوسة على زرار تحته */
   background:#16241D;border:1px solid rgba(61,220,132,.4);color:#CFF7E0;
   box-shadow:0 18px 40px -20px #000;z-index:80;animation:fade .16s ease;
 }
