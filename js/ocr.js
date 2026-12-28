@@ -333,9 +333,11 @@
       free.push(x);
     });
     if (free.length >= 2) {
-      if (!out.imei1) out.imei1 = take(free).v;
+      /* v10.353: التعيين بالترتيب الموضعي — اللي فوق = IMEI 1، واللي تحته = IMEI 2،
+         ومن غير Luhn في التعيين (Luhn كان بيقلب الخانتين على ملصقات إنفينكس) */
+      if (!out.imei1) out.imei1 = free[0].v;
       const rest2 = free.filter((x) => x.v !== out.imei1);
-      if (!out.imei2 && rest2.length) out.imei2 = take(rest2).v;
+      if (!out.imei2 && rest2.length) out.imei2 = rest2[0].v;
     } else if (free.length === 1) {
       if (!out.imei1 && !out.imei2) out.ambiguous = free[0].v;
       else if (!out.imei1) out.imei1 = free[0].v;
@@ -411,6 +413,23 @@
           const digits = String(val).replace(/[^0-9]/g, '');
           if (digits.length >= 13 && digits.length <= 20) val = digits;
         }
+      } catch (e) {}
+      /* v10.353: السيريال = أطول سلسلة [A-Z0-9/] في سطر السيريال نفسه (والسطر اللي بعده)،
+         بنقف عند أول حرف مش منها — مش بنقصّ عند «/» ولا عند مسافة */
+      try {
+        const pool = (String(L) + ' ' + String(lines[i + 1] || '')).toUpperCase()
+          .replace(/(\d)\s+(?=\d)/g, '$1');   /* رقم اتقسم بمسافة → نلزقه */
+        const runs = pool.match(/[A-Z0-9\/]{8,24}/g) || [];
+        const cands = runs.filter((r) => {
+          if (r === out.imei1 || r === out.imei2) return false;
+          if (/^\d{13,14}$/.test(r)) return false;                    /* باركود EAN */
+          if (/^\d{15}$/.test(r)) return false;                        /* IMEI */
+          if (/^\d+$/.test(r) && r.length < 15) return false;
+          if (/^SM-|^MF[A-Z0-9]{3}\//.test(r)) return false;            /* كود موديل */
+          if (/SERIAL|SERIA1|SER1AL|NUMBER/.test(r)) return false;
+          return true;
+        }).sort((a, b) => b.length - a.length);
+        if (cands.length && cands[0].length > String(val || '').length) val = cands[0];
       } catch (e) {}
       /* v10.327: القيمة اتقصّت عند «/» أو مسافة؟ بناخد أطول run من [A-Z0-9/] في النص
          بيبدأ بنفس أول ٦ حروف — نفس علة «16244/094» و«…57PA» */
