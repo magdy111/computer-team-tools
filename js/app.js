@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.442';
+  const APP_VERSION = 'v10.443';
 
   const state = {
     devices: [],
@@ -15917,6 +15917,7 @@
     /* v10.422: ترحيل مفاتيح الإعدادات القديمة قبل أي قراءة للإعدادات */
     try { migrateLegacySettings(); } catch (e) {}
     try { recWire(); } catch (e) {}
+    try { actWire(); } catch (e) {}
     try { setTimeout(() => { migrateLegacyColours(); }, 2500); } catch (e) {}
     /* v10.267: السايدبار على الديسكتوب يظهر بس لما يبقى فيه حساب موظف */
     try { syncSessionClass(); } catch (e) {}
@@ -16588,7 +16589,8 @@
       ua: navigator.userAgent,
       errors: Object.keys(errs).sort((a, b) => errs[b] - errs[a]).slice(0, 10).map((k) => ({ k: k, n: errs[k] })),
       events: (dlogBuf || []).slice(-300),
-      session: (function () { const r = recOn(); return r ? { mode: r.mode, startedAt: r.startedAt, stoppedAt: r.stoppedAt || 0, steps: (r.steps || []).slice(-160) } : null; })()
+      session: (function () { const r = recOn(); return r ? { mode: r.mode, startedAt: r.startedAt, stoppedAt: r.stoppedAt || 0, steps: (r.steps || []).slice(-160) } : null; })(),
+      actions: (function () { const a = actRead(); const f = a.filter((x) => x.verdict === 'fail'); return { total: a.length, fails: f.length, last: a.slice(-60) }; })()
     };
     try {
       const res = await fetch(SYNC_BASE + '/log', {
@@ -16741,6 +16743,87 @@
     const b = $('#btnRec');
     if (b) b.addEventListener('click', () => { if ((recOn() || {}).on) recStop(); else recStart(); });
     recPaint();
+  }
+  /* v10.443: سجل أفعال بانتظار — كل عنصر بيعرّف النتيجة المتوقعة، وبعد كل دوسة
+     بنقارن اللي حصل بالمتوقع ونكتب سطر واحد: عنصر / متوقع / حصل / نجح أو فشل.
+     آخر ٦٠ فعل في بافر، وزرار «فيه مشكلة» بيبعتهم مع اللوج. */
+  const ACT_KEY = 'dl.actLog';
+  function actRead() { try { return JSON.parse(localStorage.getItem(ACT_KEY) || '[]') || []; } catch (e) { return []; } }
+  function actWrite(a) { try { localStorage.setItem(ACT_KEY, JSON.stringify((a || []).slice(-60))); } catch (e) {} }
+  function actProbe() {
+    const vis = (sel) => { try { const e = $(sel); return !!(e && !e.hidden && e.getClientRects().length); } catch (e) { return false; } };
+    const scr = ['#screen-scan', '#screen-list', '#screen-team', '#screen-send'].find((s) => vis(s)) || '';
+    return {
+      scr: scr,
+      devices: (state.devices || []).filter((d) => !d.deleted).length,
+      draft: Object.keys(state.draft || {}).filter((k) => state.draft[k]).length,
+      settings: vis('#settings'),
+      detail: vis('#detail'),
+      rec: !!((recOn() || {}).on),
+      colour: String((state.draft || {}).colour || ''),
+      sr: String((state.draft || {}).sr || ''),
+      learn: (function () { try { return localStorage.getItem('dl.learnOn') === '1'; } catch (e) { return false; } })(),
+      repeat: (function () { try { return localStorage.getItem('dl.repeatLast') === '1'; } catch (e) { return false; } })(),
+      torch: (function () { try { return localStorage.getItem('dl.torchAssist') === '1'; } catch (e) { return false; } })()
+    };
+  }
+  /* المتوقع لكل عنصر: اسم الحقل اللي لازم يتغير + شرح بالعربي */
+  function actExpect(id) {
+    const map = {
+      btnSave: { f: 'devices', say: 'عدد السجلات يزيد أو السجل يتحدث' },
+      btnClear: { f: 'draft', say: 'المسودة تتفضى' },
+      btnRec: { f: 'rec', say: 'التسجيل يبدأ أو يقف' },
+      swLearn: { f: 'learn', say: 'وضع التعلّم يتقلب' },
+      swRepeat: { f: 'repeat', say: 'كرر آخر اختيار يتقلب' },
+      swTorch: { f: 'torch', say: 'مساعد الإضاءة يتقلب' },
+      btnSettings: { f: 'settings', say: 'شاشة الإعدادات تفتح' },
+      btnCloseSettings: { f: 'settings', say: 'شاشة الإعدادات تقفل' }
+    };
+    if (map[id]) return map[id];
+    if (/^tab/.test(id)) return { f: 'scr', say: 'الشاشة تتغير' };
+    return null;
+  }
+  function actDiff(b, a) {
+    const out = [];
+    Object.keys(a).forEach((k) => { if (String(a[k]) !== String(b[k])) out.push(k + ': ' + b[k] + '→' + a[k]); });
+    return out;
+  }
+  function actWire() {
+    if (window.__actWired) return;
+    window.__actWired = 1;
+    document.addEventListener('click', (e) => {
+      const el = e.target && e.target.closest ? e.target.closest('button,[data-id],.tab,.dnav-i,.setrow,.sw,[data-col],[data-scope]') : null;
+      if (!el) return;
+      const id = el.id || '';
+      const hit = document.elementFromPoint(e.clientX || 0, e.clientY || 0);
+      const hitId = hit ? (hit.id || (hit.closest && hit.closest('[id]') ? hit.closest('[id]').id : '')) : '';
+      const before = actProbe();
+      const exp = actExpect(id || (el.dataset && el.dataset.col ? 'colourChip' : ''));
+      const t0 = Date.now();
+      setTimeout(() => {
+        const after = actProbe();
+        const diff = actDiff(before, after);
+        let verdict = 'unchecked', reason = '';
+        if (exp) {
+          const changed = String(after[exp.f]) !== String(before[exp.f]);
+          verdict = changed ? 'pass' : 'fail';
+          if (!changed) reason = 'مفيش تغيير في ' + exp.f;
+        }
+        if (hitId && id && hitId !== id) { verdict = 'fail'; reason = (reason ? reason + ' · ' : '') + 'الدوسة وقعت على ' + hitId + ' مش ' + id; }
+        if (!diff.length && verdict !== 'unchecked') { verdict = 'fail'; reason = reason || 'مفيش أي تغيير في الشاشة'; }
+        const rec = {
+          t: new Date().toISOString().slice(11, 19),
+          ctl: id || String(el.textContent || '').trim().slice(0, 20),
+          exp: exp ? exp.say : '',
+          act: diff.slice(0, 4).join(' · ') || 'مفيش تغيير',
+          ms: Date.now() - t0,
+          verdict: verdict,
+          why: reason.slice(0, 90)
+        };
+        const all = actRead(); all.push(rec); actWrite(all);
+        if (verdict === 'fail') { try { cover('action_fail', { ctl: rec.ctl, exp: rec.exp, act: rec.act, why: rec.why }); } catch (er) {} }
+      }, 420);
+    }, true);
   }
   async function sendLogNow(btn) {
     if (logNowBusy) return false;
