@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.401';
+  const APP_VERSION = 'v10.402';
 
   const state = {
     devices: [],
@@ -8940,11 +8940,11 @@
     const newer = remote && cmp(remote, APP_VERSION) > 0;
     if (newer) {
       try { showUpdateBar(true); } catch (e) {}
-      try { dlog('update_manual_found', { cur: APP_VERSION, remote: remote }); } catch (e) {}
+      try { cover('update_check', { cur: APP_VERSION, remote: remote, branch: 'newer' }); } catch (e) {}
       try { toast(T('updFound', { v: remote })); } catch (e) {}
       return { newer: true, remote: remote };
     }
-    try { dlog('update_manual_none', { cur: APP_VERSION, remote: remote || '' }); } catch (e) {}
+    try { cover('update_check', { cur: APP_VERSION, remote: remote || '', branch: 'same' }); } catch (e) {}
     return { newer: false, remote: remote };
   }
 
@@ -9459,6 +9459,7 @@
            عشان النسخة القديمة ماتترفعش تاني فوق التصحيح */
         const rec = Object.assign({}, cur, fromServerRec(r), { dirty: false });
         try { await DB.update(rec); } catch (e) { try { softFail('pullMerge', e, 'syncFail'); } catch (e2) {} }
+        try { cover('sync_merge', { id: rec.id, server: up, local: Number(cur.updatedAt) || 0, win: 'server' }); } catch (e2) {}
         const i = state.devices.findIndex(x => x.id === rec.id);
         if (i >= 0) state.devices[i] = rec;
         changed++;
@@ -13815,6 +13816,7 @@
   function setLang(lang) {
     /* v10.400: الضغطة اللي بعد إعادة الرسم ممنوع توصل لشريط التنقل */
     try { window.__langSwitchAt = Date.now(); } catch (e) {}
+    try { cover('lang_switch', { to: lang, from: (window.I18N && window.I18N.lang) || '' }); } catch (e) {}
     /* v10.389: تغيير اللغة ما يرجّعش المستخدم لأول الصفحة */
     const keepY = (window.pageYOffset || document.documentElement.scrollTop || 0);
     const keepCard = (() => { try { const c = $('#settingsCard'); return c ? c.scrollTop : 0; } catch (e) { return 0; } })();
@@ -13966,6 +13968,7 @@
         say(T('pinSaved'));
         toast(T('pinSaved'));
         $('#pinCur') && ($('#pinCur').value = ''); $('#pinNew') && ($('#pinNew').value = ''); $('#pinNew2') && ($('#pinNew2').value = '');
+        try { cover('settings_pin', { branch: 'saved' }); } catch (e2) {}
         try { const box = document.getElementById('pinFormBox'); if (box) box.remove(); } catch (e) {}
         try { if (!$('#settings').hidden) openSettings(); } catch (e) {}
       } catch (e) { say(navigator.onLine === false ? T('syncOffline') : T('admErrGeneric'), true); }
@@ -15537,6 +15540,23 @@
     const d = String(v || '').replace(/\D/g, '');
     if (!d) return '';
     return d.length > 4 ? '…' + d.slice(-4) : d;
+  }
+  /* v10.402: قاعدة دائمة (طلب مجدي) — كل مشكلة بيبلّغ عنها بتاخد تغطية لوج خاصة بيها:
+     القيم اللي بتتقارن، الفرع اللي اتاخد، والنتيجة. عشان لو المشكلة رجعت تبان في اللوج
+     لوحدها من غير ما حد يبلّغ تاني. أي إصلاح جديد لازم ينادي cover('اسم_المنطقة', {...}). */
+  const COVER = {
+    update_check: 'مقارنة نسخة التشغيل بالنسخة المنشورة',
+    sync_merge: 'فوز نسخة السيرفر على النسخة المحلية',
+    edit_save: 'حفظ تعديل سجل موجود',
+    records_scope: 'بكتين السجلات (سجلاتي / سجلات التيم)',
+    settings_reset: 'رجوع الإعدادات الافتراضية',
+    settings_clear_fixes: 'مسح التصحيحات المتعلّمة',
+    samples_upload: 'رفع عينة التعلّم',
+    lang_switch: 'تبديل اللغة',
+    notif_nav: 'فتح إشعار'
+  };
+  function cover(area, d) {
+    try { dlog('cover_' + String(area || 'x'), Object.assign({ v: APP_VERSION, area: String(area || '') }, d || {})); } catch (e) {}
   }
   function dlog(ev, data) {
     if (typeof ev === 'string' && ev.indexOf('report_') !== 0 && ev.indexOf('error_report') !== 0 && (ev.indexOf('error') >= 0 || ev.indexOf('fail') >= 0)) sendDailyLogSoon();
