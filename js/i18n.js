@@ -194,6 +194,8 @@
     multiLabelPick: 'فيه أكتر من ملصق — اختار واحد.',
     labelCut: 'الملصق مش كامل في الكادر — بعّد شوية.',
     labelN: 'ملصق {n}',
+    cropHintNoZoom: 'اسحب بإصبعك حوالين الباركود، وبعدين «قراءة المنطقة». تقدر تحدد أكتر من منطقة.',
+    cropHintNoZoom: 'Drag around the barcode with your finger, then tap “Read area”. You can select more than one area.',
     cropHint: 'كبّر إذا كان الباركود صغيرًا، اسحب بإصبعك حول الباركود، ثم «قراءة المنطقة». يمكنك تحديد أكثر من منطقة.',
     batchOf: '{i} من {n}',
     batchDone: 'خلصت كل الصور.',
