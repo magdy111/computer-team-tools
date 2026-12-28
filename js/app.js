@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.456';
+  const APP_VERSION = 'v10.457';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -426,11 +426,12 @@
   }
   /* v10.455: كلمات الألوان — الأخص الأول (icyblue قبل blue، burgundy قبل red) */
   const COLOUR_KEYWORDS = [
+    [/mist blue|sky blue|powder blue|baby blue|light blue|pale blue/, '#BBD8EE'],
     [/icy ?blue|icyblue/, '#A8D4E8'],
     [/glacier|frost|ice melt|subzero|glacial/, '#DCEAF2'],
     [/burgundy|bordeaux|wine|maroon|zinfandel|malaga|dark ruby|deep cherry/, '#6E1F3B'],
     [/navy|midnight blue|deep blue|ocean blue/, '#1B2A4A'],
-    [/titanium/, '#9A9C9E'],
+    [/titanium/, '#9A9C9E', -30],
     [/graphite|charcoal|charkoal|obsidian|onyx|basalt|hematite|knight/, '#3A4048'],
     [/silver|platinum|chrome|steel|quick silver/, '#C9D2DA'],
     [/white|pearl|porcelain|snow|ivory|alabaster|opal/, '#EEF3F7'],
@@ -461,10 +462,17 @@
       if (keys[i].length >= 3 && (raw.indexOf(keys[i]) >= 0 || noAwesome.indexOf(keys[i]) >= 0)) return COLOUR_HEX[keys[i]];
     }
     /* v10.455: قبل الاشتقاق، بنطابق كلمة اللون في الاسم — عشان «Glacier» يبقى ثلجي مش برتقالي */
+    /* v10.457: الأطول والأدق بيكسب — «mist blue» قبل «blue»، و«titanium» آخر حاجة
+       عشان تبقى لمسة معدنية مش بديل عن اسم اللون */
     const KW = COLOUR_KEYWORDS;
+    let best = null, bestLen = 0;
     for (let i = 0; i < KW.length; i++) {
-      if (KW[i][0].test(noAwesome) || KW[i][0].test(raw)) return KW[i][1];
+      const m1 = noAwesome.match(KW[i][0]) || raw.match(KW[i][0]);
+      if (!m1) continue;
+      const len = String(m1[0] || '').length + (KW[i][2] || 0);
+      if (len > bestLen) { bestLen = len; best = KW[i][1]; }
     }
+    if (best) return best;
     /* آخر حل: لون هادي مشتق من الاسم — مفيش شريحة فاضية */
     return colourFromName(noAwesome || raw);
   }
@@ -508,7 +516,13 @@
     const fill = bg;
     let ink;
     if (L > 0.5) {
-      ink = 'rgb(' + dark(r, 0.62) + ',' + dark(g, 0.62) + ',' + dark(b, 0.62) + ')';
+      /* v10.457: النص الغامق على الشيب الفاتح لازم يعدّي تباين ٤.٥:١ */
+      const ratio = (a, b2) => { const hi = Math.max(a, b2), lo = Math.min(a, b2); return (hi + 0.05) / (lo + 0.05); };
+      let kk = 0.62, ir = dark(r, kk), ig = dark(g, kk), ib = dark(b, kk);
+      for (let i = 0; i < 10 && ratio(L, lum(ir, ig, ib)) < 4.5; i++) {
+        kk = Math.min(0.97, kk + 0.06); ir = dark(r, kk); ig = dark(g, kk); ib = dark(b, kk);
+      }
+      ink = 'rgb(' + ir + ',' + ig + ',' + ib + ')';
     } else {
       ink = lighter(0.56);
     }
@@ -3270,7 +3284,8 @@
     const exact = !!(own && own.length);
     const list = exact ? own.slice() : [];
     const cur = String(state.draft.colour || '').trim();
-    if (cur && list.indexOf(cur) < 0) list.push(cur);
+    /* v10.457: الموديل اللي له ألوان موثقة ميتحطش فيها لون محفوظ من موديل تاني */
+    if (cur && !exact && list.indexOf(cur) < 0) list.push(cur);
     /* v10.164: مفيش تخمين لون خالص — اللون إما من الكتالوج أو من كود الموديل الكامل،
        وإلا يفضل فاضي ومكتوب إنه غير معروف وبيتكتب من الجهاز */
     /* v10.432: شرائح الاختيار نفسها بلونها الحقيقي */
