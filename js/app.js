@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.271';
+  const APP_VERSION = 'v10.272';
 
   const state = {
     devices: [],
@@ -15176,6 +15176,17 @@
       setTimeout(() => target.classList.remove('rvfocus'), 1400);
     } catch (err) {}
   }, true);
+  /* v10.272: أول ما نسخة جديدة تاخد التحكم، الصفحة تتحدث لوحدها — مفيش مستخدم عالق على نسخة قديمة */
+  try {
+    if ('serviceWorker' in navigator) {
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloaded) return;
+        reloaded = true;
+        try { location.reload(); } catch (e) {}
+      });
+    }
+  } catch (e) {}
   document.addEventListener('DOMContentLoaded', boot);
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
   try { devApply(); } catch (e) {}
