@@ -2082,3 +2082,16 @@ button.chip,button.pill,.tab{min-height:44px}
   .camopenrow{justify-content:flex-start}
   .camopenrow .hero-pick{flex:0 0 auto;min-width:180px}
 }
+
+/* v10.270: مفيش «كود إدارة» ولا شاشته */
+#codeSheet, #btnChangeCode, #btnChangeCode2, #btnAdminFix, #gateCode {display:none !important}
+
+/* v10.270: الديسكتوب — شريط الحقول سطر واحد مضغوط، ومفيش فراغ فوق المحتوى */
+@media (min-width:1024px){
+  #fieldChips{flex-wrap:nowrap !important;overflow-x:auto;overflow-y:hidden;max-height:52px;padding-bottom:2px}
+  #fieldChips .fchip{flex:0 0 auto;white-space:nowrap}
+  #screen-scan{padding-top:0 !important}
+  .scanhero{margin:0 0 8px !important;row-gap:0 !important}
+  #scanForm{gap:8px !important;padding-bottom:12px !important}
+  main{padding-top:10px !important}
+}
