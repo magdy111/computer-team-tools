@@ -18,7 +18,7 @@
   "Apple rows: the source listing does not print 5G, all 2025-2026 iPhones are 5G so network is set to 5G.",
   "Nokia and Lava returned no 2025-2026 phones with readable storage/RAM, so they are absent rather than guessed."
  ],
- "count": 509,
+ "count": 510,
  "models": [
   {
    "brand": "Apple",
@@ -19755,6 +19755,38 @@
     "25128RN17A"
    ],
    "code": "25128RN17A",
+   "spec_source": ""
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "OPPO CPH2831",
+   "network": "",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "2026",
+   "source": "",
+   "colors": [
+    "Aurora Gold"
+   ],
+   "colorsAr": [
+    "ذهبي"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "CPH2831"
+   ],
+   "code": "CPH2831",
    "spec_source": ""
   }
  ]
