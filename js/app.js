@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.317';
+  const APP_VERSION = 'v10.319';
 
   const state = {
     devices: [],
@@ -10134,6 +10134,24 @@
       '</div>';
   }
 
+  /* v10.319: لو تحميل الفروع علّق، «برفع…» ما تفضلش عالقة للأبد — بعد ١٢ ثانية
+     بتتحول لرسالة فشل مع زرار إعادة محاولة */
+  function brStuckGuard() {
+    try {
+      setTimeout(() => {
+        const box = $('#brOwnerList');
+        if (!box) return;
+        const soon = box.querySelector('.soon');
+        if (!soon || soon.dataset.guard) return;
+        if (soon.textContent.trim() !== T('admSaving')) return;
+        soon.dataset.guard = '1';
+        soon.className = 'soon bad';
+        soon.textContent = T('loadFailRetry');
+        soon.style.cursor = 'pointer';
+        soon.addEventListener('click', () => { soon.textContent = T('admSaving'); delete soon.dataset.guard; brStuckGuard(); brLoadBranches(); });
+      }, 12000);
+    } catch (e) {}
+  }
   function brOwnerCardHtml() {
     if (!adminCode() && !amOwner()) return '';
     return '<div class="card" id="brOwnerCard"><div class="card-title">' + esc(T('brOwnerTitle')) + ' <span id="brOwnerCount"></span></div>' +
@@ -10357,7 +10375,7 @@
     if (go) go.addEventListener('click', brCreateBranch);
     const hg = $('#brHeadGo');
     if (hg) hg.addEventListener('click', brAddHead);
-    if ($('#brOwnerCard')) brLoadBranches();
+    if ($('#brOwnerCard')) { brLoadBranches(); try { brStuckGuard(); } catch (e) {} }
   }
 
   function headProfileHtml() {
