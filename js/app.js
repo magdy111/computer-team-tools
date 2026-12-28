@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.264';
+  const APP_VERSION = 'v10.265';
 
   const state = {
     devices: [],
@@ -6508,6 +6508,28 @@
       window.OCR.recognize(cv, null, opt).catch(() => null),
       new Promise((r) => setTimeout(() => r(null), 3000))
     ]);
+    /* v10.265: قراءة أولى للملصق كامل مكبّر — لما رقمين IMEI تحت بعض في ملصق مزحوم،
+       تقطيع السطور بيدمجهم مع الباركود والقراءة بتضيع. القراءة الكاملة بتشوفهم. */
+    if (out.fields.imei1 && !out.fields.imei2 && !out.fields.imei2dup) out.fields.imei2dup = true;
+    try {
+      /* v10.265: لو الصندوق مركز احتياطي (الكشف ملقاش الملصق) نقرا الفريم كامل —
+         قصّ مركز بياخد خلفية سودا حوالين الملصق والقراءة بتطلع كلام مقلوب. */
+      const useFrame = !!box.center;
+      const sx0 = useFrame ? 0 : box.vx, sy0 = useFrame ? 0 : box.vy;
+      const sw0 = useFrame ? still.w : box.vw, sh0 = useFrame ? still.h : box.vh;
+      const bs = Math.min(3, Math.max(1, 1600 / Math.max(1, sw0)));
+      const bw = Math.round(sw0 * bs), bh = Math.round(sh0 * bs);
+      if (bw >= 120 && bh >= 60) {
+        const bcv = document.createElement('canvas');
+        bcv.width = bw; bcv.height = bh;
+        const bx = bcv.getContext('2d');
+        bx.imageSmoothingQuality = 'high';
+        bx.drawImage(still.src, sx0, sy0, sw0, sh0, 0, 0, bw, bh);
+        const oBox = await ocrT(bcv, { confirm: false, target: 1600 });
+        merge(oBox && oBox.fields);
+        logEvent('read_stage', { stage: useFrame ? 'frame' : 'box', w: bw, h: bh, ms: Date.now() - t0, got: !!(oBox && oBox.fields && oBox.fields.imei1) });
+      }
+    } catch (e) { /* القراءة الكاملة فشلت — السطور هتكمّل */ }
     /* v10.210: عندنا سطور مقروءة؟ نقراها بس ونلغي تمريرات الأعمدة (كانت أغلى جزء) */
     const cols = pick.length >= 3 ? [] : [[0, 0, 0.55, 1], [0.5, 0, 1, 1]];
     for (let ci = 0; ci < cols.length; ci++) {
