@@ -235,7 +235,7 @@
   function extractIds(lines) {
     const out = { imei1: '', imei2: '', serial: '', labeled: false };
     const joined = lines.join('\n');
-    let flat = joined.replace(/\n/g, '  ');
+    let flat = joined;
     // ضوضاء شائعة جوه الأرقام: < بدل 4 و | بدل 1 (بس لما تكون بين رقمين)
     // رقم مقسوم بفواصل (مسافة/نقطة/شرطة): 35.3459350242385 أو 353230610242 386
     flat = flat.replace(/\d(?:[ .\-]\d){14}/g, (m) => m.replace(/[ .\-]/g, ''));
@@ -243,14 +243,15 @@
     flat = flat.replace(/(\d)[<‹«≤](?=\d)/g, '$14').replace(/(\d)[>›»](?=\d)/g, '$17');
     flat = flat.replace(/(\d)[|Il](?=\d)/g, '$11');
     // أرقام اتقسمت بمسافة جوه نفس الرقم (35039680455957 6) — بنلزقها لو الناتج ١٥ رقم
-    flat = flat.replace(/(\d)[ ]{1,3}(?=\d)/g, (mm, d, off, all) => {
+    // v10.265: اللزق جوه السطر الواحد بس — الرقم اللي في السطر اللي بعده رقم تاني مش تكملة
+    flat = flat.split('\n').map((line) => line.replace(/(\d)[ ]{1,3}(?=\d)/g, (mm, d, off, all) => {
       let i = off;
       while (i > 0 && /\d/.test(all[i - 1])) i--;
       let j = off;
       while (j < all.length && /[\d ]/.test(all[j])) j++;
       const run = all.slice(i, j).replace(/\s+/g, '');
       return run.length === 15 ? d : mm;
-    });
+    })).join('\n');
     const found = [];
     const re = /\d{15,}/g;
     let m;
@@ -508,6 +509,7 @@
         const L = cleanLine(lines[i]).replace(/\s+/g, '').toUpperCase();
         if (!L || L.length < 3 || L.length > 14) continue;
         if (/^(IMEI|SN|SERIAL|COLOR|COLOUR|RAM|ROM)/i.test(L)) continue;
+        if (/^I?C?E\d{3,5}$/.test(L)) continue; /* v10.265: علامة CE مش موديل */
         const looksCode = /^[A-Z]{1,5}-?\d{1,5}[A-Z]{0,2}(-\d{1,2})?$/.test(L) || /^\d{4,5}[A-Z]{2,8}\d{0,2}[A-Z]{0,2}$/.test(L) || /^(SM|RMX|CPH)[A-Z0-9\-\/]+$/.test(L);
         if (looksCode && L.length > (out.model || '').length) { out.model = L; }
         if (looksCode) break;
@@ -521,6 +523,8 @@
       const codes = all.match(/\b(?:SM-[A-Z0-9]{3,}(?:\/[A-Z0-9]+)?|RMX\d{4,6}|CPH\d{4,5}|[A-Z0-9]{2,5}-[A-Z0-9]{2,5}(?:-\d{1,2})?|\d{4,5}[A-Z]{2,8}\d{0,2}[A-Z]{0,2}|[A-Z]{1,4}\d{1,5}[A-Z]?(?:\/[A-Z]{2,3})?|[A-Z]\d{4})\b/g);
       if (codes && codes.length) out.model = codes.slice().sort((a, b) => b.length - a.length)[0];
     }
+    /* v10.265: E1588/CE1588 = علامة CE على الملصق، مش كود موديل */
+    if (out.model && /^I?C?E\d{3,5}$/.test(out.model)) out.model = '';
 
     for (let i = 0; i < lines.length; i++) {
       const L = lines[i];
