@@ -45,6 +45,41 @@
    "sha256": "8d20b2b734b43f9010669f1a6eaf92c86dc9ddb06171df6a8a738400b6d590bc"
   },
   {
+   "from": "1.7.31",
+   "fromCode": 62,
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.31-to-1.7.36.patch",
+   "size": 3021988,
+   "sha256": "6e45e80271b94ea0cdbec21e6a5e98e65b8a58fca1fc63a519ea42dfc752fe23"
+  },
+  {
+   "from": "1.7.30",
+   "fromCode": 61,
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.30-to-1.7.36.patch",
+   "size": 3193481,
+   "sha256": "49b82297617ade833ced5cdd0bd4a83673c99fdfb67679a2bc866f0f5e46c684"
+  },
+  {
+   "from": "1.7.29",
+   "fromCode": 60,
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.29-to-1.7.36.patch",
+   "size": 3193506,
+   "sha256": "8e8defb1e511814729c87144eea8bf362b8899a8895c5b5b5974a716589432d9"
+  },
+  {
+   "from": "1.7.28",
+   "fromCode": 59,
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.28-to-1.7.36.patch",
+   "size": 3193001,
+   "sha256": "f79513aa7e93d151d44bd242abf32aa4c1c4d7de2b9616fa827f25433b4a6753"
+  },
+  {
+   "from": "1.7.26",
+   "fromCode": 58,
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.26-to-1.7.36.patch",
+   "size": 3193126,
+   "sha256": "998d0a0c98af451c9fadb298a06779970ded545ac8ead0647f5bddafefcda1ae"
+  },
+  {
    "from": "1.7.13",
    "fromCode": 44,
    "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.36.patch",
