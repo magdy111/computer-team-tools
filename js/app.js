@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.460';
+  const APP_VERSION = 'v10.461';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -16932,8 +16932,13 @@
           verdict = changed ? 'pass' : 'fail';
           if (!changed) reason = 'مفيش تغيير في ' + exp.f;
         }
-        if (hasPoint && hitId && id && hitId !== id && hitId !== 'previewBar') { verdict = 'fail'; reason = (reason ? reason + ' · ' : '') + 'الدوسة وقعت على ' + hitId + ' مش ' + id; }
-        if (!diff.length && verdict !== 'unchecked') { verdict = 'fail'; reason = reason || 'مفيش أي تغيير في الشاشة'; }
+        /* v10.461: عنصر مش في خريطة المتوقع = unchecked دايمًا، والفشل بس لما المتوقع نفسه مايتحققش */
+        if (!exp) { verdict = 'unchecked'; reason = ''; }
+        else if (!diff.length) { verdict = 'fail'; reason = reason || 'مفيش أي تغيير في الشاشة'; }
+        if (hasPoint && hitId && id && hitId !== id && hitId !== 'previewBar') {
+          if (verdict === 'fail') reason = (reason ? reason + ' · ' : '') + 'الدوسة وقعت على ' + hitId + ' مش ' + id;
+          else reason = 'الدوسة وقعت على ' + hitId;
+        }
         const rec = {
           t: new Date().toISOString().slice(11, 19),
           ctl: id || String(el.textContent || '').trim().slice(0, 20),
@@ -17657,7 +17662,8 @@
     const kind = it && it.kind;
     closeNotifSheet();
     if (kind === 'app_update') { try { showUpdateBar(true); } catch (e) {} return; }
-    if (kind === 'join_request' || kind === 'member_approved' || kind === 'permission_changed' || kind === 'sync_failed') {
+    /* v10.461: member_joined وmember_added كانوا بيقعوا على «/» فيفتحوا السجلات بدل الفريق */
+    if (kind === 'join_request' || kind === 'member_approved' || kind === 'permission_changed' || kind === 'sync_failed' || kind === 'member_joined' || kind === 'member_added') {
       setTab('team');
       if (canAdmin() && (localStorage.getItem('dl.teamTab') === 'admin' || isHeadMember(myMember()))) { state.teamTab = 'admin'; }
       renderTeamScreen();
