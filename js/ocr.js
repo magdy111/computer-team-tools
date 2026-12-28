@@ -334,6 +334,9 @@
       if (val.length < 8 || val.length > 20) continue;
       if (/^SM-|^MF[A-Z0-9]{3}\//.test(val)) continue;
       if (val === out.imei1 || val === out.imei2) continue;
+      /* v10.271: Part No بتاع آبل (AA826-07380) مش سيريال، وأي كود بشرطة+أرقام قطع نتجاهله */
+      if (/^[A-Z]{1,3}\d{3,4}-[A-Z0-9]{4,}$/i.test(val)) continue;
+      if (/^(ML|MK|MN|MP|MQ|MR|MT|MU|MV|MW|MX|MY)[A-Z0-9]{2}\/A$/i.test(val)) continue;
       if (!/[A-Z]/.test(val) && !/\bsn\b|serial|s\/n/i.test(L)) continue;
       out.serial = val;
       break;
