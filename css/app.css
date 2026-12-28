@@ -2283,3 +2283,7 @@ body:has(.sheet-modal:not([hidden])) .tabbar{pointer-events:none}
 /* v10.418: شيبس الملخص في «إرسال» للعرض بس (سبان مش أزرار) */
 .chips.breakdown .bchip{font-size:11.5px;padding:6px 10px;background:rgba(255,255,255,.04);color:var(--text-2);border:1px solid var(--line);border-radius:999px;line-height:1.2;display:inline-flex;align-items:center}
 #dFrom:disabled,#dTo:disabled{opacity:.45}
+
+/* v10.419: رسالة سبب فشل التحديث الإجباري */
+.forceupd-card .ferr{color:#F5C542;font-size:12px;line-height:1.7;text-align:center}
+.forceupd-card .ferr[hidden]{display:none}
