@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.458';
+  const APP_VERSION = 'v10.459';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -449,7 +449,29 @@
     [/yellow|lemon|canary/, '#E7C24A'],
     [/brown|coffee|mocha|cocoa|caramel|latte|wood|oak|walnut|umber|chestnut/, '#7A5230'],
     [/beige|cream|cashmere|sand|sands|linen|oat|peach|fuzz|chicory/, '#D8C7A8'],
-    [/gray|grey|ash|slate|fog|mist|storm|shadow|cloud/, '#8A8F98']
+    [/gray|grey|ash|slate|fog|mist|storm|shadow|cloud/, '#8A8F98'],
+    /* v10.459: نفس المطابقة للأسماء العربية — الواجهة العربية بتستخدمها */
+    [/ثلجي|جلاسيير|جليدي|فروست/, '#C4DEF0'],
+    [/سما ليل|سماء ليل|ليل/, '#243043'],
+    [/ضبابي/, '#AECFE8'],
+    [/تيتانيوم/, '#9A9C9E', -30],
+    [/كحلي|نيلي/, '#1B2A4A'],
+    [/فضي/, '#C9D2DA'],
+    [/أبيض|عاجي|لؤلؤي/, '#E9F0F6'],
+    [/أسود|فحمي/, '#1B222A'],
+    [/ذهبي|شمبانيا|عنبري/, '#D9B45B'],
+    [/برونزي|نحاسي/, '#A9713C'],
+    [/وردي|زهري|فوشيا/, '#E7A6C8'],
+    [/بنفسجي|ليلكي|لافندر|أرجواني/, '#9B6BE8'],
+    [/أخضر|نعناعي|زيتي|زمردي/, '#3DDC84'],
+    [/تركواز|سماوي|فيروزي|سما/, '#3FB8C4'],
+    [/أزرق|كوبالت|سافير|بحري/, '#2D6CDF'],
+    [/برتقالي|يوسفي/, '#E8893A'],
+    [/أحمر|قرمزي|نبيذي|بوردو/, '#E45757'],
+    [/أصفر|ليموني/, '#E7C24A'],
+    [/بني|قهوي|موكا|كراميل/, '#7A5230'],
+    [/بيج|كريمي|رملي|خوخي/, '#D8C7A8'],
+    [/رمادي|رصاصي|دخاني/, '#8A8F98']
   ];
   function colourHex(name) {
     const raw = String(name || '').trim().toLowerCase();
@@ -523,7 +545,13 @@
       }
       ink = 'rgb(' + ir + ',' + ig + ',' + ib + ')';
     } else {
-      ink = lighter(0.56);
+      /* v10.459: نفس شرط التباين على الألوان الغامقة/المتوسطة */
+      const ratio2 = (a, b2) => { const hi = Math.max(a, b2), lo = Math.min(a, b2); return (hi + 0.05) / (lo + 0.05); };
+      let kk2 = 0.56, ir2 = mix(r, kk2), ig2 = mix(g, kk2), ib2 = mix(b, kk2);
+      for (let i = 0; i < 12 && ratio2(L, lum(ir2, ig2, ib2)) < 4.5; i++) {
+        kk2 = Math.min(0.98, kk2 + 0.05); ir2 = mix(r, kk2); ig2 = mix(g, kk2); ib2 = mix(b, kk2);
+      }
+      ink = 'rgb(' + ir2 + ',' + ig2 + ',' + ib2 + ')';
     }
     return 'background:' + fill + ';border:1px solid ' + ink + ';color:' + ink;
   }
