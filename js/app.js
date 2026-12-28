@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.302';
+  const APP_VERSION = 'v10.303';
 
   const state = {
     devices: [],
@@ -1248,6 +1248,8 @@
       try { buildCodeIndex(); } catch (e) {}
       if (state.tab === 'team') renderTeamScreen();
       renderFieldChips();
+      /* v10.303: الكتالوج وصل بعد القراءة → نعيد تطبيق الحقول (كود الموديل من الكتالوج) */
+      try { refreshFields(); } catch (e) {}
     } catch (e) { /* offline or bad file: keep the stored copy */ }
   }
 
