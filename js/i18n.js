@@ -2086,12 +2086,25 @@
   };
 
   let lang = 'ar';
+  let missing = null;
   window.I18N = {
     get lang() { return lang; },
     set(l) { lang = l === 'en' ? 'en' : 'ar'; },
     t(key, vars) {
       let s = (lang === 'en' ? EN : AR)[key];
-      if (s == null) s = AR[key] != null ? AR[key] : key;
+      if (s == null) {
+        /* v10.367: مفتاح ناقص = نصوص إنجليزي وسط العربي. بنسجّله بدل السقوط الصامت */
+        try {
+          missing = missing || {};
+          if (!missing[key]) {
+            missing[key] = 1;
+            const lg = lang;
+            if (window.__logEvent) window.__logEvent('i18n_missing', { k: key, lang: lg });
+            else if (window.console) console.warn('[i18n missing]', lg, key);
+          }
+        } catch (e) {}
+        s = AR[key] != null ? AR[key] : key;
+      }
       if (vars) Object.keys(vars).forEach(k => { s = s.split('{' + k + '}').join(vars[k]); });
       return s;
     }
