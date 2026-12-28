@@ -2300,3 +2300,8 @@ body:has(#reviewActions:not([hidden])) #screen-scan{padding-bottom:calc(var(--ta
 /* v10.431: شريحة اللون بلونها الحقيقي — حدود واضحة ونص مقروء */
 .pill.cpill{border:1px solid var(--line);font-weight:700}
 .pill.cpill .dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-inline-end:4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+
+/* v10.432: شريحة اللون الملوّنة — نص واضح فوق أي لون */
+.pill.cpill{font-weight:800;text-shadow:0 1px 0 rgba(0,0,0,.18)}
+#colourChips button.cbtn{font-weight:800;border:1px solid rgba(255,255,255,.22)}
+#colourChips button.cbtn.on{box-shadow:0 0 0 2px rgba(255,255,255,.55) inset,0 6px 16px -8px #000}
