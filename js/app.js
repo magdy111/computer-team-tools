@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.363';
+  const APP_VERSION = 'v10.364';
 
   const state = {
     devices: [],
@@ -15474,14 +15474,25 @@
         const baseInit = (args.length > 1 && args[1]) ? args[1] : null;
         const key = String((baseInit && baseInit.method) || 'GET').toUpperCase() + ' ' + path;
         let used = Number(coldTries[key] || 0);
-        const again = () => {
-          if (!baseInit) return _fetch.call(self, args[0]);
-          const i2 = {};
-          Object.keys(baseInit).forEach((k) => { if (k !== 'signal') i2[k] = baseInit[k]; });
-          return _fetch.call(self, args[0], i2);
+        /* v10.364: كل محاولة ليها مهلة (٢٠ث للمزامنة، ١٢ث لغيرها)، والريتري بيحتفظ
+           بالـsignal بتاع صاحبه — قبل كده كان بيشيله فتضيع المهلة */
+        const attempt = () => {
+          const init = baseInit ? Object.assign({}, baseInit) : {};
+          let timer = 0;
+          if (!init.signal) {
+            const ms = mine ? 20000 : 12000;
+            try {
+              const ctl = new AbortController();
+              init.signal = ctl.signal;
+              timer = setTimeout(() => { try { ctl.abort(); } catch (e) {} }, ms);
+            } catch (e) {}
+          }
+          const pr = _fetch.call(self, args[0], init);
+          const clear = () => { if (timer) { clearTimeout(timer); timer = 0; } };
+          return pr.then((r) => { clear(); return r; }, (e) => { clear(); throw e; });
         };
         const run = (first) => {
-          const pr = first ? _fetch.apply(self, args) : again();
+          const pr = attempt();
           return pr.then((res) => {
             if (!mine) return res;
             if (netTransient(res.status) && used < COLD_WAITS.length) {
