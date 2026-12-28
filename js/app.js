@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.405';
+  const APP_VERSION = 'v10.406';
 
   const state = {
     devices: [],
@@ -182,14 +182,34 @@
         return;
       }
     } catch (e) {}
-    const bar = $('#reviewActions');
+    /* v10.406: التوست ممنوع يغطي أزرار الشاشة ولا آخر خانة — بنحطه فوق أعلى شريط أزرار ظاهر،
+       ولو لسه بيلامس آخر صف حقول بنطلّعه فوق خالص */
     const scanOn = !$('#screen-scan').hidden;
-    if (bar && scanOn && bar.getClientRects().length) {
-      const r = bar.getBoundingClientRect();
-      el.style.bottom = Math.max(12, Math.round(window.innerHeight - r.top + 10)) + 'px';
-    } else {
+    let barTop = 0;
+    ['#reviewActions', '#rvFoot', '.camctl', '#btnShot'].forEach((sel) => {
+      const e = document.querySelector(sel);
+      if (!e || !e.getClientRects || !e.getClientRects().length) return;
+      const r = e.getBoundingClientRect();
+      if (r.height > 0 && r.top > 0 && r.top < window.innerHeight) barTop = barTop ? Math.min(barTop, r.top) : r.top;
+    });
+    if (scanOn && barTop) {
+      el.style.bottom = Math.max(12, Math.round(window.innerHeight - barTop + 10)) + 'px';
+    } else if (scanOn) {
       el.style.bottom = '';
     }
+    try {
+      const h = el.offsetHeight || 42;
+      const tr = { top: window.innerHeight - (parseInt(el.style.bottom, 10) || 0) - h, bottom: window.innerHeight - (parseInt(el.style.bottom, 10) || 0) };
+      const fields = Array.from(document.querySelectorAll('#screen-scan .field')).filter((f) => f.getClientRects().length);
+      const last = fields[fields.length - 1];
+      if (last) {
+        const lr = last.getBoundingClientRect();
+        if (tr.top < lr.bottom + 4 && tr.bottom > lr.top - 4) {
+          el.style.top = '8px';
+          el.style.bottom = 'auto';
+        }
+      }
+    } catch (e) {}
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { el.hidden = true; }, actionLabel ? 9000 : 2600);
   }
