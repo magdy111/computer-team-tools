@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.432';
+  const APP_VERSION = 'v10.433';
 
   const state = {
     devices: [],
@@ -2625,6 +2625,14 @@
     else if (iOS) {
       const vm = ua.match(/Version\/([\d.]+)/i);
       if (vm && vm[1]) os = 'iOS ' + vm[1];
+    }
+    /* v10.433: نظام للديسكتوب كمان عشان سطر الجهاز يبقى «الجهاز · النظام» مرة واحدة */
+    if (!os) {
+      const wm = ua.match(/Windows NT ([\d.]+)/i);
+      if (wm) os = wm[1] === '10.0' ? 'Windows 10' : ('Windows ' + wm[1]);
+      else if (/Mac OS X/i.test(ua)) os = 'macOS';
+      else if (/CrOS/i.test(ua)) os = 'ChromeOS';
+      else if (/Linux/i.test(ua)) os = 'Linux';
     }
     let model = '';
     if (android) {
@@ -14490,7 +14498,15 @@
         '<div class="setdesc" id="trashBox" hidden></div>', 'backup') +
       settingsGroup(T('setGroupInfo'), 
         setRow(T('version'), APP_VERSION) +
-        setRow(T('deviceOne'), (devLabel() || '—') + ' · ' + (uaInfo().os || '—')) +
+        (function () {
+          /* v10.433: «iPhone · iOS» + «iOS 17.0» كان بيكرر النظام — بنعرضه مرة واحدة */
+          let lab = devLabel() || '—';
+          const ui2 = uaInfo();
+          const plat = platLabel(ui2.platform);
+          if (plat && lab.slice(-(plat.length + 3)) === ' · ' + plat) lab = lab.slice(0, -(plat.length + 3));
+          const osTxt = ui2.os || plat || '—';
+          setRow(T('deviceOne'), lab + ' · ' + osTxt);
+        })() +
         setBtn(T('statsRow'), 'btnReadStats') +
         '<div class="setrow"><span>' + esc(T('learnDataUp')) + '</span><b class="setval" id="mlUseVal" dir="auto">' + esc(mlUsageLabel()) + '</b></div>' +
         setRow(T('learned'), num((learnedCache || []).length)) +
