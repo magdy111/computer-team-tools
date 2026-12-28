@@ -1,13 +1,13 @@
 {
- "version": "v10.498",
- "sha256": "5ca86ad3899fad412b4f13891728acbadff723c49bff416463e7628928a54c43",
- "size": 5473684,
- "count": 67,
+ "version": "v10.499",
+ "sha256": "28092f28709b4608403dba763f17b7df14440e229eb7334d80dcef4ceccd52ac",
+ "size": 5477443,
+ "count": 68,
  "files": [
   {
    "path": "app-version.json",
    "size": 75,
-   "sha256": "6a3e43cf24702bfb9b5e04ae6f2f53bfeb703ddaf2faa888ce055a3c40af2e10"
+   "sha256": "0be24c7dcaae6b5a752b2eae2e96c14510eabbcaa59d1cc882a83a5e2314d940"
   },
   {
    "path": "assets/patch.json",
@@ -105,9 +105,14 @@
    "sha256": "a7766c2840485f1617f5ebe202328c34ef5e881b848ea0fb7097ee7695620254"
   },
   {
+   "path": "catalog/COLOUR-SOURCES.md",
+   "size": 6584,
+   "sha256": "48283db24373e90b25a7e8bc4bf6afa49cbf61343ee1799ba6142f5b0ae35d0f"
+  },
+  {
    "path": "catalog/phones.json",
-   "size": 337839,
-   "sha256": "f59f772ffbef3c1afb7a59a8dc98c19438cacd53faecd2a1c2783d12412539f8"
+   "size": 338051,
+   "sha256": "743bbe2a746c75e44aa5ccb76ca493ac979371599446f0de4490353313d1bc43"
   },
   {
    "path": "catalog/version.json",
@@ -116,8 +121,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 173140,
-   "sha256": "8e6a218e7a9f1b810b1625131e7d55970eee0df00bb60a4a056bb4d68e036291"
+   "size": 172901,
+   "sha256": "662ad9c99d1d0239e5bcd0f28170b2e5565f1fc035d3631bc3cd7d586677eb80"
   },
   {
    "path": "css/fonts.css",
@@ -186,13 +191,13 @@
   },
   {
    "path": "index.html",
-   "size": 40290,
-   "sha256": "7ad7de3fb139c074a036832950bbd2f983fab67f7071a57f34eac1d30ba1e76c"
+   "size": 41671,
+   "sha256": "3880b9745d2c1418cf41a62312893ec975d54d40679a007a944f20e303989e56"
   },
   {
    "path": "js/app.js",
-   "size": 970400,
-   "sha256": "b99808522ce1a457d36077cb63ee0030f1ee51e4cacbf1084da7c390be569607"
+   "size": 974491,
+   "sha256": "94d22e746bebd67d2a687e9158168ac61a1e197339c29f5c1adfe02cc8e25b9e"
   },
   {
    "path": "js/bcworker.js",
@@ -247,7 +252,7 @@
   {
    "path": "sw.js",
    "size": 5828,
-   "sha256": "d4cae8a2c190c80e04bf5c8fe4d4545f57b9a8a579e140e8754e65e1678fc9db"
+   "sha256": "fc033efc8ea51051b996de41ab04c67b12bb9347849a2d48c57ba5f13da71e26"
   },
   {
    "path": "tac/apple.json",
@@ -361,6 +366,7 @@
   "brands/tecno.json",
   "brands/vivo.json",
   "brands/xiaomi.json",
+  "catalog/COLOUR-SOURCES.md",
   "catalog/phones.json",
   "catalog/version.json",
   "css/app.css",

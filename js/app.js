@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.498';
+  const APP_VERSION = 'v10.499';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -468,12 +468,29 @@
     [/بيج|كريمي|رملي|خوخي/, '#D8C7A8'],
     [/رمادي|رصاصي|دخاني/, '#8A8F98']
   ];
+  /* v10.500: القيمة الصريحة للون بتغلب أي كلمة في الاسم.
+     قبل كده «Sky Blue» كان بيطلع #AECFE8 بدل قيمته #4FA8E8، و«Cobalt Violet» كان بيطلع
+     نفس لون «Purple» بالظبط. القاموس بقى احتياطي للألوان اللي مالهاش قيمة صريحة. */
+  const COLOUR_EXPLICIT = (function () {
+    const m = {};
+    try {
+      COLOURS.forEach((c) => {
+        const hex = String(c.dot || '');
+        if (!hex) return;
+        if (c.en) m[String(c.en).toLowerCase()] = hex;
+        if (c.ar) m[String(c.ar)] = hex;
+      });
+    } catch (e) {}
+    return m;
+  })();
   function colourHex(name) {
     const raw = String(name || '').trim().toLowerCase();
     if (!raw) return '';
     if (COLOUR_HEX[raw]) return COLOUR_HEX[raw];
     const noAwesome = raw.replace(/^awesome\s+/, '');
     if (COLOUR_HEX[noAwesome]) return COLOUR_HEX[noAwesome];
+    if (COLOUR_EXPLICIT[raw]) return COLOUR_EXPLICIT[raw];
+    if (COLOUR_EXPLICIT[noAwesome]) return COLOUR_EXPLICIT[noAwesome];
     /* v10.458: الكلمات الأول (الأدق بيكسب)، وبعدها مطابقة الجدول الجزئية —
        الجدول الجزئي كان بيلقط «blue» جوه «mist blue» و«titanium» جوه «black titanium» */
     const KW = COLOUR_KEYWORDS;
@@ -539,7 +556,14 @@
     const dk = tryInk('dark'), lt = tryInk('light');
     const ink = (dk.score >= lt.score) ? dk.ink : lt.ink;
     const fill = bg;
-    return 'background:' + fill + ';border:1px solid ' + ink + ';color:' + ink;
+    /* v10.500: الشيب الغامق على كارت غامق بيبان كأنه مش موجود — نقارن سطوع التعبئة
+       بسطوع خلفية الكارت ونضيف حد فاتح واضح لو الفرق صغير (مقارنة بكسلات، مش تخمين) */
+    const CARD = [26, 33, 41]; /* #1A2129 خلفية الكارت */
+    const cardL = 0.2126 * lin(CARD[0]) + 0.7152 * lin(CARD[1]) + 0.0722 * lin(CARD[2]);
+    const hi0 = Math.max(L, cardL), lo0 = Math.min(L, cardL);
+    const fillVsCard = (hi0 + 0.05) / (lo0 + 0.05);
+    const edge = fillVsCard < 1.35 ? 'rgba(255,255,255,.38)' : ink;
+    return 'background:' + fill + ';border:1px solid ' + edge + ';color:' + ink;
   }
   function colourPill(name, label) {
     const hex = colourHex(name);
@@ -8446,6 +8470,18 @@
     out.brand = labelBrand(out.fields);
     step('done', 100);
     out.ms = Date.now() - t0;
+    /* v10.500: مسار الصورة كاملة كمان بيسجّل سبب لكل مخرج — مفيش خروج صامت */
+    try {
+      const anyField = !!(out.fields && (out.fields.imei1 || out.fields.imei2 || out.fields.serial || out.fields.model || out.fields.colour));
+      if (!anyField) {
+        const why = !box ? 'box_not_got'
+          : !rows || !rows.length ? 'rows_empty'
+          : out.stages && out.stages.frame_small_box !== undefined && !out.fields.imei1 ? 'frame_small'
+          : 'no_text';
+        readFailLog(why, { img: [still.naturalWidth || still.width || 0, still.naturalHeight || still.height || 0], box: box ? [Math.round(box.vw || 0), Math.round(box.vh || 0)] : [0, 0], ms: out.ms, path: 'still', silent: true });
+        dlog('still_reason', { why: why, rows: out.rowsN || 0, stages: out.stages || {} });
+      }
+    } catch (e) {}
     return out;
   }
 
@@ -9049,7 +9085,11 @@
 
   async function scanCrop() {
     const sel = cropState.sel;
-    if (!sel || sel.w < 10 || sel.h < 10) { toast(T('cropPick'), true); return; }
+    if (!sel || sel.w < 10 || sel.h < 10) {
+      readFailLog('region_small', { box: sel ? [Math.round(sel.w), Math.round(sel.h)] : [0, 0], path: 'region', ms: 0, attempt: 1 });
+      toast(T('cropPick'), true);
+      return;
+    }
     const img = $('#cropImg');
     const btn = $('#cropScan');
     const __cropT0 = Date.now();
@@ -9067,7 +9107,7 @@
       let codes = [];
       state.cropAbort = false;
       for (const f of [3, 5, 7]) {
-        if (state.cropAbort) return; /* المستخدم داس إلغاء — نخرج فورًا */
+        if (state.cropAbort) { readFailLog('aborted', { box: [Math.round(sel.w), Math.round(sel.h)], path: 'region', ms: Date.now() - __cropT0 }, { silent: true }); setCropBusy(false); return; }
         codes = await Scanner.decodeCanvas(cropCanvas(img, sel.x, sel.y, sel.w, sel.h, f));
         if (codes && codes.length) break;
       }
@@ -9094,10 +9134,16 @@
         const fAdapt = Math.max(1, Math.min(8, 1450 / Math.max(1, sel.w)));
         const ocrCanvas = cropCanvas(img, sel.x, sel.y, sel.w, sel.h, fAdapt);
         dlog('crop_ocr_scale', { sel: [Math.round(sel.w), Math.round(sel.h)], f: +fAdapt.toFixed(2), out: [ocrCanvas.width, ocrCanvas.height] });
-        ocr = await window.OCR.recognize(ocrCanvas, (m) => {
+        ocr = await withReadTimeout(window.OCR.recognize(ocrCanvas, (m) => {
           if (m.status === 'recognizing text') btn.textContent = T('cropBusy');
-        }, { target: Math.min(1700, Math.max(1200, ocrCanvas.width)) });
-      } catch (e) { ocr = null; ocrErr = String((e && (e.message || e)) || 'ocr').slice(0, 90); try { cover('ocr_engine_fail', { err: ocrErr }); } catch (er) {} }
+        }, { target: Math.min(1700, Math.max(1200, ocrCanvas.width)) }), 'region');
+      } catch (e) {
+        ocr = null; ocrErr = String((e && (e.message || e)) || 'ocr').slice(0, 90);
+        try { cover('ocr_engine_fail', { err: ocrErr, timeout: !!(e && e.timeout) }); } catch (er) {}
+        if (e && e.timeout) {
+          try { readFailLog('engine_timeout', { img: [img.naturalWidth || 0, img.naturalHeight || 0], box: [Math.round(sel.w), Math.round(sel.h)], ms: Date.now() - __cropT0, path: 'region', err: ocrErr }); } catch (er) {}
+        }
+      }
       if (ocr && ocr.fields) applyOcrFields(ocr.fields, ocr.confidence, true);
       /* v10.199: تكبير كبير (قصاصة صغيرة) = قراءة أقل ثقة — الإيمي يبقى «؟» إلا لو الباركود أكده */
       try {
@@ -9178,6 +9224,7 @@
           try { refreshFields(); } catch (e2) {}
           try { showAppliedChips(); } catch (e2) {}
           dlog('crop_nolabel', { sel: [Math.round(sel.w), Math.round(sel.h)] });
+          try { readFailLog('crop_nolabel', { img: [img.naturalWidth || 0, img.naturalHeight || 0], box: [Math.round(sel.w), Math.round(sel.h)], ms: Date.now() - __cropT0, path: 'region' }, { silent: true }); } catch (er) {}
         } catch (e) {}
       } else if (!hadBc) {
         /* باركود مش موجود بس فيه IMEI صالح — نكمّل بس السيريال/الكود يبقوا «مش متأكد» */
@@ -9304,7 +9351,24 @@
 
   /* v10.497: سبب واحد واضح لكل قراءة رجعت صفر حقول — وتسجيل المدخلات معاه */
   function ocrReady() {
-    try { return !!(window.OCR && (typeof window.OCR.ready === 'function' ? window.OCR.ready() : true)); } catch (e) { return false; }
+    /* v10.500: OCR.ready مش موجودة أصلًا — الطريقة الحقيقية OCR.isLoaded() */
+    try {
+      const o = window.OCR;
+      if (!o) return false;
+      if (typeof o.isLoaded === 'function') return !!o.isLoaded();
+      if (typeof o.ready === 'function') return !!o.ready();
+      return false;
+    } catch (e) { return false; }
+  }
+  /* v10.500: حارس زمن على أي قراءة — مفيش انتظار مفتوح على «جارٍ القراءة…» */
+  const READ_TIMEOUT_MS = 25000;
+  function withReadTimeout(p, label, ms) {
+    return new Promise((resolve, reject) => {
+      let done = false;
+      const t = setTimeout(() => { if (!done) { done = true; const e = new Error('timeout:' + label); e.timeout = true; reject(e); } }, ms || READ_TIMEOUT_MS);
+      Promise.resolve(p).then((v) => { if (!done) { done = true; clearTimeout(t); resolve(v); } },
+        (e) => { if (!done) { done = true; clearTimeout(t); reject(e); } });
+    });
   }
   function readFailLog(reason, ctx) {
     const c = ctx || {};
@@ -9321,10 +9385,13 @@
     try { cover('read_fail', payload); } catch (e) {}
     try { dlog('read_fail', payload); } catch (e) {}
     try {
+      if (c.silent) return;
       const msg = reason === 'engine_not_started' ? T('ocrEngineFail')
         : reason === 'engine_timeout' ? T('readSlow')
         : reason === 'region_small' ? T('regionSmall')
         : reason === 'no_still' ? T('readNoStill')
+        : reason === 'crop_nolabel' ? T('cropNoLabel')
+        : reason === 'aborted' ? T('cropPick')
         : T('cropNoText');
       toast(msg, true, T('cropWhole'), () => { try { const w = $('#cropWhole'); if (w) w.click(); } catch (e) {} });
     } catch (e) {}
