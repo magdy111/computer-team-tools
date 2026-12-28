@@ -26,7 +26,25 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.449';
+  const APP_VERSION = 'v10.450';
+  /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
+     بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
+  try {
+    if (!window.__imeiProbe) {
+      window.__imeiProbe = 1;
+      Object.defineProperty(window, 'imei', {
+        configurable: true,
+        get() {
+          try {
+            const st = String(new Error().stack || '').split('\n').slice(0, 4).join(' | ').slice(0, 400);
+            if (typeof cover === 'function') cover('imei_read', { stack: st });
+            else { try { const b = JSON.parse(localStorage.getItem('dl.dlog') || '[]'); b.push({ ev: 'imei_read', d: { stack: st } }); localStorage.setItem('dl.dlog', JSON.stringify(b.slice(-400))); } catch (e) {} }
+          } catch (e) {}
+          return undefined;
+        }
+      });
+    }
+  } catch (e) {}
 
   const state = {
     devices: [],
