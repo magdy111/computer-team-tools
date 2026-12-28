@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.307';
+  const APP_VERSION = 'v10.308';
 
   const state = {
     devices: [],
@@ -4531,9 +4531,7 @@
 
   function deviceRow(d, withDate) {
     const sr = srText(d);
-    /* v10.201: رقم تسلسلي ظاهر + صورة مصغّرة للملصق */
-    let seq = 0;
-    try { seq = (state.devices.length || 0) - (state.devices.findIndex((x) => x.id === d.id)); } catch (e) { seq = 0; }
+    /* v10.308: الرقم التسلسلي (#) اتشال من الواجهة بطلب مجدي */
     const dot = colourDot(d.colour);
     const time = new Date(d.createdAt);
     const timeTxt = (withDate ? uiNumStr(fmtDMY(d.createdAt).slice(0, 5)) + ' · ' : '') + uiClock(time);
@@ -4541,7 +4539,7 @@
       '<div class="dev" data-id="' + d.id + '">' +
       '<div class="dev-top">' +
       (d.thumb ? '<img class="devthumb" src="' + d.thumb + '" alt="">' : '') +
-      '<div class="dev-name">' + esc(d.name || d.code || '—') + (seq ? '<span class="devseq" dir="ltr">#' + num(seq) + '</span>' : '') + '</div>' +
+      '<div class="dev-name">' + esc(d.name || d.code || '—') + '</div>' +
       '<div class="dev-time" dir="ltr">' + timeTxt + '</div>' +
       '</div>' +
       '<div class="dev-pills">' +
