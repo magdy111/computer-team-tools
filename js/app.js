@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.381';
+  const APP_VERSION = 'v10.382';
 
   const state = {
     devices: [],
@@ -4672,13 +4672,28 @@
   function myBranchId() {
     try { const u = youInfo() || {}; return String(u.branchId || ''); } catch (e) { return ''; }
   }
+  /* v10.382: «سجلاتي» بتتعرف بأكتر من علامة — بعد تسجيل الخروج/إعادة التثبيت
+     الـdeviceId بيتغير، فالسجلات القديمة كانت بتختفي من صاحبها */
+  function isMyRecord(d) {
+    if (!d) return false;
+    const dev = deviceId();
+    if (!d.deviceId || (dev && d.deviceId === dev)) return true;
+    try {
+      const m = myMember() || {};
+      const ids = [m.memberId, m.name, m.owner, m.nameEn].filter(Boolean).map(String);
+      const rec = [d.memberId, d.savedBy, d.savedById, d.owner].filter(Boolean).map(String);
+      for (let i = 0; i < rec.length; i++) if (ids.indexOf(rec[i]) >= 0) return true;
+    } catch (e) {}
+    return false;
+  }
   function inScope(d) {
     const sc = recScopeNow();
     if (sc === 'all') return true;
-    const mine = !d.deviceId || d.deviceId === deviceId();
-    if (sc === 'mine') return mine;
-    const br = myBranchId();
+    const mine = isMyRecord(d);
+    /* v10.382: سجلاتي أنا تظهر دايماً — حتى لو ملهاش فرع أو الفرع اتغيّر */
     if (mine) return true;
+    if (sc === 'mine') return false;
+    const br = myBranchId();
     if (!br) return true;
     return String(d.branchId || '') === br;
   }
@@ -9221,7 +9236,11 @@
   async function pullPage(code, st) {
     /* مفيش كود فريق مخزّن = الجهاز مش منضم لسه: مفيش /pull خالص */
     const stored = '';
-    if (!String(code || '').trim() && !localStorage.getItem('dl.teamCode')) return { recs: [], more: false };
+    /* v10.382: العضو اللي دخل بعد logout/إعادة تثبيت مالوش teamCode قديم — كانت السجلات
+       بتفضل فاضية تمامًا. أي هوية (كود فريق/توكن جهاز/عضو) كفاية للسحب */
+    const hasIdentity = !!String(code || '').trim() || !!localStorage.getItem('dl.teamCode') ||
+      !!localStorage.getItem('dl.deviceToken') || !!localStorage.getItem('dl.member') || !!localStorage.getItem('dl.you');
+    if (!hasIdentity) return { recs: [], more: false };
     const base = SYNC_BASE + '/pull?deviceId=' + encodeURIComponent(deviceId()) + '&limit=' + SYNC_LIMIT;
     if (st.mode === 'cursor') {
       const res = await fetch(base + '&cursor=' + encodeURIComponent(st.cursor || ''), { headers: authHeaders() });
