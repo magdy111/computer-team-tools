@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.303';
+  const APP_VERSION = 'v10.304';
 
   const state = {
     devices: [],
@@ -3460,7 +3460,7 @@
        فالملء بيحصل هنا كمان (بس لو الخانة فاضية، عشان ما نغطّاش على كود كتبه المستخدم) */
     try {
       const dd = state.draft || {};
-      if (!dd.code && dd.name) {
+      if ((!dd.code || !codeKnown(dd.code)) && dd.name && document.activeElement !== $('#fCode')) {
         const cm = catalogFind(dd.name);
         const codes = (cm && (cm.model_codes || (cm.code ? [cm.code] : []))) || [];
         const uniq = codes.map((x) => String(x).toUpperCase()).filter((x, i, a) => a.indexOf(x) === i);
