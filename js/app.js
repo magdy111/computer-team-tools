@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.332';
+  const APP_VERSION = 'v10.333';
 
   const state = {
     devices: [],
@@ -5016,15 +5016,22 @@
     return d.name || d.code || '';
   }
 
+  /* v10.333: تصدير الشيت إنجليزي دايمًا مهما كانت لغة الواجهة (طلب مجدي) */
   function sheetHeaders() {
-    return [T('colModel'), T('colSize'), T('colColour'), T('colImei1'), T('colImei2'), T('colSerial'), T('colBarcode'), T('colDate')];
+    return ['Model', 'Storage/RAM', 'Color', 'IMEI 1', 'IMEI 2', 'Serial', 'Barcode', 'Date'];
+  }
+  function colourEn(name) {
+    if (!name) return '';
+    const n = String(name).trim().toLowerCase();
+    const hit = COLOURS.find(c => n === c.ar || n === c.en.toLowerCase() || n.indexOf(c.ar) >= 0 || n.indexOf(c.en.toLowerCase()) >= 0);
+    return hit ? hit.en : String(name);
   }
 
   function sheetRows(rows) {
     return rows.map(d => [
       modelCell(d),
       String(d.sr || '').trim(),
-      colourLabel(d.colour) || '',
+      colourEn(d.colour) || '',
       d.imei1 || '',
       d.imei2 || '',
       d.serial || '',
