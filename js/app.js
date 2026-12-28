@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.365';
+  const APP_VERSION = 'v10.366';
 
   const state = {
     devices: [],
@@ -2378,6 +2378,7 @@
   function wireFieldChips() {
     const el = $('#fieldChips');
     if (!el || el.dataset.wired === '1') return;
+    try { el.dataset.wired = '1'; el.addEventListener('error', () => {}); } catch (e) {}
     el.dataset.wired = '1';
     el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-goto]');
@@ -6025,7 +6026,12 @@
     if (repaint !== false) { try { renderCamChips(); } catch (e) {} }
   }
 
+  /* v10.366: أي استثناء جوه تطبيق الحقول يبان للمستخدم — مش حقول ناقصة بصمت */
   function applyOcrFields(f, conf, silent) {
+    try { return applyOcrFieldsInner(f, conf, silent); }
+    catch (e) { softFail('applyOcrFields', e, 'fieldsPartial'); }
+  }
+  function applyOcrFieldsInner(f, conf, silent) {
     const filled = [];
     const d = state.draft;
     /* v10.234: بعد «إعادة القراءة» أي حقل عدّله المستخدم بإيده ما يتغيّرش بالقراءة الجديدة */
@@ -9503,7 +9509,7 @@
       const m = myMember();
       const on = !!(m && (m.memberId || m.name));
       document.body.classList.toggle('has-session', on);
-    } catch (e) {}
+    } catch (e) { softFail('syncSessionClass', e, 'uiPartial'); }
   }
   let joinPoll = null;
   let joinState = localStorage.getItem('dl.joinState') || 'none';
@@ -14035,7 +14041,8 @@
     });
 
     $('#btnLang').addEventListener('click', () => {
-      I18N.set(I18N.lang === 'ar' ? 'en' : 'ar');
+      try { I18N.set(I18N.lang === 'ar' ? 'en' : 'ar'); }
+      catch (e) { softFail('langToggle', e, 'langFail'); return; }
     try { localizeStatic(); } catch (e) {}
       applyStatic();
       applyStaticLabels();
