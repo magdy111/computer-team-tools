@@ -347,6 +347,9 @@ main{padding:0 var(--pad) calc(96px + var(--safe-b));max-width:560px;margin:0 au
   background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);
   padding:12px;margin-bottom:8px;
 }
+.dev.focusrec{outline:2px solid #3DC864;outline-offset:-2px;background:rgba(61,200,100,.08);border-radius:14px}
+.reqform-foot{display:flex;gap:8px;margin-top:8px}
+.reqform-foot .btn{flex:1}
 .dev-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .dev-name{font-size:14.5px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dev-time{font-size:11px;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums;flex:none;text-align:end}
