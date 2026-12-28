@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.406';
+  const APP_VERSION = 'v10.407';
 
   const state = {
     devices: [],
@@ -154,8 +154,17 @@
       el.appendChild(document.createTextNode(' '));
       el.appendChild(b);
     }
-    el.className = 'toast' + (bad ? ' bad' : '');
+    el.className = 'toast' + (bad ? ' bad' : '') + (actionLabel ? ' toast-top' : '');
     el.hidden = false;
+    /* v10.407: التوست اللي فيه زرار (زي «التالي») بيقعد فوق الشاشة — ممنوع يغطي أزرار
+       الشاشة ولا آخر خانة، وده كان بيحصل في شاشة المسح */
+    if (actionLabel) {
+      el.style.top = '8px';
+      el.style.bottom = 'auto';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.hidden = true; }, 9000);
+      return;
+    }
     /* v10.174: التوست يفضل تحت فوق الشاتر — ممنوع يطلع فوق القوايم ويغطي «كود الموديل» */
     el.style.top = 'auto';
     const shutterEl = $('#btnShot');
