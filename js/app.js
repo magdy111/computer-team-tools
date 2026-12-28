@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.408';
+  const APP_VERSION = 'v10.409';
 
   const state = {
     devices: [],
@@ -159,11 +159,17 @@
     /* v10.407: التوست اللي فيه زرار (زي «التالي») بيقعد فوق الشاشة — ممنوع يغطي أزرار
        الشاشة ولا آخر خانة، وده كان بيحصل في شاشة المسح */
     if (actionLabel) {
-      let topPx = 8;
+      /* v10.409: التوست اللي فيه زرار بيتحط فوق شريط الحالة العلوي (أو أعلى الشاشة) —
+         ممنوع يغطي أي زرار، حتى «امسح التيكيت» */
+      let topPx = 0;
       try {
-        const hdr = document.querySelector('.topbar, #topbar, header');
-        if (hdr && hdr.getClientRects().length) topPx = Math.round(hdr.getBoundingClientRect().bottom) + 8;
-      } catch (e) {}
+        const bar0 = document.getElementById('previewBar');
+        if (bar0 && bar0.getClientRects().length) topPx = 0;
+        else {
+          const hdr = document.querySelector('.topbar, #topbar, header');
+          if (hdr && hdr.getClientRects().length) topPx = Math.max(0, Math.round(hdr.getBoundingClientRect().top));
+        }
+      } catch (e) { topPx = 0; }
       el.style.top = topPx + 'px';
       el.style.bottom = 'auto';
       clearTimeout(toastTimer);
