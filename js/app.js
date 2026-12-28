@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.492';
+  const APP_VERSION = 'v10.494';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4638,10 +4638,14 @@
     try {
       /* v10.262: سقف ٥ ثواني — الحفظ ممنوع يتعلّق على نداء سيرفر. لو ما ردّش، بنحفظ محليًا
          والتزامن بيحدّث السجل بعدين. */
-      const res = await fetchT(SYNC_BASE + '/admin/imei?imei=' + encodeURIComponent(clean), { headers: notifHeaders() }, 5000);
+      /* v10.493 (بند ٢٢): المسار الجديد متاح لكل الأعضاء — /admin/imei كان بيرجع 403
+         للعضو العادي فالتحذير كان مخفي والحفظ بيمرّ صامت. */
+      const res = await fetchT(SYNC_BASE + '/records/imei-exists/' + encodeURIComponent(clean), { headers: notifHeaders() }, 5000);
       if (!res.ok) return null;
       const d = await res.json();
-      return d && d.found ? d : null;
+      if (!d || !d.exists) return null;
+      /* الشكل الجديد {exists, scope, recordId} — بنحوّله لنفس شكل التحذير القديم */
+      return { found: true, recordId: d.recordId || '', scope: d.scope || '', savedBy: d.savedBy || '', branchName: d.branchName || '', savedAt: d.savedAt || 0, date: d.date || '' };
     } catch (e) { return null; }
   }
 
@@ -9082,6 +9086,7 @@
       }
 
       let ocr = null;
+      let ocrErr = '';
       try {
         btn.textContent = T('cropBusy');
         /* v10.199: قصاصة صغيرة؟ نكبّرها لمقاس يقدر الـOCR يقراه (١٤٠٠–١٦٠٠ بكسل) */
@@ -9091,7 +9096,7 @@
         ocr = await window.OCR.recognize(ocrCanvas, (m) => {
           if (m.status === 'recognizing text') btn.textContent = T('cropBusy');
         }, { target: Math.min(1700, Math.max(1200, ocrCanvas.width)) });
-      } catch (e) { ocr = null; }
+      } catch (e) { ocr = null; ocrErr = String((e && (e.message || e)) || 'ocr').slice(0, 90); try { cover('ocr_engine_fail', { err: ocrErr }); } catch (er) {} }
       if (ocr && ocr.fields) applyOcrFields(ocr.fields, ocr.confidence, true);
       /* v10.199: تكبير كبير (قصاصة صغيرة) = قراءة أقل ثقة — الإيمي يبقى «؟» إلا لو الباركود أكده */
       try {
@@ -9190,6 +9195,14 @@
         const was = JSON.parse(before || '{}');
         const now = {};
         Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); now[k] = el ? String(el.value || '').trim() : ''; });
+        /* v10.494: ممنوع نسيب الحقول فاضية بصمت — رسالة صريحة + سبب واضح */
+        if (noLabel && !got.length) {
+          const msg = ocrErr ? T('ocrEngineFail') : T('cropNoText');
+          try { toast(msg, true, T('cropWhole'), () => { try { const w = $('#cropWhole'); if (w) w.click(); } catch (e) {} }); } catch (e) {}
+          try { showCropFail(true); } catch (e) {}
+          try { dlog('crop_no_text', { ocrErr: ocrErr, sel: [Math.round(sel.w), Math.round(sel.h)] }); } catch (e) {}
+          return;
+        }
         if (noLabel) { toast(T('cropNoLabel'), true); return; }
         const got = [];
         if (now.imei1 && now.imei1 !== was.imei1) got.push(T('lImei1'));
@@ -10356,15 +10369,20 @@
        المقبول/المكرر بس. rejected/forbidden/skipped تفضل في الطابور. */
     const okIds = new Set();
     const badIds = new Set();
+    let dupImei = false;
     const results = Array.isArray(out && out.results) ? out.results : null;
     if (results) {
       results.forEach((r) => {
         const rid = r && (r.id || r.recordId);
         if (!rid) return;
         const st = String((r && r.status) || '').toLowerCase();
+        const why = String((r && (r.error || r.reason || r.code)) || '').toLowerCase();
+        if (why.indexOf('duplicate_imei') >= 0) dupImei = true;
         if (st === 'accepted' || st === 'duplicate') okIds.add(rid);
         else badIds.add(rid);
       });
+      /* v10.493: رفض السيرفر بسبب IMEI مكرر — رسالة واضحة للمستخدم مش صمت */
+      if (dupImei) { try { toast(T('imeiDupWarn'), true); } catch (e) {} try { cover('push_dup_imei', {}); } catch (e) {} }
     } else {
       /* سيرفر قديم من غير results: نصدّق العدّاد بس لو غطّى الدفعة كلها */
       const acc = Number(out && out.accepted) || 0;
