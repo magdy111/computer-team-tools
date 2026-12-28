@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.429';
+  const APP_VERSION = 'v10.430';
 
   const state = {
     devices: [],
@@ -4701,6 +4701,9 @@
           storage: stNew,
           ram: rmNew,
           colour: (d.colour || '').trim(),
+          /* v10.430: لون كتبه بإيده — الترحيل التلقائي ممنوع يلمسه */
+          colourManual: true,
+          colourAt: Date.now(),
           barcode: (d.barcode || '').trim(),
           updatedAt: Date.now(),
           deleted: false,
