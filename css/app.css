@@ -2102,3 +2102,24 @@ button.chip,button.pill,.tab{min-height:44px}
 /* v10.276: زرار «حفظ والتالي» في وضع الدفعة */
 .crop-next{position:absolute;inset-inline-end:12px;bottom:12px;z-index:12;min-height:44px;padding:0 16px;border-radius:14px;
   background:linear-gradient(160deg,#3DDC84,#27B96C);color:#04140A;font-weight:800;font-size:13px}
+
+/* ===== v10.281: مقاسات صغيرة (320–366dp) — مفيش نص بيتقطع ===== */
+@media (max-width:400px){
+  .topbar{gap:6px;padding-inline:8px}
+  .brand{gap:6px;min-width:0}
+  .brand-text{min-width:0;flex:1 1 auto}
+  .brand-text h1{font-size:clamp(14px,4.2vw,17px);letter-spacing:0}
+  .brand-text p{font-size:10.5px}
+  .iconbtn{min-width:38px;min-height:38px;padding:0 8px}
+  .langbtn{min-width:38px;min-height:38px;font-size:11.5px}
+  .tab{padding:5px 2px;gap:3px}
+  .tab span{font-size:clamp(9px,2.6vw,11px);letter-spacing:0}
+  .tab svg{width:18px;height:18px}
+  input[type="date"],input[type="datetime-local"]{font-size:12px;min-width:0;padding-inline:6px}
+  .row .k,.row .v{font-size:12px}
+}
+@media (max-width:340px){
+  .brand-text h1{font-size:13.5px}
+  .brand-text p{display:none}
+  .tab span{font-size:9px}
+}
