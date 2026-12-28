@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.333';
+  const APP_VERSION = 'v10.334';
 
   const state = {
     devices: [],
@@ -282,7 +282,8 @@
     const n = String(name).trim().toLowerCase();
     const hit = COLOURS.find(c => n === c.ar || n === c.en.toLowerCase() || n.indexOf(c.ar) >= 0 || n.indexOf(c.en.toLowerCase()) >= 0);
     if (!hit) return name;
-    return I18N.lang === 'en' ? hit.en : hit.ar;
+    /* v10.334: اللون بيتعرض بالإنجليزي دايمًا (زي العلبة) */
+    return hit.en;
   }
 
   function colourDot(name) {
@@ -811,12 +812,9 @@
     if (!t) return null;
     const cat = catalogSpec(t);
     if (cat && cat.colours && cat.colours.length) {
-      /* colorsAr من الكتالوج لو موجود، وإلا خريطة التعريب، وإلا الاسم زي ما هو */
-      if (I18N.lang === 'en') return cat.colours.slice();
-      return cat.colours.map((c, i) => {
-        const ar = cat.coloursAr && cat.coloursAr[i];
-        return (ar && String(ar).trim()) ? String(ar).trim() : (colourAr(c) || c);
-      });
+      /* v10.334: أسماء الألوان إنجليزي زي المطبوع على العلبة — في العربي والإنجليزي
+         (طلب مجدي: يلاقي الاسم اللي على العلبة ويختاره) */
+      return cat.colours.slice();
     }
     if (MODEL_COLOURS[t]) return MODEL_COLOURS[t];
     const low = t.toLowerCase();
