@@ -1,13 +1,13 @@
 {
- "version": "v10.435",
- "sha256": "9c21dc4aba55a950472ed7f7f4fe24c1c0d4605a8115ec92ccd786168b6eb335",
- "size": 5455083,
+ "version": "v10.436",
+ "sha256": "1537a90e31ce6d4c7b4701991b7d9dbac7ec31fcb0e218cccd2b9d0d502eee64",
+ "size": 5455131,
  "count": 67,
  "files": [
   {
    "path": "app-version.json",
    "size": 75,
-   "sha256": "24538757c5a81c848bfd9a1c83038f4704741d2f94e65c9bdde4c293c17d4e8d"
+   "sha256": "8b52f411d51016304f24e70fe318783856b826bc164143fc59b72bf9d03bf1ab"
   },
   {
    "path": "assets/patch.json",
@@ -187,12 +187,12 @@
   {
    "path": "index.html",
    "size": 39828,
-   "sha256": "47ab6bc60344acaca233705d7be4319478a0802930b2aa729dfbc7e2f27a8555"
+   "sha256": "43b01c16d296a6dc119743542c9807066dbb1f5b079d169375e2a91d667632d7"
   },
   {
    "path": "js/app.js",
-   "size": 918714,
-   "sha256": "028c2485849ea1143d97536a565389aac5fad9fdb00071d0a68748ed11d19b2b"
+   "size": 918845,
+   "sha256": "70f32b4fed545539116169350b343eb8752fa19123a086ced760ea7bf1535096"
   },
   {
    "path": "js/bcworker.js",
@@ -247,7 +247,7 @@
   {
    "path": "sw.js",
    "size": 5828,
-   "sha256": "8dd6a4b7203ab67008d768583181b2b341da7c6c16d5689dd9eb167052dd91b4"
+   "sha256": "2d716da59b189478c292246405c875d5a8d15f9dba88ff423d831c998656856f"
   },
   {
    "path": "tac/apple.json",
