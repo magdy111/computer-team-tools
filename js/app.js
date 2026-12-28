@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.321';
+  const APP_VERSION = 'v10.322';
 
   const state = {
     devices: [],
@@ -10267,12 +10267,16 @@
     if (st) { st.hidden = false; st.className = 'admstat'; st.textContent = T('admSaving'); }
     try {
       await adminCall('/admin/branches/update', { branchId: id, name: name });
-      if (st) { st.hidden = false; st.className = 'admstat ok'; st.textContent = T('admSaved'); }
+      /* v10.322: العنصر ممكن يكون اتعاد رسمه خلال النداء — بنجيبه تاني قبل الكتابة،
+         وإلا سطر الحالة يفضل «برفع…» للأبد (باج من لفة الفحص) */
+      const st2 = $('#brRenameStat') || st;
+      if (st2) { st2.hidden = false; st2.className = 'admstat ok'; st2.textContent = T('admSaved'); }
       brClose('#brRenameSheet');
       toast(T('brRenamed'));
       await brLoadBranches();
     } catch (e) {
-      if (st) { st.hidden = false; st.className = 'admstat bad'; st.textContent = adminErrMsg(e); }
+      const st3 = $('#brRenameStat') || st;
+      if (st3) { st3.hidden = false; st3.className = 'admstat bad'; st3.textContent = adminErrMsg(e); }
     }
   }
 
