@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.367';
+  const APP_VERSION = 'v10.368';
 
   const state = {
     devices: [],
@@ -10966,7 +10966,9 @@
       '</div>' +
       brOwnerCardHtml() +
 
-      '<div class="addmember"><input id="newMemberName" type="text" autocomplete="off" placeholder="' + esc(T('addMemberPh')) + '"><button class="btn ghost" id="btnAddMember" type="button"><span>' + esc(T('addMember')) + '</span></button></div>' +
+      /* v10.368: فورم الإضافة بقى ورا زرار — مش حقل ظاهر دايمًا تحت القايمة */
+      '<button class="btn ghost addmemopen" id="btnAddMemberOpen" type="button"><span>' + esc(T('addMemberBtn')) + '</span></button>' +
+      '<div class="addmember" id="addMemberBox" hidden><input id="newMemberName" type="text" autocomplete="off" placeholder="' + esc(T('addMemberPh')) + '"><button class="btn ghost" id="btnAddMember" type="button"><span>' + esc(T('addMember')) + '</span></button></div>' +
       '<div class="admreqbox"><div class="admrow"><span class="admcount">' + esc(T('admRequests')) + ' \u00b7 ' + num((state.admin.requests || []).length) + '</span></div>' +
       ((state.admin.requests || []).length
         ? (state.admin.requests || []).map(r =>
@@ -11734,7 +11736,7 @@
     setMembersCache(state.admin.members.map(x => ({ deviceId: x.deviceId, memberId: x.memberId, owner: x.owner, name: x.owner, claimed: !!x.deviceId })));
     try { await loadMembers(true); } catch (e2) {}
     renderAdmin();
-    adminStatus(T('admDeleted'));
+    adminStatusOrToast(T('memberDeleted', { n: name || T('memberNoName') }));
   }
 
   function openMemberMenu(memberId) {
@@ -11874,6 +11876,13 @@
     }));
     const addBtn = $('#btnAddMember');
     if (addBtn) addBtn.addEventListener('click', addMember);
+    const addOpen = $('#btnAddMemberOpen');
+    if (addOpen) addOpen.addEventListener('click', () => {
+      const box = $('#addMemberBox');
+      if (!box) return;
+      box.hidden = !box.hidden;
+      if (!box.hidden) { const i = $('#newMemberName'); if (i) setTimeout(() => { try { i.focus(); } catch (e) {} }, 60); }
+    });
     const btnReqs = $('#btnAdminReqs');
     if (btnReqs) btnReqs.addEventListener('click', () => { state.admin.view = 'reqs'; renderAdmin(); });
     const btnAct = $('#btnActivity');
@@ -12239,7 +12248,9 @@
     try {
       await adminCall('/admin/members/precreate', { name: name });
       if (inp) inp.value = '';
-      adminStatus(T('admSaved'));
+      /* v10.368: رسالة نجاح فيها الاسم — مش «تم الحفظ» في مكان ممكن ما يبانش */
+      adminStatusOrToast(T('memberAdded', { n: name }));
+      const box = $('#addMemberBox'); if (box) box.hidden = true;
       loadMembers(true);
     } catch (e) {
       adminStatus(e.message === 'duplicate_name' ? T('dupMemberName') : adminErrMsg(e), true);
