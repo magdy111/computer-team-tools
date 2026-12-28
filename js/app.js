@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.331';
+  const APP_VERSION = 'v10.332';
 
   const state = {
     devices: [],
@@ -882,7 +882,7 @@
     if (tacPromise) return tacPromise;
     tacPromise = (async () => {
       try {
-        const r = await fetchT(TAC_URL, { cache: 'force-cache' }, 4000);
+        const r = await fetchT(TAC_URL + '?t=' + Date.now(), {}, 4000);   /* v10.332: مفيش كاش أبدي */
         if (!r.ok) throw new Error('tac ' + r.status);
         const d = await r.json();
         if (d && d.models) {
@@ -928,18 +928,23 @@
     } catch (e) { return true; }
   }
 
-  function tacStageOnce(f) {
+  /* v10.332: ملفات الـTAC كانت بتتكاش للأبد (force-cache + مفتاح localStorage ثابت)،
+     فأي TAC جديد ماكانش بيوصل. بقى في رقم إصدار في tac/index.json:
+     ?v=<version> على الطلب + مفتاح التخزين مربوط بنفس الرقم. */
+  function tacStageOnce(f, ver) {
     const g = String(f).replace(/\.json$/, '');
+    const v = String(ver || 1);
+    const key = TAC_STAGE_KEY + g + ':v' + v;
     try {
-      const raw = localStorage.getItem(TAC_STAGE_KEY + g);
+      const raw = localStorage.getItem(key);
       if (raw) { mergeTac(JSON.parse(raw)); return Promise.resolve(); }
     } catch (e) {}
-    return fetchT('tac/' + f, { cache: 'force-cache' }, 6000)
+    return fetchT('tac/' + f + '?v=' + encodeURIComponent(v), {}, 6000)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!d) return;
         mergeTac(d);
-        try { localStorage.setItem(TAC_STAGE_KEY + g, JSON.stringify(d)); } catch (e) {}
+        try { localStorage.setItem(key, JSON.stringify(d)); } catch (e) {}
       })
       .catch(() => {});
   }
@@ -954,11 +959,13 @@
     tacStagesRunning = true;
     try {
       let list = [];
+      let tacVer = 1;
       try {
-        const r = await fetchT('tac/index.json', {}, 4000);
+        const r = await fetchT('tac/index.json?t=' + Date.now(), {}, 4000);
         if (r.ok) {
           const man = await r.json();
           list = ((man && man.stages) || []).map((x) => x.file).filter(Boolean);
+          tacVer = Number(man && man.version) || 1;
         }
       } catch (e) { list = []; }
       for (let i = 0; i < list.length; i += 2) {
@@ -967,7 +974,7 @@
           window.addEventListener('online', () => setTimeout(loadTacStages, 4000), { once: true });
           return;
         }
-        await Promise.all(list.slice(i, i + 2).map(tacStageOnce));
+        await Promise.all(list.slice(i, i + 2).map((f) => tacStageOnce(f, tacVer)));
         await new Promise((res) => setTimeout(res, 250));
       }
       maybeTacFill();
