@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.268';
+  const APP_VERSION = 'v10.269';
 
   const state = {
     devices: [],
@@ -12187,10 +12187,21 @@
     localStorage.setItem('imeilog.lang', lang);
     applyStatic();
     applyStaticLabels();
+    try { applyDataI18n(); } catch (e) {}
     syncShellVars();
     renderList(); renderSend(); refreshFields();
     try { learnPaint(); learnRender(); } catch (e) {}
     if (!$('#settings').hidden) openSettings();
+  }
+
+  /* v10.268: أي عنصر عليه data-i18n بياخد نصه من الملف — سايدبار الإدارة وغيره */
+  function applyDataI18n() {
+    document.querySelectorAll('[data-i18n]').forEach((el) => {
+      const k = el.getAttribute('data-i18n');
+      if (!k) return;
+      const v = T(k);
+      if (v && v !== k) el.textContent = v;
+    });
   }
 
   /* نصوص ثابتة في index.html لازم تتغير مع اللغة */
@@ -13595,6 +13606,7 @@
   async function boot() {
     /* v10.267: السايدبار على الديسكتوب يظهر بس لما يبقى فيه حساب موظف */
     try { syncSessionClass(); } catch (e) {}
+    try { applyDataI18n(); } catch (e) {}
     try { learnPullStart(); } catch (e) {}
     try { learnQueueStart(); } catch (e) {}
     /* v10.192: تحذير مسبق مرة واحدة لو مساحة التخزين قربت تخلص */
@@ -13613,6 +13625,7 @@
     } catch (e) {}
     I18N.set(localStorage.getItem('imeilog.lang') || 'ar');
     try { localizeStatic(); } catch (e) {}
+    try { applyDataI18n(); } catch (e) {}   /* v10.268: نصوص السايدبار تتبع اللغة */
     const saved = localStorage.getItem('imeilog.lang');
     document.documentElement.lang = I18N.lang;
     document.documentElement.dir = I18N.lang === 'en' ? 'ltr' : 'rtl';
