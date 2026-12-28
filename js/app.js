@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.371';
+  const APP_VERSION = 'v10.373';
 
   const state = {
     devices: [],
@@ -6034,6 +6034,11 @@
   function applyOcrFieldsInner(f, conf, silent) {
     const filled = [];
     const d = state.draft;
+    /* v10.372: لون لوحده من غير أي حقل تاني = قراءة من رسمة العلبة، مش من ملصق */
+    try {
+      if (f && f.colour && !f.code && !f.name && !f.serial && !f.imei1 && !f.imei2 && !f.storage && !f.ram
+          && !d.code && !d.name && !d.serial && !d.imei1 && !d.imei2) { delete f.colour; }
+    } catch (e) {}
     /* v10.234: بعد «إعادة القراءة» أي حقل عدّله المستخدم بإيده ما يتغيّرش بالقراءة الجديدة */
     try {
       const keep = state.rereadManual;
@@ -7590,6 +7595,46 @@
         dlog('id_bands', { rows: bands.rows.length, vals: imeiVals, serial: serialVal ? 'yes' : '', un: un });
       }
     } catch (e) { /* القراءة المزدوجة اختيارية — لو فشلت مابنكسرش القراءة */ }
+    /* v10.372: كود الموديل بيتطبع فوق في الملصق — لو لسه مش مقروء، نقرا الشريط العلوي لوحده */
+    try {
+      if (!out.fields.model && !out.fields.name && (box.vw > 80) && (box.vh > 40)) {
+        const topH = Math.max(24, Math.round(box.vh * 0.38));
+        const tf = Math.max(1, Math.min(4, 1500 / Math.max(1, box.vw)));
+        const tc = document.createElement('canvas');
+        tc.width = Math.round(box.vw * tf); tc.height = Math.round(topH * tf);
+        const tx2 = tc.getContext('2d');
+        tx2.imageSmoothingQuality = 'high';
+        try { tx2.drawImage(still.src, box.vx, box.vy, box.vw, topH, 0, 0, tc.width, tc.height); } catch (e) {}
+        const oTop = await ocrT(tc, { rotations: false, confirm: false, target: 1600 });
+        if (oTop && oTop.fields) {
+          if (oTop.fields.model && !out.fields.model) out.fields.model = oTop.fields.model;
+          if (oTop.fields.name && !out.fields.name) out.fields.name = oTop.fields.name;
+          if (oTop.fields.storage && !out.fields.storage) out.fields.storage = oTop.fields.storage;
+          if (oTop.fields.ram && !out.fields.ram) out.fields.ram = oTop.fields.ram;
+          if (oTop.fields.colour && !out.fields.colour) out.fields.colour = oTop.fields.colour;
+          dlog('top_strip', { model: out.fields.model || '', got: !!(oTop.fields.model || oTop.fields.name) });
+        }
+      }
+      /* v10.373: لسه مفيش موديل؟ نقرا الفريم كامل مرة — الكود مطبوع برّه صندوق الملصق */
+      if (!out.fields.model && !out.fields.name) {
+        const fsc = Math.min(1.6, Math.max(0.6, 1600 / Math.max(1, still.w)));
+        const fc2 = document.createElement('canvas');
+        fc2.width = Math.round(still.w * fsc); fc2.height = Math.round(still.h * fsc);
+        const fx2 = fc2.getContext('2d');
+        fx2.imageSmoothingQuality = 'high';
+        try { fx2.drawImage(still.src, 0, 0, still.w, still.h, 0, 0, fc2.width, fc2.height); } catch (e) {}
+        const oFull2 = await ocrT(fc2, { rotations: false, confirm: false, target: 1600 });
+        if (oFull2 && oFull2.fields) {
+          const f2 = oFull2.fields;
+          if (f2.model && !out.fields.model) out.fields.model = f2.model;
+          if (f2.name && !out.fields.name) out.fields.name = f2.name;
+          if (f2.storage && !out.fields.storage) out.fields.storage = f2.storage;
+          if (f2.ram && !out.fields.ram) out.fields.ram = f2.ram;
+          if (f2.colour && !out.fields.colour) out.fields.colour = f2.colour;
+          dlog('frame_model', { model: out.fields.model || '' });
+        }
+      }
+    } catch (e) {}
     /* v10.356: رقمين سليمين من غير لافتة صريحة = الترتيب مش مؤكد → الخانتين «مش متأكد» */
     try {
       if (out.fields.orderUnsure) {
