@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.298';
+  const APP_VERSION = 'v10.299';
 
   const state = {
     devices: [],
@@ -3751,8 +3751,13 @@
     try {
       const brand = String(brandOfName(state.draft.name || '') || '').toLowerCase();
       const sFromBc = serialFromCodes(list, brand);
-      if (sFromBc) {
-        const cur = normSerial(state.draft.serial);
+      /* v10.299: سيريل مطبوع واتقرا من الملصق (SN:) أدق من أي استنتاج من الباركود —
+         الباركود على علب شاومي بيرجّع أرقام مش سيريال، وكان بيغطي على الصح */
+      const curSer = normSerial(state.draft.serial);
+      const labelSer = normSerial((state.readFields || {}).serial || '');
+      const keepLabel = !!(labelSer && curSer && labelSer === curSer);
+      if (sFromBc && !keepLabel) {
+        const cur = curSer;
         if (!cur || cur !== sFromBc) {
           setDraftField('serial', sFromBc);
           state.serialFromBarcode = true;
@@ -5843,6 +5848,19 @@
     if (!d.ram && !isIphone() && d.name) {
       const cs = catalogSpec(d.name);
       if (cs && cs.ram && cs.ram.length === 1) { setDraftField('ram', String(cs.ram[0])); filled.push(T('lRam')); }
+    }
+    /* v10.299: الاسم اتطابق مع الكاتالوج والكود مش مقروء → الكود من الكتالوج (كود واحد بس) */
+    if (!d.code && d.name) {
+      try {
+        const cm = catalogFind(d.name);
+        const codes = (cm && (cm.model_codes || (cm.code ? [cm.code] : []))) || [];
+        const uniq = codes.map((c) => String(c).toUpperCase()).filter((c, i, a) => a.indexOf(c) === i);
+        if (uniq.length === 1) {
+          setDraftField('code', uniq[0]);
+          state.unsure = state.unsure || {};
+          state.unsure.code = false;
+        }
+      } catch (e) {}
     }
     /* v10.297: الكاتالوج عنده رام واحدة بس للموديل؟ القراءة الغلط (12 بدل 4) بتتردّ لصحها */
     if (!isIphone() && d.name) {
