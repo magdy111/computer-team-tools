@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.345';
+  const APP_VERSION = 'v10.346';
 
   const state = {
     devices: [],
@@ -8102,9 +8102,14 @@
     const img = $('#cropImg');
     const btn = $('#cropScan');
     const before = JSON.stringify(state.draft);
+    /* v10.346: نسخة من اللي مكتوب — عشان نرجّعها لو المنطقة مش فيها ملصق */
+    const _prevDraft = JSON.stringify(state.draft || {});
+    const _prevFields = {};
+    try { Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); _prevFields[k] = el ? el.value : ''; }); } catch (e) {}
     showCropFail(false);
     setCropBusy(true);
     btn.textContent = T('cropBusy');
+    let noLabel = false;
     try {
       let codes = [];
       state.cropAbort = false;
@@ -8122,7 +8127,8 @@
         }
         codes = out;
       }
-      if (codes && codes.length) {
+      const hadBc = !!(codes && codes.length);
+      if (hadBc) {
         handleCodes(codes);
         toast(T('codesFound', { n: codes.length }));
       }
@@ -8206,6 +8212,27 @@
           dlog('imei2_fullframe', { got: !!state.draft.imei2 });
         }
       } catch (e) {}
+      /* v10.346: منطقة مفيش فيها باركود ولا IMEI صالح = مش ملصق.
+         قبل كده كانت بتملّي سيريال/كود/لون غلط وواثقة — دلوقتي نرجّع اللي كان ونقولها */
+      const _imeiNow = !!(state.draft.imei1 && luhn(state.draft.imei1));
+      if (!hadBc && !_imeiNow) {
+        /* مفيش باركود ومفيش IMEI صالح: القيم ممكن تكون من حتة مش ملصق — نعلّمها كلها مش مؤكدة */
+        noLabel = true;
+        try {
+          state.unsure = state.unsure || {};
+          ['serial', 'code', 'name', 'colour', 'storage', 'ram'].forEach((k) => { if (state.draft[k]) state.unsure[k] = true; });
+          try { refreshFields(); } catch (e2) {}
+          try { showAppliedChips(); } catch (e2) {}
+          dlog('crop_nolabel', { sel: [Math.round(sel.w), Math.round(sel.h)] });
+        } catch (e) {}
+      } else if (!hadBc) {
+        /* باركود مش موجود بس فيه IMEI صالح — نكمّل بس السيريال/الكود يبقوا «مش متأكد» */
+        try {
+          state.unsure = state.unsure || {};
+          if (state.draft.serial) state.unsure.serial = true;
+          if (state.draft.code) state.unsure.code = true;
+        } catch (e) {}
+      }
       try { await applyKnowledge(); } catch (e) {}
       showAppliedChips();
       const filledAny = JSON.stringify(state.draft) !== before;
@@ -8215,6 +8242,7 @@
         const was = JSON.parse(before || '{}');
         const now = {};
         Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); now[k] = el ? String(el.value || '').trim() : ''; });
+        if (noLabel) { toast(T('cropNoLabel'), true); return; }
         const got = [];
         if (now.imei1 && now.imei1 !== was.imei1) got.push(T('lImei1'));
         if (now.imei2 && now.imei2 !== was.imei2) got.push(T('lImei2'));
