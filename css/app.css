@@ -2098,3 +2098,7 @@ button.chip,button.pill,.tab{min-height:44px}
 
 /* v10.274: مفيش أي مدخل «كود إدارة» في الواجهة */
 #admRelogin, #ownAdminCode, #admSheet {display:none !important}
+
+/* v10.276: زرار «حفظ والتالي» في وضع الدفعة */
+.crop-next{position:absolute;inset-inline-end:12px;bottom:12px;z-index:12;min-height:44px;padding:0 16px;border-radius:14px;
+  background:linear-gradient(160deg,#3DDC84,#27B96C);color:#04140A;font-weight:800;font-size:13px}
