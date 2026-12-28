@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.357';
+  const APP_VERSION = 'v10.358';
 
   const state = {
     devices: [],
@@ -3061,6 +3061,8 @@
   function setTab(name) {
     if (state.tab !== name) haptic('nav');
     state.tab = name;
+    /* v10.358: شريط المعاينة جزء من الهيكل الثابت — يترسم مع كل تنقل، مش على «الفريق» بس */
+    try { paintPreviewBar(); } catch (e) {}
     $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     try { scheduleReqPoll(); } catch (e) {}
     $('#screen-scan').hidden = name !== 'scan';
@@ -9423,6 +9425,19 @@
       branchName: p.branchName || 'فرع تجريبي', permissions: { view: true, edit: true, export: true, addMembers: true, viewTeam: true, admin: true }, preview: true };
   }
 
+  let _pvTick = 0;
+  function previewBarKeep() {
+    try {
+      clearInterval(_pvTick);
+      _pvTick = setInterval(() => {
+        try {
+          const p = previewCfg();
+          const bar = document.getElementById('previewBar');
+          if (p && p.mode && !bar) paintPreviewBar();
+        } catch (e) {}
+      }, 2500);
+    } catch (e) {}
+  }
   function paintPreviewBar() {
     const p = previewCfg();
     let bar = document.getElementById('previewBar');
@@ -9433,6 +9448,7 @@
       bar.id = 'previewBar';
       document.body.appendChild(bar);
     }
+    try { previewBarKeep(); } catch (e) {}
     const who = p.role === 'member' ? T('pvRoleMember') : T('pvRoleHead');
     /* v10.94: سطر واحد للنص + زرار ثابت على جنب */
     const txt = T('pvViewingShort', { r: who });
