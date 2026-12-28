@@ -2204,3 +2204,13 @@ button.chip,button.pill,.tab{min-height:44px}
   background:rgba(61,200,100,.16);color:#eafff2;cursor:pointer}
 .askov .askb.askdanger{border-color:#e0574f;background:rgba(224,87,79,.14);color:#ffd9d6}
 .askov .askb.askkeep{border-color:#39413f;background:#181c1e;color:#cfd6d9}
+
+/* v10.349: الـplaceholder يبان غير القيمة الحقيقية */
+input::placeholder,textarea::placeholder{color:#46545e !important;opacity:.85}
+.field:not(.filled) input::placeholder{color:#46545e !important}
+/* شيبس الحقول بقت عناوين مش أزرار */
+.fchip{border-color:transparent !important;background:transparent !important;padding:2px 0 !important;border-radius:0 !important;font-weight:700}
+.fchip.ok{color:var(--accent) !important}
+.fchip.unsure{color:#FFD86B !important}
+.fchip.soft{color:#8fa3b5 !important}
+.fchip+.fchip{margin-inline-start:10px}
