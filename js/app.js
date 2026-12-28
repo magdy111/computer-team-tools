@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.443';
+  const APP_VERSION = 'v10.444';
 
   const state = {
     devices: [],
@@ -14588,6 +14588,8 @@
         setDesc(T('learnModeShort')) +
         '<label class="setrow"><span>' + esc(T('recStart')) + '</span><button type="button" class="btn ghost" id="btnRec" style="min-width:auto;padding:0 14px"><span>' + esc(T('recStart')) + '</span></button></label>' +
         '<div class="note">' + esc(T('recHint')) + '</div>' +
+        '<button type="button" class="btn primary" id="btnProblem" style="margin:10px 0 4px">' + esc(T('problemBtn')) + '</button>' +
+        '<div class="note" id="problemNote">' + esc(T('problemNote')) + '</div>' +
         '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>' +
         setDesc(T('repeatLastDesc')) +
         '<label class="setrow"><span>' + esc(T('torchAssist')) + '</span><span class="sw' + (torchAssistOn() ? ' on' : '') + '"><input type="checkbox" id="swTorch"' + (torchAssistOn() ? ' checked' : '') + '><i></i></span></label>', 'learned') +
@@ -16743,6 +16745,14 @@
     const b = $('#btnRec');
     if (b) b.addEventListener('click', () => { if ((recOn() || {}).on) recStop(); else recStart(); });
     recPaint();
+    const pb = $('#btnProblem');
+    if (pb) pb.addEventListener('click', async () => {
+      const a = actRead();
+      const f = a.filter((x) => x.verdict === 'fail');
+      try { cover('problem_report', { n: a.length, fails: f.length }); } catch (e) {}
+      const ok = await sendLogNow(pb);
+      try { toast(ok ? T('problemSent', { n: num(a.length), f: num(f.length) }) : T('logNowFail'), !ok); } catch (e) {}
+    });
   }
   /* v10.443: سجل أفعال بانتظار — كل عنصر بيعرّف النتيجة المتوقعة، وبعد كل دوسة
      بنقارن اللي حصل بالمتوقع ونكتب سطر واحد: عنصر / متوقع / حصل / نجح أو فشل.
