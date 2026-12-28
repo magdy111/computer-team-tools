@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.341';
+  const APP_VERSION = 'v10.342';
 
   const state = {
     devices: [],
@@ -2925,7 +2925,31 @@
       const code = String(state.draft.code || '').trim();
       const codeBad = !!code && !codeKnown(code);
       /* v10.150: كود مش في الكتالوج = تحذير واضح، مش حفظ صامت */
-      if (codeBad) { mu.hidden = false; mu.textContent = T('codeUnknownNote', { c: code }); }
+      if (codeBad) {
+        mu.hidden = false;
+        /* v10.342: بدل التحذير بس — اقتراح أقرب كود من الكتالوج بزرار «استخدمه» */
+        const sug = (function () { try { return nearestCode(code) || ''; } catch (e) { return ''; } })();
+        let sugName = '';
+        if (sug) { try { const hit = modelFromCode(sug); sugName = (typeof hit === 'string' ? hit : ((hit && (hit.name || hit.model)) || '')) || ''; } catch (e) {} }
+        mu.innerHTML = esc(T('codeUnknownNote', { c: code })) + (sug && sug.toUpperCase() !== code.toUpperCase()
+          ? ' <button type="button" class="sugbtn" data-sug="' + esc(sug) + '">' + esc(T('useSug')) + ' <b dir="ltr">' + esc(sug) + '</b>' + (sugName ? ' — ' + esc(sugName) : '') + '</button>'
+          : '');
+        if (!mu.dataset.wired) {
+          mu.dataset.wired = '1';
+          mu.addEventListener('click', (ev) => {
+            const b = ev.target.closest('.sugbtn');
+            if (!b) return;
+            const c = b.dataset.sug || '';
+            const f = $('#fCode');
+            if (f) { f.value = c; f.dispatchEvent(new Event('input', { bubbles: true })); }
+            state.draft.code = c;
+            try { haptic('snap'); } catch (e) {}
+            try { refreshFields(); } catch (e) {}
+            try { renderChips(); } catch (e) {}
+          });
+        }
+        try { const uh = $('#unsureHint'); if (uh) { uh.hidden = false; uh.textContent = T('unsureNote'); } } catch (e) {}
+      }
       else { mu.hidden = !t || known; mu.textContent = T('modelUnknown'); }
     }
   }
@@ -3542,6 +3566,7 @@
     if (nb) state.brandSel = nb;
     renderCamChips();
     if (!$('#nameSheet').hidden) renderNameSheet();
+    let _anyUnsure = false;   /* v10.342: فيه حقل «مش متأكد»؟ → سطر صغير يشرح معناها */
     Object.keys(FIELD_IDS).forEach(k => {
       const wrap = $(FIELD_IDS[k]).closest('.field');
       const ok = wrap.querySelector('[data-ok]');
@@ -3553,14 +3578,17 @@
       wrap.classList.toggle('filled', !!d[k]);
       wrap.classList.toggle('bad', k.indexOf('imei') === 0 && !!d[k] && !luhn(d[k]));
       wrap.classList.toggle('unsure', serialUnsure);
+      if (serialUnsure || (k.indexOf('imei') === 0 && !!d[k] && !luhn(d[k]))) _anyUnsure = true;
       if (ok) ok.hidden = !filled || serialUnsure;
     });
+    try { const uh = $('#unsureHint'); if (uh) { uh.hidden = !_anyUnsure; uh.textContent = _anyUnsure ? T('unsureNote') : ''; } } catch (e) {}
     /* صف المساحة والرام: حالة واحدة، والتحقق على نسخ الموديل */
     const srF = $('#srField');
     if (srF) {
       const hasSR = !!(d.storage || d.ram);
       const chk = srCheck(d);
       const badSR = !!(hasSR && chk && !chk.ok);
+      if (badSR) _anyUnsure = true;
       srF.classList.toggle('filled', hasSR);
       srF.classList.toggle('unsure', badSR);
       const srOk = srF.querySelector('[data-ok]');
