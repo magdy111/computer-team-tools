@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.466';
+  const APP_VERSION = 'v10.467';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -96,8 +96,7 @@
   function pad(n) { return String(n).padStart(2, '0'); }
   function fmtDMY(iso) {
     const d = new Date(iso);
-    /* v10.244: الإنجليزي شهر/يوم/سنة، والعربي يوم/شهر/سنة */
-    if (I18N && I18N.lang === 'en') return pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + '/' + d.getFullYear();
+    /* v10.467 (تصميم-٩): صيغة واحدة في اللغتين — يوم/شهر/سنة */
     return pad(d.getDate()) + '/' + pad(d.getMonth() + 1) + '/' + d.getFullYear();
   }
   function dayKey(d) {
@@ -108,15 +107,10 @@
   function monthKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
 
   function longDay(d) {
-    const lang = I18N.lang === 'en' ? 'en-GB' : 'ar-EG';
-    const dt = (d instanceof Date) ? d : new Date(d);
-    if (!dt || isNaN(dt.getTime())) return '';
-    try {
-      return new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }).format(dt);
-    } catch (e) {
-      try { return fmtDMY(dt.toISOString()); } catch (err) { return ''; }
-    }
+    /* v10.467 (تصميم-٩): صيغة واحدة — يوم/شهر/سنة بدل «الثلاثاء، ١ ديسمبر» */
+    try { return uiDate((d instanceof Date ? d : new Date(d)).toISOString()); } catch (e) { return ''; }
   }
+
   /* v10.80: كل الأرقام بشكل واحد — عربي هندي في الواجهة العربية، وفواصل عربية */
   /* v10.312: كل الأرقام لاتينية في الواجهتين (طلب مجدي) — النص العربي يفضل عربي */
   function num(n) {
@@ -126,7 +120,8 @@
   }
 
   /* v10.83: تواريخ وأحجام الواجهة كلها بنفس أرقام num() */
-  function uiNumStr(v) { return I18N.lang === 'en' ? String(v) : arDigits(String(v)); }
+  /* v10.467 (تصميم-٩): كل الأرقام لاتينية — حتى في الواجهة العربية */
+  function uiNumStr(v) { return String(v); }
   function uiDate(iso) { return uiNumStr(fmtDMY(iso)); }
   function uiClock(d) { return uiNumStr(pad(d.getHours()) + ':' + pad(d.getMinutes())); }
 
@@ -2358,7 +2353,7 @@
             const old = now && now !== d.to ? ' <i>' + learnEsc(now) + '</i>' : '';
             return learnEsc(lf(d.k)) + ': ' + (d.from ? learnEsc(d.from) + ' → ' : '') + learnEsc(d.to) + old;
           });
-          const when = (() => { try { return new Date(s.at || Date.now()).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } })();
+          const when = (() => { try { const dt = new Date(s.at || Date.now()); return uiNumStr(fmtDMY(dt.toISOString())) + ' · ' + uiClock(dt); } catch (e) { return ''; } })();
           const meta = [];
           if (when) meta.push(learnEsc(when));
           meta.push(learnEsc(T('learnDevice')) + ': ' + learnEsc(learnDeviceName(s)));
@@ -14736,13 +14731,14 @@
       settingsGroup(T('setGroupInfo'), 
         setRow(T('version'), APP_VERSION) +
         (function () {
+          /* v10.467 (تصميم-٩): الدالة كانت من غير return فالسطر كان بيطبع «undefined» تحت النسخة */
           /* v10.433: «iPhone · iOS» + «iOS 17.0» كان بيكرر النظام — بنعرضه مرة واحدة */
           let lab = devLabel() || '—';
           const ui2 = uaInfo();
           const plat = platLabel(ui2.platform);
           if (plat && lab.slice(-(plat.length + 3)) === ' · ' + plat) lab = lab.slice(0, -(plat.length + 3));
           const osTxt = ui2.os || plat || '—';
-          setRow(T('deviceOne'), lab + ' · ' + osTxt);
+          return setRow(T('deviceOne'), lab + ' · ' + osTxt);
         })() +
         setBtn(T('statsRow'), 'btnReadStats') +
         '<div class="setrow"><span>' + esc(T('learnDataUp')) + '</span><b class="setval" id="mlUseVal" dir="auto">' + esc(mlUsageLabel()) + '</b></div>' +
