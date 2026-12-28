@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.470';
+  const APP_VERSION = 'v10.472';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -1056,7 +1056,15 @@
      أي كود مش موجود هنا → اللون يفضل «مش متأكد». ممنوع التخمين. */
   const SKU_COLOURS = {
     /* Galaxy A57 5G — samsung.com/levant .../galaxy-a57-5g/buy (DB/LB/ZA/ZV) */
-    'SM-A576B': { DB: 'Navy', LB: 'Icyblue', ZA: 'Gray', ZV: 'Lilac' }
+    'SM-A576B': { DB: 'Navy', LB: 'Icyblue', ZA: 'Gray', ZV: 'Lilac' },
+    /* Galaxy A56 5G — samsung.com slugs: lightgray/ZA (de), pink/LI (uk), olive/ZG (ae, WMEA) */
+    'SM-A566B': { ZA: 'Light Gray', LI: 'Pink', ZG: 'Olive' },
+    /* Galaxy A36 5G — black/ZK (uk), white/ZA (africa_en) */
+    'SM-A366B': { ZK: 'Black', ZA: 'White' },
+    /* Galaxy A26 5G — black/ZK (it), white/ZW (pt) */
+    'SM-A266B': { ZK: 'Black', ZW: 'White' },
+    /* Galaxy A16 5G — blue-black/ZK (uk), light-gray/ZA (it) */
+    'SM-A166B': { ZK: 'Blue Black', ZA: 'Light Gray' }
   };
   function colourFromSku(code) {
     const c = String(code || '').toUpperCase().replace(/\s+/g, '');
@@ -5028,6 +5036,7 @@
       deleted: false,
       dirty: true,
       savedBy: cfgSave.name || '',
+      byCode: myCode(),
       deviceId: cfgSave.deviceId,
       thumb: shotThumb()
     };
@@ -5686,7 +5695,17 @@
 
   /* v10.333: تصدير الشيت إنجليزي دايمًا مهما كانت لغة الواجهة (طلب مجدي) */
   function sheetHeaders() {
-    return ['Model', 'Storage/RAM', 'Color', 'IMEI 1', 'IMEI 2', 'Serial', 'Barcode', 'Date'];
+    /* v10.472: عمودان للعضو اللي سجّل الجهاز بعد التاريخ (قرار مجدي) */
+    return ['Model', 'Storage/RAM', 'Color', 'IMEI 1', 'IMEI 2', 'Serial', 'Barcode', 'Date', 'Member', 'Member Code'];
+  }
+  /* كود العضو اللي سجّل السجل — لو مش معروف يفضل فاضي (ممنوع تخمين) */
+  function memberCodeOf(d) {
+    const c = (d && (d.byCode || d.byEmpCode)) || '';
+    return String(c || '').trim();
+  }
+  function myCode() {
+    const m = myMember() || {};
+    return String(m.empCode || m.code || m.employeeCode || '').trim();
   }
   function colourEn(name) {
     if (!name) return '';
@@ -5704,7 +5723,9 @@
       d.imei2 || '',
       d.serial || '',
       d.barcode || '',
-      fmtDMY(d.createdAt)
+      fmtDMY(d.createdAt),
+      d.savedBy || '',
+      memberCodeOf(d)
     ]);
   }
 
@@ -5764,7 +5785,7 @@
     return IMEIXlsx.build({
       headers: sheetHeaders(),
       rows: sheetRows(rows),
-      widths: [30, 18, 13, 22, 22, 22, 20, 13],
+      widths: [30, 18, 13, 22, 22, 22, 20, 13, 18, 14],
       monoCols: [3, 4, 5, 6, 7],
       sheetName: 'IMEI'
     });
