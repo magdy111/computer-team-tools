@@ -1,32 +1,32 @@
 {
- "version": "1.7.34",
- "versionCode": 65,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.34.apk",
- "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.34.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.34.apk",
- "size": 7292221,
- "sha256": "a2ebf86a7b709e620356343551c1ec87167039a54f0b470ae6fb4afbd3569bfc",
+ "version": "1.7.35",
+ "versionCode": 66,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.35.apk",
+ "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.35.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.35.apk",
+ "size": 7308605,
+ "sha256": "670bc0279457aa30546baa84e8b3f8adb51effed2cd6dbc87599c4ed0a57a9e6",
  "minVersion": 60,
- "assetsVersion": "v10.334",
- "patchFrom": 64,
- "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.33-to-1.7.34.patch",
- "patchSize": 1921390,
- "patchSha256": "79a23f4d08972945dd4df5cf7d9b240dc1b3d780e0cb6cdda58aa9d2b932ddc7",
- "notes": "البندل الجديد v10.334 جوه التطبيق: كتالوج v23 بـ511 موديل، وجدول TAC محدّث فيه REALME C85 4G (86140308)، ومعاه إصلاح الكاش: رابط الصفحة بقى فيه رقم إصدار الحزمة والـWebView مبقاش يقرأ من نسخة قديمة بعد تحديث الويب.",
- "notes_en": "Bundles the new web pack v10.334: catalog v23 with 511 models, an updated TAC table including REALME C85 4G (86140308), plus the cache fix - the page URL now carries the pack version so the WebView cannot serve an older copy after a web update.",
+ "assetsVersion": "v10.375",
+ "patchFrom": 65,
+ "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.34-to-1.7.35.patch",
+ "patchSize": 2183254,
+ "patchSha256": "c631aeda78b9534154b2df2774c2ab10593128c5a307861305b145534710016d",
+ "notes": "إصلاح الكاميرا: التطبيق بقى بيفتح كاميرا النظام من غير ما يشترط إذن الكاميرا بتاعه (كاميرا النظام عندها إذنها)، ولو محتاج إذن بيطلبه فعلًا بدل ما يرفض في صمت، وبيقول للمستخدم السبب بالظبط (مفيش كاميرا / مفيش تطبيق كاميرا / الإذن مقفول) مع زرار يفتح إعدادات التطبيق. ومعاه البندل v10.375.",
+ "notes_en": "Camera fix: the app now opens the system camera without gating on its own CAMERA grant (the camera app holds its own permission); when the permission really is needed it asks instead of denying silently, and it names the exact reason (no camera, no camera app, permission blocked) with a button that opens the app settings. Bundles web pack v10.375.",
  "published": "2026-12-28",
  "patches": [
   {
-   "from": "1.7.33",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.33-to-1.7.34.patch",
-   "size": 1921390,
-   "sha256": "79a23f4d08972945dd4df5cf7d9b240dc1b3d780e0cb6cdda58aa9d2b932ddc7"
+   "from": "1.7.34",
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.34-to-1.7.35.patch",
+   "size": 2183254,
+   "sha256": "c631aeda78b9534154b2df2774c2ab10593128c5a307861305b145534710016d"
   },
   {
    "from": "1.7.13",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.34.patch",
-   "size": 2168893,
-   "sha256": "2ad5dfb93f275fb3a03bcb6ef2155f1b086f96f33e35a7e8adc2a6e5dd01e848"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.35.patch",
+   "size": 2186116,
+   "sha256": "a079828f2cbabba47de10fe13e86190990ed7dc8617fa7b599be96cecefb5e15"
   }
  ]
 }
