@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.340';
+  const APP_VERSION = 'v10.341';
 
   const state = {
     devices: [],
@@ -3605,13 +3605,19 @@
     const serialOnly = !d.imei1 && !d.imei2 && !!d.serial;
     const canSave = !!(d.code || d.name || d.serial) && (hasImei || serialOnly) && (!d.imei2 || luhn(d.imei2));
     const anyInput = !!(d.code || d.name || d.serial || d.imei1 || d.imei2 || d.barcode);
-    $('#btnSave').disabled = !anyInput;
+    /* v10.341: زرار الحفظ ميقفش مفعّل وIMEI ناقص/غلط — الحالة المرئية تقول الحقيقة */
+    const _dl = (v) => String(v || '').replace(/\D/g, '').length;
+    const _imeiBad1 = !!d.imei1 && (_dl(d.imei1) !== 15 || !luhn(d.imei1));
+    const _imeiBad2 = !!d.imei2 && (_dl(d.imei2) !== 15 || !luhn(d.imei2));
+    $('#btnSave').disabled = !anyInput || _imeiBad1 || _imeiBad2;
     /* v10.245: سطر بيقول الناقص قبل ما يدوس حفظ — الزرار المقفول مش بيقول حاجة لوحده */
     try {
       const sh = $('#saveHint');
       if (sh) {
         let msg = '';
         if (!anyInput) msg = T('needEmpty');
+        else if (_imeiBad1) msg = _dl(d.imei1) !== 15 ? T('hintImeiLen', { n: num(_dl(d.imei1)) }) : T('hintImeiBad');
+        else if (_imeiBad2) msg = _dl(d.imei2) !== 15 ? T('hintImeiLen', { n: num(_dl(d.imei2)) }) : T('hintImeiBad');
         else {
           const miss = [];
           if (!d.code && !d.name && !d.serial) miss.push(T('needName'));
