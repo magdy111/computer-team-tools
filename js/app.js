@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.397';
+  const APP_VERSION = 'v10.398';
 
   const state = {
     devices: [],
@@ -4293,7 +4293,8 @@
   }
   async function clearBrandFixes() {
     await loadLearned();
-    const keys = (learnedCache || []).filter(x => String(x.key || '').indexOf('br:') === 0).map(x => x.key);
+    /* v10.398: العدّاد بيعدّ br: و gl: — المسح لازم يمسح الاتنين */
+    const keys = (learnedCache || []).filter(x => { const k = String(x.key || ''); return k.indexOf('br:') === 0 || k.indexOf('gl:') === 0; }).map(x => x.key);
     for (const k of keys) { try { await DB.delProfile(k); } catch (e) {} }
     learnedCache = null;
     await loadLearned();
@@ -8710,13 +8711,14 @@
       ov.id = 'askOv';
       ov.className = 'askov';
       ov.hidden = true;
-      ov.innerHTML = '<div class="askcard"><div class="asktxt" id="askTxt"></div>'
+      ov.innerHTML = '<div class="askcard" role="dialog" aria-modal="true" aria-labelledby="askTxt"><div class="asktxt" id="askTxt"></div>'
         + '<button type="button" class="askb" id="askA"></button>'
         + '<button type="button" class="askb askdanger" id="askB"></button>'
         + '<button type="button" class="askb askkeep" id="askC"></button></div>';
       document.body.appendChild(ov);
     }
     const a = ov.querySelector('#askA'), b2 = ov.querySelector('#askB'), c = ov.querySelector('#askC');
+    try { ov.querySelector('.askcard').setAttribute('role', 'dialog'); ov.querySelector('.askcard').setAttribute('aria-modal', 'true'); ov.querySelector('.askcard').setAttribute('aria-labelledby', 'askTxt'); } catch (e) {}
     ov.querySelector('#askTxt').textContent = text;
     a.hidden = true;
     b2.hidden = false;
@@ -11222,6 +11224,7 @@
   const ACTIVITY_LABELS = {
     member_add: 'admActAdd', member_update: 'admActUpdate', member_delete: 'admActDelete',
     member_unclaim: 'admActUnclaim', device_delete: 'admActDeviceDelete',
+    branch_delete: 'admActBranchDelete', branch_add: 'admActBranchAdd', branch_rename: 'admActBranchRename', branch_toggle: 'admActBranchToggle',
     request_approve: 'admActApprove', request_reject: 'admActReject',
     invite_create: 'admActInviteCreate', invite_revoke: 'admActInviteRevoke',
     team_code_change: 'admActCode', team_name_change: 'admActName',
@@ -13919,13 +13922,21 @@
       say(T('admSaving'));
       try {
         const body = cur ? { pin: pin, currentPin: cur } : { pin: pin };
-        const res = await fetch(SYNC_BASE + '/team/pin', { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(body) });
+        /* v10.398: نداء الرقم السري بسقف زمني — ممنوع يعلّق الفورم */
+        const ctlP = ('AbortController' in window) ? new AbortController() : null;
+        const tmoP = ctlP ? setTimeout(() => { try { ctlP.abort(); } catch (e) {} }, 12000) : null;
+        let res = null;
+        try {
+          res = await fetch(SYNC_BASE + '/team/pin', { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(body), signal: ctlP ? ctlP.signal : undefined });
+        } finally { if (tmoP) clearTimeout(tmoP); }
         let d = null; try { d = await res.json(); } catch (e) {}
         if (d && (d.status === 'pin_required' || d.error === 'pin_required')) { say(T('pinCurNeeded'), true); return; }
         if (!res.ok) { say(pinErrorMsg(res.status, d), true); return; }
         say(T('pinSaved'));
         toast(T('pinSaved'));
         $('#pinCur') && ($('#pinCur').value = ''); $('#pinNew') && ($('#pinNew').value = ''); $('#pinNew2') && ($('#pinNew2').value = '');
+        try { const box = document.getElementById('pinFormBox'); if (box) box.remove(); } catch (e) {}
+        try { if (!$('#settings').hidden) openSettings(); } catch (e) {}
       } catch (e) { say(navigator.onLine === false ? T('syncOffline') : T('admErrGeneric'), true); }
     });
   }
@@ -14060,7 +14071,7 @@
       settingsGroup(T('setGroupAccount'), 
         '<div class="setrow"><span>' + esc(T('language')) + '</span><span class="setseg"><button type="button" class="' + (lang === 'ar' ? 'on' : '') + '" data-lang="ar">AR</button><button type="button" class="' + (lang === 'en' ? 'on' : '') + '" data-lang="en">EN</button></span></div>' +
         (myMember()
-          ? setRow(T('pinRow'), T('pinOn')) + setBtn(T('pinChange'), 'btnPinSet')
+          ? setRow(T('pinRow'), (myMember() && myMember().pinSet === false) ? T('pinNotSet') : T('pinSetOk')) + setBtn(T('pinChange'), 'btnPinSet')
           : '<div class="setrow"><span>' + esc(T('pinRow')) + '</span><b class="setval" dir="auto">' + esc(T('pinNoMember')) + '</b></div>'), 'pin') +
       settingsGroup(T('setGroupShoot'), 
         '<label class="setrow"><span>' + esc(T('learnMode')) + '</span><span class="sw' + (state.learnMode ? ' on' : '') + '"><input type="checkbox" id="swLearn"' + (state.learnMode ? ' checked' : '') + '><i></i></span></label>' +
@@ -14158,7 +14169,11 @@
     if (rdb) rdb.addEventListener('click', () => {
       askYesNo(T('resetAsk'), T('resetYes'), () => {
         try {
-          state.learnMode = false; localStorage.setItem('dl.learnMode', '0');
+          /* v10.398: المفاتيح اللي المفاتيح بتقراها فعلاً — learnOn و repeatLast */
+          state.learnMode = false;
+          localStorage.setItem('dl.learnOn', '0');
+          localStorage.setItem('dl.learnMode', '0');
+          localStorage.setItem('dl.repeatLast', '0');
           localStorage.setItem('dl.repeat', '0');
           localStorage.setItem('dl.torchAssist', '0');
         } catch (e) {}
@@ -14208,6 +14223,12 @@
     if (swT) swT.addEventListener('change', (e) => {
       localStorage.setItem('dl.torchAssist', e.target.checked ? '1' : '0');
       const w = e.target.closest('.sw'); if (w) w.classList.toggle('on', e.target.checked);
+      /* v10.398: كل مفتاح بيقول إنه اتغير */
+      try { toast(e.target.checked ? T('swOn') : T('swOff')); } catch (err) {}
+    });
+    const swR = $('#swRepeat');
+    if (swR) swR.addEventListener('change', (e) => {
+      try { toast(e.target.checked ? T('swOn') : T('swOff')); } catch (err) {}
     });
     $('#swRepeat').addEventListener('change', (e) => {
       localStorage.setItem('dl.repeatLast', e.target.checked ? '1' : '0');
@@ -16797,7 +16818,11 @@
     const base = '/computer-team-tools/';
     let p = '';
     try { p = String(new URL(url, location.origin).pathname || ''); } catch (e) { p = String(url).split('?')[0]; }
-    if (p.indexOf(base) !== 0) { try { dlog('notif_go_ignored', { p: p.slice(0, 40) }); } catch (e) {} return; }
+    /* v10.398: «/» يعني الشاشة الرئيسية — نروح للقايمة بدل ما نتجاهل الإشعار */
+    const rel = p === '/' ? '' : p.slice(base.length);
+    if (p !== '/' && p.indexOf(base) !== 0) { try { dlog('notif_go_ignored', { p: p.slice(0, 40) }); } catch (e) {} return; }
+    if (!rel || rel === 'index.html' || rel === '') { try { setTab('list'); renderList(); } catch (e) {} return; }
+    if (rel.indexOf('index.html') === 0) { try { setTab('list'); renderList(); } catch (e) {} return; }
     try { location.hash = ''; location.pathname = p; } catch (e) {}
   }
 
