@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.353';
+  const APP_VERSION = 'v10.355';
 
   const state = {
     devices: [],
@@ -6090,6 +6090,7 @@
       if (f.imei1 && !d.imei1 && f.imei1 !== d.imei2) { setDraftField('imei1', f.imei1); filled.push('IMEI 1'); }
       if (f.imei2 && !d.imei2 && f.imei2 !== (d.imei1 || f.imei1)) { setDraftField('imei2', f.imei2); filled.push('IMEI 2'); }
     }
+    if (f.serialUnsure) { state.unsure = state.unsure || {}; state.unsure.serial = true; }
     if (f.imeiUnsure) {
       state.unsure = state.unsure || {};
       state.unsure.imei1 = !!f.imeiUnsure.imei1;
@@ -7478,13 +7479,21 @@
       const vals = {};
       Object.keys(iv.imei1).forEach((v) => { vals[v] = vals[v] || { s1: 0, s2: 0 }; vals[v].s1 += iv.imei1[v]; });
       Object.keys(iv.imei2).forEach((v) => { vals[v] = vals[v] || { s1: 0, s2: 0 }; vals[v].s2 += iv.imei2[v]; });
-      let v2 = '', b2 = 0;
-      Object.keys(vals).forEach((v) => { const sc = vals[v].s2; if (sc > b2) { b2 = sc; v2 = v; } });
-      let v1 = '', b1 = 0;
+      /* v10.355: في حالة تعادل الأصوات، الرقم اللي بيعدّي Luhn هو الصح —
+         القراءة الغلط في رقم واحد بتفشل في الـLuhn وبتكسب بالتعادل قبل كده */
+      const okL2 = (v) => { try { return luhn(v); } catch (e) { return false; } };
+      let v2 = '', b2 = 0, v2l = false;
+      Object.keys(vals).forEach((v) => {
+        const sc = vals[v].s2;
+        const ok = okL2(v);
+        if (sc > b2 || (sc === b2 && ok && !v2l)) { b2 = sc; v2 = v; v2l = ok; }
+      });
+      let v1 = '', b1 = 0, v1l = false;
       Object.keys(vals).forEach((v) => {
         if (v === v2) return;
         const sc = vals[v].s1;
-        if (sc > b1) { b1 = sc; v1 = v; }
+        const ok = okL2(v);
+        if (sc > b1 || (sc === b1 && ok && !v1l)) { b1 = sc; v1 = v; v1l = ok; }
       });
       if (v1) out.fields.imei1 = v1; else if (out.fields.imei1 === v2) out.fields.imei1 = '';
       /* رقم ملتبس واحد (الملصق فيه IMEI واحد مطبوع) → يملا الخانة الفاضية */
@@ -7515,6 +7524,54 @@
         }
       }
     } catch (e) {}
+    /* v10.354: قراءة مزدوجة — كل سطر IMEI/سيريال يتقرا لوحده من شريط صفه،
+       وأي اختلاف مع القراءة العامة = «مش متأكد» مش تخمين */
+    try {
+      const bw2 = Math.min(1800, Math.max(600, Math.round((box.vw || still.w) * 2)));
+      const bh2 = Math.round(bw2 * ((box.vh || still.h) / Math.max(1, (box.vw || still.w))));
+      const bcv2 = document.createElement('canvas');
+      bcv2.width = bw2; bcv2.height = Math.max(80, bh2);
+      const bx2 = bcv2.getContext('2d');
+      bx2.imageSmoothingQuality = 'high';
+      bx2.drawImage(still.src, box.vx || 0, box.vy || 0, box.vw || still.w, box.vh || still.h, 0, 0, bcv2.width, bcv2.height);
+      const bands = await window.OCR.readIdBands(bcv2, { target: 1600 });
+      if (bands && bands.used && (bands.rows || []).length) {
+        const un = out.fields.imeiUnsure || {};
+        const imeiVals = [];
+        let serialVal = '';
+        bands.rows.forEach((r) => {
+          if (r.kind === 'imei') {
+            const f = r.fields || {};
+            const v = f.imei1 || f.imei2 || '';
+            const runs = (String(r.text || '').match(/\d[\d\s]{12,20}\d/g) || []).map((x) => x.replace(/\s+/g, '')).filter((x) => x.length === 15);
+            const pick2 = v || runs[0] || '';
+            if (pick2 && imeiVals.indexOf(pick2) < 0) imeiVals.push(pick2);
+          } else if (r.kind === 'serial') {
+            const f = r.fields || {};
+            if (f.serial && !serialVal) serialVal = f.serial;
+          }
+        });
+        const okL = (v) => { try { return luhn(v); } catch (e) { return false; } };
+        ['imei1', 'imei2'].forEach((k, ix) => {
+          const bandV = imeiVals[ix] || '';
+          const curV = out.fields[k] || '';
+          if (!bandV) return;
+          if (!curV) { out.fields[k] = bandV; if (!okL(bandV)) un[k] = true; return; }
+          if (bandV === curV) return;
+          if (okL(bandV) && !okL(curV)) { out.fields[k] = bandV; un[k] = true; }
+          else un[k] = true;
+        });
+        if (serialVal && out.fields.serial && serialVal !== out.fields.serial) {
+          const a = String(out.fields.serial).toUpperCase(), b2s = String(serialVal).toUpperCase();
+          if (b2s.length > a.length && b2s.indexOf(a.slice(0, 6)) === 0) out.fields.serial = b2s;
+          out.fields.serialUnsure = true;
+        } else if (serialVal && !out.fields.serial) {
+          out.fields.serial = serialVal;
+        }
+        if (Object.keys(un).length) out.fields.imeiUnsure = un;
+        dlog('id_bands', { rows: bands.rows.length, vals: imeiVals, serial: serialVal ? 'yes' : '', un: un });
+      }
+    } catch (e) { /* القراءة المزدوجة اختيارية — لو فشلت مابنكسرش القراءة */ }
     dlog('fields', { imei1: out.fields.imei1, imei2: out.fields.imei2, model: out.fields.model, serial: out.fields.serial ? 'yes' : '', ms: Date.now() - t0 });
     step('match', 85);
     out.brand = labelBrand(out.fields);
