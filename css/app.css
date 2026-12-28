@@ -2359,3 +2359,6 @@ input::placeholder,textarea::placeholder{color:#8A9BAA !important;opacity:1 !imp
 @media (min-width: 900px){
   .screen{max-width:760px;margin-inline:auto;width:100%}
 }
+/* v10.469 (تصميم-٣): شيبس القراءة ٨٢×٢٨ — مساحة لمس ٤٤ من غير تكبير الشكل */
+.camchips .cc{position:relative}
+.camchips .cc::after{content:'';position:absolute;inset:50% 50%;transform:translate(50%,-50%);min-width:44px;min-height:44px;width:100%;height:100%;border-radius:inherit}
