@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.395';
+  const APP_VERSION = 'v10.396';
 
   const state = {
     devices: [],
@@ -4743,7 +4743,7 @@
     const items = Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     const newN = state.devices.filter(d => !d.deleted && d.modelStatus === 'new').length;
     const unsetN = state.devices.filter(d => !d.deleted && d.modelStatus === 'unset').length;
-    let html = '<button type="button" data-brand="*"' + (state.brand === '*' ? ' class="on"' : '') + '>' +
+    let html = '<button type="button" data-brand="*"' + ((state.brand === '*' && !state.newOnly && !state.needsSet) ? ' class="on"' : '') + '>' +
       esc(T('brandAll')) + '<b>' + num(state.devices.length) + '</b></button>' +
       (newN ? '<button type="button" class="newchip' + (state.newOnly ? ' on' : '') + '" data-newonly="1">' + esc(T('mdlNew')) + '<b>' + num(newN) + '</b></button>' : '') +
       (unsetN ? '<button type="button" class="unsetchip' + (state.needsSet ? ' on' : '') + '" data-needsset="1">' + esc(T('mdlUnset')) + '<b>' + num(unsetN) + '</b></button>' : '');
@@ -4754,9 +4754,21 @@
     const el = $('#brandChips');
     el.innerHTML = html;
     el.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => {
-      if (btn.dataset.newonly) { state.newOnly = !state.newOnly; renderList(); return; }
-      if (btn.dataset.needsset) { state.needsSet = !state.needsSet; renderList(); return; }
-      state.brand = btn.dataset.brand;
+      /* v10.396: الفلاتر متبادلة — «جديد» و«محتاج ضبط» و«الكل» مش بيتفعّلوا مع بعض،
+         و«الكل» بترجّع القايمة كاملة دايمًا */
+      if (btn.dataset.newonly) {
+        const on = !state.newOnly;
+        state.newOnly = on; state.needsSet = false; if (on) state.brand = '*';
+        renderList(); return;
+      }
+      if (btn.dataset.needsset) {
+        const on = !state.needsSet;
+        state.needsSet = on; state.newOnly = false; if (on) state.brand = '*';
+        renderList(); return;
+      }
+      state.brand = btn.dataset.brand || '*';
+      state.newOnly = false;
+      state.needsSet = false;
       renderList();
     }));
   }
@@ -4791,7 +4803,8 @@
           counts.set(b, (counts.get(b) || 0) + 1);
         });
         const top = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
-        sb.innerHTML = top.map(([b, n]) => '<button type="button" tabindex="-1">' + esc(b) + ' <b>' + num(n) + '</b></button>').join('');
+        /* v10.396: صف الملخص نص عادي — مش زرار شكله بيتداس ومبيعملش حاجة */
+        sb.innerHTML = top.map(([b, n]) => '<span class="sumbrand">' + esc(b) + ' <b>' + num(n) + '</b></span>').join('');
         sb.hidden = !top.length;
       }
     }
@@ -9405,12 +9418,14 @@
       if (tombAt && tombAt >= up) continue;
       if (!cur) {
         const rec = fromServerRec(r);
-        await DB.add(rec);
+        try { await DB.add(rec); } catch (e) { try { softFail('pullAdd', e, 'syncFail'); } catch (e2) {} }
         state.devices.push(rec);
         changed++;
       } else if (up > (Number(cur.updatedAt) || 0)) {
-        const rec = Object.assign({}, cur, fromServerRec(r));
-        await DB.update(rec);
+        /* v10.396: نسخة السيرفر الأحدث هي اللي بتفوز — والعلامة dirty بتتشال
+           عشان النسخة القديمة ماتترفعش تاني فوق التصحيح */
+        const rec = Object.assign({}, cur, fromServerRec(r), { dirty: false });
+        try { await DB.update(rec); } catch (e) { try { softFail('pullMerge', e, 'syncFail'); } catch (e2) {} }
         const i = state.devices.findIndex(x => x.id === rec.id);
         if (i >= 0) state.devices[i] = rec;
         changed++;
@@ -10077,9 +10092,11 @@
     if (statusEl) statusEl.textContent = T('syncWorking');
     try {
       const hadState = !!pullCursor() || Number(cfg.since) > 0;
-      const pushed = await pushDirty(code, cfg);
+      /* v10.396: السحب الأول وبعده الدفع — التصحيح اللي اتعمل على السيرفر لازم يوصل قبل
+         أي دفع، وإلا النسخة المحلية القديمة بتغطّيه */
       const out = await pullAll(code);
       const pulled = await applyPulled(out.records, hadState);
+      const pushed = await pushDirty(code, cfg);
       if (Array.isArray(out.devices)) setMembersCache(out.devices);
       if (out.mode === 'since') localStorage.setItem('dl.since', String(out.since || cfg.since || 0));
       if (out.you && out.you.memberId) {
