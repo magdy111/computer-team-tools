@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.266';
+  const APP_VERSION = 'v10.267';
 
   const state = {
     devices: [],
@@ -3161,6 +3161,8 @@
         draftAutosave();
         if (k === 'code' || k === 'name') updateSuggestion();
         if (k === 'code' || k === 'barcode') { clearTimeout(state.knowT); state.knowT = setTimeout(() => { applyKnowledge(); }, 350); }
+        /* v10.267: تحذير «متسجل قبل كده» يتشال فورًا لما الرقم يتغير */
+        if (k === 'imei1' || k === 'imei2') { try { hideDupWarn(); } catch (e) {} }
         refreshFields();
       });
       el.addEventListener('blur', () => { if (k === 'storage' || k === 'ram') state.draft[k] = el.value; });
@@ -4266,7 +4268,6 @@
     }
 
     logBump('saves');
-    sendDailyLog();
 
     const cfgSave = syncCfg();
     const rec = {
@@ -4296,7 +4297,10 @@
       const reason = String((e && (e.name + ' ' + e.message)) || e);
       dlog('save_fail', { reason: reason.slice(0, 80) });
       state.saveFailed = true;
-      const msg = T('saveFailed');
+      /* v10.267: التخزين اللي مش بيرد له رسالة مختلفة عن «المساحة ممتلئة» */
+      const code = String((e && e.code) || '');
+      const stuck = code === 'idb_blocked' || code === 'idb_open_timeout' || code === 'idb_unavailable' || /_timeout$/.test(code);
+      const msg = T(stuck ? 'saveStuck' : 'saveFailed');
       try { errEl.textContent = msg; errEl.hidden = false; } catch (er) {}
       try { toast(msg, true); } catch (er) {}
       const rb = $('#btnRetrySave');
@@ -4318,12 +4322,17 @@
     resetTransientState();
     if (repeatOn()) applyLastChoices();
     state.camAutoDone = false;
-    afterSaveFlow();
+    /* v10.267: الشيت يتقفل فورًا، وإعادة تشغيل الكاميرا ورفع اللوج بعد الحفظ والتوست */
+    try { closeReviewSheet(); setCamCollapsed(!repeatOn()); } catch (e) {}
     haptic('save');
     toast(T('btnSaved'));
-    if (state.batch) setTimeout(() => { try { batchNext(); } catch (e) {} }, 300);
     renderList();
     renderSend();
+    setTimeout(() => {
+      try { if (!state.camCollapsed) retakePhoto(); } catch (e) {}
+      try { sendDailyLog(); } catch (e) {}
+    }, 150);
+    if (state.batch) setTimeout(() => { try { batchNext(); } catch (e) {} }, 300);
   }
 
   /* ---------------- list ---------------- */
@@ -4579,8 +4588,17 @@
   async function postReview(ids, reviewed) {
     const list = (ids || []).filter(Boolean).slice(0, 200);
     if (!list.length) return false;
+    /* v10.267: التغيير محلي الأول — «رجّع للمراجعة» يشتغل على السجل المحلي حتى لو السيرفر مش متاح */
+    const flag0 = reviewed !== false;
+    list.forEach((id) => {
+      const d = (state.devices || []).find((x) => x.id === id);
+      if (!d) return;
+      d.reviewed = flag0; d.reviewedAt = flag0 ? Date.now() : 0; d.dirty = true; d.updatedAt = Date.now();
+      try { DB.update(d).catch(() => {}); } catch (e) {}
+    });
+    try { renderList(); } catch (e) {}
     const cfg = syncCfg && syncCfg();
-    if (!cfg || !cfg.code) return false;
+    if (!cfg || !cfg.code) return true;
     try {
       let hdrs = { 'content-type': 'application/json', 'x-team-code': cfg.code, 'x-device-id': cfg.deviceId };
       try { if (typeof authHeaders === 'function') hdrs = Object.assign(hdrs, authHeaders()); } catch (e) {}
@@ -4770,8 +4788,9 @@
     });
     const rv = $('#dReview');
     if (rv) rv.addEventListener('click', async () => {
+      /* v10.267: الإرجاع محلي فورًا والرفع مع المزامنة — مفيش «خطأ على السيرفر» من غير نداء سيرفر */
       const ok = await postReview([id], false);
-      toast(ok ? T('backToReview') : T('admErrGeneric'), !ok);
+      toast(ok ? T('reviewBackDone') : T('admErrGeneric'), !ok);
       $('#detail').hidden = true;
       renderList();
     });
@@ -8336,7 +8355,17 @@
     try { return JSON.parse(localStorage.getItem('dl.member') || 'null'); } catch (e) { return null; }
   }
   function setMember(m) {
-    try { setTimeout(() => { try { paintBell(); notifUnread().catch(() => {}); } catch (e) {} }, 60); } catch (e) {} localStorage.setItem('dl.member', JSON.stringify(m || null)); }
+    try { setTimeout(() => { try { paintBell(); notifUnread().catch(() => {}); } catch (e) {} }, 60); } catch (e) {} localStorage.setItem('dl.member', JSON.stringify(m || null));
+    try { syncSessionClass(); } catch (e) {}
+  }
+  /* v10.267: السايدبار ومساحة الـ٢٥٠ بكسل على الديسكتوب يظهروا بس بعد الدخول بحساب موظف */
+  function syncSessionClass() {
+    try {
+      const m = myMember();
+      const on = !!(m && (m.memberId || m.name));
+      document.body.classList.toggle('has-session', on);
+    } catch (e) {}
+  }
   let joinPoll = null;
   let joinState = localStorage.getItem('dl.joinState') || 'none';
 
@@ -11906,6 +11935,8 @@
       if (f.hidden) {
         f.innerHTML = reqFormHtml();
         f.hidden = false;
+        /* v10.267: الشيت يظهر في الشاشة فعلاً مش تحت */
+        try { f.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
         const tx = $('#reqText');
         if (tx) {
           tx.addEventListener('input', () => { const c = $('#reqCount'); if (c) c.textContent = num(String(tx.value || '').length) + ' / ' + num(1000); });
@@ -11915,7 +11946,11 @@
       } else { f.hidden = true; f.innerHTML = ''; }
     });
     const rb = $('#btnReqRefresh');
-    if (rb) rb.addEventListener('click', () => loadMyReqs());
+    if (rb) rb.addEventListener('click', async () => {
+      await loadMyReqs();
+      /* v10.267: تأكيد واضح بدل التحديث الصامت */
+      try { toast(T('reqRefreshed', { n: num((state.myReqs || []).length) })); } catch (e) {}
+    });
     loadMyReqs();
   }
 
@@ -13553,6 +13588,8 @@
   }
 
   async function boot() {
+    /* v10.267: السايدبار على الديسكتوب يظهر بس لما يبقى فيه حساب موظف */
+    try { syncSessionClass(); } catch (e) {}
     try { learnPullStart(); } catch (e) {}
     try { learnQueueStart(); } catch (e) {}
     /* v10.192: تحذير مسبق مرة واحدة لو مساحة التخزين قربت تخلص */
@@ -15104,6 +15141,21 @@
   });
 
   document.addEventListener('DOMContentLoaded', () => setTimeout(ensureSheetCloseHook, 500));
+  /* v10.267: شيبس الحقول تنقل التركيز للخانة حتى لو الحاوية اتعملت من جديد (تفويض على مستوى الصفحة) */
+  document.addEventListener('click', (e) => {
+    try {
+      const b = e.target && e.target.closest ? e.target.closest('[data-goto]') : null;
+      if (!b) return;
+      const k = b.dataset.goto;
+      const target = k === 'storage' ? document.getElementById('srField') : (FIELD_IDS[k] ? (document.querySelector(FIELD_IDS[k]) || {}).closest && document.querySelector(FIELD_IDS[k]).closest('.field') : null);
+      if (!target) return;
+      try { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) {}
+      const inp = target.querySelector('input');
+      if (inp) setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (err) {} }, 200);
+      target.classList.add('rvfocus');
+      setTimeout(() => target.classList.remove('rvfocus'), 1400);
+    } catch (err) {}
+  }, true);
   document.addEventListener('DOMContentLoaded', boot);
   window.__live = { grabGray, detectLabel, cropVideo, liveFrameCanvas, liveVisible, liveHint };
   try { devApply(); } catch (e) {}
