@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.445';
+  const APP_VERSION = 'v10.446';
 
   const state = {
     devices: [],
@@ -443,8 +443,10 @@
     /* v10.432: اللون نفسه هو خلفية الشريحة (مش نقطة صغيرة) والنص بيتقلب حسب سطوعه */
     const bg = 'rgba(' + r + ',' + g + ',' + b + ',.92)';
     const text = L > 0.5 ? '#0B1116' : '#FFFFFF';
-    /* v10.439: الحد بلون نص الشريحة نفسه — نفس القاعدة على كل لون */
-    return 'background:' + bg + ';border:1.5px solid ' + text + ';color:' + text;
+    /* v10.446: حد أهدى ونص مخفّف شوية — مع الحفاظ على تباين واضح على كل لون */
+    const soft = L > 0.5 ? 'rgba(11,17,22,.72)' : 'rgba(255,255,255,.72)';
+    const txtC = L > 0.5 ? 'rgba(11,17,22,.92)' : 'rgba(255,255,255,.94)';
+    return 'background:' + bg + ';border:1px solid ' + soft + ';color:' + txtC;
   }
   function colourPill(name, label) {
     const hex = colourHex(name);
