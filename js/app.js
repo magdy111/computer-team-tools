@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.347';
+  const APP_VERSION = 'v10.348';
 
   const state = {
     devices: [],
@@ -4597,7 +4597,9 @@
     /* v10.267: الشيت يتقفل فورًا، وإعادة تشغيل الكاميرا ورفع اللوج بعد الحفظ والتوست */
     try { closeReviewSheet(); setCamCollapsed(!repeatOn()); } catch (e) {}
     haptic('save');
-    toast(T('btnSaved'));
+    /* v10.348: رسالة نجاح فيها اسم الجهاز + زرار «التالي» يفتح الكاميرا */
+    try { toast(T('savedNamed', { x: rec.name || rec.code || rec.imei1 || '' }), false, T('nextDevice'), () => { try { retakePhoto(); } catch (e) {} }); }
+    catch (e) { try { toast(T('btnSaved')); } catch (e2) {} }
     renderList();
     renderSend();
     setTimeout(() => {
@@ -8469,6 +8471,30 @@
     btn.textContent = T('cropScan');
   }
 
+  /* v10.348: سؤال «إلغاء» في وضع الدفعة — صورة واحدة ولا الدفعة كلها */
+  function askCropCancel(onThis, onAll) {
+    let ov = document.getElementById('askOv');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'askOv';
+      ov.className = 'askov';
+      ov.hidden = true;
+      ov.innerHTML = '<div class="askcard"><div class="asktxt" id="askTxt"></div>'
+        + '<button type="button" class="askb" id="askA"></button>'
+        + '<button type="button" class="askb askdanger" id="askB"></button>'
+        + '<button type="button" class="askb askkeep" id="askC"></button></div>';
+      document.body.appendChild(ov);
+    }
+    ov.querySelector('#askTxt').textContent = T('cancelAsk');
+    const a = ov.querySelector('#askA'), b2 = ov.querySelector('#askB'), c = ov.querySelector('#askC');
+    a.textContent = T('cancelThisOnly');
+    b2.textContent = T('cancelWholeBatch');
+    c.textContent = T('cancelKeepGoing');
+    a.onclick = () => { ov.hidden = true; try { onThis(); } catch (e) {} };
+    b2.onclick = () => { ov.hidden = true; try { onAll(); } catch (e) {} };
+    c.onclick = () => { ov.hidden = true; };
+    ov.hidden = false;
+  }
   function wireCrop() {
     const wrap = $('#cropWrap');
     let mode = '', startPt = null, orig = null;
@@ -8512,9 +8538,16 @@
       /* v10.267: «إلغاء» يشتغل من أول دوسة حتى لو فيه قراءة شغالة */
       state.cropAbort = true;
       setCropBusy(false);
-      const had = !!state.batch;
+      const inBatch = !!(state.batch && state.batch.files && state.batch.files.length > 1);
+      if (inBatch) {
+        /* v10.348: في وضع الدفعة «إلغاء» بيسأل: الصورة دي بس ولا الدفعة كلها */
+        askCropCancel(
+          () => { closeCrop(); setTimeout(() => { try { batchNext(); } catch (e) {} }, 120); },
+          () => { try { batchStop(); } catch (e) {} closeCrop(); try { toast(T('batchStopped')); } catch (e) {} }
+        );
+        return;
+      }
       closeCrop();
-      if (had) setTimeout(() => { try { batchNext(); } catch (e) {} }, 120);
     });
     const bs = $('#cropBatchStop');
     if (bs) bs.addEventListener('click', () => { batchStop(); try { toast(T('batchStopped')); } catch (e) {} });
