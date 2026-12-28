@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.480';
+  const APP_VERSION = 'v10.481';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -2751,6 +2751,31 @@
   const bcSentSession = {};
   function bcSentHas(ean) { return !!bcSentSession[ean]; }
   function bcSentAdd(ean) { bcSentSession[ean] = Date.now(); }
+  /* v10.481: تعبئة أولية من السجلات المحفوظة على الجهاز — مرة واحدة، لما المسارات تتفتح.
+     بتبعت بس السجل اللي باركوده سليم وبياناته مؤكدة، ومحدش اتبعت قبل كده. */
+  const BC_BACKFILL_KEY = 'dl.eanBackfillAt';
+  function bcConfirmedRec(d) {
+    if (!d || d.deleted) return false;
+    if (!eanOk(d.barcode)) return false;
+    if (!String(d.colour || '').trim()) return false;
+    if (!String(d.code || d.name || '').trim()) return false;
+    if (d.colourUnsure === true) return false;
+    return true;
+  }
+  async function bcBackfillOnce() {
+    if (!BC_API_ON) return 0;
+    try { if (localStorage.getItem(BC_BACKFILL_KEY)) return 0; } catch (e) {}
+    let sent = 0;
+    try {
+      const list = (state.devices || []).filter(bcConfirmedRec);
+      for (let i = 0; i < list.length; i++) {
+        try { if (await bcServerLearn(list[i], true)) sent += 1; } catch (e) {}
+      }
+      try { localStorage.setItem(BC_BACKFILL_KEY, String(Date.now())); } catch (e) {}
+      try { cover('ean_backfill', { n: list.length, sent: sent }); } catch (e) {}
+    } catch (e) {}
+    return sent;
+  }
   /* بعت مدخل جديد للسيرفر — من سجل مؤكد بس، وبباركود سليم، ومرة واحدة */
   async function bcServerLearn(rec, confirmed) {
     if (!BC_API_ON || !rec) return false;
@@ -5146,6 +5171,7 @@
       colour: colourCanon((d.colour || '').trim()),
       colourManual: !!state.colourFixed,
       colourRead: (state.colourFixed && state.colourFixed.read) || '',
+      colourUnsure: !!((state.unsure || {}).colour),
       barcode: (d.barcode || '').trim(),
       createdAt: new Date().toISOString(),
       updatedAt: Date.now(),
@@ -10912,6 +10938,7 @@
       if (state.teamTab === 'admin' && $('#adminBody')) { try { renderAdmin(); } catch (e) {} }
       try { refreshTeamMembers(true); } catch (e) {}
       try { actOp('btnSync', true, 'سحب ' + num(pulled) + ' · دفع ' + num(pushed)); } catch (e) {}
+      try { bcBackfillOnce(); } catch (e) {}
       if (!silent) toast(T('syncDoneShort'));
     } catch (e) {
       if (e && e.data && pinGateRequired(e.data)) { enforcePinGate(e.data); state.syncing = false; return; }
