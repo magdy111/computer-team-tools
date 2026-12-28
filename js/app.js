@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.335';
+  const APP_VERSION = 'v10.336';
 
   const state = {
     devices: [],
@@ -5605,6 +5605,7 @@
       cropState.sel = null;
       $('#cropSel').hidden = true;
       cropState.srcIsRotated = true;
+      img.onload = () => { try { fitCrop(); } catch (e) {} };
       img.src = c.toDataURL('image/jpeg', 0.92);
       dlog('crop_rotate', { deg: a, w: c.width, h: c.height });
     } catch (e) {}
@@ -6516,10 +6517,28 @@
     }
   }
 
+  let shotWatchdog = 0;
   function showShotProgress(on, pct, text) {
     const box = $('#shotProg'), bar = $('#shotProgBar'), lab = $('#shotProgL');
     if (!box) return;
     box.hidden = !on;
+    /* v10.336: ما تفضلش «جارٍ قراءة الصورة…» عالقة للأبد — بعد ٢٥ ثانية نرجّع
+       الواجهة لحالتها ونقول للمستخدم إنها خدت وقت أطول */
+    try {
+      clearTimeout(shotWatchdog);
+      if (on) {
+        shotWatchdog = setTimeout(() => {
+          try {
+            const b = $('#shotProg'); if (!b || b.hidden) return;
+            showShotProgress(false);
+            try { jobSet('idle', 0, ''); } catch (e) {}
+            try { Scanner.stop(); } catch (e) {}
+            try { toast(T('readSlow'), true, T('retakeNow'), () => { try { retakePhoto(); } catch (e) {} }); } catch (e) {}
+            dlog('shot_watchdog');
+          } catch (e) {}
+        }, 25000);
+      }
+    } catch (e) {}
     if (!on) return;
     if (bar) bar.style.width = Math.max(4, Math.min(100, pct || 8)) + '%';
     if (lab && text) lab.textContent = text;
