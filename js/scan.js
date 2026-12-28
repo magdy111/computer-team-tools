@@ -482,6 +482,12 @@
   function stop() {
     active = false;
     if (loopTimer) { clearTimeout(loopTimer); loopTimer = 0; }
+    /* v10.263: الفلاش يطفي فعليًا لما نسيب الكاميرا (المختبر لقاها شغالة بعد الخروج) */
+    try {
+      const t0 = stream && stream.getVideoTracks()[0];
+      if (t0 && t0.applyConstraints) t0.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {});
+      torchOn = false;
+    } catch (e) {}
     if (stream) {
       stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
       stream = null;
@@ -522,6 +528,8 @@
     active = true;
     lastValue = ''; lastAt = 0;
     onState && onState('live');
+    /* v10.263: لو المستخدم كان مشغّل الفلاش يترجع لما الكاميرا تعيد الفتح */
+    await reapplyTorch('start');
 
     loadWasm().catch(() => { loadZXing().catch(() => { debug.error = 'no-decoder'; }); });
 
