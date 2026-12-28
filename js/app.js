@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.479';
+  const APP_VERSION = 'v10.480';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -3458,7 +3458,32 @@
     }
   }
 
+  /* v10.480: تصحيح اللون بإيد المستخدم — زرار «صحّح» بيفتح اختيار اللون الموجود،
+     والاختيار المختلف بيتحفظ بعلامة «مصحّح يدويًا» مع الاحتفاظ بالقراءة الأصلية. */
+  function wireFixColour() {
+    const b = $('#btnFixColour');
+    if (!b || b.dataset.wired) return;
+    b.dataset.wired = '1';
+    b.addEventListener('click', () => {
+      const el = $('#colourChips');
+      if (el && !el.hidden && el.children.length) {
+        try { el.scrollIntoView({ block: 'center' }); } catch (e) {}
+        el.classList.add('pickon');
+        setTimeout(() => { try { el.classList.remove('pickon'); } catch (e) {} }, 2000);
+      } else {
+        const f = $('#fColour');
+        if (f) { try { f.scrollIntoView({ block: 'center' }); f.focus(); } catch (e) {} }
+      }
+    });
+  }
+  function markColourFixed(was, now) {
+    if (!was || !now) return;
+    if (String(was).trim().toLowerCase() === String(now).trim().toLowerCase()) return;
+    state.colourFixed = { read: was, fixed: now, at: Date.now() };
+    try { cover('colour_fix', { read: was, fixed: now }); } catch (e) {}
+  }
   function renderChips() {
+    wireFixColour();
     renderSizeChips();
     renderColourChips();
     try { syncPickOnly(); } catch (e) {}
@@ -3472,8 +3497,10 @@
         /* v10.434: نخزّن القيمة القانونية، والاسم اللي على العلبة للعرض بس */
         const canon = colourCanon(b.dataset.col);
         try { cover('edit_colour', { picked: canon, label: b.dataset.col, was: state.draft.colour || '', edit: !!state.editId }); } catch (er) {}
+        const wasRead = (state.colourFixed && state.colourFixed.read) || state.colourFromCodeVal || '';
         $('#fColour').value = canon;
         state.draft.colour = canon;
+        markColourFixed(wasRead, canon);
         refreshFields();
       });
     }
@@ -5117,6 +5144,8 @@
       serial: (d.serial || '').trim(),
       sr: (d.sr || '').trim(),
       colour: colourCanon((d.colour || '').trim()),
+      colourManual: !!state.colourFixed,
+      colourRead: (state.colourFixed && state.colourFixed.read) || '',
       barcode: (d.barcode || '').trim(),
       createdAt: new Date().toISOString(),
       updatedAt: Date.now(),
@@ -15888,7 +15917,7 @@
           if (!state.draft.colour) {
             /* v10.473: الباركود (EAN) أولًا، وبعده كود الموديل — والتعارض = «مش متأكد» */
             const cl = colourResolve(state.draft.barcode, state.draft.code) || colourFromCode(state.draft.code);
-            if (cl) { setDraftField('colour', cl); state.colourFromCode = true; }
+            if (cl) { setDraftField('colour', cl); state.colourFromCode = true; state.colourFromCodeVal = cl; }
             else if (colourConflict(state.draft.barcode, state.draft.code)) {
               state.unsure = state.unsure || {}; state.unsure.colour = true;
               try { cover('colour_conflict', { ean: eanNorm(state.draft.barcode).slice(-6), code: String(state.draft.code || '').slice(0, 14) }); } catch (e) {}
