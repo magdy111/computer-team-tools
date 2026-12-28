@@ -1299,9 +1299,16 @@ body:not(.has-draft) #screen-scan{padding-bottom:6px}
 .camhead-btn.cam-auto.on{background:var(--accent-dim);border-color:rgba(61,220,132,.55);color:var(--accent)}
 
 /* صف شيبس الحقول فوق الكارت: حالة كل حقل + ضغطة توديك للحقل */
-.fchips-top{display:flex;flex-wrap:wrap;gap:6px;padding:0 2px 2px}
+/* v10.284: شبكة شيبس متساوية — النص بيلف/بيصغر ومابيتقطعش */
+.fchips-top{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0 2px 2px}
 .fchips-top .fchip{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text-2);
-  font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;cursor:pointer}
+  font-size:11px;font-weight:700;padding:5px 8px;border-radius:12px;cursor:pointer;
+  min-width:0;width:100%;height:auto;min-height:34px;display:flex;align-items:center;justify-content:center;
+  text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.25;word-break:break-word}
+@media (max-width:340px){
+  .fchips-top{gap:5px}
+  .fchips-top .fchip{font-size:10px;padding:4px 6px;min-height:32px}
+}
 .fchips-top .fchip.ok{background:rgba(61,220,132,.14);border-color:rgba(61,220,132,.45);color:#9BE9B8}
 .fchips-top .fchip.unsure{background:rgba(245,197,66,.14);border-color:rgba(245,197,66,.45);color:#F5C542}
 .fchips-top .fchip.soft{background:rgba(245,197,66,.08);border-color:rgba(245,197,66,.3);color:#E7C97A}
@@ -2123,3 +2130,24 @@ button.chip,button.pill,.tab{min-height:44px}
   .brand-text p{display:none}
   .tab span{font-size:9px}
 }
+
+/* v10.284: شيبس الحقول — النص بيلف جوه المربع ومابيتقطعش، والمربعات بنفس الارتفاع */
+.fchips-top button.fchip, .fchips.fchips-top button.fchip{
+  white-space:normal!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  word-break:break-word;
+  overflow-wrap:anywhere;
+  text-align:center;
+  line-height:1.2;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:38px;
+  height:auto;
+}
+
+/* v10.284: حقول الشاشة — بتاخد عرض الخانة كامل والقيمة بتتقطع بنقط بدل ما تطلع برة */
+.field{min-width:0}
+.field input,.field select{width:100%;min-width:0;max-width:100%;text-overflow:ellipsis}
+
