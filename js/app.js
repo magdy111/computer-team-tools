@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.411';
+  const APP_VERSION = 'v10.412';
 
   const state = {
     devices: [],
@@ -165,12 +165,19 @@
         const bar0 = document.getElementById('previewBar');
         const hdr0 = document.querySelector('.topbar, #topbar, header');
         const anchor = (bar0 && bar0.getClientRects().length) ? bar0 : (hdr0 && hdr0.getClientRects().length ? hdr0 : null);
-        const host = (anchor && anchor.parentElement) ? anchor.parentElement : document.body;
+        /* v10.412: المساحة بتتحجز بعد الهيدر (أو بعد الشريط لو مفيش هيدر)، والتوست بيتثبت
+           تحت الاتنين — فمفيش أي حاجة بتتغطى، لا الهيدر ولا الأزرار */
+        const lower = (hdr0 && hdr0.getClientRects().length) ? hdr0 : anchor;
+        const host = (lower && lower.parentElement) ? lower.parentElement : document.body;
         let sp = document.getElementById('toastSpacer');
         if (!sp) { sp = document.createElement('div'); sp.id = 'toastSpacer'; sp.className = 'toast-spacer'; }
-        if (anchor) host.insertBefore(sp, anchor.nextSibling);
+        if (lower) host.insertBefore(sp, lower.nextSibling);
         else host.insertBefore(sp, host.firstChild);
-        el.style.top = Math.max(0, Math.round((anchor ? anchor.getBoundingClientRect().bottom : 0))) + 'px';
+        const topEdge = Math.max(
+          bar0 && bar0.getClientRects().length ? bar0.getBoundingClientRect().bottom : 0,
+          hdr0 && hdr0.getClientRects().length ? hdr0.getBoundingClientRect().bottom : 0
+        );
+        el.style.top = Math.max(0, Math.round(topEdge)) + 'px';
         el.style.bottom = 'auto';
         el.style.width = 'calc(100% - 24px)';
         el.style.maxWidth = 'none';
