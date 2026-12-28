@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.327';
+  const APP_VERSION = 'v10.328';
 
   const state = {
     devices: [],
@@ -984,10 +984,20 @@
   function maybeTacFill() {
     if (tacBusy || !tacMap) return;
     const d = state.draft;
-    if (d.name) return;
+    const nameKnown = !!(d.name && catalogFind(d.name));
+    /* v10.328: اسم مش في الكتالوج (زي «realme Mob») مايمنعش الـTAC —
+       الـTAC بيدي الموديل الحقيقي، ومنه الكود واللون من الكتالوج */
+    if (d.name && nameKnown) return;
     const raw = tacModel(d.imei1) || tacModel(d.imei2);
     if (!raw) return;
     const m = tacCanon(raw);
+    if (d.name && !nameKnown && m && normName(m) !== normName(d.name)) {
+      tacBusy = true;
+      setDraftField('name', m);
+      tacBusy = false;
+      refreshFields();
+      return;
+    }
     /* v10.179: اسم الكتالوج من كود الملصق يكسب دايمًا.
        كود موجود ومش في الكتالوج؟ مفيش اسم تلقائي من الـTAC — اقتراح بس. */
     if (d.code) {
