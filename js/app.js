@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.399';
+  const APP_VERSION = 'v10.400';
 
   const state = {
     devices: [],
@@ -13784,6 +13784,8 @@
   }
 
   function setLang(lang) {
+    /* v10.400: الضغطة اللي بعد إعادة الرسم ممنوع توصل لشريط التنقل */
+    try { window.__langSwitchAt = Date.now(); } catch (e) {}
     /* v10.389: تغيير اللغة ما يرجّعش المستخدم لأول الصفحة */
     const keepY = (window.pageYOffset || document.documentElement.scrollTop || 0);
     const keepCard = (() => { try { const c = $('#settingsCard'); return c ? c.scrollTop : 0; } catch (e) { return 0; } })();
@@ -14386,7 +14388,12 @@
 
   /* ---------------- wiring ---------------- */
   function wire() {
-    $$('.tab').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
+    $$('.tab').forEach(b => b.addEventListener('click', () => {
+      /* v10.400: بعد تبديل اللغة الشيت بيتعاد رسمه، والضغطة اللي بعدها كانت بتوصل لشريط التنقل
+         وتغيّر التبويب — بنتجاهلها لثانية */
+      if (Date.now() - (window.__langSwitchAt || 0) < 600) return;
+      setTab(b.dataset.tab);
+    }));
 
     $('#btnSettings').addEventListener('click', openSettings);
     /* خانة الاسم بقت منتقي: الضغط عليها يفتح قايمة الموديلات (إلا في وضع الكتابة اليدوية) */
