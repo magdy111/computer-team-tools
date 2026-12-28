@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.310';
+  const APP_VERSION = 'v10.311';
 
   const state = {
     devices: [],
@@ -357,13 +357,18 @@
     /* كل نص ثابت بيتبع اللغة: الـplaceholder وعناوين الأزرار المخفية */
     const setPh = (sel, val) => { const el = $(sel); if (el) el.setAttribute('placeholder', val); };
     const setAria = (sel, val) => { const el = $(sel); if (el) el.setAttribute('aria-label', val); };
-    /* v10.178: الخانات الاختيارية مكتوب جنبها «اختياري» — ومفيش «لم يتم التعرف» مكررة */
-    [['#fName', 'phNotRead'], ['#fImei1', 'phNotRead'], ['#fCode', 'phNotRead'],
-     ['#fImei2', 'phNotReadOpt'], ['#fSerial', 'phNotReadOpt'], ['#fColour', 'phNotReadOpt'], ['#fBarcode', 'phNotReadOpt']]
-      .forEach((pair) => setPh(pair[0], T(pair[1])));
-    /* المساحة والرام عنوانهم فوقهم — الـplaceholder شرطة قصيرة بدل تكرار العنوان */
-    setPh('#fStorage', '-');
-    setPh('#fRam', '-');
+    /* v10.311: الخانة الفاضية بتعرض سامبل بخط خفيف يوضح شكل القيمة — مفيش جُمل */
+    const enUI = (I18N.lang === 'en');
+    setPh('#fName', 'Galaxy A57');
+    setPh('#fImei1', '351234567890123');
+    setPh('#fImei2', '351234567890124');
+    setPh('#fSerial', 'R58T9012ABC');
+    setPh('#fColour', enUI ? 'Blue' : 'أزرق');
+    setPh('#fCode', 'SM-A576B');
+    setPh('#fBarcode', '8806099049089');
+    setPh('#fSR', '256|12');
+    setPh('#fStorage', '256');
+    setPh('#fRam', '12');
     setAria('#fStorage', T('phStorage'));
     setAria('#fRam', T('phRam'));
     setPh('#search', T('phSearchList'));
