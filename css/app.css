@@ -2277,11 +2277,11 @@ body:has(.sheet-modal:not([hidden])) .tabbar{pointer-events:none}
 /* v10.416: شريط الحالة يبقى حبوب صغيرة (اسم الحقل · القيمة) — مش سبع خانات فاضية */
 .fchips.fchips-top{display:flex;flex-wrap:wrap;gap:6px;padding:0 2px 4px;align-items:center}
 .fchips.fchips-top button.fchip{
-  min-height:0!important;height:28px;line-height:1!important;padding:0 10px;border-radius:999px;
+  min-height:44px!important;height:44px;line-height:1!important;padding:0 10px;border-radius:999px;
   font-size:11px;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
   word-break:normal;overflow-wrap:normal;flex:0 0 auto;max-width:100%;
 }
-@media (max-width:380px){.fchips.fchips-top button.fchip{font-size:10.5px;padding:0 8px;height:26px}}
+@media (max-width:380px){.fchips.fchips-top button.fchip{font-size:11px;padding:0 8px;height:44px;min-height:44px!important}}
 
 /* v10.417: الحبوب بعرض المحتوى — قاعدة زر عامة كانت بتخلي العرض ١٠٠٪ */
 .fchips.fchips-top button.fchip{width:auto!important;max-width:100%!important;flex:0 0 auto!important}
