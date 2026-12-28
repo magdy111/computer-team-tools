@@ -2061,3 +2061,15 @@ button{min-height:44px}
 button.chip,button.pill,.tab{min-height:44px}
 .reqrow span,.admlabel,.mbadges,.f small,.row .k,.chip,.pill,.card small,.osec small{font-size:12px !important;line-height:1.45}
 .tabs span{font-size:12px}
+
+/* ===== v10.267: الديسكتوب — السايدبار ومساحته بعد الدخول بس، والمحتوى متمركز على كامل العرض ===== */
+@media (min-width:1024px){
+  body:not(.has-session) .dnav{display:none !important}
+  body:not(.has-session){padding-inline-start:0 !important}
+  body.has-session .dnav{display:flex}
+  main{max-width:1280px !important;margin-inline:auto !important}
+  .topbar{max-width:1280px;margin-inline:auto}
+}
+@media (min-width:1600px){
+  body.has-session main{max-width:1480px !important}
+}
