@@ -1,6 +1,7 @@
 /* أوفلاين: تخزين التطبيق كامل على الجهاز بعد أول فتح */
-const CACHE = 'imei-log-v536';
-const ASSETS = [
+const CACHE = 'imei-log-v537';
+const VER = CACHE.replace(/^imei-log-/, '');
+const ASSETS_RAW = [
   './',
   './index.html',
   './manifest.webmanifest',
@@ -56,6 +57,9 @@ const ASSETS = [
   './icons/icon-maskable-512.png',
   './icons/apple-touch-icon.png'
 ];
+/* v10.374: الكود بيتخزن برقم نسخة في الرابط — كل نشر = رابط جديد، مفيش كاش قديم */
+const ASSETS = ASSETS_RAW.map((u) => /\.(js|css)$/i.test(u) ? u + '?v=' + VER : u);
+
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
@@ -88,7 +92,7 @@ self.addEventListener('fetch', (e) => {
 
   if (req.mode === 'navigate') {
     e.respondWith(
-      fetch(req).then(res => {
+      fetch(req, { cache: 'reload' }).then(res => {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put('./index.html', copy)).catch(() => {});
         return res;
@@ -101,13 +105,13 @@ self.addEventListener('fetch', (e) => {
      أول فتحة بعد أي نشر تشتغل بالكود القديم (مجدي شاف نصوص اتشالت من نسختين) */
   if (/\.(js|css)$/i.test(url.pathname)) {
     e.respondWith(
-      fetch(req, { cache: 'no-store' }).then(res => {
+      fetch(req, { cache: 'reload' }).then(res => {
         if (res && res.status === 200 && res.type === 'basic') {
           const copy = res.clone();
           caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
         }
         return res;
-      }).catch(() => caches.match(req))
+      }).catch(() => caches.match(req, { ignoreSearch: true }))
     );
     return;
   }
