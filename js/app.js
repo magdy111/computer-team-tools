@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.386';
+  const APP_VERSION = 'v10.387';
 
   const state = {
     devices: [],
@@ -325,6 +325,8 @@
     $('#btnShot').setAttribute('aria-label', T('camShot'));
     const tb = $('#btnTorch');
     if (tb) tb.querySelector('span').textContent = Scanner.isTorchOn() ? T('torchOn') : T('torch');
+    const lb = $('#btnLens');
+    if (lb) lb.querySelector('span').textContent = T('camLens');
     $('#btnPick span').textContent = T('camPick');
 
     const heroLbl = $('#btnOpenCam span');
@@ -10485,7 +10487,7 @@
     const branchSel = owner
       ? '<div class="mfield"><label>' + esc(T('brFilter')) + '</label><select id="repBranch">' +
         '<option value="">' + esc(T('brAll')) + '</option>' +
-        (state.branches || []).map(b => '<option value="' + esc(b.branchId) + '"' + (state.repBranch === b.branchId ? ' selected' : '') + '>' + esc(brLabel(b.name)) + '</option>').join('') +
+        (state.branches || []).map(b => '<option value="' + esc(b.branchId) + '"' + (state.repBranch === b.branchId ? ' selected' : '') + '>' + esc(brLabel(brName(b))) + '</option>').join('') +
         '</select></div>'
       : '<div class="mfield"><label>' + esc(T('brFilter')) + '</label><div class="admstat" id="repBranchLock" style="padding:10px 2px">' + esc(myBranchName() || T('memberNoName')) + '</div></div>';
     return '<button class="admback" id="repBack" type="button">' + esc(T('admBack')) + '</button>' +
@@ -10551,7 +10553,7 @@
     if (!sel || !isOwnerNow()) return;
     const cur = state.repBranch || sel.value || '';
     const opts = ['<option value="">' + esc(T('brAll')) + '</option>'].concat(
-      (state.branches || []).map(b => '<option value="' + esc(b.branchId) + '"' + (cur === b.branchId ? ' selected' : '') + '>' + esc(brLabel(b.name)) + '</option>'));
+      (state.branches || []).map(b => '<option value="' + esc(b.branchId) + '"' + (cur === b.branchId ? ' selected' : '') + '>' + esc(brLabel(brName(b))) + '</option>'));
     if (sel.options.length >= (state.branches || []).length + 1 && !cur) return;
     sel.innerHTML = opts.join('');
     sel.value = cur;
@@ -10620,7 +10622,7 @@
       if (sum && d && d.total) sum.innerHTML = repSumHtml(d.total);
       if (st) { st.hidden = !!rows.length; st.className = 'admstat'; st.textContent = rows.length ? '' : T('admReportsEmpty'); }
       if (box) box.innerHTML = rows.length ? '<div class="admlabel">' + esc(T('repCompareTitle', { m: monthLabel(month) })) + '</div>' + rows.map(r =>
-        '<div class="brow"><span class="btxt"><b>' + esc(brLabel(r.name)) + '</b><span>' +
+        '<div class="brow"><span class="btxt"><b>' + esc(brLabel(brName(r))) + '</b><span>' +
         esc(T('repCmpLine', { d: num(r.days || 0), p: num(r.reports || 0), s: num(r.shots || 0), a: num(r.readOk || 0), f: num(r.readFail || 0), v: num(r.saves || 0) })) +
         '</span></span></div>').join('') : '<div class="soon">' + esc(T('admReportsEmpty')) + '</div>';
     } catch (e) {
@@ -10881,7 +10883,7 @@
     box.innerHTML = state.branches.length
       ? state.branches.map(b => '<div class="brrow">' +
           '<div class="brhead"><span class="bico"><svg width="17" height="17"><use href="#i-users"/></svg></span>' +
-          '<b>' + esc(brLabel(b.name)) + '</b>' + (b.active === false ? '<i class="reinst">' + esc(T('brOff')) + '</i>' : '') + '</div>' +
+          '<b>' + esc(brLabel(brName(b))) + '</b>' + (b.active === false ? '<i class="reinst">' + esc(T('brOff')) + '</i>' : '') + '</div>' +
           '<div class="brstats">' + esc(brStatsText(b)) + '</div>' +
           '<div class="bractions">' +
           '<button class="brmini" type="button" data-br-rename="' + esc(b.branchId) + '">' + esc(T('brRename')) + '</button>' +
@@ -11062,8 +11064,8 @@
   function membersGroupedHtml(list) {
     const q = String(state.memQuery || '').trim().toLowerCase();
     const hit = (m) => !q || [m.name, m.owner, m.employeeCode, m.branchName].some(x => String(x || '').toLowerCase().indexOf(q) >= 0);
-    const brName = {};
-    (state.branches || []).forEach(b => { brName[b.branchId] = b.name || ''; });
+    const brNameMap = {};
+    (state.branches || []).forEach(b => { brNameMap[b.branchId] = brNameOf(b); });
     const groups = new Map();
     (list || []).filter(hit).forEach(m => {
       const k = m.branchId || '';
@@ -11078,7 +11080,7 @@
     });
     return keys.map(k => {
       const arr = groups.get(k).slice().sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
-      const title = k ? (brName[k] || T('branchNoName')) : T('brNoBranch');
+      const title = k ? (brNameMap[k] || brLabel(brFind(k))) : T('brNoBranch');
       return '<div class="memgroup"><div class="grph' + (k ? '' : ' none') + '"><b>' + esc(title) + '</b><span class="cnt2">' + esc(memberGroupCount(arr.length)) + '</span></div>' +
         '<div class="memlist">' + arr.map(memberRowHtml).join('') + '</div></div>';
     }).join('');
@@ -11090,7 +11092,7 @@
     return headProfileHtml() + (isOwnerNow()
         ? '<div class="admrow brfilter"><span class="admcount">' + esc(T('brFilter')) + '</span><select id="admBranchFilter">' +
           '<option value="">' + esc(T('brAll')) + '</option>' +
-          (state.branches || []).map(b => '<option value="' + esc(b.branchId) + '"' + (state.admBranch === b.branchId ? ' selected' : '') + '>' + esc(brLabel(b.name)) + '</option>').join('') +
+          (state.branches || []).map(b => '<option value="' + esc(b.branchId) + '"' + (state.admBranch === b.branchId ? ' selected' : '') + '>' + esc(brLabel(brName(b))) + '</option>').join('') +
           '</select></div>'
         : '') +
       '<div class="admrow"><span class="admcount">' + esc(T('admMembers')) + ' \u00b7 ' + num(list.length) + '</span>' +
@@ -11475,7 +11477,7 @@
       '<div class="soon" style="margin:0 0 8px">' + esc(T('pvNote')) + '</div>' +
       '<button class="btn ghost" id="pvDemoHead" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('pvDemoHead')) + '</span></button>' +
       '<button class="btn ghost" id="pvDemoMember" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('pvDemoMember')) + '</span></button>' +
-      '<div class="mfield"><label>' + esc(T('pvRealLabel')) + '</label><select id="pvBranchSel">' + (state.branches || []).map(b => '<option value="' + esc(b.branchId || '') + '">' + esc(brLabel(b.name)) + '</option>').join('') + '</select></div>' +
+      '<div class="mfield"><label>' + esc(T('pvRealLabel')) + '</label><select id="pvBranchSel">' + (state.branches || []).map(b => '<option value="' + esc(b.branchId || '') + '">' + esc(brLabel(brName(b))) + '</option>').join('') + '</select></div>' +
       '<button class="btn ghost" id="pvRealGo" type="button" style="width:100%"><span>' + esc(T('pvRealGo')) + '</span></button></div>';
   }
 
@@ -11926,7 +11928,7 @@
     const mv = $('#mmMove');
     if (mv) mv.addEventListener('click', async () => {
       closeMemberMenu();
-      const list = (state.branches || []).map((b, i) => (i + 1) + ') ' + brLabel(b.name)).join('\n');
+      const list = (state.branches || []).map((b, i) => (i + 1) + ') ' + brLabel(brName(b))).join('\n');
       const pick = window.prompt(T('brMoveAsk') + '\n' + list, '');
       if (pick === null) return;
       const br = (state.branches || [])[Number(String(pick).trim()) - 1];
@@ -12939,22 +12941,68 @@
   }
 
   /* v10.244: اسم الفرع بلغة الواجهة — branchNameEn في الإنجليزي لو موجود */
+  /* v10.388: اسم الفرع — بنجرّب كل أسماء الحقول اللي السيرفر ممكن يبعتها، وبعدين ندوّر على
+     الاسم في قايمة الفروع أو في الأعضاء، وعمرنا ما بنرجع الـid الخام */
+  const BR_ID_RE = /^br[-_]/i;
   function brName(o) {
     const en = !!(I18N && I18N.lang === 'en');
-    if (!o) return '';
-    const a = String((en && (o.branchNameEn || o.nameEn)) || o.branchName || o.branch || o.name || '').trim();
-    if (a) return a;
-    const id = String(o.branchId || '').trim();
-    if (id) {
-      const b = (state.branches || []).find((x) => x && (x.branchId === id || x.id === id));
-      if (b) return String((en && (b.nameEn || b.branchNameEn)) || b.name || b.branchName || '').trim();
+    if (o == null || o === '') return '';
+    const pick = (x) => {
+      if (!x || typeof x !== 'object') return '';
+      const arr = en
+        ? [x.branchNameEn, x.nameEn, x.branchName, x.branch_name, x.branchTitle, x.branchLabel, x.name, x.title, x.label, (typeof x.branch === 'string' ? x.branch : '')]
+        : [x.branchName, x.name, x.branch_name, x.branchTitle, x.branchLabel, x.title, x.label, x.branchNameEn, x.nameEn, (typeof x.branch === 'string' ? x.branch : '')];
+      for (let k = 0; k < arr.length; k++) {
+        const s = String(arr[k] == null ? '' : arr[k]).trim();
+        if (s && !BR_ID_RE.test(s)) return s;
+      }
+      return '';
+    };
+    if (typeof o === 'string') {
+      const s0 = o.trim();
+      if (s0 && !BR_ID_RE.test(s0)) return s0;
+      return s0 ? brFind(s0) : '';
     }
+    let s = pick(o);
+    if (s) return s;
+    const nested = (o.branch && typeof o.branch === 'object') ? o.branch : null;
+    if (nested) { s = pick(nested); if (s) return s; }
+    const id = String(o.branchId || o.branch_id || o.branchID || (nested && (nested.branchId || nested.id)) || '').trim();
+    if (id) return brFind(id);
     return '';
   }
 
+  /* v10.388: دوّر على اسم الفرع بالـid في أي مكان عندنا (قايمة الفروع ثم الأعضاء) */
+  function brFind(id) {
+    const key = String(id || '').trim();
+    if (!key) return '';
+    const en = !!(I18N && I18N.lang === 'en');
+    const pickOne = (x) => {
+      if (!x || typeof x !== 'object') return '';
+      const arr = en ? [x.branchNameEn, x.nameEn, x.branchName, x.name] : [x.branchName, x.name, x.branch_name, x.branchNameEn, x.nameEn];
+      for (let k = 0; k < arr.length; k++) {
+        const s = String(arr[k] == null ? '' : arr[k]).trim();
+        if (s && !BR_ID_RE.test(s)) return s;
+      }
+      return '';
+    };
+    const hit = (state.branches || []).find((b) => b && String(b.branchId || b.id || '') === key);
+    let s = pickOne(hit);
+    if (s) return s;
+    const mem = (state.admin && state.admin.members ? state.admin.members : []).find((m) => m && String(m.branchId || '') === key);
+    s = pickOne(mem);
+    if (s) return s;
+    const rec = (state.records || []).find((r) => r && String(r.branchId || '') === key);
+    return pickOne(rec);
+  }
+
   /* v10.386: أي فرع من غير اسم يتكتب «فرع بدون اسم» بدل ما الـbranchId الخام يظهر للمستخدم */
+  function brNameOf(o) { return brName(o); }
+
   function brLabel(name) {
-    const s = String(name == null ? '' : name).trim();
+    let s = String(name == null ? '' : name).trim();
+    /* v10.388: لو اللي وصلنا id خام (br-…) بندوّر على الاسم الأول قبل العرض */
+    if (s && BR_ID_RE.test(s)) s = brFind(s) || '';
     return s || T('branchNoName');
   }
 
@@ -14291,6 +14339,7 @@
         $('#btnStart span').textContent = T('camStart');
         $('#btnShot').disabled = true;
         $('#btnTorch').hidden = true;
+        try { const lb3 = $('#btnLens'); if (lb3) lb3.hidden = true; } catch (e) {}
         stopGuide();
         setCamZoom(1);
         setCamCollapsed(true);
@@ -14335,6 +14384,9 @@
         $('#btnStart span').textContent = T('camStop');
         $('#btnShot').disabled = false;
         $('#btnTorch').hidden = !Scanner.torchAvailable();
+        /* v10.387: زرار تبديل عدسة الخلف — بيظهر بس لو فيه اتنين خلف شغالين فعلًا */
+        try { const lb2 = $('#btnLens'); if (lb2) lb2.hidden = true; } catch (e) {}
+        setTimeout(() => { try { Scanner.probeRear(); } catch (e) {} }, 1400);
         startWatchdogs();
         Scanner.loadWasm().catch(() => showHint(T('decoderFail')));
         syncCamAspect();
@@ -14346,6 +14398,23 @@
     });
 
     $('#btnRetake').addEventListener('click', () => retakePhoto());
+    /* v10.387: مفيش تبديل أمامي/خلف خالص (طلب مجدي) — بس بين كاميرات الخلف */
+    try {
+      document.addEventListener('dl:rearlenses', (ev) => {
+        const b = $('#btnLens'); if (!b) return;
+        const n = (ev && ev.detail && ev.detail.count) || 0;
+        b.hidden = !(n >= 2);
+      });
+      const lensBtn = $('#btnLens');
+      if (lensBtn) lensBtn.addEventListener('click', async () => {
+        lensBtn.disabled = true;
+        let ok = false;
+        try { ok = await Scanner.switchRear(); } catch (e) { ok = false; }
+        lensBtn.disabled = false;
+        if (!ok) { lensBtn.hidden = true; toast(T('camLensNone'), true); }
+        else { try { syncCamAspect(); } catch (e) {} }
+      });
+    } catch (e) {}
     try { wireDesktopNav(); } catch (e) {}
     if ($('#btnLiveRead')) $('#btnLiveRead').addEventListener('click', async (ev) => {
       try { ev.preventDefault(); ev.stopPropagation(); } catch (e) {}
@@ -16636,7 +16705,7 @@
         (items.length > 5 ? '<button type="button" class="smore" data-more="' + kind + '">' + esc(T('searchAll')) + ' · ' + num(items.length) + '</button>' : '') +
         '</div>';
     };
-    const bHtml = r.branches.map(b => ({ html: '<button type="button" class="srow" data-sb="' + esc(b.branchId) + '"><span class="sico">■</span><span class="stxt"><b>' + esc(brLabel(b.name)) + '</b><span>' + esc(memberGroupCount(Number(b.members) || 0)) + '</span></span></button>' }));
+    const bHtml = r.branches.map(b => ({ html: '<button type="button" class="srow" data-sb="' + esc(b.branchId) + '"><span class="sico">■</span><span class="stxt"><b>' + esc(brLabel(brName(b))) + '</b><span>' + esc(memberGroupCount(Number(b.members) || 0)) + '</span></span></button>' }));
     const mHtml = r.members.map(m => ({ html: '<button type="button" class="srow" data-sm="' + esc(m.memberId || '') + '"><span class="sico">●</span><span class="stxt"><b>' + esc(m.name || m.owner || '') + '</b><span>' + esc([m.branchName || '', m.employeeCode || ''].filter(Boolean).join(' · ')) + '</span></span></button>' }));
     const dHtml = r.records.map(d => ({ html: '<button type="button" class="srow" data-sd="' + esc(d.id) + '"><span class="sico">□</span><span class="stxt"><b>' + esc(d.name || d.code || '') + '</b><span dir="ltr">' + esc(d.imei1 || d.serial || '') + '</span></span></button>' }));
     box.innerHTML = grp(T('searchBranches'), bHtml, 'branches') + grp(T('searchMembers'), mHtml, 'members') + grp(T('searchRecords'), dHtml, 'records');
