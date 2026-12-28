@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.478';
+  const APP_VERSION = 'v10.479';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -2747,9 +2747,10 @@
   }
   /* نداءات جدول الباركود على السيرفر — بتشتغل لما المسارات تتأكد */
   const BC_API_ON = false;
-  function bcSentSet() { try { return JSON.parse(localStorage.getItem('dl.eanSent') || '{}') || {}; } catch (e) { return {}; } }
-  function bcSentAdd(ean) { try { const m = bcSentSet(); m[ean] = Date.now(); const ks = Object.keys(m); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach((k) => delete m[k]); localStorage.setItem('dl.eanSent', JSON.stringify(m)); } catch (e) {} }
-  function bcSentHas(ean) { return !!bcSentSet()[ean]; }
+  /* v10.479: الثقة من التكرار — بنبعت كل قراءة صحيحة، والاستثناء الوحيد تكرار حرفي في نفس الجلسة */
+  const bcSentSession = {};
+  function bcSentHas(ean) { return !!bcSentSession[ean]; }
+  function bcSentAdd(ean) { bcSentSession[ean] = Date.now(); }
   /* بعت مدخل جديد للسيرفر — من سجل مؤكد بس، وبباركود سليم، ومرة واحدة */
   async function bcServerLearn(rec, confirmed) {
     if (!BC_API_ON || !rec) return false;
