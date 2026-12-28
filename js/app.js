@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.342';
+  const APP_VERSION = 'v10.343';
 
   const state = {
     devices: [],
@@ -3445,6 +3445,86 @@
     if (h) card.style.setProperty('--rvfoot-h', h + 'px');
   }
 
+
+  /* v10.343: طبقة المراجعة — كل حقل «مش متأكد» جنبه صورة الجزء المقروء، والضغط عليها بيكبّرها */
+  let _zOv = null;
+  function _cropSrc() { const im = $('#cropImg'); return (im && im.getAttribute('src')) || ''; }
+  function _regionCss(el, src, r, W, H, zoom) {
+    if (!el) return;
+    el.style.backgroundImage = 'url("' + src + '")';
+    el.style.backgroundRepeat = 'no-repeat';
+    const w = Math.max(1, r.w), h = Math.max(1, r.h);
+    el.style.backgroundSize = ((W / w) * 100 * zoom).toFixed(3) + '% ' + ((H / h) * 100 * zoom).toFixed(3) + '%';
+    const px = W > w ? (r.x / (W - w)) * 100 : 50;
+    const py = H > h ? (r.y / (H - h)) * 100 : 50;
+    el.style.backgroundPosition = px.toFixed(3) + '% ' + py.toFixed(3) + '%';
+  }
+  function openZoomFor(key) {
+    const src = _cropSrc();
+    const im = $('#cropImg');
+    if (!src || !im || !im.naturalWidth) { try { toast(T('zoomNoImg'), true); } catch (e) {} return; }
+    const W = im.naturalWidth, H = im.naturalHeight;
+    const sel = (typeof cropState !== 'undefined' && cropState && cropState.sel) ? cropState.sel : { x: W * 0.05, y: H * 0.3, w: W * 0.9, h: H * 0.4 };
+    if (!_zOv) {
+      const ov = document.createElement('div');
+      ov.className = 'zov';
+      ov.hidden = true;
+      ov.innerHTML = '<div class="zovhead"><b id="zovTitle"></b><button class="zclose" type="button" id="zovX">✕</button></div>'
+        + '<div class="zimgwrap" id="zovWrap"><div class="zimg" id="zovImg"></div></div>'
+        + '<div class="zbar"><button type="button" id="zovOk"></button><button type="button" class="zclose" id="zovEdit"></button></div>';
+      document.body.appendChild(ov);
+      _zOv = ov;
+      ov.addEventListener('click', (e) => { if (e.target === ov) ov.hidden = true; });
+      ov.querySelector('#zovX').addEventListener('click', () => { ov.hidden = true; });
+      let z = 1;
+      const wrap = ov.querySelector('#zovWrap');
+      wrap.addEventListener('click', () => { z = z > 1 ? 1 : 2.4; try { _regionCss(ov.querySelector('#zovImg'), ov.dataset.src, JSON.parse(ov.dataset.r), Number(ov.dataset.W), Number(ov.dataset.H), z); } catch (e) {} });
+      ov.querySelector('#zovOk').addEventListener('click', () => {
+        const k = ov.dataset.key || '';
+        if (k) { state.unsure = state.unsure || {}; state.unsure[k] = false; }
+        ov.hidden = true;
+        try { refreshFields(); } catch (e) {}
+        try { renderChips(); } catch (e) {}
+        try { haptic('ok'); } catch (e) {}
+      });
+      ov.querySelector('#zovEdit').addEventListener('click', () => {
+        ov.hidden = true;
+        const f = $(FIELD_IDS[ov.dataset.key] || '');
+        if (f) { try { f.focus(); f.select && f.select(); } catch (e) {} }
+      });
+    }
+    _zOv.dataset.src = src; _zOv.dataset.r = JSON.stringify(sel);
+    _zOv.dataset.W = W; _zOv.dataset.H = H; _zOv.dataset.key = key || '';
+    _zOv.querySelector('#zovTitle').textContent = T('zoomTitle');
+    _zOv.querySelector('#zovOk').textContent = T('zoomOk');
+    _zOv.querySelector('#zovEdit').textContent = T('zoomEdit');
+    _regionCss(_zOv.querySelector('#zovImg'), src, sel, W, H, 1);
+    _zOv.hidden = false;
+  }
+  function wireZoomThumbs() {
+    const src = _cropSrc();
+    const im = $('#cropImg');
+    if (!src || !im || !im.naturalWidth) return;
+    const W = im.naturalWidth, H = im.naturalHeight;
+    const sel = (typeof cropState !== 'undefined' && cropState && cropState.sel) ? cropState.sel : null;
+    Object.keys(FIELD_IDS).forEach((k) => {
+      const f = $(FIELD_IDS[k]);
+      if (!f) return;
+      const wrap = f.closest('.field');
+      if (!wrap) return;
+      const unsure = wrap.classList.contains('unsure') || wrap.classList.contains('bad');
+      let b = wrap.querySelector('.zthumb');
+      if (!unsure) { if (b) b.remove(); return; }
+      if (!b) {
+        b = document.createElement('button');
+        b.type = 'button'; b.className = 'zthumb';
+        b.innerHTML = '<i></i>';
+        b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); openZoomFor(k); });
+        wrap.appendChild(b);
+      }
+      try { _regionCss(b.querySelector('i'), src, sel || { x: W * 0.05, y: H * 0.3, w: W * 0.9, h: H * 0.4 }, W, H, 1); } catch (e) {}
+    });
+  }
   function openReviewSheet() {
     const sheet = $('#reviewSheet');
     if (!sheet) return;
@@ -3460,6 +3540,7 @@
     sheetIsOpen = true;
     try { batchPaint(); } catch (e) {}
     document.body.classList.add('rv-open');
+    try { wireZoomThumbs(); } catch (e) {}
     rvSyncFootPad();
     updateCounts();
     setTimeout(focusFirstMissing, 280);
