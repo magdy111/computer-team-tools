@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.472';
+  const APP_VERSION = 'v10.473';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -1066,6 +1066,29 @@
     /* Galaxy A16 5G — blue-black/ZK (uk), light-gray/ZA (it) */
     'SM-A166B': { ZK: 'Blue Black', ZA: 'Light Gray' }
   };
+  /* v10.473: جدول EAN ↔ النسخة (موديل + لون). كل EAN بيدل على نسخة واحدة.
+     المصدر لازم يكون صفحة/متجر بيعرض الـEAN مع الـSKU مع بعض. أي EAN مش هنا → فاضي. */
+  const EAN_VARIANTS = {};
+  function eanNorm(v) { return String(v || '').replace(/\D/g, ''); }
+  function eanRow(ean) {
+    const e = eanNorm(ean);
+    if (e.length < 8) return null;
+    return EAN_VARIANTS[e] || EAN_VARIANTS[e.slice(0, 13)] || EAN_VARIANTS[e.slice(0, 12)] || null;
+  }
+  function colourFromEan(ean) {
+    const row = eanRow(ean);
+    return row && row.c ? row.c : '';
+  }
+  /* التعارض: الاتنين موجودين وبيقولوا لونين مختلفين → فاضي («مش متأكد»)، ممنوع الترجيح */
+  function colourConflict(ean, code) {
+    const a = colourFromEan(ean), b = colourFromSku(code);
+    if (!a || !b) return false;
+    return String(a).trim().toLowerCase() !== String(b).trim().toLowerCase();
+  }
+  function colourResolve(ean, code) {
+    if (colourConflict(ean, code)) return '';
+    return colourFromEan(ean) || colourFromSku(code) || '';
+  }
   function colourFromSku(code) {
     const c = String(code || '').toUpperCase().replace(/\s+/g, '');
     const m = c.match(/^SM-([A-Z]\d{3}[A-Z])([A-Z]{2})/);
@@ -15789,8 +15812,13 @@
           }
           /* اللون من كود سامسونج — المؤكد بس، وإلا الخانة تفضل زي ما هي */
           if (!state.draft.colour) {
-            const cl = colourFromCode(state.draft.code);
+            /* v10.473: الباركود (EAN) أولًا، وبعده كود الموديل — والتعارض = «مش متأكد» */
+            const cl = colourResolve(state.draft.barcode, state.draft.code) || colourFromCode(state.draft.code);
             if (cl) { setDraftField('colour', cl); state.colourFromCode = true; }
+            else if (colourConflict(state.draft.barcode, state.draft.code)) {
+              state.unsure = state.unsure || {}; state.unsure.colour = true;
+              try { cover('colour_conflict', { ean: eanNorm(state.draft.barcode).slice(-6), code: String(state.draft.code || '').slice(0, 14) }); } catch (e) {}
+            }
           }
           if (!state.draft.name) updateSuggestion();
           /* v10.279: تصحيح الاسم من الكتالوج في مسار الكاميرا كمان (Galaxy AQ7 → A07) */
@@ -17027,8 +17055,22 @@
       const hit = hasPoint ? document.elementFromPoint(e.clientX, e.clientY) : null;
       const SEL = 'button,[data-id],.tab,.dnav-i,.setrow,.sw,[data-col],[data-scope],.pill';
       /* v10.464 (35d): لو الدوسة وقعت على عنصر مغطّى، بنكتب سطر برضه — مفيش صمت */
-      const el = (e.target && e.target.closest ? e.target.closest(SEL) : null) || (hit && hit.closest ? hit.closest(SEL) : null) || hit || e.target;
+      let el = (e.target && e.target.closest ? e.target.closest(SEL) : null) || (hit && hit.closest ? hit.closest(SEL) : null) || hit || e.target;
       if (!el) return;
+      /* v10.473 (35د): لو اللي فوق مش عنصر معروف، نشوف اللي تحته في نفس النقطة —
+         عنصر مغطّى لازم يتكتب fail صريح «العنصر مغطّى بـ…» مش unchecked */
+      let underEl = null;
+      if (hasPoint && document.elementsFromPoint) {
+        try {
+          const stack = document.elementsFromPoint(e.clientX, e.clientY) || [];
+          for (let i = 1; i < stack.length; i++) {
+            const c = stack[i] && stack[i].closest ? stack[i].closest(SEL) : null;
+            if (c && c !== el) { underEl = c; break; }
+          }
+        } catch (er) {}
+      }
+      const topIsCtl = !!(e.target && e.target.closest && e.target.closest(SEL));
+      if (!topIsCtl && underEl) el = underEl;
       const id = actKey(el);
       const hitId = hit ? actKey(hit) : '';
       /* 35w: دوسة واحدة على السويتش بتوصل من الـlabel والـinput — بنكتبها مرة */
@@ -17060,7 +17102,13 @@
         else if (!exp) { reason = ''; }
         else if (String(after[exp.f]) !== String(before[exp.f])) { verdict = 'pass'; }
         else { verdict = 'fail'; reason = 'مفيش تغيير في ' + exp.f; }
-        if (hasPoint && hitId && id && hitId !== id && hitId !== 'previewBar') {
+        /* v10.473 (35د): الدوسة على عنصر مغطّى = fail صريح، مش unchecked */
+        const covered = !!(hasPoint && id && ((hit && el && !el.contains(hit) && !hit.contains(el)) || (!topIsCtl && underEl)));
+        if (covered) {
+          verdict = 'fail';
+          const cov = hitId || String((hit && (hit.id || hit.className || hit.tagName)) || '').slice(0, 18);
+          reason = 'العنصر مغطّى بـ' + cov;
+        } else if (hasPoint && hitId && id && hitId !== id && hitId !== 'previewBar') {
           if (verdict === 'fail') reason = (reason ? reason + ' · ' : '') + 'وقعت على ' + hitId;
           else reason = 'وقعت على ' + hitId;
         }
