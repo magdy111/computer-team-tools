@@ -1,5 +1,5 @@
 /* أوفلاين: تخزين التطبيق كامل على الجهاز بعد أول فتح */
-const CACHE = 'imei-log-v644';
+const CACHE = 'imei-log-v645';
 const VER = CACHE.replace(/^imei-log-/, '');
 const ASSETS_RAW = [
   './',
