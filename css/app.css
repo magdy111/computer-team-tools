@@ -2095,3 +2095,6 @@ button.chip,button.pill,.tab{min-height:44px}
   #scanForm{gap:8px !important;padding-bottom:12px !important}
   main{padding-top:10px !important}
 }
+
+/* v10.274: مفيش أي مدخل «كود إدارة» في الواجهة */
+#admRelogin, #ownAdminCode, #admSheet {display:none !important}
