@@ -412,6 +412,23 @@
           if (digits.length >= 13 && digits.length <= 20) val = digits;
         }
       } catch (e) {}
+      /* v10.327: القيمة اتقصّت عند «/» أو مسافة؟ بناخد أطول run من [A-Z0-9/] في النص
+         بيبدأ بنفس أول ٦ حروف — نفس علة «16244/094» و«…57PA» */
+      try {
+        const core = String(val).replace(/[^A-Z0-9]/g, '');
+        if (core.length >= 6) {
+          const head = core.slice(0, 6);
+          const re2 = /[A-Z0-9][A-Z0-9\/]{5,23}/g;
+          let mm2, best = val;
+          while ((mm2 = re2.exec(flat))) {
+            const cand = mm2[0].replace(/\/+$/, '');
+            const cc = cand.replace(/[^A-Z0-9]/g, '');
+            if (cc.indexOf(head) !== 0) continue;
+            if (cand.length > best.length) best = cand;
+          }
+          if (best.length > val.length && best.length <= 22) val = best;
+        }
+      } catch (e) {}
       out.serial = val;
       break;
     }
