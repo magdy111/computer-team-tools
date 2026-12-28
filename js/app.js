@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.392';
+  const APP_VERSION = 'v10.393';
 
   const state = {
     devices: [],
@@ -9154,7 +9154,10 @@
   }
 
   function authHeaders(extra) {
-    const h = { 'x-device-id': deviceId() };
+    /* v10.393: معرّف الجهاز بيفضل على الجهاز لحد ما الشخص يدخل بكود الموظف —
+       قبل كده مفيش أي معرّف بيتبعت للسيرفر، فمفيش صفوف أجهزة مجهولة بتتخلق */
+    const linked = (() => { try { return deviceLinked(); } catch (e) { return false; } })();
+    const h = linked ? { 'x-device-id': deviceId() } : {};
     const t = deviceToken();
     if (t) h['x-member-token'] = t;
     try {
@@ -9656,7 +9659,16 @@
   }
 
   /* v10.74: هوية الجهاز بقت الأساس — كود الفريق اتشال من المسارات */
-  function deviceLinked() { return !!(myMember() || localStorage.getItem('dl.deviceToken') || adminCode()); }
+  /* v10.393: «الجهاز متوصل» يعني الشخص دخل بكود الموظف فعلًا — مش مجرد توكن محلي مولّد */
+  function deviceLinked() {
+    try { if (myMember() && myMember().memberId) return true; } catch (e) {}
+    try { if (localStorage.getItem('dl.deviceLinked') === '1') return true; } catch (e) {}
+    try { if (adminCode()) return true; } catch (e) {}
+    return false;
+  }
+  function setDeviceLinked(on) {
+    try { if (on) localStorage.setItem('dl.deviceLinked', '1'); else localStorage.removeItem('dl.deviceLinked'); } catch (e) {}
+  }
 
   function myMember() {
     if (previewOn()) return previewMember();
@@ -9914,6 +9926,7 @@
         return;
       }
       if (!res.ok) { try { dlog('join_fail', { status: res.status, code: String((data && data.error) || '').slice(0, 30) }); } catch (e2) {} joinStatus(T('syncFailFriendly'), true); return; }
+      setDeviceLinked(true);
       joinState = 'pending';
       setJoinPending(true);
       joinStatus('');
@@ -9986,7 +9999,14 @@
     const codeEl = $('#teamCode');
     const nameEl = $('#teamName');
     const code = ((codeEl && codeEl.value) || localStorage.getItem('dl.teamCode') || '').trim();
-    const deviceOk = !!(myMember() || deviceToken() || adminCode());
+    const deviceOk = deviceLinked();
+    /* v10.393: ممنوع أي تسجيل جهاز على السيرفر قبل ما الشخص يدخل بكود الموظف.
+       كود التيم لوحده مش هوية — المعرّف المحلي بيفضل على الجهاز بس. */
+    if (!deviceOk) {
+      if (!silent) { toast(T('syncNeedJoin'), true); try { if (codeEl) codeEl.blur(); } catch (e) {} }
+      try { renderJoin(); } catch (e) {}
+      return;
+    }
     if (!code && !deviceOk) {
       if (!silent) { toast(T('syncNeedCode'), true); if (codeEl) codeEl.focus(); }
       return;
@@ -10141,7 +10161,8 @@
 
   function autoSync() {
     if (previewOn()) return;
-    if (!localStorage.getItem('dl.teamCode') && !(myMember() || deviceToken())) return;
+    /* v10.393: المزامنة التلقائية بتبدأ بعد الدخول بكود الموظف بس — مش بمجرد كود التيم */
+    if (!deviceLinked()) return;
     if (!navigator.onLine || document.hidden) return;
     syncNow(null, null, true);
   }
@@ -12799,6 +12820,7 @@
     try {
       localStorage.removeItem('dl.member');
       localStorage.removeItem('dl.deviceToken');
+      try { setDeviceLinked(false); } catch (e) {}
       localStorage.removeItem('dl.deviceId');
       localStorage.removeItem('dl.needCode');
       localStorage.setItem('dl.joinState', '');
