@@ -968,8 +968,73 @@
     return { text: best.text, fields: best.fields, skew: pre.skew, confidence: best.conf, rot: best.rot };
   }
 
+  /* v10.354: قراءة مزدوجة — كل سطر IMEI/سيريال بيتقرا لوحده من شريط الصف بتاعه،
+     وبعدين نقارن مع القراءة العامة. الاختلاف = «مش متأكد»، مش تخمين. */
+  async function readIdBands(canvas, opts) {
+    const out = { rows: [], scale: 1, used: false };
+    let wres = null;
+    try { wres = await words(canvas, { target: (opts && opts.target) || 1600 }); } catch (e) { return out; }
+    const sc = wres.scale || 1;
+    const ws = (wres.words || []).slice();
+    if (!ws.length) return out;
+    /* تجميع الكلمات في سطور حسب المركز الرأسي */
+    const lines = [];
+    ws.forEach((w) => {
+      const cy = (w.y0 + w.y1) / 2;
+      const h = Math.max(2, w.y1 - w.y0);
+      let L = null;
+      for (let i = 0; i < lines.length; i++) {
+        if (Math.abs(lines[i].cy - cy) <= Math.max(h, lines[i].h) * 0.65) { L = lines[i]; break; }
+      }
+      if (!L) { L = { cy: cy, h: h, words: [] }; lines.push(L); }
+      L.words.push(w);
+      L.cy = (L.cy * (L.words.length - 1) + cy) / L.words.length;
+      L.h = Math.max(L.h, h);
+    });
+    lines.forEach((L) => {
+      L.words.sort((a, b) => a.x0 - b.x0);
+      L.text = L.words.map((w) => w.t).join(' ');
+    });
+    lines.sort((a, b) => a.cy - b.cy);
+    const pick = [];
+    lines.forEach((L, i) => {
+      const t = String(L.text || '');
+      const isImei = /IME|MEID|WME/i.test(t) || /(\d[\d\s]{12,20}\d)/.test(t);
+      const isSerial = /SERIAL|SERIA1|SER1AL|S\s*[\/1I|]\s*N|\bSN\b/i.test(t);
+      if (!isImei && !isSerial) return;
+      pick.push({ L: L, kind: isImei ? 'imei' : 'serial', i: i });
+    });
+    if (!pick.length) return out;
+    out.used = true;
+    const cw = canvas.width, ch = canvas.height;
+    for (let k = 0; k < Math.min(pick.length, 4); k++) {
+      const it = pick[k];
+      const L = it.L;
+      const pad = L.h * 0.55;
+      const x0 = Math.max(0, Math.min.apply(null, L.words.map((w) => w.x0)) / sc - pad);
+      const x1 = Math.min(cw, Math.max.apply(null, L.words.map((w) => w.x1)) / sc + pad);
+      const y0 = Math.max(0, (L.cy - L.h / 2) / sc - pad);
+      const y1 = Math.min(ch, (L.cy + L.h / 2) / sc + pad);
+      const bw = Math.max(20, x1 - x0), bh = Math.max(10, y1 - y0);
+      const zoom = Math.max(1, Math.min(5, 1400 / bw));
+      const c2 = document.createElement('canvas');
+      c2.width = Math.round(bw * zoom); c2.height = Math.round(bh * zoom);
+      const cx2 = c2.getContext('2d');
+      cx2.imageSmoothingQuality = 'high';
+      try { cx2.drawImage(canvas, x0, y0, bw, bh, 0, 0, c2.width, c2.height); } catch (e) { continue; }
+      let f = null;
+      try {
+        const r = await recognize(c2, null, { rotations: false, confirm: false, target: 1500 });
+        f = (r && r.fields) || null;
+      } catch (e) { f = null; }
+      out.rows.push({ kind: it.kind, text: String(L.text || ''), fields: f || {}, y: Math.round(L.cy) });
+    }
+    return out;
+  }
+
   window.OCR = {
     recognize: recognize,
+    readIdBands: readIdBands,
     parse: parse,
     extractIds: extractIds,
     preprocess: preprocess,
