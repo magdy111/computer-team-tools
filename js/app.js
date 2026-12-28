@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.483';
+  const APP_VERSION = 'v10.484';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -17121,12 +17121,14 @@
       notifOpen: vis('#notifSheet'),
       reqForm: vis('#reqForm'),
       anySheet: vis('#settings') || vis('#detail') || vis('#notifSheet') || vis('#rvSheet'),
-      ask: (function () { try { const o = $('#askOv'); return !!(o && !o.hidden); } catch (e) { return false; } })()
+      ask: (function () { try { const o = $('#askOv'); return !!(o && !o.hidden); } catch (e) { return false; } })(),
+      nav: scr + '|' + ((vis('#settings') || vis('#detail') || vis('#notifSheet') || vis('#rvSheet') || vis('#searchSheet') || vis('#reqSheet') || vis('#uploadSheet')) ? 's' : '')
     };
   }
   /* المتوقع لكل عنصر: اسم الحقل اللي لازم يتغير + شرح بالعربي */
   function actExpect(id) {
     if (id && id.indexOf('tab:') === 0) return { f: 'scr', say: 'الشاشة تتغير' };
+    if (id && id.indexOf('dnav:') === 0) return { f: 'nav', say: 'تفتح الشاشة أو الشيت الصح' };
     const map = {
       btnSync: { f: 'syncAt', say: 'آخر مزامنة يتغير' },
       btnReqRefresh: { f: 'reqs', say: 'الطلبات تتحدث' },
@@ -17182,6 +17184,7 @@
     if (!el) return '';
     if (el.dataset && el.dataset.tab) return 'tab:' + el.dataset.tab;
     if (el.dataset && el.dataset.id && el.classList && el.classList.contains('dev')) return 'rec';
+    if (el.dataset && el.dataset.d) return 'dnav:' + el.dataset.d;
     const inner = el.querySelector ? el.querySelector('input[id]') : null;
     return el.id || (inner ? inner.id : '');
   }
