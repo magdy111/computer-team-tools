@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.361';
+  const APP_VERSION = 'v10.362';
 
   const state = {
     devices: [],
@@ -8547,6 +8547,7 @@
       }
     } catch (e) {
       showCropFail(true, 'whole');
+      try { toast(T('readFailedWhole'), true); } catch (e2) {}
       /* v10.262: استثناء وسط القراية ما يمسحش اللي كان مكتوب */
       try {
         const pd = JSON.parse(prevDraft || '{}');
@@ -8781,7 +8782,7 @@
         el.hidden = false;
         dlog('force_update', { mine: mine, min: min });
       }
-    } catch (e) {}
+    } catch (e) { softFail('checkMinVersion', e, 'updCheckFail'); }
   }
 
   async function checkAppVersion() {
