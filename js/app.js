@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.434';
+  const APP_VERSION = 'v10.435';
 
   const state = {
     devices: [],
@@ -4801,6 +4801,10 @@
         state.forceDup = false;
         clearDraft();
         resetTransientState();
+        /* v10.435: الشيت المفتوح يتعاد رسمه من السجل بعد الحفظ — كان بيفضل بقيم وقت الفتح */
+        try {
+          if (!$('#detail').hidden && state.detailId === upd.id) { openDetail(upd.id); }
+        } catch (e) {}
         state.camAutoDone = false;
         afterSaveFlow();
         haptic('save');
@@ -5379,7 +5383,7 @@
       ['IMEI 1', d.imei1, true],
       ['IMEI 2', d.imei2 || T('dNone'), true],
       [T('colSR'), srText(d) || T('dNone'), true],
-      [T('colColour'), colourLabel(d.colour) || T('dNone'), false],
+      [T('colColour'), colourBoxLabel(d.colour, d.name) || T('dNone'), false],
       [T('colSerial'), d.serial || T('dNone'), true],
       [T('dCode'), d.code || T('dNone'), true],
       [T('colBarcode'), d.barcode || T('dNone'), true],
