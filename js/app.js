@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.453';
+  const APP_VERSION = 'v10.454';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -442,7 +442,8 @@
     if (!t) return '';
     let h = 0;
     for (let i = 0; i < t.length; i++) { h = (h * 31 + t.charCodeAt(i)) % 360; }
-    const s = 48, l = 52;
+    /* v10.454: ألوان مشتقة هادية (تشبع منخفض) — مش عايزين شيب أخضر مشبع لاسم مش معروف */
+    const s = 26, l = 46;
     const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
     const f = (n) => {
       const k = (n + h / 30) % 12;
