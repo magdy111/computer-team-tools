@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.316';
+  const APP_VERSION = 'v10.317';
 
   const state = {
     devices: [],
@@ -630,7 +630,10 @@
     if (modelFromCode(base)) return base;
     const map = { S: ['3', '9', '5'], '3': ['S', '8'], O: ['0'], I: ['1'], B: ['8'], Z: ['2'], G: ['6'], Q: ['0'], T: ['7'], L: ['1'],
       '9': ['S'], '5': ['S'], '0': ['O'], '1': ['I', 'L'], '8': ['B'], '2': ['Z'], '6': ['G'], '7': ['T'] };
-    const hit = (v) => !!(modelFromCode(v) || modelFromCode(v.replace(/\/.*$/, '')));
+    /* v10.317: كود بنمط ماركة صريح (CPH2831/RMX5566/SM-A376B) بيترجّح بالحرف حتى لو
+       مش في الكتالوج — وإلا كان هياخد أقرب كود غلط من الكتالوج */
+    const FAM = /^(CPH\d{4}|RMX\d{4,5}|SM-[A-Z]\d{3}[A-Z0-9\/]{0,5})$/;
+    const hit = (v) => !!(modelFromCode(v) || modelFromCode(v.replace(/\/.*$/, '')) || FAM.test(v));
     const spots = [];
     for (let i = 0; i < c.length; i++) {
       const opts = map[c[i]];
