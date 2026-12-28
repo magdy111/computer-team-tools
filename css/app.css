@@ -2287,3 +2287,9 @@ body:has(.sheet-modal:not([hidden])) .tabbar{pointer-events:none}
 /* v10.419: رسالة سبب فشل التحديث الإجباري */
 .forceupd-card .ferr{color:#F5C542;font-size:12px;line-height:1.7;text-align:center}
 .forceupd-card .ferr[hidden]{display:none}
+
+/* v10.420: السويتشات كانت كلها بتاخد مكان الشيت كله (input position:absolute من غير
+   أب متحدد)، فآخر سويتش كان بياخد كل الدوسات. كل input بيتحصر في السويتش بتاعه. */
+.sw{position:relative}
+.setrow{position:relative}
+.sw input{position:absolute;inset:0;width:100%;height:100%;margin:0}
