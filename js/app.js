@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.283';
+  const APP_VERSION = 'v10.284';
 
   const state = {
     devices: [],
@@ -48,7 +48,7 @@
     return sum % 10 === 0;
   }
 
-  /* v10.283: تصحيح رقم واحد — 14 رقم ناقص رقم التحقق، أو 16 رقم فيه رقم زيادة */
+  /* v10.284: تصحيح رقم واحد — 14 رقم ناقص رقم التحقق، أو 16 رقم فيه رقم زيادة */
   function imeiRepair(v) {
     const d = String(v || '').replace(/\D/g, '');
     if (!d) return '';
@@ -1494,7 +1494,7 @@
       let unsure = (state.unsure && state.unsure[r.k]) || (conf && conf.level === 'conflict');
       let val = r.k === 'storage' ? (d.storage || d.ram) : d[r.k];
       /* نفس قواعد الكارت بالظبط: IMEI لازم Luhn، والسيريل الملتبس «مش متأكد»، وفئة غلط تبقى برتقالي */
-      /* v10.283: رقم مش سليم مايتخبّاش — بيتعرض بعلامة «مش متأكد» عشان المستخدم يراجعه */
+      /* v10.284: رقم مش سليم مايتخبّاش — بيتعرض بعلامة «مش متأكد» عشان المستخدم يراجعه */
       if (r.k === 'imei1' || r.k === 'imei2') { if (val && !luhn(val)) { const fx = imeiRepair(val); if (fx) val = fx; else unsure = true; } }
       if (r.k === 'serial' && val && serialAmbiguous(val)) unsure = true;
       if (r.k === 'storage' && val) { const chk = srCheck(d); if (chk && !chk.ok) unsure = true; }
@@ -5097,8 +5097,10 @@
       cx.drawImage(img, 0, 0, c.width, c.height);
       const still = { src: c, w: c.width, h: c.height };
       let box = null;
-      /* v10.176: كاشف الملصق (باركود + كثافة حواف) الأول، وبعده الطرق القديمة */
-      try { box = detectSticker(still); } catch (e) { box = null; }
+      /* v10.284: الإطار التلقائي من كثافة النص الأول (بيقع على الملصق نفسه)،
+         وبعده كاشف الباركود والطرق القديمة */
+      try { box = textBandBox(still); } catch (e) { box = null; }
+      if (!box || !box.vw || !box.vh) { try { box = detectSticker(still); } catch (e) { box = null; } }
       if (!box || !box.vw || !box.vh) { try { box = detectLabelAdaptive(still); } catch (e) { box = null; } }
       if (!box || !box.vw || !box.vh) { try { box = labelBoxStill(still); } catch (e) { box = null; } }
       if (!box || !box.vw || !box.vh) {
@@ -5474,7 +5476,7 @@
     const t0 = Date.now();
     const before = Object.assign({}, state.draft);
     const pass = (readPasses || []).length;
-    /* v10.283: أول قراءة على الصورة الأصلية بدقتها الكاملة — الفلاتر للتمريرات اللي بعدها */
+    /* v10.284: أول قراءة على الصورة الأصلية بدقتها الكاملة — الفلاتر للتمريرات اللي بعدها */
     const variant = pass === 0 ? lastStill : stillVariant(lastStill, pass % 5);
     let fields = {};
     try {
@@ -5492,7 +5494,7 @@
     });
     Object.keys(merged.fields).forEach((k) => {
       if (manual[k]) { merged.fields[k] = before[k]; return; }
-      /* v10.283: قيمة قديمة من قراءة سابقة مايفضلش عالقة لو القراءة الجديدة بتقول غيرها.
+      /* v10.284: قيمة قديمة من قراءة سابقة مايفضلش عالقة لو القراءة الجديدة بتقول غيرها.
          القراءة الجديدة هي الأساس، والخلاف بس بيعلّم الحقل «مش متأكد». */
       const fresh = fields[k] || '';
       if (!fresh) return;
@@ -5507,7 +5509,7 @@
       }
     });
     try { applyOcrFields(merged.fields, 90, true); } catch (e) {}
-    /* v10.283: تأكيد حقول المواصفات بعد الدمج (الرام كانت بتضيع في المسار ده) */
+    /* v10.284: تأكيد حقول المواصفات بعد الدمج (الرام كانت بتضيع في المسار ده) */
     try {
       const iph2 = /iphone|ipad|apple/i.test(String(merged.fields.model || '') + ' ' + String(state.draft.code || ''));
       if (merged.fields.ram && !state.draft.ram && !iph2) setDraftField('ram', String(merged.fields.ram));
@@ -5661,7 +5663,7 @@
       }
       f = applyBrandFixes(f);
     } catch (e) {}
-    /* v10.283: تصحيح رقم IMEI قبل الحفظ + تعليم غير السليم «مش متأكد» بدل رميه */
+    /* v10.284: تصحيح رقم IMEI قبل الحفظ + تعليم غير السليم «مش متأكد» بدل رميه */
     try {
       if (f) {
         ['imei1', 'imei2'].forEach((k) => {
@@ -5714,7 +5716,7 @@
       if (pickCode !== String(f.model).toUpperCase()) state.codeFixedFrom = String(f.model).toUpperCase();
     }
     if (f.storage && !d.storage) { setDraftField('storage', String(f.storage)); filled.push(T('lStorage')); }
-    /* v10.283: الرام مش لآيفون — الحكم من كود/اسم القراءة نفسها مش من الاسم اللي اتكتب قبل كده */
+    /* v10.284: الرام مش لآيفون — الحكم من كود/اسم القراءة نفسها مش من الاسم اللي اتكتب قبل كده */
     const iphRead = /iphone|ipad|apple/i.test(String(f.model || '') + ' ' + String(f.name || '') + ' ' + String(d.code || ''));
     if (f.ram && !d.ram && !iphRead) { setDraftField('ram', String(f.ram)); filled.push(T('lRam')); }
     if (f.colour && !d.colour) { setDraftField('colour', f.colour); filled.push(T('lColour')); }
@@ -6011,7 +6013,7 @@
     return { vx: best.x * k, vy: best.y * k, vw: best.w * k, vh: best.h * k, frac: best.frac, adaptive: true };
   }
 
-  /* v10.283: توسيع التباين (1%–99%) — الملصق اللي نوره مش متساوي بيتقرا غلط
+  /* v10.284: توسيع التباين (1%–99%) — الملصق اللي نوره مش متساوي بيتقرا غلط
      من غير التوسيع، والتوسيع ظبّط قراءة الـIMEI على صورة سامسونج الحقيقية */
   function boostContrast(cv) {
     try {
@@ -6036,7 +6038,7 @@
     return cv;
   }
 
-  /* v10.283: كثافة الحروف/التباين جوه صندوق — المعيار الصح لاختيار منطقة الملصق */
+  /* v10.284: كثافة الحروف/التباين جوه صندوق — المعيار الصح لاختيار منطقة الملصق */
   function inkScore(still, box) {
     try {
       if (!box || !box.vw || !box.vh) return 0;
@@ -6060,7 +6062,7 @@
     } catch (err) { return 0; }
   }
 
-  /* v10.283: صندوق الملصق من كثافة النص — الشريط اللي فيه أعلى تباين/نص صغير
+  /* v10.284: صندوق الملصق من كثافة النص — الشريط اللي فيه أعلى تباين/نص صغير
      (الملصق نصه أسود على أبيض ومزحوم). بيرجّع إحداثيات الصورة الكاملة. */
   function textBandBox(still) {
     try {
@@ -6105,7 +6107,7 @@
         }
       }
       if (!best || !(best.mean > 0)) return null;
-      /* v10.283: نمدّد الشريط فوق وتحت طول ما لسه فيه نص — الملصق كله (موديل/لون/سيريال/IMEI)
+      /* v10.284: نمدّد الشريط فوق وتحت طول ما لسه فيه نص — الملصق كله (موديل/لون/سيريال/IMEI)
          مش الشريط الأكثف بس */
       const ext = best.mean * 0.28;
       let y0 = best.y0, y1 = best.y1;
@@ -6139,7 +6141,7 @@
       const vx = x0 * k2, vy = y0 * k2;
       const vw = Math.max(20, (x1 - x0 + 1) * k2), vh = Math.max(16, (y1 - y0 + 1) * k2);
       if (vw / still.w < 0.35 || vh / still.h < 0.035) return null;
-      /* v10.283: سطور النص جوّه الشريط من بروفايل الطاقة — كل سطر يتقرا لوحده بتكبير عالي */
+      /* v10.284: سطور النص جوّه الشريط من بروفايل الطاقة — كل سطر يتقرا لوحده بتكبير عالي */
       const lines = [];
       const lth = best.mean * 0.25;
       let ly0 = -1;
@@ -6663,7 +6665,7 @@
     return out;
   }
 
-  /* v10.283: سطور الملصق من مواضع الكلمات نفسها (IMEI/SN/MODEL/COLOR/GB) —
+  /* v10.284: سطور الملصق من مواضع الكلمات نفسها (IMEI/SN/MODEL/COLOR/GB) —
      الإحداثيات بإحداثيات الصورة الكاملة. ده بيحل مشكلة الإطار اللي كان يقع تحت الملصق */
   async function anchorRows(still) {
     try {
@@ -6707,7 +6709,7 @@
         if (!ln) { ln = { cy: cy, ws: [] }; lines.push(ln); }
         ln.ws.push(w);
       });
-      /* v10.283: ناخد كل السطور بين أول وآخر سطر فيه لافتة (الملصق كتلة واحدة) */
+      /* v10.284: ناخد كل السطور بين أول وآخر سطر فيه لافتة (الملصق كتلة واحدة) */
       const sortedL = lines.slice().sort((a, b) => a.cy - b.cy);
       let firstA = -1, lastA = -1;
       sortedL.forEach((L, i) => {
@@ -6758,7 +6760,7 @@
     /* v10.211: المربع البصري للعرض بس — التحليل بيمشي على صندوق الكشف فين ما كان.
        لو مفيش صندوق، نقرا الفريم كامل (مش منطقة المربع). */
     const fr = guideFrame(still);
-    /* v10.283: المسار الأساسي = شريط النص (اتأكد على صور سامسونج). مسار الكلمات
+    /* v10.284: المسار الأساسي = شريط النص (اتأكد على صور سامسونج). مسار الكلمات
        (anchorRows) للصور اللي مفيش فيها شريط نص واضح بس — عشان مايغلطش اللي شغال */
     let bandProbe = null;
     try { bandProbe = textBandBox(still); } catch (e) { bandProbe = null; }
@@ -6784,7 +6786,7 @@
       box = { vx: still.w * 0.07, vy: still.h * 0.14, vw: still.w * 0.86, vh: still.h * 0.62, center: true };
       out.noLabelInside = true;
     }
-    /* v10.283: الإطار التلقائي بالكثافة النصية — الملصق نفسه مش نص الصورة */
+    /* v10.284: الإطار التلقائي بالكثافة النصية — الملصق نفسه مش نص الصورة */
     try {
       const band = (box && box.anchors) ? null : bandProbe;
       if (band) {
@@ -6820,10 +6822,10 @@
       const k = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (k.length >= 8) out.serialVotes[k] = (out.serialVotes[k] || 0) + 1;
     };
-    /* v10.283: تصويت على الـIMEI — القراءة بتمر على أكتر من قصّة، والقصة الغلط ممكن
+    /* v10.284: تصويت على الـIMEI — القراءة بتمر على أكتر من قصّة، والقصة الغلط ممكن
        تجيب رقم سليم الـLuhn بس غلط. الرقم اللي بيتكرر في نفس الخانة هو الصح. */
     const iv = { imei1: {}, imei2: {} };
-    const pv = {};   /* v10.283: أصوات الأرقام الملتبسة (رقم واحد من غير لافتة) */
+    const pv = {};   /* v10.284: أصوات الأرقام الملتبسة (رقم واحد من غير لافتة) */
     const ivote = (k, v) => { if (!v) return; iv[k][v] = (iv[k][v] || 0) + 1; };
     const merge = (f) => {
       if (!f) return;
@@ -6860,15 +6862,15 @@
         const bx = bcv.getContext('2d');
         bx.imageSmoothingQuality = 'high';
         bx.drawImage(still.src, sx0, sy0, sw0, sh0, 0, 0, bw, bh);
-        /* v10.283: الملصق اللي اتحدد بالكثافة النصية بنوسّع تباينه قبل القراءة */
+        /* v10.284: الملصق اللي اتحدد بالكثافة النصية بنوسّع تباينه قبل القراءة */
         if (box.textDensity) boostContrast(bcv);
-        /* v10.283: الملصق المعدول مش محتاج تدوير — التدوير بيختار قراءة أوحش بنتيجة أعلى */
+        /* v10.284: الملصق المعدول مش محتاج تدوير — التدوير بيختار قراءة أوحش بنتيجة أعلى */
         const oBox = await ocrT(bcv, { rotations: !box.textDensity, confirm: false, target: 1600 });
         merge(oBox && oBox.fields);
         logEvent('read_stage', { stage: useFrame ? 'frame' : 'box', w: bw, h: bh, ms: Date.now() - t0, got: !!(oBox && oBox.fields && oBox.fields.imei1) });
       }
     } catch (e) { /* القراءة الكاملة فشلت — السطور هتكمّل */ }
-    /* v10.283: الملصق اتحدد صغير/غلط (أقل من ٢٠٪ من الصورة) والفريم فيه الملصق كامل —
+    /* v10.284: الملصق اتحدد صغير/غلط (أقل من ٢٠٪ من الصورة) والفريم فيه الملصق كامل —
        لو لسه مفيش IMEI، نقرا الفريم كامل مرة قبل ما نستسلم */
     if (!out.fields.imei1 && !out.fields.imei2) {
       try {
@@ -6886,7 +6888,7 @@
         }
       } catch (e) {}
     }
-    /* v10.283: تمرير البلاطات — منطقة الملصق واسعة ونصها صغير، فتقطيعها وقراءة كل
+    /* v10.284: تمرير البلاطات — منطقة الملصق واسعة ونصها صغير، فتقطيعها وقراءة كل
        بلاطة بتكبير ٢–٣× بيدي دقة أعلى بكتير من قراءة المنطقة كلها مرة واحدة */
     if (!out.fields.imei1 || !out.fields.imei2 || !out.fields.serial) {
       try {
@@ -6950,9 +6952,9 @@
         merge(o && o.fields);
       } catch (e) { /* سطر واحد فشل مش يوقف الباقي */ }
     }
-    /* v10.283: الحسم من التصويت + منع نفس الرقم في الخانتين */
+    /* v10.284: الحسم من التصويت + منع نفس الرقم في الخانتين */
     try {
-      /* v10.283: كل رقم بياخد أصوات لكل خانة على حدة. الرقم اللي بيتكرر في الخانة
+      /* v10.284: كل رقم بياخد أصوات لكل خانة على حدة. الرقم اللي بيتكرر في الخانة
          التانية أكتر منه في الأولى = رقم IMEI 2. الباقي = IMEI 1. */
       const vals = {};
       Object.keys(iv.imei1).forEach((v) => { vals[v] = vals[v] || { s1: 0, s2: 0 }; vals[v].s1 += iv.imei1[v]; });
@@ -7799,7 +7801,7 @@
     try {
       const im = $('#cropImg');
       const nw = im.naturalWidth || 1, nh = im.naturalHeight || 1;
-      /* v10.283: القراءة على الصورة الأصلية بدقتها الكاملة — نفس مسار الكاميرا بالظبط
+      /* v10.284: القراءة على الصورة الأصلية بدقتها الكاملة — نفس مسار الكاميرا بالظبط
          (قص مصغّر كان بيضيّع الـIMEI والسيريال) */
       const base = cropCanvas(im, 0, 0, nw, nh, 1);
       const still = { src: base, w: base.width, h: base.height, kind: 'canvas' };
@@ -7820,7 +7822,7 @@
       if (res === 'TIMEOUT') { timedOut = true; res = null; }
       try { await applyKnowledge(); } catch (e) {}
       if (res && res.fields) applyOcrFields(res.fields, 90, true);
-      /* v10.283: تأكيد المواصفات (الرام بتضيع في مسار «من الصور») */
+      /* v10.284: تأكيد المواصفات (الرام بتضيع في مسار «من الصور») */
       try {
         const ff = (res && res.fields) || {};
         const iph3 = /iphone|ipad|apple/i.test(String(ff.model || '') + ' ' + String(state.draft.code || ''));
@@ -13611,7 +13613,7 @@
               try {
                 const fr0 = await analyzeStill(capStill(shot0), () => {});
                 const ff0 = (fr0 && fr0.fields) || {};
-                /* v10.283: أي حقل مقروء = مفيش «ملصق مش موجود» — ممنوع نمسح شغل صح */
+                /* v10.284: أي حقل مقروء = مفيش «ملصق مش موجود» — ممنوع نمسح شغل صح */
                 const anyField = !!(ff0.imei1 || ff0.imei2 || ff0.name || ff0.serial || ff0.code);
                 if (ff0.imei1 && luhn(ff0.imei1)) {
                   fullOk = true;
@@ -14822,7 +14824,7 @@
     const key = String(k).slice(0, 40);
     map[key] = (map[key] || 0) + 1;
   }
-  /* v10.283: تقرير محاولة قراءة صغير (≤٢ كيلو، من غير صور) — بيتبعت مع اللوج اليومي */
+  /* v10.284: تقرير محاولة قراءة صغير (≤٢ كيلو، من غير صور) — بيتبعت مع اللوج اليومي */
   function capReport(rep) {
     try {
       const o = logRead();
