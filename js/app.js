@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.390';
+  const APP_VERSION = 'v10.391';
 
   const state = {
     devices: [],
@@ -14019,6 +14019,10 @@
         setRow(T('deviceOne'), (devLabel() || '—') + ' · ' + (uaInfo().os || '—')) +
         setBtn(T('statsRow'), 'btnReadStats') +
         '<div class="setrow"><span>' + esc(T('learnDataUp')) + '</span><b class="setval" id="mlUseVal" dir="auto">' + esc(mlUsageLabel()) + '</b></div>' +
+        setRow(T('learned'), num((learnedCache || []).length)) +
+        setRow(T('corrLearned'), num(corrCount())) +
+        setRow(T('regionsLearned'), num(regionCount())) +
+        setDesc(T('dscLearned')) +
         (shellDiagReady() ? setBtn(T('diagApp'), 'btnDiagApp') : '') +
         setBtn(T('logSend'), 'btnLogNow') + setDesc(T('logSendDesc')) +
         setBtn(T('logDownload'), 'btnDlog') +
@@ -14026,11 +14030,6 @@
         setBtn(T('corrClear'), 'btnClearCorr', 'danger') +
         setBtn(T('resetDefaults'), 'btnResetDefaults'), 'diag') +
       (shellReady() ? settingsGroup(T('setGroupDevice'), setBtn(T('setupRow'), 'btnSetup')) : '') +
-      settingsGroup(T('setGroupLearnStats'),
-        setRow(T('learned'), num((learnedCache || []).length)) +
-        setRow(T('corrLearned'), num(corrCount())) +
-        setRow(T('regionsLearned'), num(regionCount())) +
-        setDesc(T('dscLearned'))) +
       '';
 
     const el = $('#settings');
