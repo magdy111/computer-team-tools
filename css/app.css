@@ -2342,3 +2342,20 @@ input::placeholder,textarea::placeholder{color:#8A9BAA !important;opacity:1 !imp
 .tab span{font-size:12px}
 #pvExit{font-size:12px}
 #fieldsCard .chips button,#fieldsCard .chips .fchip,.chips.cols button,.chips.cols .colpill{min-height:44px;min-width:44px}
+
+/* ===== v10.468: عرض ضيق جدًا + حد أقصى للعرض على الديسكتوب ===== */
+/* تصميم-٣٨: عند ٢٠٠٪ تكبير اسم التطبيق كان بيتقص لعمود فاضي — الاسم بيتشال والعدّاد يفضل */
+@media (max-width: 340px){
+  /* عند العرض الضيق: الهيدر سطرين — العدّاد سطر كامل فوق، والأزرار سطر تحته.
+     مفيش عمود فاضي ومفيش نص مقصوص. */
+  .topbar{display:flex;flex-wrap:wrap;padding-inline:8px;gap:4px 6px;height:auto}
+  .brand{flex:1 1 100%;min-width:0;gap:6px}
+  #appTitle{display:none}
+  .brand-text{min-width:0;flex:1 1 auto;display:block;overflow:visible}
+  #appSub{display:block;white-space:normal;overflow:visible;text-overflow:clip;font-size:12px;line-height:1.3;max-width:none}
+  .topactions{flex:0 0 auto;gap:6px;margin-inline-start:auto}
+}
+/* تصميم-٣٥: ديسكتوب مفيش حد أقصى للعرض — المحتوى بيتمدد ١٢٧٩px */
+@media (min-width: 900px){
+  .screen{max-width:760px;margin-inline:auto;width:100%}
+}
