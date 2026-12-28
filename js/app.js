@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.344';
+  const APP_VERSION = 'v10.345';
 
   const state = {
     devices: [],
@@ -314,6 +314,7 @@
     const nsIn = $('#nsSearch');
     if (nsIn) nsIn.placeholder = T('searchBrandPh');
     $('#camIdleTxt').textContent = T('camIdle');
+    try { const _it = $('#camIdleTip'); if (_it) _it.textContent = T('camIdleTip'); } catch (e) {}
     $('#camHeadTxt').textContent = T('camHead');
     const backLbl = $('#camBackLbl');
     if (backLbl) backLbl.textContent = T('rvBack'); else $('#camToggle').textContent = T('rvBack');
@@ -6654,6 +6655,38 @@
     }
   }
 
+  /* v10.345: فحص وصول الفريمات — لو البث اتقطع الشاشة متفضلش «الكاميرا جاهزة» وصورة سودا */
+  function startCamStallWatch() {
+    try { clearInterval(window.__camStall); } catch (e) {}
+    let last = -1, stuck = 0;
+    window.__camStall = setInterval(() => {
+      try {
+        const v = $('#cam');
+        let live = false;
+        try { live = !!(window.Scanner && Scanner.isActive && Scanner.isActive()); } catch (e) { live = false; }
+        if (!v || !live) { clearInterval(window.__camStall); return; }
+        if (v.paused) return;
+        const t = v.currentTime;
+        if (t === last) stuck++; else { stuck = 0; last = t; }
+        if (stuck >= 4 && v.readyState < 3) {
+          stuck = 0;
+          const el = $('#camState');
+          if (el) { el.className = 'chip'; el.textContent = T('camStalledShort'); }
+          try { showHint(T('camStalled'), 'warn'); } catch (e) {}
+          try { const b = $('#btnStart'); if (b) { b.hidden = false; b.querySelector('span').textContent = T('camStart'); } } catch (e) {}
+        }
+      } catch (e) {}
+    }, 1200);
+  }
+  /* v10.345: شريط حالة الكاميرا لازم يرجع لحالته بعد أي قراءة — كان بيفضل «جارٍ قراءة الصورة…» للأبد */
+  function camChipReset() {
+    const el = $('#camState');
+    if (!el) return;
+    let live = false;
+    try { live = !!(window.Scanner && Scanner.isActive && Scanner.isActive()); } catch (e) { live = false; }
+    el.className = live ? 'chip live' : 'chip';
+    el.textContent = live ? T('camLive') : T('camIdle');
+  }
   let shotWatchdog = 0;
   function showShotProgress(on, pct, text) {
     const box = $('#shotProg'), bar = $('#shotProgBar'), lab = $('#shotProgL');
@@ -13805,6 +13838,7 @@
         dlog('cam_stop');
         Scanner.stop();
         stopWatchdogs();
+        try { clearInterval(window.__camStall); } catch (e) {}
         clearHint();
         $('#camWrap').classList.add('idle');
         $('#camState').className = 'chip';
@@ -13819,7 +13853,7 @@
       }
       const ok = await Scanner.start($('#cam'), handleCode, (st) => {
         const el = $('#camState');
-        if (st === 'live') { $('#btnShot').disabled = false; el.className = 'chip live'; el.textContent = T('camLive'); showHint(T('camHintLive'), 'info'); const fb = $('#btnCamFallback'); if (fb) fb.hidden = true; }
+        if (st === 'live') { try { clearTimeout(window.__camStartWd); } catch (e) {} $('#btnShot').disabled = false; el.className = 'chip live'; el.textContent = T('camLive'); showHint(T('camHintLive'), 'info'); const fb = $('#btnCamFallback'); if (fb) fb.hidden = true; }
         else if (st === 'starting') { el.className = 'chip'; el.textContent = T('camStarting'); }
         else if (st === 'denied') {
           $('#btnShot').disabled = true; el.className = 'chip'; el.textContent = T('camDeniedShort');
@@ -13833,10 +13867,26 @@
         else { el.className = 'chip'; el.textContent = T('camIdle'); }
       });
       dlog('cam_start', ok ? 'ok' : 'fail');
+      /* v10.345: لو الكاميرا عدّت ٦ ثواني ومفيش «live»، الشريط ميفضلش «جارٍ تشغيل الكاميرا…» */
+      try {
+        clearTimeout(window.__camStartWd);
+        window.__camStartWd = setTimeout(() => {
+          const el = $('#camState');
+          if (!el) return;
+          if (el.textContent === T('camStarting')) {
+            el.className = 'chip';
+            el.textContent = T('camErrorShort');
+            try { showHint(T('camError'), 'warn'); } catch (e) {}
+            try { showCamFallback(); } catch (e) {}
+            try { const b = $('#btnStart'); if (b) b.hidden = false; } catch (e) {}
+          }
+        }, 6000);
+      } catch (e) {}
       if (ok) {
         try { const st = Scanner.settings ? Scanner.settings() : null; dlog('cam_stream', { w: st && st.w, h: st && st.h, aspect: st && +((st.aspect || 0).toFixed(3)) }); } catch (e) {}
         setCamCollapsed(false);
         $('#camWrap').classList.remove('idle');
+        try { startCamStallWatch(); } catch (e) {}
         $('#btnStart span').textContent = T('camStop');
         $('#btnShot').disabled = false;
         $('#btnTorch').hidden = !Scanner.torchAvailable();
@@ -13969,6 +14019,8 @@
       dlog('shot_click');
       showShotProgress(true, 6, T('stepCapture'));
       jobSet('running', 6, T('stepCapture'));
+      /* v10.345: زرار الرجوع يبان مشغول أثناء القراءة بدل ما يبان مش مستجيب */
+      try { const tg = $('#camToggle'); if (tg) { tg.classList.add('busy'); tg.setAttribute('aria-busy', 'true'); } } catch (e) {}
       showLabelBox(null);
       clearHint();
       const setStep = (k) => { try { el.textContent = T(k); } catch (e) {} };
@@ -14430,7 +14482,7 @@
         if (state.draft.imei1 || state.draft.name || state.draft.serial) {
           el.className = 'chip live';
           el.textContent = T('stepDone');
-        }
+        } else { camChipReset(); }
         setTimeout(() => showShotProgress(false), 350);
         jobSet('done', 100, T('jobDone'));
         try {
@@ -14453,6 +14505,11 @@
       } finally {
         try { if (window.__shotWd) { clearTimeout(window.__shotWd); window.__shotWd = null; } } catch (e) {}
         if (shot) shot.disabled = false;
+        /* v10.345: مهما حصل، الشريط يرجع — ومفيش «جارٍ…» عالقة */
+        try { showShotProgress(false); } catch (e) {}
+        try { camChipReset(); } catch (e) {}
+        try { const tg = $('#camToggle'); if (tg) { tg.classList.remove('busy'); tg.removeAttribute('aria-busy'); } } catch (e) {}
+        try { if (state.job && state.job.state === 'running') jobSet('done', 100, T('jobDone')); } catch (e) {}
       }
     });
 
