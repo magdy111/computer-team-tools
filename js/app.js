@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.410';
+  const APP_VERSION = 'v10.411';
 
   const state = {
     devices: [],
@@ -159,25 +159,31 @@
     /* v10.407: التوست اللي فيه زرار (زي «التالي») بيقعد فوق الشاشة — ممنوع يغطي أزرار
        الشاشة ولا آخر خانة، وده كان بيحصل في شاشة المسح */
     if (actionLabel) {
-      /* v10.410: التوست اللي فيه زرار بياخد مكان حقيقي في التخطيط — بيتحط بعد شريط الحالة
-         (أو بعد الهيدر) ويدفع المحتوى لتحت، وعند الإخفاء المساحة بتترجع. مفيش تغطية لأي عنصر. */
+      /* v10.411: التوست بيفضل ثابت (عشان يبان دايمًا) وبندفع المحتوى بمساحة فاضية
+         بنفس ارتفاعه تحت شريط الحالة — فمفيش تغطية لأي عنصر والمحتوى بيتزق فعلًا */
       try {
         const bar0 = document.getElementById('previewBar');
         const hdr0 = document.querySelector('.topbar, #topbar, header');
         const anchor = (bar0 && bar0.getClientRects().length) ? bar0 : (hdr0 && hdr0.getClientRects().length ? hdr0 : null);
-        if (anchor && anchor.parentElement) {
-          anchor.parentElement.insertBefore(el, anchor.nextSibling);
-          el.classList.add('toast-inline');
-          el.style.top = '';
-          el.style.bottom = '';
-          clearTimeout(toastTimer);
-          toastTimer = setTimeout(() => {
-            el.hidden = true;
-            el.classList.remove('toast-inline');
-            try { document.body.appendChild(el); } catch (e) {}
-          }, 9000);
-          return;
-        }
+        const host = (anchor && anchor.parentElement) ? anchor.parentElement : document.body;
+        let sp = document.getElementById('toastSpacer');
+        if (!sp) { sp = document.createElement('div'); sp.id = 'toastSpacer'; sp.className = 'toast-spacer'; }
+        if (anchor) host.insertBefore(sp, anchor.nextSibling);
+        else host.insertBefore(sp, host.firstChild);
+        el.style.top = Math.max(0, Math.round((anchor ? anchor.getBoundingClientRect().bottom : 0))) + 'px';
+        el.style.bottom = 'auto';
+        el.style.width = 'calc(100% - 24px)';
+        el.style.maxWidth = 'none';
+        el.style.margin = '6px auto 0';
+        const h = (el.offsetHeight || 44) + 12;
+        sp.style.height = h + 'px';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.hidden = true;
+          const s2 = document.getElementById('toastSpacer');
+          if (s2) s2.remove();
+        }, 9000);
+        return;
       } catch (e) {}
       let topPx = 0;
       el.style.top = topPx + 'px';
