@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.336';
+  const APP_VERSION = 'v10.337';
 
   const state = {
     devices: [],
@@ -3358,6 +3358,8 @@
           const el = $('#camState');
           if (el && !Scanner.isActive()) { el.className = 'chip'; el.textContent = T('camDeniedShort'); }
           showHint(T('camDenied'), 'warn');
+          /* v10.337: رسالة واضحة بالخطوات بدل هينت صغير — الإذن لازم يتفتح من إعدادات المتصفح */
+          try { toast(T('camDeniedSteps'), true); } catch (e) {}
         }
       } catch (e) {}
     }, 900);
