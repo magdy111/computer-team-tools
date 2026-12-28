@@ -12,8 +12,8 @@
  "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.35-to-1.7.36.patch",
  "patchSize": 2636613,
  "patchSha256": "f2a609866de0cd9ab8f009f28b1ca041b5cca9ad53369e1c03ee4ca4d752b8cb",
- "notes": "التطبيق بقى بيحدّث نفسه: بيشوف النسخة الجديدة، بينزّل باتش صغير (٢.٦–٣.٢ ميجا بدل ٨.٣) يبني منه الأبك الجديد من الأبك المثبّت، يتأكد من الهاش، وبيسلّمه لمثبّت أندرويد — تأكيد واحد بس. وبيطلب إذن التثبيت مرة واحدة من الأول. الباتشات من 1.7.13 و1.7.32 و1.7.33 و1.7.34 و1.7.35 كلها بتوصل لـ1.7.36 مباشرة.",
- "notes_en": "The app now updates itself: it sees the new build, downloads a small patch (2.6-3.2 MB instead of 8.3), rebuilds the new APK from the installed one, checks the hash and hands it to the Android installer - one confirm. It asks for the install permission once, up front. Patches from 1.7.13, 1.7.32, 1.7.33, 1.7.34 and 1.7.35 all reach 1.7.36 directly.",
+ "notes": "التطبيق بقى بيحدّث نفسه: بيشوف النسخة الجديدة، بينزّل الفرق بس بين النسختين (٢.٦–٣.٢ ميجا بدل ٨.٣)، يبني الأبك الجديد من الأبك المثبّت، يتأكد من الهاش، وبيسلّمه لمثبّت أندرويد — تأكيد واحد بس، وإذن التثبيت بيطلبه مرة واحدة من الأول. ومعاه إصلاح الكاميرا: بيفتح كاميرا النظام من غير ما يشترط إذن الكاميرا بتاعه، ولو الإذن مطلوب فعلًا بيطلبه ويقول السبب بالظبط (مفيش كاميرا / مفيش تطبيق كاميرا / الإذن مقفول) مع زرار يفتح إعدادات التطبيق.",
+ "notes_en": "The app now updates itself: it sees the new build, downloads only the difference between the two versions (2.6-3.2 MB instead of 8.3), rebuilds the new APK from the installed one, checks the hash and hands it to the Android installer - one confirm, and the install permission is asked once, up front. Includes the camera fix: it opens the system camera without gating on its own CAMERA grant, asks when the permission is really needed, names the exact reason (no camera, no camera app, permission blocked) and offers a button that opens the app settings.",
  "published": "2026-12-28",
  "patches": [
   {
