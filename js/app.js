@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.299';
+  const APP_VERSION = 'v10.300';
 
   const state = {
     devices: [],
@@ -5850,7 +5850,7 @@
       if (cs && cs.ram && cs.ram.length === 1) { setDraftField('ram', String(cs.ram[0])); filled.push(T('lRam')); }
     }
     /* v10.299: الاسم اتطابق مع الكاتالوج والكود مش مقروء → الكود من الكتالوج (كود واحد بس) */
-    if (!d.code && d.name) {
+    if ((!d.code || !codeKnown(d.code)) && d.name) {
       try {
         const cm = catalogFind(d.name);
         const codes = (cm && (cm.model_codes || (cm.code ? [cm.code] : []))) || [];
