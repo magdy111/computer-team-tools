@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.265';
+  const APP_VERSION = 'v10.266';
 
   const state = {
     devices: [],
@@ -2001,9 +2001,10 @@
       if (!items.length) return { ok: false, reason: 'no_items' };
       const body = JSON.stringify({ items: items.slice(0, 200) });
       if (body.length > 64000) return { ok: false, reason: 'too_large' };
-      const r = await fetch(SYNC_BASE + '/learning/batch', {
+      /* v10.266: سقف زمني — رفع التعلّم ممنوع يعلّق الحفظ */
+      const r = await fetchT(SYNC_BASE + '/learning/batch', {
         method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: body
-      });
+      }, 8000);
       let d = null;
       try { d = await r.json(); } catch (e) {}
       dlog('learn_batch', { status: r.status, n: items.length, res: d && (d.accepted + '/' + d.skipped) });
@@ -4306,7 +4307,8 @@
     if (addOk) { try { const rb = $('#btnRetrySave'); if (rb) rb.hidden = true; } catch (e) {} }
     learnSignals(rec);
     learnPairs(rec);
-    await learnFromRecord(rec);
+    /* v10.266: التعلّم في الخلفية — الحفظ ما يستناش السيرفر */
+    try { learnFromRecord(rec).catch(() => {}); } catch (e) {}
     state.forceDup = false;
     hideDupWarn();
     state.devices.unshift(rec);
