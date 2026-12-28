@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.491';
+  const APP_VERSION = 'v10.492';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -18038,6 +18038,7 @@
     box.classList.toggle('noscroll', notifItems.length <= 3);
     try { box.dataset.loaded = '1'; } catch (e) {}
     notifUnreadN = notifItems.filter(x => !x.read).length;
+    try { const ab2 = $('#btnNotifAll'); if (ab2) { ab2.disabled = notifUnreadN === 0; ab2.classList.toggle('off', notifUnreadN === 0); } } catch (e) {}
     paintBell();
   }
 
@@ -18330,6 +18331,8 @@
       notifGo(it);
     });
     const all = $('#btnNotifAll');
+    /* v10.492 (تصميم-٣٠): الزرار مقفول والعدّاد صفر */
+    try { if (all) { all.disabled = (notifUnreadN || 0) === 0; all.classList.toggle('off', (notifUnreadN || 0) === 0); } } catch (e) {}
     if (all) all.addEventListener('click', async () => {
       if (!notifReady()) { toast(T('notifNoTeam'), true); return; }
       const ok = await notifRead({ all: true });
