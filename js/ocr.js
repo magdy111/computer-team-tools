@@ -338,6 +338,11 @@
       if (!out.imei1) out.imei1 = free[0].v;
       const rest2 = free.filter((x) => x.v !== out.imei1);
       if (!out.imei2 && rest2.length) out.imei2 = rest2[0].v;
+      /* v10.356: رقمين سليمين من غير لافتة صريحة = الترتيب مش مضمون (ملصقات آبل بتطبع
+         IMEI2 قبل IMEI) → الخانتين «مش متأكد» لحد ما المستخدم يأكد، مش تبديل صامت */
+      try {
+        if (!out.explicit && out.imei1 && out.imei2 && luhnOk(out.imei1) && luhnOk(out.imei2)) out.orderUnsure = true;
+      } catch (e) {}
     } else if (free.length === 1) {
       if (!out.imei1 && !out.imei2) out.ambiguous = free[0].v;
       else if (!out.imei1) out.imei1 = free[0].v;
@@ -473,6 +478,7 @@
       if (alt.length >= 10) ids.serial = alt;
     }
     out.imei1 = ids.imei1; out.imei2 = ids.imei2; out.serial = ids.serial; out.labeled = !!ids.labeled;
+    if (ids.orderUnsure) out.orderUnsure = true;
 
     const spaced = lines.join('  ');
     const up = spaced.toUpperCase();
