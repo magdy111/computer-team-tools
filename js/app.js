@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.270';
+  const APP_VERSION = 'v10.271';
 
   const state = {
     devices: [],
@@ -4208,10 +4208,10 @@
       if (d.imei2 && d.imei2 === d.imei1) return fail(T('errSame'), '#fImei2');
     }
     const conf = nameConfidence();
+    /* v10.271: تعارض الاسم ملاحظة جانبية — مش يمنع الحفظ */
     if (conf.level === 'conflict' && !state.forceName) {
       state.forceName = true;
-      toast(T('nameUnsureWarn'), true);
-      return;
+      toast(T('nameUnsureWarn'));
     }
     state.forceName = false;
     const dup = findDuplicate();
