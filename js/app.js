@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.391';
+  const APP_VERSION = 'v10.392';
 
   const state = {
     devices: [],
@@ -2447,8 +2447,14 @@
     let os = '';
     const am = ua.match(/Android\s+([\d.]+)/i);
     if (am) os = 'Android ' + am[1];
-    const im = ua.match(/OS\s+([\d_]+)\s+like\s+Mac/i);
-    if (im) os = 'iOS ' + im[1].replace(/_/g, '.');
+    /* v10.392: نسخة iOS من نص المتصفح زي ما هي — بندعم كل صيغ الـUA (بـ«like Mac OS X»
+       ومن غيرها، وكمان iPadOS اللي بيقول Macintosh) ومش بنخمّن رقم */
+    const im = ua.match(/(?:CPU\s+)?(?:iPhone\s+|iPad\s+)?OS[\s_]([\d_]+)/i);
+    if (im && im[1]) os = 'iOS ' + im[1].replace(/_/g, '.');
+    else if (iOS) {
+      const vm = ua.match(/Version\/([\d.]+)/i);
+      if (vm && vm[1]) os = 'iOS ' + vm[1];
+    }
     let model = '';
     if (android) {
       const m = ua.match(/Android[^;)]*;\s*([^;)]+)/i);
