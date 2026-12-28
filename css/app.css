@@ -2193,3 +2193,14 @@ button.chip,button.pill,.tab{min-height:44px}
 .camidle-tip{display:block}
 #camDevLbl{display:none !important}
 .camhead-btn.busy{opacity:.55;pointer-events:none}
+
+/* v10.348: سؤال إلغاء الدفعة */
+.askov{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;padding:14px;
+  padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.askov[hidden]{display:none}
+.askov .askcard{width:100%;background:#151a1c;border:1px solid #232a2d;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:9px}
+.askov .asktxt{color:#e9edf0;font-size:14px;font-weight:800;line-height:1.6;margin-bottom:2px}
+.askov .askb{font:inherit;font-weight:800;font-size:14px;padding:13px;border-radius:12px;border:1px solid #3DC864;
+  background:rgba(61,200,100,.16);color:#eafff2;cursor:pointer}
+.askov .askb.askdanger{border-color:#e0574f;background:rgba(224,87,79,.14);color:#ffd9d6}
+.askov .askb.askkeep{border-color:#39413f;background:#181c1e;color:#cfd6d9}
