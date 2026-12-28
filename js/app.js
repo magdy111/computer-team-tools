@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.428';
+  const APP_VERSION = 'v10.429';
 
   const state = {
     devices: [],
@@ -4821,7 +4821,9 @@
       const owner = !!(u.ownerMember || p.admin);
       /* v10.384: «يشوف أجهزة التيم» = كل أجهزة التيم (مش الفرع) — زي ما مجدي حددها */
       if (owner) return 'all';
-      if (p.viewTeam || p.viewTeamRecords) return 'all';
+      /* v10.429: سجلات التيم بصلاحية «يشوف سجلات وأجهزة التيم» بس —
+         viewTeam لوحدها بقت مش كفاية (أحمد كان شايف سجلات المالك بسببها) */
+      if (p.viewTeamRecords) return 'all';
     } catch (e) {}
     return 'mine';
   }
