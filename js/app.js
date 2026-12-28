@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.359';
+  const APP_VERSION = 'v10.360';
 
   const state = {
     devices: [],
@@ -13494,10 +13494,12 @@
     if (old) { old.remove(); return; }
     const box = document.createElement('div');
     box.id = 'pinFormBox'; box.className = 'card'; box.style.marginTop = '10px';
-    box.innerHTML = '<div class="card-title">' + esc(T('pinRow')) + '</div>' +
-      '<div class="mfield"><label>' + esc(T('pinCurrent')) + '</label><input id="pinCur" type="tel" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="off" placeholder="••••"></div>' +
-      '<div class="mfield"><label>' + esc(T('pinNew')) + '</label><input id="pinNew" type="tel" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="off" placeholder="••••"></div>' +
-      '<div class="mfield"><label>' + esc(T('pinConfirm')) + '</label><input id="pinNew2" type="tel" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="off" placeholder="••••"></div>' +
+    /* v10.360: الرقم السري يتكتب مخفي (password) + زرار «إظهار» لو المستخدم عايز يتأكد */
+    box.innerHTML = '<div class="card-title pintitle"><span>' + esc(T('pinRow')) + '</span>' +
+      '<button type="button" class="pineye" id="pinEye" aria-pressed="false">' + esc(T('pinShow')) + '</button></div>' +
+      '<div class="mfield"><label>' + esc(T('pinCurrent')) + '</label><input id="pinCur" type="password" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="current-password" placeholder="••••"></div>' +
+      '<div class="mfield"><label>' + esc(T('pinNew')) + '</label><input id="pinNew" type="password" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="new-password" placeholder="••••"></div>' +
+      '<div class="mfield"><label>' + esc(T('pinConfirm')) + '</label><input id="pinNew2" type="password" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="new-password" placeholder="••••"></div>' +
       '<div class="admstat" id="pinStat" hidden></div>' +
       '<button class="btn primary" id="pinSaveBtn" type="button"><span>' + esc(T('pinSave')) + '</span></button>';
     btn.parentElement.insertBefore(box, btn.nextSibling);
@@ -13514,6 +13516,13 @@
       say(T('pinLiveOk')); if (saveBtn) saveBtn.disabled = false;
     };
     ['pinNew', 'pinNew2'].forEach((id) => { const el = $('#' + id); if (el) el.addEventListener('input', pinLive); });
+    const eye = $('#pinEye');
+    if (eye) eye.addEventListener('click', () => {
+      const on = eye.getAttribute('aria-pressed') !== 'true';
+      eye.setAttribute('aria-pressed', on ? 'true' : 'false');
+      eye.textContent = on ? T('pinHide') : T('pinShow');
+      ['pinCur', 'pinNew', 'pinNew2'].forEach((id) => { const el = $('#' + id); if (el) el.type = on ? 'text' : 'password'; });
+    });
     const save = $('#pinSaveBtn');
     if (save) save.addEventListener('click', async () => {
       const cur = ($('#pinCur') && $('#pinCur').value || '').replace(/\D/g, '');
