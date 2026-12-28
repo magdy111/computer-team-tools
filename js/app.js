@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.415';
+  const APP_VERSION = 'v10.416';
 
   const state = {
     devices: [],
@@ -1642,7 +1642,17 @@
       if (r.k === 'code' && val) { unsure = !codeKnown(val); }   /* كود مش في الكتالوج = مش متأكد */
       const soft = conf && conf.level === 'single';
       const cls = !val ? 'empty' : (unsure ? 'unsure' : (soft ? 'soft' : 'ok'));
-      const txt = r.label + (unsure ? ' · ' + T('unsure') : '');
+      /* v10.416: الشريط يوري «اسم الحقل · القيمة» — الأرقام الطويلة بآخر ٤ خانات */
+      const shortVal = (k, v) => {
+        const s = String(v == null ? '' : v).trim();
+        if (!s) return '';
+        if (k === 'imei1' || k === 'imei2') { const dg = s.replace(/\D/g, ''); return dg.length >= 4 ? '…' + dg.slice(-4) : s; }
+        if (k === 'serial') return s.length > 4 ? '…' + s.slice(-4) : s;
+        if (k === 'storage') return s.replace(/\s*\|\s*/g, '/');
+        return s.length > 14 ? s.slice(0, 13) + '…' : s;
+      };
+      const sv = shortVal(r.k, val);
+      const txt = r.label + ' · ' + (sv || '—') + (unsure ? ' · ' + T('unsure') : '');
       return '<button type="button" class="fchip ' + cls + '" data-goto="' + r.k + '">' + esc(txt) + '</button>';
     }).join('');
   }
