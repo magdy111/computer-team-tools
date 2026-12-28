@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.485';
+  const APP_VERSION = 'v10.486';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -17341,7 +17341,13 @@
           from: prev, to: cur, at: new Date().toISOString(),
           how: (localStorage.getItem('dl.reloadedFor') === cur) ? 'auto' : 'button',
           device: myDevName(), platform: platName(), deviceId: deviceId(),
-          ua: String(navigator.userAgent || '').slice(0, 180), ver: cur
+          ua: String(navigator.userAgent || '').slice(0, 180), ver: cur,
+          /* v10.486: بيانات العضو عشان جدول «نسخة كل مستخدم» */
+          member: (myMember() || {}).name || localStorage.getItem('dl.savedBy') || '',
+          memberId: (myMember() || {}).memberId || '',
+          role: (myMember() || {}).role || '',
+          branch: (myMember() || {}).branchName || '',
+          result: 'ok'
         };
         try { cover('update_done', { from: prev, to: cur, how: body.how }); } catch (e) {}
         try {
