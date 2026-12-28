@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.424';
+  const APP_VERSION = 'v10.425';
 
   const state = {
     devices: [],
@@ -887,9 +887,15 @@
     return cands.length ? cands[0] : '';
   }
 
+  /* v10.425: أسماء الألوان زي المطبوع على العلبة بالظبط (مقروءة من ملصق الجهاز)
+     — الكتالوج بيدي أسماء GSMArena، والعلبة بتطبع اسم تاني للماركة. */
+  const BOX_COLOURS = {
+    'Galaxy A57': ['Awesome Navy', 'Awesome Gray', 'Awesome Icyblue', 'Awesome Lilac']
+  };
   function coloursFor(name) {
     const t = String(name || '').trim();
     if (!t) return null;
+    if (BOX_COLOURS[t]) return BOX_COLOURS[t].slice();
     const cat = catalogSpec(t);
     if (cat && cat.colours && cat.colours.length) {
       /* v10.334: أسماء الألوان إنجليزي زي المطبوع على العلبة — في العربي والإنجليزي
