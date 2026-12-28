@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.306';
+  const APP_VERSION = 'v10.307';
 
   const state = {
     devices: [],
@@ -3503,9 +3503,10 @@
     if (ramC) ramC.hidden = isIphone();
     const iph = isIphone();
     const ramIn = $('#fRam');
-    if (ramIn) ramIn.hidden = iph;
+    /* v10.307: الخانة القديمة للرام ما ترجعش تظهر — الخانة الواحدة #fSR هي اللي بتعرض */
+    if (ramIn) ramIn.hidden = true;
     const srSlash = document.querySelector('.srslash');
-    if (srSlash) srSlash.hidden = iph;
+    if (srSlash) srSlash.hidden = true;
     const lSR = $('#lSR');
     if (lSR) lSR.textContent = iph ? T('lStorage') : T('lSR');
     renderSizeChips();
