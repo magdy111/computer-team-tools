@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.322';
+  const APP_VERSION = 'v10.323';
 
   const state = {
     devices: [],
@@ -11234,7 +11234,11 @@
     if (isOwnerNow() && m.isHead && m.deviceId) acts.push('<button class="btn ghost" id="mmResetClaim" type="button"><span>' + esc(T('brResetClaim')) + '</span></button>');
     if (canAdmin() && m.memberId && !(myMember() && m.memberId === myMember().memberId)) acts.push('<button class="btn ghost" id="mmResetPin" type="button"><span>' + esc(T('pinReset')) + '</span></button>');
     if (isOwnerNow() && m.deviceId) acts.push('<button class="btn ghost danger" id="mmDevDel" type="button"><span>' + esc(T('admDevDelete')) + '</span></button>');
-    if (!(m.ownerMember && !adminCode()) && m.deviceId !== deviceId() && !isLastManager(m)) acts.push('<button class="btn ghost danger" id="mmDelete" type="button"><span>' + esc(T('admDelete')) + '</span></button>');
+    /* v10.323: عضو مربوط بجهاز مايتحذفش من هنا (السيرفر بيرد 409) — بنقولها صريح
+       ونوجّه لفصل الجهاز بدل ما نبعته لخطأ خام */
+    const canDelete = !(m.ownerMember && !adminCode()) && m.deviceId !== deviceId() && !isLastManager(m);
+    if (canDelete && !m.deviceId) acts.push('<button class="btn ghost danger" id="mmDelete" type="button"><span>' + esc(T('admDelete')) + '</span></button>');
+    if (canDelete && m.deviceId) acts.push('<div class="soon">' + esc(T('admDeleteUnlinkFirst')) + '</div>');
     $('#mmActions').innerHTML = acts.join('');
     sheet.hidden = false;
     ensureSheetClose();
