@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.375';
+  const APP_VERSION = 'v10.376';
 
   const state = {
     devices: [],
@@ -3489,7 +3489,18 @@
       ov.querySelector('#zovX').addEventListener('click', () => { ov.hidden = true; });
       let z = 1;
       const wrap = ov.querySelector('#zovWrap');
-      wrap.addEventListener('click', () => { z = z > 1 ? 1 : 2.4; try { _regionCss(ov.querySelector('#zovImg'), ov.dataset.src, JSON.parse(ov.dataset.r), Number(ov.dataset.W), Number(ov.dataset.H), z); } catch (e) {} });
+      wrap.addEventListener('click', () => {
+        z = z > 1 ? 1 : 2.4;
+        /* v10.376: التكبير بيكبّر الصندوق نفسه عشان السحب يتحرك جواه (مش transform) */
+        try {
+          const im = ov.querySelector('#zovImg');
+          im.style.width = (z * 100) + '%';
+          im.style.height = (z * 100) + '%';
+          _regionCss(im, ov.dataset.src, JSON.parse(ov.dataset.r), Number(ov.dataset.W), Number(ov.dataset.H), 1);
+          wrap.scrollLeft = z > 1 ? (im.offsetWidth - wrap.clientWidth) / 2 : 0;
+          wrap.scrollTop = z > 1 ? (im.offsetHeight - wrap.clientHeight) / 2 : 0;
+        } catch (e) {}
+      });
       ov.querySelector('#zovOk').addEventListener('click', () => {
         const k = ov.dataset.key || '';
         if (k) { state.unsure = state.unsure || {}; state.unsure[k] = false; }
@@ -3509,7 +3520,9 @@
     _zOv.querySelector('#zovTitle').textContent = T('zoomTitle');
     _zOv.querySelector('#zovOk').textContent = T('zoomOk');
     _zOv.querySelector('#zovEdit').textContent = T('zoomEdit');
-    _regionCss(_zOv.querySelector('#zovImg'), src, sel, W, H, 1);
+    const _zi = _zOv.querySelector('#zovImg');
+    try { _zi.style.width = '100%'; _zi.style.height = '100%'; } catch (e) {}
+    _regionCss(_zi, src, sel, W, H, 1);
     _zOv.hidden = false;
   }
   function wireZoomThumbs() {
@@ -8641,14 +8654,29 @@
   function wireCrop() {
     const wrap = $('#cropWrap');
     let mode = '', startPt = null, orig = null;
+    /* v10.376: السحب بيتحرك بالصورة لما تكون مكبّرة — مش بيرسم تحديد فوق بعضه */
+    let panStart = null, panScroll = null, panScreen = null;
+    const livePointers = new Set();
+    const stage = $('#cropStage');
 
     wrap.addEventListener('pointerdown', (e) => {
       if ($('#crop').hidden) return;
+      try { livePointers.add(e.pointerId); } catch (err) {}
       const p = pointerToNatural(e);
       const onHandle = !!e.target.closest('.h');
       const inside = cropState.sel && p.x >= cropState.sel.x && p.x <= cropState.sel.x + cropState.sel.w &&
         p.y >= cropState.sel.y && p.y <= cropState.sel.y + cropState.sel.h;
       try { wrap.setPointerCapture(e.pointerId); } catch (err) {}
+      const zoomed = Number(cropState.scale || 1) > 1.01;
+      /* إصبعين = تحريك دايماً · إصبع واحد بره التحديد والصورة مكبّرة = تحريك */
+      if (livePointers.size >= 2 || (zoomed && !inside && !onHandle)) {
+        mode = 'pan';
+        panScreen = { x: e.clientX, y: e.clientY };
+        panScroll = { l: stage ? stage.scrollLeft : 0, t: stage ? stage.scrollTop : 0 };
+        try { wrap.style.cursor = 'grabbing'; } catch (err) {}
+        e.preventDefault();
+        return;
+      }
       if (onHandle && cropState.sel) { mode = 'resize'; startPt = p; orig = Object.assign({}, cropState.sel); }
       else if (inside) { mode = 'move'; startPt = p; orig = Object.assign({}, cropState.sel); }
       else {
@@ -8661,6 +8689,14 @@
 
     wrap.addEventListener('pointermove', (e) => {
       if (!mode) return;
+      if (mode === 'pan') {
+        /* تحريك الصورة تحت الإصبع/الماوس — سحب حر في المحورين */
+        if (!stage || !panScreen || !panScroll) return;
+        stage.scrollLeft = panScroll.l - (e.clientX - panScreen.x);
+        stage.scrollTop = panScroll.t - (e.clientY - panScreen.y);
+        e.preventDefault();
+        return;
+      }
       const p = pointerToNatural(e);
       const img = $('#cropImg');
       if (mode === 'new') cropState.sel = normRect(startPt, p);
@@ -8670,9 +8706,14 @@
       e.preventDefault();
     });
 
-    const end = () => { mode = ''; startPt = null; };
+    const end = (e) => {
+      try { if (e && e.pointerId != null) livePointers.delete(e.pointerId); } catch (err) {}
+      if (mode === 'pan') { try { wrap.style.cursor = ''; } catch (err) {} }
+      mode = ''; startPt = null; panScreen = null; panScroll = null;
+    };
     wrap.addEventListener('pointerup', end);
     wrap.addEventListener('pointercancel', end);
+    wrap.addEventListener('pointerleave', end);
 
     $$('#cropZoom button').forEach(b => b.addEventListener('click', () => setZoom(Number(b.dataset.z))));
     $('#cropFailWhole').addEventListener('click', () => { showCropFail(false); scanWholePhoto(); });
