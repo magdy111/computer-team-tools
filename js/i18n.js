@@ -867,8 +867,7 @@
     logSend: 'ابعت اللوج للدعم',
     logSendDesc: 'بيبعت اللوج للسيرفر على طول · «تنزيل ملف اللوج» بيحفظه على الجهاز.',
     resetDefaults: 'رجّع الإعدادات الافتراضية',
-    recStart: 'سجّل الجلسة', problemBtn: 'فيه مشكلة', problemNote: 'بيبعت آخر ٦٠ فعل بالنتيجة بتاعتهم، والفشل متظلل.', problemSent: 'اتبعت — {n} فعل، منهم {f} فشل.', recHint: 'بيسجل دوساتك والشاشات والحقول اللي بتتغير، وبيتبعت مع اللوج. مفيش أي حاجة بتتسجل غير لما تدوس.', recStop: 'إيقاف التسجيل', recStopped: 'اتوقف التسجيل — هيتبعت مع اللوج',
-    recStart: 'Record session', problemBtn: 'There is a problem', problemNote: 'Sends the last 60 actions with their verdicts, failures highlighted.', problemSent: 'Sent - {n} actions, {f} failed.', recHint: 'Records your taps, screens and field changes, and sends them with the log. Nothing is recorded until you tap.', recStop: 'Stop recording', recStopped: 'Recording stopped - it will be sent with the log',
+    recRow: 'تسجيل الجلسة', recStart: 'ابدأ التسجيل', problemBtn: 'فيه مشكلة', problemNote: 'بيبعت آخر ٦٠ فعل بالنتيجة بتاعتهم، والفشل متظلل.', problemSent: 'اتبعت — {n} فعل، منهم {f} فشل.', recHint: 'بيسجل دوساتك والشاشات والحقول اللي بتتغير، وبيتبعت مع اللوج. مفيش أي حاجة بتتسجل غير لما تدوس.', recStop: 'إيقاف التسجيل', recStopped: 'اتوقف التسجيل — هيتبعت مع اللوج',
     resetAsk: 'هيرجع الإعدادات دي لحالتها الافتراضية:\n• وضع التعلّم: مقفول\n• كرر آخر اختيار: مقفول\n• مساعد الإضاءة (الفلاش): مقفول\nمفيش أي سجل هيتأثر. نكمّل؟',
     resetYes: 'رجّع',
     resetDone: 'رجعت الإعدادات الافتراضية',
@@ -1095,6 +1094,7 @@
   };
 
   const EN = {
+    recRow: 'Session recording', recStart: 'Start recording', recStop: 'Stop recording', recStopped: 'Recording stopped - it will be sent with the log', recHint: 'Records your taps, screens and field changes, and sends them with the log. Nothing is recorded until you tap.', problemBtn: 'There is a problem', problemNote: 'Sends the last 60 actions with their verdicts, failures highlighted.', problemSent: 'Sent - {n} actions, {f} failed.',
     cropHintNoZoom: 'Drag around the barcode with your finger, then tap “Read area”. You can select more than one area.',
     updCheckFail: 'Could not check for updates - the app still works.',
     readFailedWhole: 'The read failed - try “Read area” or take the photo again.',
