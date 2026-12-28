@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.267';
+  const APP_VERSION = 'v10.268';
 
   const state = {
     devices: [],
@@ -7205,7 +7205,9 @@
     btn.textContent = T('cropBusy');
     try {
       let codes = [];
+      state.cropAbort = false;
       for (const f of [3, 5, 7]) {
+        if (state.cropAbort) return; /* المستخدم داس إلغاء — نخرج فورًا */
         codes = await Scanner.decodeCanvas(cropCanvas(img, sel.x, sel.y, sel.w, sel.h, f));
         if (codes && codes.length) break;
       }
@@ -7563,6 +7565,9 @@
     $('#cropFailWhole').addEventListener('click', () => { showCropFail(false); scanWholePhoto(); });
     $('#cropFailManual').addEventListener('click', () => { showCropFail(false); closeCrop(); setTimeout(() => $('#fCode').focus(), 120); });
     $('#cropCancel').addEventListener('click', () => {
+      /* v10.267: «إلغاء» يشتغل من أول دوسة حتى لو فيه قراءة شغالة */
+      state.cropAbort = true;
+      setCropBusy(false);
       const had = !!state.batch;
       closeCrop();
       if (had) setTimeout(() => { try { batchNext(); } catch (e) {} }, 120);
