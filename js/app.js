@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.467';
+  const APP_VERSION = 'v10.468';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -5733,6 +5733,8 @@
   }
 
   function rangeCaption() {
+    /* v10.468 (تصميم-٢٧): «آخر ٥» بتفضّي خانات التاريخ — النص القديم مايفضلش معلّق فوقها */
+    if (state.range.last5) return '';
     const f = state.range.from ? new Date(state.range.from + 'T00:00:00') : null;
     const t = state.range.to ? new Date(state.range.to + 'T00:00:00') : null;
     const fmt = (d) => longDay(d);
