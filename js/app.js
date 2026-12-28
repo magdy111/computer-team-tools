@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.324';
+  const APP_VERSION = 'v10.325';
 
   const state = {
     devices: [],
@@ -5151,7 +5151,10 @@
         return;
       }
       const W = img.naturalWidth, H = img.naturalHeight;
-      const k = Math.min(4, Math.max(1, Math.min(W / Math.max(1, sel.w), H / Math.max(1, sel.h)) * 0.9));
+      /* v10.325: ما نزوّمش على تحديد صغير أو غلط — كان بيطلّع جزء ضبابي مكبّر
+         على الآيفون والمستخدم مش شايف الملصق. الزووم بس لما التحديد يبقى معقول */
+      if ((sel.w * sel.h) < W * H * 0.15) { wrap.style.transform = ''; wrap.style.transformOrigin = ''; return; }
+      const k = Math.min(2.5, Math.max(1, Math.min(W / Math.max(1, sel.w), H / Math.max(1, sel.h)) * 0.9));
       const cx = ((sel.x + sel.w / 2) / W) * 100, cy = ((sel.y + sel.h / 2) / H) * 100;
       wrap.style.transformOrigin = cx + '% ' + cy + '%';
       wrap.style.transform = 'scale(' + k.toFixed(3) + ')';
