@@ -2238,3 +2238,6 @@ input::placeholder,textarea::placeholder{color:#3f4b55 !important;opacity:.9;fon
 
 /* v10.368: زرار «إضافة عضو» اللي بيفتح الفورم */
 .addmemopen{width:100%;margin:10px 0 4px}
+
+/* v10.378: عنوان صفحة السجلات */
+.rechead{font-size:15px;font-weight:800;color:var(--text);padding:2px 2px 8px}
