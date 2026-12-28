@@ -2258,3 +2258,8 @@ input::placeholder,textarea::placeholder{color:#3f4b55 !important;opacity:.9;fon
 
 /* v10.378: عنوان صفحة السجلات */
 .rechead{font-size:15px;font-weight:800;color:var(--text);padding:2px 2px 8px}
+
+/* v10.413: صف «حفظ / إلغاء» ياخد مكانه في التخطيط تحت كارت الجهاز — مش عايم فوقه */
+#scanFormHolder > #reviewActions{position:static;inset:auto;margin:0;padding:10px 0 calc(6px + var(--safe-b));background:none;box-shadow:none}
+#scanFormHolder > #reviewActions::before{display:none}
+body.has-draft #screen-scan{padding-bottom:6px}
