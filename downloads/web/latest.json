@@ -1,7 +1,7 @@
 {
  "version": "v10.489",
- "sha256": "dfda32dc496ada71340155caa4115ebc6246a48f5f65e9faf97962502b31039c",
- "size": 5470943,
+ "sha256": "933e8eed530e9b6afe06b058608cd1c6d9b599ea178a54c6907858ec00205642",
+ "size": 5471516,
  "count": 67,
  "files": [
   {
@@ -116,8 +116,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 170372,
-   "sha256": "77332dd065ca4dc5de8368b347fa66cefb63cfce95fa0bab8dcdff0a1ed65473"
+   "size": 171263,
+   "sha256": "bdb83913a580e65ad77d4ebcf320fa757b6ba5cad199e5101a98d93474b679e5"
   },
   {
    "path": "css/fonts.css",
@@ -186,13 +186,13 @@
   },
   {
    "path": "index.html",
-   "size": 39942,
-   "sha256": "72f83645c1e825ab29c62e268a19c995ac4ddc67f42564be301ea8809fe41043"
+   "size": 40323,
+   "sha256": "31c223590c850faaa2698ff05a4ef5b8bcd5e3abe7f25ff4820b7ba0e45a0142"
   },
   {
    "path": "js/app.js",
-   "size": 965217,
-   "sha256": "ff9fef3a63113939e9a530b5e1aca7837d13ca00df0fd2d64b1ee395a57a141f"
+   "size": 965948,
+   "sha256": "cc3522fe9d089640381c0ba4082b90ae6e9a396e9ba15ac45b7a807b1a82510a"
   },
   {
    "path": "js/bcworker.js",

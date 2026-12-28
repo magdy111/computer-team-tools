@@ -215,7 +215,11 @@
     </div>
     <div class="chips tight" id="sumBrands" hidden></div>
     <div class="searchrow">
-      <input id="search" type="search" autocomplete="off" placeholder="ابحث بالاسم أو الكود أو IMEI">
+      <!-- v10.489 (تصميم-٣٦): خانة بحث واحدة بس — دي بتفتح البحث الموحّد بدل حقل تاني -->
+      <button class="searchopen" id="btnSearchOpen" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+        <span id="searchOpenLbl">ابحث في السجلات والشيت</span>
+      </button>
       <button class="groupbtn" id="btnGroup" type="button"><svg width="16" height="16"><use href="#i-group"/></svg><span id="groupLbl">باليوم</span></button>
     </div>
     <div class="chips brands" id="brandChips"></div>

@@ -657,7 +657,7 @@
     $('#stTodayL').textContent = T('stToday');
     $('#stYestL').textContent = T('stYest');
     $('#stMonthL').textContent = T('stMonth');
-    $('#search').placeholder = T('searchPh');
+    { const se = $('#search'); if (se) se.placeholder = T('searchPh'); }
 
     $('#lPeriod').textContent = T('lPeriod');
     $('#lFrom').textContent = T('lFrom');
@@ -3576,7 +3576,9 @@
     }
     const cols = sheetHeaders();
     /* v10.262: دي أسماء أعمدة الشيت — ليبلز مش أزرار، عشان مايبانش إن ليها ضغط */
-    $('#sheetCols').innerHTML = cols.map(c => '<span class="colpill">' + c + '</span>').join('');
+    /* v10.489 (تصميم-٢٨/١٠): نص وصفي بفواصل — مش شيبس ولا أزرار */
+    $('#sheetCols').innerHTML = '<span class="colplain">' + cols.map((c) => esc(c)).join(' · ') + '</span>';
+    try { wireSearchOpen(); } catch (e) {}
   }
 
   /* ---------------- tabs ---------------- */
@@ -3628,7 +3630,7 @@
           vm.id = 'verMini'; vm.className = 'vermini';
           host.appendChild(vm);
         }
-        if (vm) vm.textContent = APP_VERSION;
+        if (vm) { try { renderSub(); } catch (e) { vm.textContent = ''; } }
       } catch (e) {}
       /* v10.483: تقرير التحديث — بعد ما التطبيق يقوم، مرة واحدة لكل نسخة */
       setTimeout(() => { try { updReportOnce(); } catch (e) {} }, 5000);
@@ -5374,7 +5376,11 @@
   function renderSub() {
     const n = state.devices.length;
     const key = n === 0 ? 'appSubZero' : n === 1 ? 'appSubOne' : n === 2 ? 'appSubTwo' : (n <= 10 ? 'appSubFew' : 'appSubMany');
-    $('#appSub').textContent = T(key, { n: num(n) });
+    /* v10.489 (تصميم-٤٠): رقم النسخة تحت اسم التطبيق، وعدد الأجهزة انتقل لسطر تحت في القايمة */
+    const sub = $('#appSub');
+    if (sub) sub.textContent = APP_VERSION;
+    const vm = document.getElementById('verMini');
+    if (vm) vm.textContent = T(key, { n: num(n) });
   }
 
   function renderStats() {
@@ -16200,7 +16206,7 @@
 
     /* v10.201: بحث محلي بترجيع 150 مللي بدل رندر مع كل حرف */
     let searchT = 0;
-    $('#search').addEventListener('input', (e) => {
+    if ($('#search')) $('#search').addEventListener('input', (e) => {
       const v = e.target.value;
       state.search = v;
       clearTimeout(searchT);
@@ -18095,6 +18101,12 @@
   /* ---------- v10.67: البحث السريع (فروع / أعضاء / سجلات) ---------- */
   let searchTimer = 0;
 
+  function wireSearchOpen() {
+    const b = $('#btnSearchOpen');
+    if (!b || b.dataset.wired) return;
+    b.dataset.wired = '1';
+    b.addEventListener('click', () => { try { openSearch(); } catch (e) {} });
+  }
   function openSearch() {
     const sheet = $('#searchSheet');
     if (!sheet) return;
