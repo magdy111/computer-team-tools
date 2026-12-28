@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.370';
+  const APP_VERSION = 'v10.371';
 
   const state = {
     devices: [],
@@ -12813,9 +12813,11 @@
     const oneBranch = (state.admBranch && String(state.admBranch).trim()) ||
       ((state.branches || []).length === 1 ? (state.branches[0] || {}).branchId : '');
     if (!id) return oneBranch ? '' : T('brNoBranch');
+    const en = (function () { try { return (I18N && I18N.lang) === 'en'; } catch (e) { return false; } })();
+    /* v10.371: السيرفر بقى يرجّع branchName/branchNameEn مع كل عضو */
+    if (m && m.branchName) return (en && m.branchNameEn) ? m.branchNameEn : m.branchName;
     const hit = (state.branches || []).find((b) => b && b.branchId === id);
-    if (hit && (hit.name || hit.branchId)) return hit.name || hit.branchId;
-    if (m.branchName) return m.branchName;
+    if (hit && (hit.name || hit.branchId)) return (en && hit.nameEn) ? hit.nameEn : (hit.name || hit.branchId);
     if (previewOn()) return T('pvDemoBranch');
     return T('brNoBranch');
   }
