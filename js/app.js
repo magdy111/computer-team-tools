@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.417';
+  const APP_VERSION = 'v10.418';
 
   const state = {
     devices: [],
@@ -5311,7 +5311,7 @@
   }
 
   function fileName() {
-    const to = state.range.to || todayKey();
+    const to = (state.range.last5 || !state.range.to) ? todayKey() : state.range.to;
     const [y, m, d] = to.split('-');
     return 'DeviceLog-IMEI-' + y + '-' + m + '-' + d + '.xlsx';
   }
@@ -5345,7 +5345,15 @@
   }
 
   function renderSend() {
-    if (!$('#dFrom').value && !state.range.from) {
+    /* v10.418: «آخر ٥» بتتجاهل التاريخ — بنفضّي خانات التاريخ ونقفلها عشان مايبانش إن فيه فلتر شغال */
+    const l5 = !!state.range.last5;
+    ['#dFrom', '#dTo'].forEach((sel) => {
+      const el = $(sel);
+      if (!el) return;
+      el.disabled = l5;
+      if (l5) el.value = '';
+    });
+    if (!l5 && !$('#dFrom').value && !state.range.from) {
       const now = new Date();
       state.range.from = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-01';
       state.range.to = todayKey();
@@ -5360,7 +5368,8 @@
       counts.set(k, (counts.get(k) || 0) + 1);
     });
     const top = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6);
-    $('#breakdown').innerHTML = top.map(([k, v]) => '<button type="button" tabindex="-1">' + esc(k) + ' ×' + num(v) + '</button>').join('');
+    /* v10.418: الشيبس دي للعرض بس — مش أزرار من غير وظيفة */
+    $('#breakdown').innerHTML = top.map(([k, v]) => '<span class="bchip">' + esc(k) + ' ×' + num(v) + '</span>').join('');
     $('#fileName').textContent = fileName();
     const size = rows.length ? buildBlob(rows).size : 0;
     const rn = rows.length;
@@ -15439,14 +15448,18 @@
       else if (q === '7d') { const d = new Date(); d.setDate(d.getDate() - 6); from = dayKey(d); }
       else if (q === 'month') from = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-01';
       else if (q === 'all') {
-        const oldest = state.devices.length ? state.devices[state.devices.length - 1].createdAt : new Date().toISOString();
-        from = dayKey(new Date(oldest));
+        /* v10.418: أقدم سجل بالتاريخ الفعلي مش بترتيب المصفوفة */
+        const oldest = state.devices.length
+          ? state.devices.reduce((m, d) => (d.createdAt && (!m || d.createdAt < m) ? d.createdAt : m), '')
+          : '';
+        from = dayKey(new Date(oldest || new Date().toISOString()));
       }
       /* v10.201: «آخر ٥» بتتجاهل التاريخ وتاخد آخر ٥ سجلات */
       state.range.last5 = (q === 'last5');
       if (q !== 'last5' && !state.range.from) state.range.from = from;
       if (q === 'last5') { renderSend(); $$('#quickChips button').forEach(x => x.classList.toggle('on', x === b)); return; }
       state.range.from = from; state.range.to = to;
+      $('#dFrom').disabled = false; $('#dTo').disabled = false;
       $('#dFrom').value = from; $('#dTo').value = to;
       $$('#quickChips button').forEach(x => x.classList.toggle('on', x === b));
       renderSend();
