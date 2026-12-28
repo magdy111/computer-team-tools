@@ -1160,7 +1160,13 @@ body.pv-on .topbar{top:52px}
   font-size:clamp(11.5px,1.5dvh,13px);font-weight:700;
 }
 .hero-pick svg{color:var(--text-2)}
-#scanFormHolder{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;gap:clamp(6px,1.1dvh,12px)}
+/* v10.466 (تصميم-٨): مكان واحد للسكرول — #scanFormHolder. قبل كده .scanform كان بيسكرول
+   جوّه حاوية مخفية، والمحتوى الأخير (شيبس المساحة/الرام وصف الحفظ) كان بيقع تحت الشريط
+   ومش بيتلمس. دلوقتي الفورم بيتحرك كوحدة والصف آخر حاجة في المحتوى. */
+#scanFormHolder{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;gap:clamp(6px,1.1dvh,12px);
+  overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:4px}
+#scanFormHolder > .scanform{flex:0 0 auto;height:auto;min-height:0;overflow:visible;
+  -webkit-mask-image:none;mask-image:none;padding-bottom:6px}
 /* كارت واحد لكل الجهاز */
 #fieldsCard{padding:4px 13px 8px}
 .cardhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 1px 3px}
