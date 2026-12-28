@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.319';
+  const APP_VERSION = 'v10.320';
 
   const state = {
     devices: [],
@@ -8334,15 +8334,25 @@
       } catch (e) {}
       /* لو لسه على النسخة القديمة بعد ١٢ ثانية: نعرض شريط «تحديث» بدل ما نمسح حاجة.
          الضغط عليه بيتأكد الأول إن الملفات الجديدة موجودة، وبعدها بس ينضّف ويعيد التحميل. */
-      setTimeout(async () => {
+      /* v10.320: شريط «تحديث» ما يظهرش غير لما النسخة الجديدة تكون نازلة فعلاً على
+         السيرفر — كان بيظهر بمجرد ما app-version.json يتغيّر، والضغط عليه بيرجّع
+         «النسخة الجديدة لسه بتوصل للسيرفر» (باج من لفة الفحص) */
+      const armUpdateBar = (delay) => setTimeout(async () => {
         if (reloading) return;
+        let v2 = '';
         try {
           const r2 = await fetch('app-version.json?t=' + Date.now(), { cache: 'no-store' });
           const d2 = await r2.json();
-          if (String(d2 && d2.version || '') === APP_VERSION) return;
+          v2 = String(d2 && d2.version || '');
         } catch (e) { return; }
+        if (!v2 || v2 === APP_VERSION) return;
+        state.remoteVersion = v2;
+        let live = false;
+        try { live = await remoteVersionLive(v2); } catch (e) { live = false; }
+        if (!live) { armUpdateBar(60000); return; }
         showUpdateBar(true);
-      }, 12000);
+      }, delay);
+      armUpdateBar(12000);
     } catch (e) {}
   }
 
@@ -11128,6 +11138,19 @@
       const out = await adminCall('/admin/members' + (scope ? '?branch=' + encodeURIComponent(scope) : ''));
       state.admin.members = out.members || [];
       state.admin.membersScope = scope;
+      /* v10.320: لو الفرع المحدد رجّع صفر أعضاء، ما نعرضش لوحة فاضية —
+         بنجيب الكل ونقول للمستخدم إن الفلتر اتشال */
+      if (scope && !state.admin.members.length) {
+        try {
+          const all = await adminCall('/admin/members');
+          if (all && Array.isArray(all.members) && all.members.length) {
+            state.admin.members = all.members;
+            state.admin.membersScope = '';
+            state.admBranch = '';
+            try { adminStatus(T('admScopeCleared')); } catch (e2) {}
+          }
+        } catch (e2) {}
+      }
       if (state.admin.view === 'member' && state.admin.current) {
         const fresh = state.admin.members.find(m => (state.admin.current.memberId && m.memberId === state.admin.current.memberId) || (state.admin.current.deviceId && m.deviceId === state.admin.current.deviceId));
         if (fresh) state.admin.current = fresh;
