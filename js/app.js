@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.447';
+  const APP_VERSION = 'v10.448';
 
   const state = {
     devices: [],
@@ -14595,7 +14595,7 @@
       settingsGroup(T('setGroupShoot'), 
         '<label class="setrow"><span>' + esc(T('learnMode')) + '</span><span class="sw' + (state.learnMode ? ' on' : '') + '"><input type="checkbox" id="swLearn"' + (state.learnMode ? ' checked' : '') + '><i></i></span></label>' +
         setDesc(T('learnModeShort')) +
-        '<label class="setrow"><span>' + esc(T('recStart')) + '</span><button type="button" class="btn ghost" id="btnRec" style="min-width:auto;padding:0 14px"><span>' + esc(T('recStart')) + '</span></button></label>' +
+        '<div class="setrow"><span>' + esc(T('recRow')) + '</span><button type="button" class="btn ghost" id="btnRec" style="min-width:auto;padding:0 14px"><span>' + esc(T('recStart')) + '</span></button></div>' +
         '<div class="note">' + esc(T('recHint')) + '</div>' +
         '<button type="button" class="btn primary" id="btnProblem" style="margin:10px 0 4px">' + esc(T('problemBtn')) + '</button>' +
         '<div class="note" id="problemNote">' + esc(T('problemNote')) + '</div>' +
