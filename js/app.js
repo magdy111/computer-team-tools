@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.300';
+  const APP_VERSION = 'v10.301';
 
   const state = {
     devices: [],
@@ -3473,6 +3473,21 @@
       state.unsure.serial = serialAmbiguous(d.serial);
     }
     if (isIphone()) { if (d.ram) { d.ram = ''; const rf = $('#fRam'); if (rf) rf.value = ''; } }
+    /* v10.301: الكود من الكتالوج لو القراءة ما جابتش كود — الكتالوج ممكن يوصل بعد القراءة،
+       فالملء بيحصل هنا كمان (بس لو الخانة فاضية، عشان ما نغطّاش على كود كتبه المستخدم) */
+    if (!d.code && d.name) {
+      try {
+        const cm = catalogFind(d.name);
+        const codes = (cm && (cm.model_codes || (cm.code ? [cm.code] : []))) || [];
+        const uniq = codes.map((x) => String(x).toUpperCase()).filter((x, i, a) => a.indexOf(x) === i);
+        if (uniq.length === 1) {
+          d.code = uniq[0];
+          const elC = $('#fCode'); if (elC) elC.value = uniq[0];
+          state.unsure = state.unsure || {};
+          state.unsure.code = false;
+        }
+      } catch (e) {}
+    }
     d.sr = [d.storage, d.ram].filter(Boolean).join('|');
     /* v10.296: خانة واحدة «المساحة|الرام» زي شيت الإكسل */
     const srEl = $('#fSR');
