@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.382';
+  const APP_VERSION = 'v10.383';
 
   const state = {
     devices: [],
@@ -4834,6 +4834,7 @@
     /* v10.76: القايمة بتترسم على دفعات — ٤٠ صف وبعدها «شوف المزيد» */
     const limit = Number(state.listLimit) || 40;
     const shown = rows.slice(0, limit);
+    let html = '';   /* v10.383: السطر ده اتشال بالغلط في v10.378 وطلع «Can't find variable: html» */
     const body = $('#listBody');
     if (!rows.length) {
       /* v10.148: رسالة الفراغ حسب الفلتر الشغّال — مش «مفيش نتائج بحث» على طول */
@@ -9630,6 +9631,15 @@
     try { syncSessionClass(); } catch (e) {}
   }
   /* v10.267: السايدبار ومساحة الـ٢٥٠ بكسل على الديسكتوب يظهروا بس بعد الدخول بحساب موظف */
+  /* v10.383: دوسة على «فشلت المزامنة» تعيد المحاولة */
+  try {
+    document.addEventListener('click', (ev) => {
+      const t2 = ev.target && ev.target.closest && ev.target.closest('[data-sync-retry]');
+      if (!t2) return;
+      ev.preventDefault();
+      try { syncNow(); } catch (e) { try { softFail('syncRetry', e, 'syncFail'); } catch (e2) {} }
+    });
+  } catch (e) {}
   function syncSessionClass() {
     try {
       const m = myMember();
@@ -12816,7 +12826,11 @@
     if (st === 'not_approved') return '<i class="conn warn">' + esc(T('connNotApproved')) + '</i>';
     if (st === 'blocked') return '<i class="conn bad">' + esc(T('connBlocked')) + '</i>';
     if (st === 'bad_code') return '<i class="conn bad">' + esc(T('connBadCode')) + '</i>';
-    if (st === 'fail') { const why = syncErrNote(); return '<i class="conn bad">' + esc(why ? T('connFailWhy', { w: why }) : T('connFail')) + '</i>'; }
+    if (st === 'fail') {
+      /* v10.383: ممنوع نص خطأ تقني في الواجهة — العربي يبان، والتفاصيل تروح اللوج */
+      try { const why = syncErrNote(); if (why) dlog('sync_fail_ui', { m: String(why).slice(0, 120) }); } catch (e) {}
+      return '<i class="conn bad" role="button" tabindex="0" data-sync-retry="1" title="' + esc(T('syncRetry')) + '">' + esc(T('connFail')) + '</i>';
+    }
     /* v10.365: «آخر مزامنة» مرة واحدة بس في الشاشة — الشيب يقول متصل/غير متصل */
     if (st === 'ok') return '<i class="conn on">' + esc(T('teamOnline')) + '</i>';
     return '<i class="conn off">' + esc(T('teamOffline')) + '</i>';
