@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.277';
+  const APP_VERSION = 'v10.278';
 
   const state = {
     devices: [],
@@ -9657,7 +9657,13 @@
         await brLoadBranches();
       } catch (e) {
         const code = (e && e.code) || '';
-        if (code === 'branch_not_empty') { brNotEmptyGo(id, (e && e.data && e.data.members) || cnt); return; }
+        if (code === 'branch_not_empty') {
+          const d = (e && e.data) || {};
+          const nm = Number(d.members || cnt) || 0, nd = Number(d.devices || 0) || 0;
+          try { toast(T('brDeleteNotEmpty', { m: num(nm), d: num(nd) }), true); } catch (er) {}
+          brNotEmptyGo(id, nm);
+          return;
+        }
         toast(adminErrMsg(e), true);
       }
     }));
@@ -11081,7 +11087,9 @@
           if (i2 >= 0) state.admin.members[i2] = m; else state.admin.members.push(m);
           const box2 = $('#adminBody');
           if (box2 && state.admin.view === 'member') { box2.innerHTML = memberEditorHtml(m); wireMemberEditor(); }
-          adminStatus(T('admPermNotApplied', { p: diff.join(', ') }), true);
+          const msg = diff.indexOf('admin') >= 0 ? T('admPermAdminRefused') : T('admPermNotApplied', { p: diff.join(', ') });
+          adminStatus(msg, true);
+          try { toast(msg, true); } catch (e) {}
           return;
         }
       }
