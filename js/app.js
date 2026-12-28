@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.385';
+  const APP_VERSION = 'v10.386';
 
   const state = {
     devices: [],
@@ -10368,7 +10368,7 @@
     }
     if (r.action) {
       return '<div class="brow"><span class="btxt"><b>' + esc(actLabel(r.action)) + '</b><span>' +
-        esc([r.actorName || r.memberName || '', brName(r) || r.branchId || '', r.ts ? ago(r.ts) : ''].filter(Boolean).join(' · ')) +
+        esc([r.actorName || r.memberName || '', brLabel(brName(r)), r.ts ? ago(r.ts) : ''].filter(Boolean).join(' · ')) +
         '</span></span></div>';
     }
     const title = pick('name') || pick('message') || pick('msg') || pick('error') || pick('action') || kindLabel(pick('kind')) || pick('title') || pick('device') || pick('deviceId') || pick('memberId') || '—';
@@ -10485,7 +10485,7 @@
     const branchSel = owner
       ? '<div class="mfield"><label>' + esc(T('brFilter')) + '</label><select id="repBranch">' +
         '<option value="">' + esc(T('brAll')) + '</option>' +
-        (state.branches || []).map(b => '<option value="' + esc(b.branchId) + '"' + (state.repBranch === b.branchId ? ' selected' : '') + '>' + esc(b.name || b.branchId) + '</option>').join('') +
+        (state.branches || []).map(b => '<option value="' + esc(b.branchId) + '"' + (state.repBranch === b.branchId ? ' selected' : '') + '>' + esc(brLabel(b.name)) + '</option>').join('') +
         '</select></div>'
       : '<div class="mfield"><label>' + esc(T('brFilter')) + '</label><div class="admstat" id="repBranchLock" style="padding:10px 2px">' + esc(myBranchName() || T('memberNoName')) + '</div></div>';
     return '<button class="admback" id="repBack" type="button">' + esc(T('admBack')) + '</button>' +
@@ -10515,7 +10515,7 @@
       const bits = [
         T('admRepLine', { s: num(r.shots || 0), a: num(r.readOk || 0), b: num(r.readPartial || 0), c: num(r.readFail || 0), d: num(r.saves || 0), m: num(Math.round(Number(r.avgMs) || 0)) }),
         (function () {
-          const b = brName(r) || ((state.branches || []).find(x => x.branchId === r.branchId) || {}).name || (previewOn() ? T('pvDemoBranch') : (r.branchId || ''));
+          const b = brName(r) || ((state.branches || []).find(x => x.branchId === r.branchId) || {}).name || (previewOn() ? T('pvDemoBranch') : T('branchNoName'));
           return b ? esc(String(b)) : '';
         })(),
         r.platform ? esc(String(r.platform)) : ''
@@ -10524,7 +10524,7 @@
         bits.join(' · ') + '</span></span><span class="rtime">' + esc(when ? ago(when) : '') + '</span></div>';
     }
     const name = r.memberName || r.name || r.savedBy || r.owner || r.requestedName || T('memberNoName');
-    const br = brName(r) || r.branchId || '';
+    const br = brLabel(brName(r));
     const when = r.ts || r.at || r.createdAt || 0;
     const bits = [];
     if (typeof r.records === 'number') bits.push(num(r.records) + ' ' + T('admRecs'));
@@ -10551,7 +10551,7 @@
     if (!sel || !isOwnerNow()) return;
     const cur = state.repBranch || sel.value || '';
     const opts = ['<option value="">' + esc(T('brAll')) + '</option>'].concat(
-      (state.branches || []).map(b => '<option value="' + esc(b.branchId) + '"' + (cur === b.branchId ? ' selected' : '') + '>' + esc(b.name || b.branchId) + '</option>'));
+      (state.branches || []).map(b => '<option value="' + esc(b.branchId) + '"' + (cur === b.branchId ? ' selected' : '') + '>' + esc(brLabel(b.name)) + '</option>'));
     if (sel.options.length >= (state.branches || []).length + 1 && !cur) return;
     sel.innerHTML = opts.join('');
     sel.value = cur;
@@ -10620,7 +10620,7 @@
       if (sum && d && d.total) sum.innerHTML = repSumHtml(d.total);
       if (st) { st.hidden = !!rows.length; st.className = 'admstat'; st.textContent = rows.length ? '' : T('admReportsEmpty'); }
       if (box) box.innerHTML = rows.length ? '<div class="admlabel">' + esc(T('repCompareTitle', { m: monthLabel(month) })) + '</div>' + rows.map(r =>
-        '<div class="brow"><span class="btxt"><b>' + esc(r.name || r.branchId || '') + '</b><span>' +
+        '<div class="brow"><span class="btxt"><b>' + esc(brLabel(r.name)) + '</b><span>' +
         esc(T('repCmpLine', { d: num(r.days || 0), p: num(r.reports || 0), s: num(r.shots || 0), a: num(r.readOk || 0), f: num(r.readFail || 0), v: num(r.saves || 0) })) +
         '</span></span></div>').join('') : '<div class="soon">' + esc(T('admReportsEmpty')) + '</div>';
     } catch (e) {
@@ -10881,7 +10881,7 @@
     box.innerHTML = state.branches.length
       ? state.branches.map(b => '<div class="brrow">' +
           '<div class="brhead"><span class="bico"><svg width="17" height="17"><use href="#i-users"/></svg></span>' +
-          '<b>' + esc(b.name || b.branchId) + '</b>' + (b.active === false ? '<i class="reinst">' + esc(T('brOff')) + '</i>' : '') + '</div>' +
+          '<b>' + esc(brLabel(b.name)) + '</b>' + (b.active === false ? '<i class="reinst">' + esc(T('brOff')) + '</i>' : '') + '</div>' +
           '<div class="brstats">' + esc(brStatsText(b)) + '</div>' +
           '<div class="bractions">' +
           '<button class="brmini" type="button" data-br-rename="' + esc(b.branchId) + '">' + esc(T('brRename')) + '</button>' +
@@ -11063,7 +11063,7 @@
     const q = String(state.memQuery || '').trim().toLowerCase();
     const hit = (m) => !q || [m.name, m.owner, m.employeeCode, m.branchName].some(x => String(x || '').toLowerCase().indexOf(q) >= 0);
     const brName = {};
-    (state.branches || []).forEach(b => { brName[b.branchId] = b.name || b.branchId; });
+    (state.branches || []).forEach(b => { brName[b.branchId] = b.name || ''; });
     const groups = new Map();
     (list || []).filter(hit).forEach(m => {
       const k = m.branchId || '';
@@ -11078,7 +11078,7 @@
     });
     return keys.map(k => {
       const arr = groups.get(k).slice().sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
-      const title = k ? (brName[k] || k) : T('brNoBranch');
+      const title = k ? (brName[k] || T('branchNoName')) : T('brNoBranch');
       return '<div class="memgroup"><div class="grph' + (k ? '' : ' none') + '"><b>' + esc(title) + '</b><span class="cnt2">' + esc(memberGroupCount(arr.length)) + '</span></div>' +
         '<div class="memlist">' + arr.map(memberRowHtml).join('') + '</div></div>';
     }).join('');
@@ -11090,7 +11090,7 @@
     return headProfileHtml() + (isOwnerNow()
         ? '<div class="admrow brfilter"><span class="admcount">' + esc(T('brFilter')) + '</span><select id="admBranchFilter">' +
           '<option value="">' + esc(T('brAll')) + '</option>' +
-          (state.branches || []).map(b => '<option value="' + esc(b.branchId) + '"' + (state.admBranch === b.branchId ? ' selected' : '') + '>' + esc(b.name || b.branchId) + '</option>').join('') +
+          (state.branches || []).map(b => '<option value="' + esc(b.branchId) + '"' + (state.admBranch === b.branchId ? ' selected' : '') + '>' + esc(brLabel(b.name)) + '</option>').join('') +
           '</select></div>'
         : '') +
       '<div class="admrow"><span class="admcount">' + esc(T('admMembers')) + ' \u00b7 ' + num(list.length) + '</span>' +
@@ -11412,7 +11412,7 @@
     const rep = state.todayReport;
     const repBad = rep && ((rep.readFail || 0) + (rep.readPartial || 0)) > 0;
     const needs = reqs.map(r => '<div class="row"><span class="pill warn">' + esc(T('ownReqPill')) + '</span><div class="txt"><b>' +
-        esc(personName(r) || r.employeeCode || T('memberNoName')) + '</b><span>' + esc([brName(r) || r.branchId || '', ago(r.createdAt)].filter(Boolean).join(' · ')) + '</span></div></div>').join('') +
+        esc(personName(r) || r.employeeCode || T('memberNoName')) + '</b><span>' + esc([brLabel(brName(r)), ago(r.createdAt)].filter(Boolean).join(' · ')) + '</span></div></div>').join('') +
       (Number(state.modelsNew || 0) > 0 ? '<div class="row"><span class="pill newm">' + esc(T('mdlNew')) + '</span><div class="txt"><b>' + esc(T('mdlNewCount', { n: num(state.modelsNew) })) + '</b><span>' + esc(T('mdlNewHint')) + '</span></div></div>' : '') +
       (repBad ? '<div class="row"><span class="pill">' + esc(T('ownRepPill')) + '</span><div class="txt"><b>' + esc(T('ownRepToday')) + '</b><span>' +
         esc(T('admRepLine', { s: num(rep.shots || 0), a: num(rep.readOk || 0), b: num(rep.readPartial || 0), c: num(rep.readFail || 0), d: num(rep.saves || 0), m: num(Math.round(Number(rep.avgMs) || 0)) })) + '</span></div></div>' : '');
@@ -11440,7 +11440,7 @@
     if (inner === 'req') {
       const rows = (state.admin.requests || []).length
         ? (state.admin.requests || []).map(r => '<div class="reqrow"><div><b>' + esc(r.requestedName || r.employeeCode || T('memberNoName')) + '</b><span>' +
-            esc([brName(r) || r.branchId || '', r.employeeCode ? T('joinEmpShort') + ': ' + r.employeeCode : '', ago(r.createdAt)].filter(Boolean).join(' · ')) + '</span></div>' +
+            esc([brLabel(brName(r)), r.employeeCode ? T('joinEmpShort') + ': ' + r.employeeCode : '', ago(r.createdAt)].filter(Boolean).join(' · ')) + '</span></div>' +
             '<div class="reqbtns"><button type="button" class="okbtn" data-approve="' + esc(r.requestId) + '">' + esc(T('approve')) + '</button>' +
             '<button type="button" class="nobtn" data-reject="' + esc(r.requestId) + '">' + esc(T('reject')) + '</button></div></div>').join('')
         : '<div class="soon">' + esc(T('noRequests')) + '</div>';
@@ -11475,7 +11475,7 @@
       '<div class="soon" style="margin:0 0 8px">' + esc(T('pvNote')) + '</div>' +
       '<button class="btn ghost" id="pvDemoHead" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('pvDemoHead')) + '</span></button>' +
       '<button class="btn ghost" id="pvDemoMember" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('pvDemoMember')) + '</span></button>' +
-      '<div class="mfield"><label>' + esc(T('pvRealLabel')) + '</label><select id="pvBranchSel">' + (state.branches || []).map(b => '<option value="' + esc(b.branchId || '') + '">' + esc(b.name || b.branchId || '') + '</option>').join('') + '</select></div>' +
+      '<div class="mfield"><label>' + esc(T('pvRealLabel')) + '</label><select id="pvBranchSel">' + (state.branches || []).map(b => '<option value="' + esc(b.branchId || '') + '">' + esc(brLabel(b.name)) + '</option>').join('') + '</select></div>' +
       '<button class="btn ghost" id="pvRealGo" type="button" style="width:100%"><span>' + esc(T('pvRealGo')) + '</span></button></div>';
   }
 
@@ -11926,7 +11926,7 @@
     const mv = $('#mmMove');
     if (mv) mv.addEventListener('click', async () => {
       closeMemberMenu();
-      const list = (state.branches || []).map((b, i) => (i + 1) + ') ' + (b.name || b.branchId)).join('\n');
+      const list = (state.branches || []).map((b, i) => (i + 1) + ') ' + brLabel(b.name)).join('\n');
       const pick = window.prompt(T('brMoveAsk') + '\n' + list, '');
       if (pick === null) return;
       const br = (state.branches || [])[Number(String(pick).trim()) - 1];
@@ -12952,6 +12952,12 @@
     return '';
   }
 
+  /* v10.386: أي فرع من غير اسم يتكتب «فرع بدون اسم» بدل ما الـbranchId الخام يظهر للمستخدم */
+  function brLabel(name) {
+    const s = String(name == null ? '' : name).trim();
+    return s || T('branchNoName');
+  }
+
   function memberBranchText(m) {
     /* v10.365: فرع العضو بس — brName(m) كانت بترجع اسم الشخص كـfallback فيتطبع مرتين */
     const id = m && (m.branchId || (m.branch && m.branch.branchId));
@@ -13464,6 +13470,12 @@
   async function renderAdminReqs() {
     const box = $('#adminBody');
     if (!box) return;
+    /* v10.386: زرار رجوع زي باقي شاشات الإدارة — الشاشة دي كانت من غير مخرج */
+    const backHtml = '<button class="admback" id="admBack" type="button">' + esc(T('admBack')) + '</button>';
+    const wireBack = () => {
+      const b = box.querySelector('#admBack');
+      if (b) b.addEventListener('click', () => { state.admin.view = 'members'; renderAdmin(); });
+    };
     box.innerHTML = '<div class="adm-loading">' + esc(T('admSaving')) + '</div>';
     let list = [];
     try {
@@ -13471,11 +13483,12 @@
       list = (d && (d.requests || d.items)) || [];
       if (d && d.counts) state.reqCounts = d.counts;
     } catch (e) {
-      box.innerHTML = '<div class="soon">' + esc(e && e.code === 'not_enabled' ? T('reqNotEnabled') : T('reqLoadFail')) + '</div>';
+      box.innerHTML = backHtml + '<div class="soon">' + esc(e && e.code === 'not_enabled' ? T('reqNotEnabled') : T('reqLoadFail')) + '</div>';
+      wireBack();
       return;
     }
     const open = list.filter((r) => !r.status || r.status === 'open').length;
-    box.innerHTML = '<div class="card-title">' + esc(T('reqAdminTitle')) + (open ? '<span class="reqbadge">' + num(open) + '</span>' : '') + '</div>' +
+    box.innerHTML = backHtml + '<div class="card-title">' + esc(T('reqAdminTitle')) + (open ? '<span class="reqbadge">' + num(open) + '</span>' : '') + '</div>' +
       (list.length ? list.map((r) => '<div class="reqrow" data-rid="' + esc(r.requestId || r.id || '') + '">' +
         '<div class="reqtop"><b>' + esc(r.memberName || r.name || '—') + '</b><span class="reqst ' + esc(String(r.status || 'open')) + '">' + esc(reqStatusLabel(r.status)) + '</span></div>' +
         '<div class="reqtxt">' + esc(String(r.text || '').slice(0, 300)) + '</div>' +
@@ -13483,6 +13496,7 @@
         '<div class="reqform2"><textarea class="reqReplyIn" rows="2" placeholder="' + esc(T('reqReplyPh')) + '"></textarea>' +
         '<button class="btn primary reqSendReply" type="button"><span>' + esc(T('reqReplySend')) + '</span></button></div>' +
         '</div>').join('') : '<div class="soon">' + esc(T('reqNone')) + '</div>');
+    wireBack();
     box.querySelectorAll('.reqrow').forEach((row) => {
       const b = row.querySelector('.reqSendReply');
       if (!b) return;
@@ -16622,7 +16636,7 @@
         (items.length > 5 ? '<button type="button" class="smore" data-more="' + kind + '">' + esc(T('searchAll')) + ' · ' + num(items.length) + '</button>' : '') +
         '</div>';
     };
-    const bHtml = r.branches.map(b => ({ html: '<button type="button" class="srow" data-sb="' + esc(b.branchId) + '"><span class="sico">■</span><span class="stxt"><b>' + esc(b.name || b.branchId) + '</b><span>' + esc(memberGroupCount(Number(b.members) || 0)) + '</span></span></button>' }));
+    const bHtml = r.branches.map(b => ({ html: '<button type="button" class="srow" data-sb="' + esc(b.branchId) + '"><span class="sico">■</span><span class="stxt"><b>' + esc(brLabel(b.name)) + '</b><span>' + esc(memberGroupCount(Number(b.members) || 0)) + '</span></span></button>' }));
     const mHtml = r.members.map(m => ({ html: '<button type="button" class="srow" data-sm="' + esc(m.memberId || '') + '"><span class="sico">●</span><span class="stxt"><b>' + esc(m.name || m.owner || '') + '</b><span>' + esc([m.branchName || '', m.employeeCode || ''].filter(Boolean).join(' · ')) + '</span></span></button>' }));
     const dHtml = r.records.map(d => ({ html: '<button type="button" class="srow" data-sd="' + esc(d.id) + '"><span class="sico">□</span><span class="stxt"><b>' + esc(d.name || d.code || '') + '</b><span dir="ltr">' + esc(d.imei1 || d.serial || '') + '</span></span></button>' }));
     box.innerHTML = grp(T('searchBranches'), bHtml, 'branches') + grp(T('searchMembers'), mHtml, 'members') + grp(T('searchRecords'), dHtml, 'records');
