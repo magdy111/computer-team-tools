@@ -194,6 +194,20 @@
     return cleanName(line.replace(/[^A-Za-z0-9\s\-\+]/g, ' ').replace(/\s+/g, ' ').trim());
   }
 
+  /* رقم التحقق (Luhn) لـ١٤ رقم — بنكمّل بيه IMEI ناقص رقم */
+  function luhnCheckDigit(d14) {
+    const s = String(d14 || '').replace(/\D/g, '');
+    if (s.length !== 14) return null;
+    let sum = 0;
+    for (let i = 0; i < 14; i++) {
+      let n = Number(s[i]);
+      if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; }
+      sum += n;
+    }
+    const cd = (10 - (sum % 10)) % 10;
+    return cd;
+  }
+
   function luhnOk(d) {
     if (!/^\d{15}$/.test(d)) return false;
     let sum = 0;
@@ -252,6 +266,13 @@
       const run = all.slice(i, j).replace(/\s+/g, '');
       return run.length === 15 ? d : mm;
     })).join('\n');
+    /* v10.280: رقم IMEI اتقرا ١٤ رقم (الـOCR أسقط رقم) — نكمّل رقم التحقق لو طلع صحيح */
+    try {
+      flat = flat.replace(/(IME[I1!lT]?\s*[12]?\s*[:.\-]?\s*)(\d{14})(?!\d)/gi, (m, pre, d14) => {
+        const chk = luhnCheckDigit(d14);
+        return chk == null ? m : pre + d14 + String(chk);
+      });
+    } catch (e) {}
     const found = [];
     const re = /\d{15,}/g;
     let m;
