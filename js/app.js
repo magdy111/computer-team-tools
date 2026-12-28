@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.389';
+  const APP_VERSION = 'v10.390';
 
   const state = {
     devices: [],
@@ -13793,8 +13793,8 @@
     if (history.state && history.state.dlSettings) { try { history.back(); } catch (e) {} }
   }
 
-  function settingsGroup(title, rows) {
-    return '<div class="setgroup"><h3>' + esc(title) + '</h3><div class="setcard">' + rows + '</div></div>';
+  function settingsGroup(title, rows, helpKey) {
+    return '<div class="setgroup"><h3>' + esc(title) + (helpKey ? helpIcon(helpKey) : '') + '</h3><div class="setcard">' + rows + '</div></div>';
   }
 
   /* جسر غلاف الأندرويد: بيظهر صف «إعداد الجهاز / التوجيه» بس لو الجسر موجود.
@@ -13810,7 +13810,7 @@
   }
 
   function setRow(label, value, helpKey) {
-    return '<div class="setrow"><span>' + esc(label) + (helpKey ? helpIcon(helpKey) : '') + '</span><b class="setval">' + esc(value) + '</b></div>';
+    return '<div class="setrow"><span>' + esc(label) + (helpKey ? helpIcon(helpKey) : '') + '</span><b class="setval" dir="auto">' + esc(value) + '</b></div>';
   }
   /* v10.237: سطر شرح قصير تحت الأوبشن */
   function setDesc(txt) { return '<div class="setdesc">' + esc(txt) + '</div>'; }
@@ -13996,41 +13996,41 @@
     const lang = I18N.lang;
     $('#settingsCard').innerHTML =
       '<div class="sethead plain"><h2>' + esc(T('settings')) + '</h2><button class="setx" id="btnCloseSettings" type="button" aria-label="' + esc(T('close')) + '">\u00d7</button></div>' +
-      settingsGroup(T('setGroupApp'),
+      /* v10.390: الإعدادات ٤ مجموعات — «؟» واحدة لكل مجموعة (موافقة مجدي على العيّنة) */
+      settingsGroup(T('setGroupAccount'), 
         '<div class="setrow"><span>' + esc(T('language')) + '</span><span class="setseg"><button type="button" class="' + (lang === 'ar' ? 'on' : '') + '" data-lang="ar">AR</button><button type="button" class="' + (lang === 'en' ? 'on' : '') + '" data-lang="en">EN</button></span></div>' +
-        setRow(T('version'), APP_VERSION) + setDesc(T('dscVersion')) +
-        setRow(T('devicesSaved'), num(n)) + setDesc(T('dscDevices')) +
+        (myMember()
+          ? setRow(T('pinRow'), T('pinOn')) + setBtn(T('pinChange'), 'btnPinSet')
+          : '<div class="setrow"><span>' + esc(T('pinRow')) + '</span><b class="setval" dir="auto">' + esc(T('pinNoMember')) + '</b></div>'), 'pin') +
+      settingsGroup(T('setGroupShoot'), 
+        '<label class="setrow"><span>' + esc(T('learnMode')) + '</span><span class="sw' + (state.learnMode ? ' on' : '') + '"><input type="checkbox" id="swLearn"' + (state.learnMode ? ' checked' : '') + '><i></i></span></label>' +
+        setDesc(T('learnModeShort')) +
+        '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>' +
+        setDesc(T('repeatLastDesc')) +
+        '<label class="setrow"><span>' + esc(T('torchAssist')) + '</span><span class="sw' + (torchAssistOn() ? ' on' : '') + '"><input type="checkbox" id="swTorch"' + (torchAssistOn() ? ' checked' : '') + '><i></i></span></label>', 'learned') +
+      settingsGroup(T('setGroupData'), 
+        setBtn(T('backup'), 'btnBackup') + setDesc(T('dscBackup')) +
+        setBtn(T('restore'), 'btnRestore') +
+        '<input type="file" id="restoreIn" accept="application/json,.json" hidden>' +
+        setBtn(T('trashRow', { n: num(trashList().length) }), 'btnTrash') +
+        '<div class="setdesc" id="trashBox" hidden></div>', 'backup') +
+      settingsGroup(T('setGroupInfo'), 
+        setRow(T('version'), APP_VERSION) +
+        setRow(T('deviceOne'), (devLabel() || '—') + ' · ' + (uaInfo().os || '—')) +
+        setBtn(T('statsRow'), 'btnReadStats') +
+        '<div class="setrow"><span>' + esc(T('learnDataUp')) + '</span><b class="setval" id="mlUseVal" dir="auto">' + esc(mlUsageLabel()) + '</b></div>' +
+        (shellDiagReady() ? setBtn(T('diagApp'), 'btnDiagApp') : '') +
+        setBtn(T('logSend'), 'btnLogNow') + setDesc(T('logSendDesc')) +
+        setBtn(T('logDownload'), 'btnDlog') +
+        setBtn(T('checkUpdate'), 'btnCheck') +
+        setBtn(T('corrClear'), 'btnClearCorr', 'danger') +
+        setBtn(T('resetDefaults'), 'btnResetDefaults'), 'diag') +
+      (shellReady() ? settingsGroup(T('setGroupDevice'), setBtn(T('setupRow'), 'btnSetup')) : '') +
+      settingsGroup(T('setGroupLearnStats'),
         setRow(T('learned'), num((learnedCache || []).length)) +
         setRow(T('corrLearned'), num(corrCount())) +
         setRow(T('regionsLearned'), num(regionCount())) +
-        setDesc(T('dscLearned')) +
-        setBtn(T('corrClear'), 'btnClearCorr')) +
-      settingsGroup(T('setGroupData'),
-        (myMember()
-          ? setBtn(T('pinRow'), 'btnPinSet', '', 'pin') + setDesc(T('dscPin'))
-          : '<div class="setrow"><span>' + esc(T('pinRow')) + '</span><b class="setval">' + esc(T('pinNoMember')) + '</b></div>') +
-        setBtn(T('trashRow', { n: num(trashList().length) }), 'btnTrash') +
-        '<div class="setdesc" id="trashBox" hidden></div>' +
-        setBtn(T('backup'), 'btnBackup', '', 'backup') + setDesc(T('dscBackup')) +
-        setBtn(T('restore'), 'btnRestore', '', 'restore') +
-        '<input type="file" id="restoreIn" accept="application/json,.json" hidden>') +
-      settingsGroup(T('setGroupLearn'),
-        '<label class="setrow"><span>' + esc(T('learnMode')) + '</span><span class="sw' + (state.learnMode ? ' on' : '') + '"><input type="checkbox" id="swLearn"' + (state.learnMode ? ' checked' : '') + '><i></i></span></label>' +
-        '<div class="setdesc">' + esc(T('learnModeDesc')) + '</div>') +
-      settingsGroup(T('setGroupDiag'),
-        setRow(T('setPlatform'), platformLabel(), 'diag') +
-        setRow(T('setOs'), (uaInfo().os || '—')) +
-        setRow(T('setDevice'), devLabel()) +
-        '<div class="setrow"><span>' + esc(T('mlUsage')) + helpIcon('samples') + '</span><b class="setval" id="mlUseVal">' + esc(mlUsageLabel()) + '</b></div>' + setDesc(T('dscSamples')) +
-        (shellDiagReady() ? setBtn(T('diagApp'), 'btnDiagApp') : '') +
-        setBtn(T('logNow'), 'btnLogNow') +
-        setBtn(T('logDownload'), 'btnDlog')) +
-      (shellReady() ? settingsGroup(T('setGroupDevice'), setBtn(T('setupRow'), 'btnSetup')) : '') +
-      settingsGroup(T('setGroupUpdates'),
-        setBtn(T('checkUpdate'), 'btnCheck', '', 'update') + setDesc(T('dscUpdate')) +
-        '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>' +
-        setBtn(T('statsRow'), 'btnReadStats') +
-        '<label class="setrow"><span>' + esc(T('torchAssist')) + '</span><span class="sw' + (torchAssistOn() ? ' on' : '') + '"><input type="checkbox" id="swTorch"' + (torchAssistOn() ? ' checked' : '') + '><i></i></span></label>') +
+        setDesc(T('dscLearned'))) +
       '';
 
     const el = $('#settings');
@@ -14093,6 +14093,19 @@
             toast(T('undoDone'));
           } catch (e) { toast(T('undoFail'), true); }
         });
+      });
+    });
+    const rdb = $('#btnResetDefaults');
+    if (rdb) rdb.addEventListener('click', () => {
+      askYesNo(T('resetAsk'), T('resetYes'), () => {
+        try {
+          state.learnMode = false; localStorage.setItem('dl.learnMode', '0');
+          localStorage.setItem('dl.repeat', '0');
+          localStorage.setItem('dl.torchAssist', '0');
+        } catch (e) {}
+        try { learnPaint(); } catch (e) {}
+        openSettings();
+        toast(T('resetDone'));
       });
     });
     $('#btnCloseSettings').addEventListener('click', closeSettings);
