@@ -2276,3 +2276,6 @@ body:has(.sheet-modal:not([hidden])) .tabbar{pointer-events:none}
   word-break:normal;overflow-wrap:normal;flex:0 0 auto;max-width:100%;
 }
 @media (max-width:380px){.fchips.fchips-top button.fchip{font-size:10.5px;padding:0 8px;height:26px}}
+
+/* v10.417: الحبوب بعرض المحتوى — قاعدة زر عامة كانت بتخلي العرض ١٠٠٪ */
+.fchips.fchips-top button.fchip{width:auto!important;max-width:100%!important;flex:0 0 auto!important}
