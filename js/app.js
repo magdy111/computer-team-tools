@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.420';
+  const APP_VERSION = 'v10.421';
 
   const state = {
     devices: [],
@@ -4627,13 +4627,21 @@
     if (state.editId) {
       const cur = state.devices.find(x => x.id === state.editId);
       if (cur) {
+        /* v10.421: التعديل لازم ياخد المساحة والرام كمان — كان بياخد sr بس،
+           فالتغيير كان بيفضل في الدرافت والكتابة بتحتفظ بالقديم */
+        const srParts = String(d.sr || '').split('|');
+        const stNew = String(d.storage || srParts[0] || '').trim();
+        const rmNew = String(d.ram || srParts[1] || '').trim();
+        const srNew = (stNew || rmNew) ? (stNew + '|' + rmNew) : String(d.sr || '').trim();
         const upd = Object.assign({}, cur, {
           code: (d.code || '').trim(),
           name: (d.name || '').trim(),
           imei1: d.imei1 || '',
           imei2: d.imei2 || '',
           serial: (d.serial || '').trim(),
-          sr: (d.sr || '').trim(),
+          sr: srNew,
+          storage: stNew,
+          ram: rmNew,
           colour: (d.colour || '').trim(),
           barcode: (d.barcode || '').trim(),
           updatedAt: Date.now(),
@@ -5041,6 +5049,9 @@
     const paintDraftValues = () => {
       const dd = state.draft || {};
       Object.keys(FIELD_IDS).forEach(k => { const el = $(FIELD_IDS[k]); if (el) el.value = dd[k] || ''; });
+      /* v10.421: الخانة الموحّدة «مساحة|رام» كانت بتفضل بقيمة جهاز قديم */
+      const srBox = $('#fSR');
+      if (srBox) srBox.value = dd.sr || [dd.storage, dd.ram].filter(Boolean).join('|');
       try { paintImei(); } catch (e) {}
     };
     state.forceDup = false;
