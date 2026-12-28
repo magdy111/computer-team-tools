@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.343';
+  const APP_VERSION = 'v10.344';
 
   const state = {
     devices: [],
@@ -4402,7 +4402,13 @@
     saveBusy = true;
     const saveBtn0 = $('#btnSave');
     if (saveBtn0) { saveBtn0.disabled = true; saveBtn0.classList.add('busy'); }
+    /* v10.344: أي خطأ غير متوقع في الحفظ يبان للمستخدم — ممنوع الحفظ الصامت */
     try { await saveDeviceInner(); }
+    catch (e) {
+      try { dlog('save_throw', { m: String((e && e.message) || e).slice(0, 80) }); } catch (er) {}
+      try { toast(T('saveFailed'), true); } catch (er) {}
+      try { const rb = $('#btnRetrySave'); if (rb) rb.hidden = false; } catch (er) {}
+    }
     finally {
       saveBusy = false;
       if (saveBtn0) saveBtn0.classList.remove('busy');
@@ -4473,8 +4479,12 @@
     }
     /* v10.50: السيرفر عنده نفس الجهاز؟ بنسأله قبل الحفظ وبنوريه التفاصيل */
     if (!state.forceDup && !state.editId && d.imei1) {
-      const srv = await serverImeiLookup(d.imei1);
+      /* v10.344: لو السؤال للسيرفر وقع، الحفظ ميقفش صامت — تنبيه واضح ونكمّل */
+      let srv = null;
+      try { srv = await serverImeiLookup(d.imei1); }
+      catch (e) { try { dlog('srv_dup_fail', { m: String((e && e.message) || e).slice(0, 60) }); } catch (er) {} }
       if (srv && srv.found) { showServerDupWarn(srv); return; }
+      if (!srv) { try { toast(T('dupCheckOffline'), true); } catch (e) {} }
     }
     hideDupWarn();
 
