@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.427';
+  const APP_VERSION = 'v10.428';
 
   const state = {
     devices: [],
@@ -5024,6 +5024,8 @@
       html += '<div class="chips tight" id="recScopeBar" style="margin:4px 0 10px">' +
         '<button type="button" class="' + (cur0 === 'mine' ? 'on' : '') + '" data-scope="mine">' + esc(T('scopeMine')) + '</button>' +
         (teamOk ? '<button type="button" class="' + (cur0 === 'all' ? 'on' : '') + '" data-scope="all">' + esc(T('scopeTeam')) + '</button>' : '') +
+        /* v10.428: الصلاحية مقفولة؟ رسالة واضحة بدل قايمة ناقصة أو فاضية */
+        (!teamOk ? '<div class="note" id="scopeOffNote" style="margin:8px 0 2px">' + esc(T('scopeTeamOff')) + '</div>' : '') +
         '</div>';
     } catch (e) {}
     if (state.groupBy === 'brand') {
