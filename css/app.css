@@ -2074,3 +2074,11 @@ button.chip,button.pill,.tab{min-height:44px}
 @media (min-width:1600px){
   body.has-session main{max-width:1480px !important}
 }
+
+/* ===== v10.268: نسخة الكومبيوتر إدارة ومتابعة + رفع صور — مفيش كاميرا على الديسكتوب ===== */
+@media (min-width:1024px){
+  #btnOpenCam, #btnStart, #btnPick, #btnLiveRead, #camScreen, .camopenrow .hero-scan,
+  .cam, .camctl, .camhead, #cropScan, #cropWhole, #cropAuto, #cropRot, #cropBatchStop {display:none !important}
+  .camopenrow{justify-content:flex-start}
+  .camopenrow .hero-pick{flex:0 0 auto;min-width:180px}
+}
