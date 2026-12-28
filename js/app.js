@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.280';
+  const APP_VERSION = 'v10.281';
 
   const state = {
     devices: [],
@@ -46,6 +46,21 @@
       sum += n;
     }
     return sum % 10 === 0;
+  }
+
+  /* v10.281: تصحيح رقم واحد — 14 رقم ناقص رقم التحقق، أو 16 رقم فيه رقم زيادة */
+  function imeiRepair(v) {
+    const d = String(v || '').replace(/\D/g, '');
+    if (!d) return '';
+    if (luhn(d)) return d;
+    if (d.length === 14) {
+      for (let c = 0; c <= 9; c++) { const t = d + String(c); if (luhn(t)) return t; }
+      return '';
+    }
+    if (d.length === 16) {
+      for (let i = 0; i < 16; i++) { const t = d.slice(0, i) + d.slice(i + 1); if (luhn(t)) return t; }
+    }
+    return '';
   }
 
   function pad(n) { return String(n).padStart(2, '0'); }
@@ -1479,7 +1494,8 @@
       let unsure = (state.unsure && state.unsure[r.k]) || (conf && conf.level === 'conflict');
       let val = r.k === 'storage' ? (d.storage || d.ram) : d[r.k];
       /* نفس قواعد الكارت بالظبط: IMEI لازم Luhn، والسيريل الملتبس «مش متأكد»، وفئة غلط تبقى برتقالي */
-      if (r.k === 'imei1' || r.k === 'imei2') { if (val && !luhn(val)) { val = ''; unsure = false; } }
+      /* v10.281: رقم مش سليم مايتخبّاش — بيتعرض بعلامة «مش متأكد» عشان المستخدم يراجعه */
+      if (r.k === 'imei1' || r.k === 'imei2') { if (val && !luhn(val)) { const fx = imeiRepair(val); if (fx) val = fx; else unsure = true; } }
       if (r.k === 'serial' && val && serialAmbiguous(val)) unsure = true;
       if (r.k === 'storage' && val) { const chk = srCheck(d); if (chk && !chk.ok) unsure = true; }
       if (r.k === 'code' && val) { unsure = !codeKnown(val); }   /* كود مش في الكتالوج = مش متأكد */
@@ -5630,6 +5646,20 @@
       }
       f = applyBrandFixes(f);
     } catch (e) {}
+    /* v10.281: تصحيح رقم IMEI قبل الحفظ + تعليم غير السليم «مش متأكد» بدل رميه */
+    try {
+      if (f) {
+        ['imei1', 'imei2'].forEach((k) => {
+          const raw = String(f[k] || '').replace(/\D/g, '');
+          if (!raw) { f[k] = ''; return; }
+          const fx = imeiRepair(raw);
+          if (fx) { f[k] = fx; return; }
+          f[k] = raw;
+          state.unsure = state.unsure || {};
+          state.unsure[k] = true;
+        });
+      }
+    } catch (e) {}
     // IMEI 1 و2 من النص المطبوع: النص بيقول انهي واحد IMEI 1 وانهي واحد IMEI 2
     if (f.imei1 && f.imei2 && f.labeled) {
       const set = [f.imei1, f.imei2];
@@ -5962,6 +5992,138 @@
     best.count = cands.filter((c) => c.score > bestScore * 0.35).length;
     const k = 1 / sc;
     return { vx: best.x * k, vy: best.y * k, vw: best.w * k, vh: best.h * k, frac: best.frac, adaptive: true };
+  }
+
+  /* v10.281: توسيع التباين (1%–99%) — الملصق اللي نوره مش متساوي بيتقرا غلط
+     من غير التوسيع، والتوسيع ظبّط قراءة الـIMEI على صورة سامسونج الحقيقية */
+  function boostContrast(cv) {
+    try {
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      const id = ctx.getImageData(0, 0, cv.width, cv.height), d = id.data;
+      let lo = 255, hi = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        const g = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+        if (g < lo) lo = g;
+        if (g > hi) hi = g;
+      }
+      if (hi - lo < 30) return cv;
+      const k = 255 / (hi - lo);
+      const lut = new Uint8Array(256);
+      for (let v = 0; v < 256; v++) lut[v] = Math.min(255, Math.max(0, Math.round((v - lo) * k)));
+      for (let i = 0; i < d.length; i += 4) {
+        const g = lut[(d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 | 0];
+        d[i] = d[i + 1] = d[i + 2] = g;
+      }
+      ctx.putImageData(id, 0, 0);
+    } catch (e) {}
+    return cv;
+  }
+
+  /* v10.281: كثافة الحروف/التباين جوه صندوق — المعيار الصح لاختيار منطقة الملصق */
+  function inkScore(still, box) {
+    try {
+      if (!box || !box.vw || !box.vh) return 0;
+      const maxW = 240;
+      const sc = Math.min(1, maxW / Math.max(1, box.vw));
+      const w = Math.max(8, Math.round(box.vw * sc)), h = Math.max(8, Math.round(box.vh * sc));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(still.src, box.vx, box.vy, box.vw, box.vh, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data;
+      const g = new Uint8Array(w * h);
+      for (let i = 0, k = 0; i < d.length; i += 4, k++) g[k] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+      let e = 0, n = 0;
+      for (let y = 1; y < h; y++) {
+        for (let xx = 1; xx < w; xx++) {
+          const i = y * w + xx;
+          e += Math.abs(g[i] - g[i - 1]) + Math.abs(g[i] - g[i - w]); n++;
+        }
+      }
+      return n ? e / n : 0;
+    } catch (err) { return 0; }
+  }
+
+  /* v10.281: صندوق الملصق من كثافة النص — الشريط اللي فيه أعلى تباين/نص صغير
+     (الملصق نصه أسود على أبيض ومزحوم). بيرجّع إحداثيات الصورة الكاملة. */
+  function textBandBox(still) {
+    try {
+      const maxW = 300;
+      const sc = Math.min(1, maxW / still.w);
+      const w = Math.max(40, Math.round(still.w * sc)), h = Math.max(40, Math.round(still.h * sc));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(still.src, 0, 0, still.w, still.h, 0, 0, w, h);
+      const d = ctx.getImageData(0, 0, w, h).data;
+      const g = new Uint8Array(w * h);
+      for (let i = 0, k = 0; i < d.length; i += 4, k++) g[k] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+      /* عدد الحدود القوية في الصف (مش مجموع الفرق) — الحروف بتدي حدود كتير،
+         والحرف/الحد الواحد الكبير بيدي حدود قليلة، فالمقياس بيفرّق النص عن أي حرف صورة */
+      const rowE = new Float32Array(h);
+      for (let y = 1; y < h - 1; y++) {
+        let c = 0;
+        for (let x = 1; x < w - 1; x++) {
+          const i = y * w + x;
+          if (Math.abs(g[i] - g[i - 1]) > 22) c++;
+          if (Math.abs(g[i] - g[i - w]) > 22) c++;
+        }
+        rowE[y] = c / w;
+      }
+      const R = 3, sm = new Float32Array(h);
+      for (let y = 0; y < h; y++) {
+        let s = 0, n = 0;
+        for (let k = -R; k <= R; k++) { const yy = y + k; if (yy < 0 || yy >= h) continue; s += rowE[yy]; n++; }
+        sm[y] = s / Math.max(1, n);
+      }
+      const minH = Math.max(5, Math.round(h * 0.04)), maxH = Math.max(minH + 4, Math.round(h * 0.32));
+      let best = null;
+      for (let y0 = 0; y0 < h - minH; y0++) {
+        let s = 0;
+        const lim = Math.min(h, y0 + maxH);
+        for (let y1 = y0; y1 < lim; y1++) {
+          s += sm[y1];
+          const hh = y1 - y0 + 1;
+          if (hh < minH) continue;
+          const mean = s / hh;
+          if (!best || mean > best.mean) best = { y0: y0, y1: y1, mean: mean };
+        }
+      }
+      if (!best || !(best.mean > 0)) return null;
+      /* v10.281: نمدّد الشريط فوق وتحت طول ما لسه فيه نص — الملصق كله (موديل/لون/سيريال/IMEI)
+         مش الشريط الأكثف بس */
+      const ext = best.mean * 0.28;
+      let y0 = best.y0, y1 = best.y1;
+      while (y0 > 0 && sm[y0 - 1] > ext) y0--;
+      while (y1 < h - 1 && sm[y1 + 1] > ext) y1++;
+      if (y1 - y0 > h * 0.45) { y0 = best.y0; y1 = best.y1; }
+      const cut = best.mean * 0.18;
+      while (y0 < y1 && sm[y0] < cut) y0++;
+      while (y1 > y0 && sm[y1] < cut) y1--;
+      if (y1 - y0 < minH) { y0 = best.y0; y1 = best.y1; }
+      /* حدود أفقية: أول وآخر عمود فيه نص */
+      const colE = new Float32Array(w);
+      for (let x = 1; x < w - 1; x++) {
+        let c = 0;
+        for (let y = y0; y <= y1; y++) { const i = y * w + x; if (Math.abs(g[i] - g[i - 1]) > 22) c++; }
+        colE[x] = c / Math.max(1, y1 - y0 + 1);
+      }
+      let cmax = 0;
+      for (let x = 0; x < w; x++) if (colE[x] > cmax) cmax = colE[x];
+      if (!(cmax > 0)) return null;
+      let x0 = 0, x1 = w - 1;
+      const ccut = cmax * 0.22;
+      while (x0 < x1 && colE[x0] < ccut) x0++;
+      while (x1 > x0 && colE[x1] < ccut) x1--;
+      /* هامش صغير */
+      const padY = Math.max(2, Math.round((y1 - y0) * 0.10));
+      const padX = Math.max(2, Math.round((x1 - x0) * 0.03));
+      y0 = Math.max(0, y0 - padY); y1 = Math.min(h - 1, y1 + padY);
+      x0 = Math.max(0, x0 - padX); x1 = Math.min(w - 1, x1 + padX);
+      const k2 = 1 / sc;
+      const vx = x0 * k2, vy = y0 * k2;
+      const vw = Math.max(20, (x1 - x0 + 1) * k2), vh = Math.max(16, (y1 - y0 + 1) * k2);
+      if (vw / still.w < 0.35 || vh / still.h < 0.035) return null;
+      return { vx: vx, vy: vy, vw: vw, vh: vh, frac: (vw * vh) / (still.w * still.h), textDensity: true, mean: best.mean };
+    } catch (e) { return null; }
   }
 
   /* كشف سطور النص جوه الملصق (projection أفقية) — كل سطر على حدة */
@@ -6469,6 +6631,91 @@
     return out;
   }
 
+  /* v10.282: سطور الملصق من مواضع الكلمات نفسها (IMEI/SN/MODEL/COLOR/GB) —
+     الإحداثيات بإحداثيات الصورة الكاملة. ده بيحل مشكلة الإطار اللي كان يقع تحت الملصق */
+  async function anchorRows(still) {
+    try {
+      const r = await window.OCR.words(still.src, { target: 1600 });
+      let ws = r.words || [];
+      if (!ws.length) return null;
+      /* ملصق نصه عمودي (زي علب التابلت): لو مفيش لافتة، نجرّب الصورة مدوّرة ٩٠° */
+      try {
+        const pat0 = /(IME[I1!lWw]|S\s*\/?\s*N\b|SERIAL|MODEL|C[O0]L[O0]U?R|EID|BARCODE|\d+\s*GB|RAM|ROM)/i;
+        if (!ws.some((w) => pat0.test(String(w.t || '').trim()))) {
+          const rc = document.createElement('canvas');
+          rc.width = still.src.height; rc.height = still.src.width;
+          const rx = rc.getContext('2d');
+          rx.translate(rc.width / 2, rc.height / 2); rx.rotate(Math.PI / 2);
+          rx.drawImage(still.src, -still.src.width / 2, -still.src.height / 2);
+          const r2 = await window.OCR.words(rc, { target: 1600 });
+          const w2 = r2.words || [];
+          if (w2.some((w) => pat0.test(String(w.t || '').trim()))) {
+            /* نرجّع الإحداثيات لأصل الصورة */
+            const k = 1 / (r2.scale || 1);
+            const sw = still.src.width, sh = still.src.height;
+            ws = w2.map((w) => {
+              const x0 = w.x0 * k, x1 = w.x1 * k, y0 = w.y0 * k, y1 = w.y1 * k;
+              /* دوران ٩٠°: (x,y) في المدوّرة → (y, H-x) في الأصل */
+              return { t: w.t, x0: y0, x1: y1, y0: sw - x1, y1: sw - x0, c: w.c };
+            });
+          }
+        }
+      } catch (e) {}
+      const rScale = (r.scale || 1);
+      const sc = 1 / (rScale || 1);
+      const pat = /(IME[I1!lWw]|S\s*\/?\s*N\b|SERIAL|MODEL|C[O0]L[O0]U?R|EID|BARCODE|\d+\s*GB|RAM|ROM)/i;
+      const anchors = ws.filter((w) => pat.test(String(w.t || '').trim()));
+      if (!anchors.length) return null;
+      const lines = [];
+      ws.slice().sort((a, b) => a.y0 - b.y0).forEach((w) => {
+        const h = Math.max(4, w.y1 - w.y0);
+        const cy = (w.y0 + w.y1) / 2;
+        let ln = null;
+        for (let i = 0; i < lines.length; i++) if (Math.abs(lines[i].cy - cy) < h * 0.65) { ln = lines[i]; break; }
+        if (!ln) { ln = { cy: cy, ws: [] }; lines.push(ln); }
+        ln.ws.push(w);
+      });
+      /* v10.282: ناخد كل السطور بين أول وآخر سطر فيه لافتة (الملصق كتلة واحدة) */
+      const sortedL = lines.slice().sort((a, b) => a.cy - b.cy);
+      let firstA = -1, lastA = -1;
+      sortedL.forEach((L, i) => {
+        if (L.ws.some((w) => pat.test(String(w.t || '').trim()))) { if (firstA < 0) firstA = i; lastA = i; }
+      });
+      if (firstA < 0) return null;
+      const rows = [];
+      sortedL.forEach((L, i) => {
+        if (i < firstA || i > lastA) return;
+        rows.push({
+          x0: Math.min.apply(null, L.ws.map((w) => w.x0)) * sc,
+          x1: Math.max.apply(null, L.ws.map((w) => w.x1)) * sc,
+          y0: Math.min.apply(null, L.ws.map((w) => w.y0)) * sc,
+          y1: Math.max.apply(null, L.ws.map((w) => w.y1)) * sc
+        });
+      });
+      if (!rows.length) return null;
+      rows.sort((a, b) => a.y0 - b.y0);
+      const rx0 = Math.min.apply(null, rows.map((q) => q.x0)), rx1 = Math.max.apply(null, rows.map((q) => q.x1));
+      const ry0 = Math.min.apply(null, rows.map((q) => q.y0)), ry1 = Math.max.apply(null, rows.map((q) => q.y1));
+      const padX = Math.max(12, (rx1 - rx0) * 0.16), padY = Math.max(6, (ry1 - ry0) * 0.08);
+      const bx = Math.max(0, rx0 - padX), by = Math.max(0, ry0 - padY);
+      const box = {
+        vx: bx, vy: by,
+        vw: Math.min(still.w - bx, (rx1 - rx0) + padX * 2),
+        vh: Math.min(still.h - by, (ry1 - ry0) + padY * 2),
+        anchors: true, frac: 0
+      };
+      box.frac = (box.vw * box.vh) / (still.w * still.h);
+      /* كل سطر: نمدّ اليمين شوية عشان الأرقام اللي ممكن تكون جنب اللافتة */
+      const ext = Math.max(80, (rx1 - rx0) * 0.45);
+      const rws = rows.map((q) => ({
+        x0: Math.max(0, q.x0 - 10), x1: Math.min(still.w, q.x1 + ext),
+        y0: Math.max(0, q.y0 - 4), y1: Math.min(still.h, q.y1 + 4)
+      }));
+      const aw = anchors.map((w) => ({ t: w.t, x0: w.x0 * sc, x1: w.x1 * sc, y0: w.y0 * sc, y1: w.y1 * sc }));
+      return { box: box, rows: rws, words: aw };
+    } catch (e) { return null; }
+  }
+
   async function analyzeStill(still, onStep) {
     const out = { fields: {}, label: null, rows: [], ms: 0, stages: {}, got: {} };
     const t0 = Date.now();
@@ -6479,7 +6726,14 @@
     /* v10.211: المربع البصري للعرض بس — التحليل بيمشي على صندوق الكشف فين ما كان.
        لو مفيش صندوق، نقرا الفريم كامل (مش منطقة المربع). */
     const fr = guideFrame(still);
-    let box = detectLabelAdaptive(still);
+    /* v10.282: المسار الأساسي = شريط النص (اتأكد على صور سامسونج). مسار الكلمات
+       (anchorRows) للصور اللي مفيش فيها شريط نص واضح بس — عشان مايغلطش اللي شغال */
+    let bandProbe = null;
+    try { bandProbe = textBandBox(still); } catch (e) { bandProbe = null; }
+    let anchor = null;
+    if (!bandProbe) { try { anchor = await anchorRows(still); } catch (e) { anchor = null; } }
+    if (anchor && anchor.box) dlog('label_anchor', { n: (anchor.rows || []).length, x: Math.round(anchor.box.vx), y: Math.round(anchor.box.vy), w: Math.round(anchor.box.vw), h: Math.round(anchor.box.vh) });
+    let box = (anchor && anchor.box) ? anchor.box : detectLabelAdaptive(still);
     if (!box) {
       const b2 = labelBoxStill(still);
       if (b2 && b2.frac < 0.95) box = b2;
@@ -6498,6 +6752,18 @@
       box = { vx: still.w * 0.07, vy: still.h * 0.14, vw: still.w * 0.86, vh: still.h * 0.62, center: true };
       out.noLabelInside = true;
     }
+    /* v10.281: الإطار التلقائي بالكثافة النصية — الملصق نفسه مش نص الصورة */
+    try {
+      const band = (box && box.anchors) ? null : bandProbe;
+      if (band) {
+        const sB = inkScore(still, box), sN = inkScore(still, band);
+        const bandFrac = (band.vw * band.vh) / (still.w * still.h);
+        if (sN > sB * 1.25 && bandFrac < 0.55) {
+          dlog('label_text_band', { was: [Math.round(box.vx), Math.round(box.vy), Math.round(box.vw), Math.round(box.vh)], now: [Math.round(band.vx), Math.round(band.vy), Math.round(band.vw), Math.round(band.vh)], ink: [+sB.toFixed(1), +sN.toFixed(1)] });
+          box = band; box.center = false; out.noLabelInside = false;
+        }
+      }
+    } catch (e) {}
     out.label = box;
     out.altCount = box && box.count ? box.count : 1;
     dlog('label_pick', { x: Math.round(box.vx), y: Math.round(box.vy), w: Math.round(box.vw), h: Math.round(box.vh), inside: insideFrame(box, fr), alts: out.altCount, center: !!box.center });
@@ -6505,9 +6771,9 @@
     out.stages.label = Date.now() - t0;
     logEvent('read_stage', { stage: 'label', box: [Math.round(box.vx), Math.round(box.vy), Math.round(box.vw), Math.round(box.vh)], area: +(((box.vw * box.vh) / Math.max(1, still.w * still.h))).toFixed(2), ms: Date.now() - t0 });
     // ٢) سطور النص جوه الملصق
-    let rows = labelRows(still, box);
+    let rows = (anchor && anchor.rows && anchor.rows.length) ? anchor.rows : labelRows(still, box);
     if (!rows.length) rows = [{ x0: box.vx, x1: box.vx + box.vw, y0: box.vy, y1: box.vy + box.vh }];
-    const pick = rows.slice(0, 8);
+    const pick = rows.slice(0, 10);
     out.rows = pick;
     dlog('rows', { n: rows.length, read: pick.length });
     step('rows', 45);
@@ -6518,15 +6784,23 @@
       const k = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (k.length >= 8) out.serialVotes[k] = (out.serialVotes[k] || 0) + 1;
     };
+    /* v10.281: تصويت على الـIMEI — القراءة بتمر على أكتر من قصّة، والقصة الغلط ممكن
+       تجيب رقم سليم الـLuhn بس غلط. الرقم اللي بيتكرر في نفس الخانة هو الصح. */
+    const iv = { imei1: {}, imei2: {} };
+    const pv = {};   /* v10.281: أصوات الأرقام الملتبسة (رقم واحد من غير لافتة) */
+    const ivote = (k, v) => { if (!v) return; iv[k][v] = (iv[k][v] || 0) + 1; };
     const merge = (f) => {
       if (!f) return;
       if (f.serial) voteSerial(f.serial);
       Object.keys(f).forEach((k) => {
         if (k === 'imeiUnsure') { out.fields.imeiUnsure = f.imeiUnsure; return; }
         if (k === 'labeled') { out.fields.labeled = out.fields.labeled || f.labeled; return; }
+        if (k === 'imei1' || k === 'imei2') { ivote(k, f[k]); if (f[k] && !out.fields[k]) out.fields[k] = f[k]; return; }
+        if (k === 'pool') { (f.pool || []).forEach((v) => { if (v) pv[v] = (pv[v] || 0) + 1; }); return; }
         if (f[k] && !out.fields[k]) out.fields[k] = f[k];
       });
     };
+    const ivBest = (k) => { let b = '', bw = 0; Object.keys(iv[k]).forEach((v) => { if (iv[k][v] > bw) { bw = iv[k][v]; b = v; } }); return b; };
     const breathe = () => new Promise((r) => setTimeout(r, 0));
     /* v10.210: مهلة ٣ ثواني لأي OCR — الجهاز البطيء مايعلّقش التحليل */
     const ocrT = (cv, opt) => Promise.race([
@@ -6550,12 +6824,15 @@
         const bx = bcv.getContext('2d');
         bx.imageSmoothingQuality = 'high';
         bx.drawImage(still.src, sx0, sy0, sw0, sh0, 0, 0, bw, bh);
-        const oBox = await ocrT(bcv, { confirm: false, target: 1600 });
+        /* v10.281: الملصق اللي اتحدد بالكثافة النصية بنوسّع تباينه قبل القراءة */
+        if (box.textDensity) boostContrast(bcv);
+        /* v10.281: الملصق المعدول مش محتاج تدوير — التدوير بيختار قراءة أوحش بنتيجة أعلى */
+        const oBox = await ocrT(bcv, { rotations: !box.textDensity, confirm: false, target: 1600 });
         merge(oBox && oBox.fields);
         logEvent('read_stage', { stage: useFrame ? 'frame' : 'box', w: bw, h: bh, ms: Date.now() - t0, got: !!(oBox && oBox.fields && oBox.fields.imei1) });
       }
     } catch (e) { /* القراءة الكاملة فشلت — السطور هتكمّل */ }
-    /* v10.280: الملصق اتحدد صغير/غلط (أقل من ٢٠٪ من الصورة) والفريم فيه الملصق كامل —
+    /* v10.281: الملصق اتحدد صغير/غلط (أقل من ٢٠٪ من الصورة) والفريم فيه الملصق كامل —
        لو لسه مفيش IMEI، نقرا الفريم كامل مرة قبل ما نستسلم */
     if (!out.fields.imei1 && !out.fields.imei2) {
       try {
@@ -6571,6 +6848,31 @@
           merge(oFull && oFull.fields);
           logEvent('read_stage', { stage: 'frame_small_box', frac: +areaFrac.toFixed(2), got: !!(oFull && oFull.fields && (oFull.fields.imei1 || oFull.fields.imei2)), ms: Date.now() - t0 });
         }
+      } catch (e) {}
+    }
+    /* v10.281: تمرير البلاطات — منطقة الملصق واسعة ونصها صغير، فتقطيعها وقراءة كل
+       بلاطة بتكبير ٢–٣× بيدي دقة أعلى بكتير من قراءة المنطقة كلها مرة واحدة */
+    if (!out.fields.imei1 || !out.fields.imei2 || !out.fields.serial) {
+      try {
+        const nx = 2, ny = 3;
+        for (let ry = 0; ry < ny; ry++) {
+          for (let rx = 0; rx < nx; rx++) {
+            await breathe();
+            const tw = box.vw / nx, th = box.vh / ny;
+            if (tw < 24 || th < 16) continue;
+            const tx0 = box.vx + rx * tw, ty0 = box.vy + ry * th;
+            const tsc = Math.min(3, Math.max(1.5, 1500 / tw));
+            const tc = document.createElement('canvas');
+            tc.width = Math.round(tw * tsc); tc.height = Math.round(th * tsc);
+            const tx = tc.getContext('2d');
+            tx.imageSmoothingQuality = 'high';
+            try { tx.drawImage(still.src, tx0, ty0, tw, th, 0, 0, tc.width, tc.height); } catch (e) { continue; }
+            if (box.textDensity) boostContrast(tc);
+            const o = await ocrT(tc, { rotations: false, confirm: false, target: 1600 });
+            merge(o && o.fields);
+          }
+        }
+        logEvent('read_stage', { stage: 'tiles', ms: Date.now() - t0, got: !!(out.fields.imei1 || out.fields.imei2) });
       } catch (e) {}
     }
     /* v10.210: عندنا سطور مقروءة؟ نقراها بس ونلغي تمريرات الأعمدة (كانت أغلى جزء) */
@@ -6593,23 +6895,50 @@
     }
     // ٤) لو لسه فيه حقول أساسية ناقصة: نقرا السطور واحدة واحدة
     const need = () => !out.fields.imei1 || !out.fields.imei2 || !out.fields.model || !out.fields.serial;
-    for (let i = 0; need() && i < pick.length; i++) {
+    const allRows = !!(box && box.anchors);
+    for (let i = 0; (allRows || need()) && i < pick.length; i++) {
       await breathe();
       const r = pick[i];
       const w = r.x1 - r.x0, h = r.y1 - r.y0;
       if (w < 24 || h < 6) continue;
-      const target = Math.min(1200, Math.max(900, w * 1.6));
-      const sc = Math.min(3, Math.max(1, target / w));
+      const target = allRows ? Math.min(2000, Math.max(1400, w * 2.2)) : Math.min(1200, Math.max(900, w * 1.6));
+      const sc = Math.min(4, Math.max(1, target / w));
       const c = document.createElement('canvas');
       c.width = Math.round(w * sc); c.height = Math.round(h * sc);
       const ctx = c.getContext('2d');
       ctx.imageSmoothingQuality = 'high';
       try { ctx.drawImage(still.src, r.x0, r.y0, w, h, 0, 0, c.width, c.height); } catch (e) { continue; }
+      if (box.textDensity || allRows) boostContrast(c);
       try {
         const o = await ocrT(c, { rotations: false, confirm: false, target: 1200 });
         merge(o && o.fields);
       } catch (e) { /* سطر واحد فشل مش يوقف الباقي */ }
     }
+    /* v10.281: الحسم من التصويت + منع نفس الرقم في الخانتين */
+    try {
+      /* v10.281: كل رقم بياخد أصوات لكل خانة على حدة. الرقم اللي بيتكرر في الخانة
+         التانية أكتر منه في الأولى = رقم IMEI 2. الباقي = IMEI 1. */
+      const vals = {};
+      Object.keys(iv.imei1).forEach((v) => { vals[v] = vals[v] || { s1: 0, s2: 0 }; vals[v].s1 += iv.imei1[v]; });
+      Object.keys(iv.imei2).forEach((v) => { vals[v] = vals[v] || { s1: 0, s2: 0 }; vals[v].s2 += iv.imei2[v]; });
+      let v2 = '', b2 = 0;
+      Object.keys(vals).forEach((v) => { const sc = vals[v].s2; if (sc > b2) { b2 = sc; v2 = v; } });
+      let v1 = '', b1 = 0;
+      Object.keys(vals).forEach((v) => {
+        if (v === v2) return;
+        const sc = vals[v].s1;
+        if (sc > b1) { b1 = sc; v1 = v; }
+      });
+      if (v1) out.fields.imei1 = v1; else if (out.fields.imei1 === v2) out.fields.imei1 = '';
+      /* رقم ملتبس واحد (الملصق فيه IMEI واحد مطبوع) → يملا الخانة الفاضية */
+      if (!out.fields.imei1 || !out.fields.imei2) {
+        let pBest = '', pW = 0;
+        Object.keys(pv).forEach((v) => { if (v !== out.fields.imei1 && v !== out.fields.imei2 && pv[v] > pW) { pW = pv[v]; pBest = v; } });
+        if (pBest && pW >= 2) { if (!out.fields.imei1) out.fields.imei1 = pBest; else if (!out.fields.imei2) out.fields.imei2 = pBest; }
+      }
+      if (v2 && v2 !== v1) out.fields.imei2 = v2; else out.fields.imei2 = '';
+      dlog('imei_votes', { vals: vals, imei1: out.fields.imei1, imei2: out.fields.imei2 });
+    } catch (e) {}
     dlog('fields', { imei1: out.fields.imei1, imei2: out.fields.imei2, model: out.fields.model, serial: out.fields.serial ? 'yes' : '', ms: Date.now() - t0 });
     step('match', 85);
     out.brand = labelBrand(out.fields);
@@ -13269,7 +13598,7 @@
               try {
                 const fr0 = await analyzeStill(capStill(shot0), () => {});
                 const ff0 = (fr0 && fr0.fields) || {};
-                /* v10.280: أي حقل مقروء = مفيش «ملصق مش موجود» — ممنوع نمسح شغل صح */
+                /* v10.281: أي حقل مقروء = مفيش «ملصق مش موجود» — ممنوع نمسح شغل صح */
                 const anyField = !!(ff0.imei1 || ff0.imei2 || ff0.name || ff0.serial || ff0.code);
                 if (ff0.imei1 && luhn(ff0.imei1)) {
                   fullOk = true;
@@ -14480,7 +14809,7 @@
     const key = String(k).slice(0, 40);
     map[key] = (map[key] || 0) + 1;
   }
-  /* v10.280: تقرير محاولة قراءة صغير (≤٢ كيلو، من غير صور) — بيتبعت مع اللوج اليومي */
+  /* v10.281: تقرير محاولة قراءة صغير (≤٢ كيلو، من غير صور) — بيتبعت مع اللوج اليومي */
   function capReport(rep) {
     try {
       const o = logRead();
@@ -15656,5 +15985,5 @@
     } catch (e) {}
   }
 
-  window.__app = { devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
+  window.__app = { textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
 })();
