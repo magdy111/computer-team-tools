@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.430';
+  const APP_VERSION = 'v10.431';
 
   const state = {
     devices: [],
@@ -363,6 +363,53 @@
     return hit.en;
   }
 
+  /* v10.431: خريطة ألوان حقيقية للشرائح — اسم العلبة (إنجليزي/عربي) → لون فعلي */
+  const COLOUR_HEX = {
+    'awesome navy': '#1B2A4A', 'navy': '#1B2A4A', 'navy blue': '#1B2A4A', 'كحلي': '#1B2A4A', 'كحلي أزرق': '#1B2A4A', 'أزرق غامق': '#1B2A4A',
+    'awesome gray': '#8A8F98', 'gray': '#8A8F98', 'grey': '#8A8F98', 'رمادي': '#8A8F98', 'رمادي فاتح': '#B7BEC7',
+    'awesome icyblue': '#A8D4E8', 'icyblue': '#A8D4E8', 'icy blue': '#A8D4E8', 'ice blue': '#A8D4E8',
+    'أزرق جليدي': '#A8D4E8', 'أزرق فاتح': '#A8D4E8', 'أزرق ثلجي': '#A8D4E8', 'أزرق سماوي': '#7FC4E8',
+    'awesome lilac': '#C9B6E4', 'lilac': '#C9B6E4', 'ليلكي': '#C9B6E4', 'بنفسجي': '#9B6BE8', 'بنفسجي فاتح': '#C9B6E4',
+    'silver': '#C9D2DA', 'فضي': '#C9D2DA', 'silver shadow': '#C9D2DA',
+    'green': '#3DDC84', 'أخضر': '#3DDC84', 'أخضر فاتح': '#7BE0A8',
+    'black': '#1B222A', 'أسود': '#1B222A', 'أسود أونيكس': '#1B222A',
+    'white': '#EEF3F7', 'أبيض': '#EEF3F7', 'أبيض لؤلؤي': '#F2F5F8',
+    'blue': '#2D6CDF', 'أزرق': '#2D6CDF', 'أزرق ملكي': '#2D6CDF',
+    'gold': '#D9B45B', 'ذهبي': '#D9B45B', 'ذهبي فاتح': '#E6CE93',
+    'pink gold': '#E0B49B', 'ذهبي وردي': '#E0B49B', 'rose gold': '#E0B49B',
+    'red': '#E45757', 'أحمر': '#E45757', 'purple': '#9B6BE8', 'وردي': '#E7A6C8', 'وردي فاتح': '#F0C4DA'
+  };
+  function colourHex(name) {
+    const raw = String(name || '').trim().toLowerCase();
+    if (!raw) return '';
+    if (COLOUR_HEX[raw]) return COLOUR_HEX[raw];
+    const noAwesome = raw.replace(/^awesome\s+/, '');
+    if (COLOUR_HEX[noAwesome]) return COLOUR_HEX[noAwesome];
+    const keys = Object.keys(COLOUR_HEX).sort((a, b) => b.length - a.length);
+    for (let i = 0; i < keys.length; i++) {
+      if (keys[i].length >= 3 && (raw.indexOf(keys[i]) >= 0 || noAwesome.indexOf(keys[i]) >= 0)) return COLOUR_HEX[keys[i]];
+    }
+    return '';
+  }
+  /* تلوين الشريحة بلونها الحقيقي + اختيار لون النص حسب سطوع الخلفية الفعلية */
+  function colourChipStyle(hex) {
+    if (!hex) return '';
+    const h = hex.replace('#', '');
+    const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    const lin = (c) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    const L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+    /* الخلفية = اللون مخلوط مع سطح الشريحة الداكن بنسبة 26% */
+    const bg = 'rgba(' + r + ',' + g + ',' + b + ',.26)';
+    const text = L > 0.45 ? '#F2F7FB' : '#EAF1F7';
+    const border = 'rgba(' + r + ',' + g + ',' + b + ',' + (L > 0.6 ? '.85' : '.6') + ')';
+    return 'background:' + bg + ';border-color:' + border + ';color:' + text;
+  }
+  function colourPill(name, label) {
+    const hex = colourHex(name);
+    const txt = label || colourLabel(name) || name;
+    if (!hex) return '<span class="pill cpill">' + esc(txt) + '</span>';
+    return '<span class="pill cpill" style="' + colourChipStyle(hex) + '"><i class="dot" style="background:' + hex + '"></i>' + esc(txt) + '</span>';
+  }
   function colourDot(name) {
     if (!name) return '';
     const n = String(name).toLowerCase();
@@ -4965,7 +5012,7 @@
       '<div class="dev-pills">' +
       '<span class="pill by">' + esc(d.savedBy ? T('savedBy', { n: d.savedBy }) : T('savedByUnknown')) + '</span>' +
       (sr ? '<span class="pill mono" dir="ltr">' + esc(sr) + '</span>' : '') +
-      (d.colour ? '<span class="pill">' + (dot ? '<i class="dot" style="background:' + dot + '"></i>' : '') + esc(colourLabel(d.colour)) + '</span>' : '') +
+      (d.colour ? colourPill(d.colour) : '') +
       (d.serial ? '<span class="pill mono" dir="ltr"><i class="lbl">SN</i>' + esc(d.serial) + '</span>' : '') +
       (d.code ? '<span class="pill mono" dir="ltr">' + esc(d.code) + '</span>' : '') +
       (d.modelStatus === 'new' ? '<span class="pill newm">' + esc(T('mdlNew')) + '</span>' : '') +
