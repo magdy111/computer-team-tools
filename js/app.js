@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.455';
+  const APP_VERSION = 'v10.456';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -503,13 +503,12 @@
       for (let i = 0; i < 8 && lum(tr, tg, tb) < 0.45; i++) { k2 += 0.08; tr = mix(r, k2); tg = mix(g, k2); tb = mix(b, k2); }
       return 'rgb(' + tr + ',' + tg + ',' + tb + ')';
     };
-    let fill = bg, ink;
-    if (L > 0.55) {
-      /* لون فاتح/مشبع: التعبئة درجة أغمق منه، والنص والحد درجة أفتح */
-      fill = 'rgba(' + dark(r, 0.42) + ',' + dark(g, 0.42) + ',' + dark(b, 0.42) + ',.95)';
-      ink = lighter(0.55);
-    } else if (L > 0.35) {
-      ink = 'rgb(' + dark(r, 0.55) + ',' + dark(g, 0.55) + ',' + dark(b, 0.55) + ')';
+    /* v10.456: التعبئة = اللون نفسه زي ما هو (Glacier فاتح، Black غامق)،
+       والنص والحد عكس اتجاهه من نفس اللون: أغمق للفاتح، أفتح للغامق. */
+    const fill = bg;
+    let ink;
+    if (L > 0.5) {
+      ink = 'rgb(' + dark(r, 0.62) + ',' + dark(g, 0.62) + ',' + dark(b, 0.62) + ')';
     } else {
       ink = lighter(0.56);
     }
