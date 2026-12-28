@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.431';
+  const APP_VERSION = 'v10.432';
 
   const state = {
     devices: [],
@@ -398,17 +398,17 @@
     const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
     const lin = (c) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
     const L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-    /* الخلفية = اللون مخلوط مع سطح الشريحة الداكن بنسبة 26% */
-    const bg = 'rgba(' + r + ',' + g + ',' + b + ',.26)';
-    const text = L > 0.45 ? '#F2F7FB' : '#EAF1F7';
-    const border = 'rgba(' + r + ',' + g + ',' + b + ',' + (L > 0.6 ? '.85' : '.6') + ')';
+    /* v10.432: اللون نفسه هو خلفية الشريحة (مش نقطة صغيرة) والنص بيتقلب حسب سطوعه */
+    const bg = 'rgba(' + r + ',' + g + ',' + b + ',.92)';
+    const text = L > 0.5 ? '#0B1116' : '#FFFFFF';
+    const border = 'rgba(' + r + ',' + g + ',' + b + ',.95)';
     return 'background:' + bg + ';border-color:' + border + ';color:' + text;
   }
   function colourPill(name, label) {
     const hex = colourHex(name);
     const txt = label || colourLabel(name) || name;
     if (!hex) return '<span class="pill cpill">' + esc(txt) + '</span>';
-    return '<span class="pill cpill" style="' + colourChipStyle(hex) + '"><i class="dot" style="background:' + hex + '"></i>' + esc(txt) + '</span>';
+    return '<span class="pill cpill" style="' + colourChipStyle(hex) + '">' + esc(txt) + '</span>';
   }
   function colourDot(name) {
     if (!name) return '';
@@ -3111,7 +3111,12 @@
     if (cur && list.indexOf(cur) < 0) list.push(cur);
     /* v10.164: مفيش تخمين لون خالص — اللون إما من الكتالوج أو من كود الموديل الكامل،
        وإلا يفضل فاضي ومكتوب إنه غير معروف وبيتكتب من الجهاز */
-    el.innerHTML = list.map(c => '<button type="button" class="' + (c === cur ? 'on' : '') + '" data-col="' + esc(c) + '">' + esc(c) + '</button>').join('');
+    /* v10.432: شرائح الاختيار نفسها بلونها الحقيقي */
+    el.innerHTML = list.map(c => {
+      const hx = colourHex(c);
+      const st = hx ? colourChipStyle(hx) : '';
+      return '<button type="button" class="' + (c === cur ? 'on' : '') + (hx ? ' cbtn' : '') + '"' + (st ? ' style="' + st + '"' : '') + ' data-col="' + esc(c) + '">' + esc(c) + '</button>';
+    }).join('');
     el.hidden = !list.length;
     const note = $('#colourNote');
     if (note) {
