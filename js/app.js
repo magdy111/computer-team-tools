@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.355';
+  const APP_VERSION = 'v10.356';
 
   const state = {
     devices: [],
@@ -7572,6 +7572,14 @@
         dlog('id_bands', { rows: bands.rows.length, vals: imeiVals, serial: serialVal ? 'yes' : '', un: un });
       }
     } catch (e) { /* القراءة المزدوجة اختيارية — لو فشلت مابنكسرش القراءة */ }
+    /* v10.356: رقمين سليمين من غير لافتة صريحة = الترتيب مش مؤكد → الخانتين «مش متأكد» */
+    try {
+      if (out.fields.orderUnsure) {
+        out.fields.imeiUnsure = Object.assign({ imei1: true, imei2: true }, out.fields.imeiUnsure || {});
+        delete out.fields.orderUnsure;
+        dlog('imei_order_unsure', { i1: out.fields.imei1, i2: out.fields.imei2 });
+      }
+    } catch (e) {}
     dlog('fields', { imei1: out.fields.imei1, imei2: out.fields.imei2, model: out.fields.model, serial: out.fields.serial ? 'yes' : '', ms: Date.now() - t0 });
     step('match', 85);
     out.brand = labelBrand(out.fields);
