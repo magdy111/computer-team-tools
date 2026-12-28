@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.297';
+  const APP_VERSION = 'v10.298';
 
   const state = {
     devices: [],
@@ -5067,7 +5067,7 @@
 
   function renderSel() {
     const sel = $('#cropSel');
-    if (!cropState.sel) { sel.hidden = true; return; }
+    if (!cropState.sel) { sel.hidden = true; try { applyCropZoom(); } catch (e) {} return; }
     const s = dispScale();
     const r = cropState.sel;
     sel.hidden = false;
@@ -5075,6 +5075,7 @@
     sel.style.top = (r.y * s) + 'px';
     sel.style.width = (r.w * s) + 'px';
     sel.style.height = (r.h * s) + 'px';
+    try { applyCropZoom(); } catch (e) {}
   }
 
   function setZoom(z) {
@@ -5085,6 +5086,36 @@
     renderSel();
   }
 
+  /* v10.297: زرار «المقصوص/الأصل» — يقفل الزووم ويرجّع الصورة كاملة */
+  function wireCropZoomBtn() {
+    const b = $('#cropZoomBtn');
+    if (!b || b.dataset.wired) return;
+    b.dataset.wired = '1';
+    const paint = () => {
+      b.textContent = cropZoomOn ? 'المقصوص' : 'الأصل';
+      b.classList.toggle('on', !!cropZoomOn);
+      b.setAttribute('aria-pressed', cropZoomOn ? 'true' : 'false');
+    };
+    b.addEventListener('click', () => { cropZoomOn = !cropZoomOn; paint(); applyCropZoom(); });
+    paint();
+  }
+  /* v10.297: بعد اللقطة نعرض المنطقة اللي التطبيق بيقرا منها، مش الفريم كامل */
+  let cropZoomOn = true;
+  function applyCropZoom() {
+    try {
+      const wrap = $('#cropWrap'), img = $('#cropImg'), sel = cropState.sel;
+      if (!wrap) return;
+      if (!cropZoomOn || !sel || !img || !img.naturalWidth) {
+        wrap.style.transform = ''; wrap.style.transformOrigin = '';
+        return;
+      }
+      const W = img.naturalWidth, H = img.naturalHeight;
+      const k = Math.min(4, Math.max(1, Math.min(W / Math.max(1, sel.w), H / Math.max(1, sel.h)) * 0.9));
+      const cx = ((sel.x + sel.w / 2) / W) * 100, cy = ((sel.y + sel.h / 2) / H) * 100;
+      wrap.style.transformOrigin = cx + '% ' + cy + '%';
+      wrap.style.transform = 'scale(' + k.toFixed(3) + ')';
+    } catch (e) {}
+  }
   function fitCrop() {
     const stage = $('#cropStage');
     const img = $('#cropImg');
@@ -5367,6 +5398,7 @@
     };
     img.onerror = () => cropImgFail();
     img.src = url;
+    try { wireCropZoomBtn(); } catch (e) {}
     $('#crop').hidden = false;
     showCropFail(false);
     try {
@@ -13599,6 +13631,10 @@
         try { await Scanner.unlockShot(); } catch (e) {}
         /* صورة مش واضحة؟ محاولة تلقائية واحدة، وبعدها نطلب منه يثبّت إيده */
         const SHARP_MIN = androidDevice() ? 600 : (Scanner.BLUR_MIN || 1200);
+        /* v10.297: اللقطة خلصت → الكاميرا تتقفل فورًا، والمعالجة تكمل من غير فيديو حي */
+        if (shot0 && shot0.sharp != null && shot0.sharp >= SHARP_MIN) {
+          try { Scanner.stop(); } catch (e) {}
+        }
         if (shot0 && shot0.sharp != null && shot0.sharp < SHARP_MIN) {
           dlog('shot_blur_try', { sharp: shot0.sharp, th: SHARP_MIN, scores: shot0.scores || null });
           el.textContent = T('blurRetakeShort');
@@ -13609,6 +13645,7 @@
             const again = await Scanner.captureSharpest($('#cam'), burstN(5));
             await Scanner.unlockShot();
             if (again && again.sharp > shot0.sharp) shot0 = again;
+            try { Scanner.stop(); } catch (e) {}   /* v10.297: بعد إعادة اللقطة كمان */
           } catch (e) {}
         }
         if (shot0 && shot0.sharp != null && shot0.sharp < SHARP_MIN) {
