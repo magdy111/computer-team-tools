@@ -20,6 +20,8 @@
   let torchOn = false;
   /* v10.261: الفلاش المطلوب من المستخدم — أي applyConstraints بيصفّره على iOS/الأغلفة، فبنرجّعه */
   let torchWanted = false;
+  /* v10.287: الفلاش مايتشغّلش إلا بضغطة المستخدم في الجلسة الحالية */
+  let torchUser = false;
   let torchSupported = false;
   let frameNo = 0;
 
@@ -487,17 +489,23 @@
       const t0 = stream && stream.getVideoTracks()[0];
       if (t0 && t0.applyConstraints) t0.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {});
       torchOn = false;
+      torchWanted = false;   /* v10.287: الخروج من الكاميرا يمسح رغبة الفلاش خالص */
+      torchUser = false;
     } catch (e) {}
     if (stream) {
       stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
       stream = null;
     }
     imageCapture = null;
-    torchOn = false;   /* الجهاز بيطفي النور لما الستريم يقفل — الرغبة (torchWanted) بتفضل */
+    torchOn = false;   /* v10.287: الجهاز بيطفي النور، والرغبة كمان بتتمسح في stop() */
     if (videoEl) { try { videoEl.srcObject = null; } catch (e) {} }
   }
 
   async function start(el, onCode, onState) {
+    /* v10.287: جلسة كاميرا جديدة = فلاش مقفول دايماً */
+    torchWanted = false;
+    torchUser = false;
+    torchOn = false;
     videoEl = el;
     /* v10.177: تسخين الـWorker بدري — أول فك بعد التصوير يبقى سريع */
     try { const w = getBcWorker(); if (w) w.postMessage({ id: 0, warm: true }); } catch (e) {}
@@ -923,8 +931,10 @@
     } catch (e) {}
   }
 
-  async function setTorch(v) {
-    torchWanted = !!v;
+  async function setTorch(v, byUser) {
+    /* v10.287: الرغبة في الفلاش = ضغطة المستخدم بس. أي تشغيل تلقائي مايترجّعش تاني */
+    torchWanted = !!v && !!byUser;
+    torchUser = !!v && !!byUser;
     if (!stream) return torchOn;
     const track = stream.getVideoTracks()[0];
     try {
@@ -939,7 +949,15 @@
      بنرجّعه بعد كل تغيير constraints لو المستخدم طالبه. */
   async function reapplyTorch(reason) {
     try {
-      if (!torchWanted) return false;
+      if (!torchWanted || !torchUser) {
+        /* v10.287: مفيش طلب مستخدم → نأكد إن الفلاش مقفول بعد أي تغيير constraints */
+        try {
+          const tk = stream.getVideoTracks()[0];
+          if (tk && tk.applyConstraints) await tk.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {});
+          torchOn = false;
+        } catch (e) {}
+        return false;
+      }
       if (!stream) return false;
       const track = stream.getVideoTracks()[0];
       if (!track || !track.applyConstraints) return false;
@@ -1009,6 +1027,21 @@
     return { src: best.c, w: best.w, h: best.h, kind: best.kind, sharp: best.s, mean: best.mean, scores: scores };
   }
 
+  /* v10.287: طفي الفلاش فورًا وامسح أي رغبة (تبديل كاميرا/إخفاء التاب/الخروج) */
+  async function torchOff(reason) {
+    try {
+      torchWanted = false;
+      torchUser = false;
+      const track = stream && stream.getVideoTracks()[0];
+      if (track && track.applyConstraints) {
+        await track.applyConstraints({ advanced: [{ torch: false }] }).catch(() => {});
+      }
+      torchOn = false;
+      try { torchLog('hardoff', { why: String(reason || '') }); } catch (e) {}
+    } catch (e) {}
+    return false;
+  }
+
   async function toggleTorch() {
     if (!stream) return false;
     const track = stream.getVideoTracks()[0];
@@ -1016,6 +1049,7 @@
       await track.applyConstraints({ advanced: [{ torch: !torchOn }] });
       torchOn = !torchOn;
       torchWanted = torchOn;
+      torchUser = torchOn;
       torchLog('toggle');
       return torchOn;
     } catch (e) {
@@ -1032,7 +1066,7 @@
         return { w: st.width || 0, h: st.height || 0, aspect: st.width && st.height ? st.width / st.height : 0, facing: st.facingMode || '' };
       } catch (e) { return { w: 0, h: 0, aspect: 0, facing: '' }; }
     },
-    captureStill, captureSharpest, warmWorker: () => { try { const w = getBcWorker(); if (w) w.postMessage({ id: 0, warm: true }); } catch (e) {} }, prepareShot, unlockShot, sharpStats, sharpLive, setTorch, decodeMulti, BLUR_MIN, STABLE_MIN, focusAt, focusReset, isAndroid: () => IS_ANDROID, isWebView: () => IS_WEBVIEW, perf: () => perfMs, setPerf: (v) => { perfMs = v || 0; }, mirrored: () => mirrored,
+    captureStill, captureSharpest, warmWorker: () => { try { const w = getBcWorker(); if (w) w.postMessage({ id: 0, warm: true }); } catch (e) {} }, prepareShot, unlockShot, sharpStats, sharpLive, setTorch, torchOff, decodeMulti, BLUR_MIN, STABLE_MIN, focusAt, focusReset, isAndroid: () => IS_ANDROID, isWebView: () => IS_WEBVIEW, perf: () => perfMs, setPerf: (v) => { perfMs = v || 0; }, mirrored: () => mirrored,
     decodeSource, decodeFast, lastPositions: () => lastPositions.slice(),
     loadZXing, loadWasm, toggleTorch, capture,
     isActive: () => active,
