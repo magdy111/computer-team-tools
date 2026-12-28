@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.459';
+  const APP_VERSION = 'v10.460';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -525,34 +525,25 @@
     /* v10.452: التعبئة بلون الموبايل بالظبط. النص والحد من هوية اللون نفسه:
        غامق → درجة أفتح منه، فاتح → درجة أغمق منه. مفيش أبيض/أسود ثابت. */
     const mix = (c, k2) => Math.round(c + (255 - c) * k2);
-    const dark = (c, k2) => Math.round(c * (1 - k2));
+    const darkc = (c, k2) => Math.round(c * (1 - k2));
     const lum = (R, G, B2) => 0.2126 * lin(R) + 0.7152 * lin(G) + 0.0722 * lin(B2);
-    const lighter = (k0) => {
-      let k2 = k0, tr = mix(r, k2), tg = mix(g, k2), tb = mix(b, k2);
-      for (let i = 0; i < 8 && lum(tr, tg, tb) < 0.45; i++) { k2 += 0.08; tr = mix(r, k2); tg = mix(g, k2); tb = mix(b, k2); }
-      return 'rgb(' + tr + ',' + tg + ',' + tb + ')';
+    const ratio = (a, b2) => { const hi = Math.max(a, b2), lo = Math.min(a, b2); return (hi + 0.05) / (lo + 0.05); };
+    /* v10.460: اتجاه النص يتحدد بالتباين الفعلي مش بسطوع اللون، وبعدها تغميق/تفتيح
+       تدريجي لحد ما يعدّي ٤.٥:١ — على كل الألوان */
+    const tryInk = (dir) => {
+      let k2 = 0.55, ir, ig, ib;
+      for (let i = 0; i < 14; i++) {
+        ir = dir === 'dark' ? darkc(r, k2) : mix(r, k2);
+        ig = dir === 'dark' ? darkc(g, k2) : mix(g, k2);
+        ib = dir === 'dark' ? darkc(b, k2) : mix(b, k2);
+        if (ratio(L, lum(ir, ig, ib)) >= 4.5) break;
+        k2 = Math.min(0.97, k2 + 0.05);
+      }
+      return { ink: 'rgb(' + ir + ',' + ig + ',' + ib + ')', score: ratio(L, lum(ir, ig, ib)) };
     };
-    /* v10.456: التعبئة = اللون نفسه زي ما هو (Glacier فاتح، Black غامق)،
-       والنص والحد عكس اتجاهه من نفس اللون: أغمق للفاتح، أفتح للغامق. */
+    const dk = tryInk('dark'), lt = tryInk('light');
+    const ink = (dk.score >= lt.score) ? dk.ink : lt.ink;
     const fill = bg;
-    let ink;
-    if (L > 0.5) {
-      /* v10.457: النص الغامق على الشيب الفاتح لازم يعدّي تباين ٤.٥:١ */
-      const ratio = (a, b2) => { const hi = Math.max(a, b2), lo = Math.min(a, b2); return (hi + 0.05) / (lo + 0.05); };
-      let kk = 0.62, ir = dark(r, kk), ig = dark(g, kk), ib = dark(b, kk);
-      for (let i = 0; i < 10 && ratio(L, lum(ir, ig, ib)) < 4.5; i++) {
-        kk = Math.min(0.97, kk + 0.06); ir = dark(r, kk); ig = dark(g, kk); ib = dark(b, kk);
-      }
-      ink = 'rgb(' + ir + ',' + ig + ',' + ib + ')';
-    } else {
-      /* v10.459: نفس شرط التباين على الألوان الغامقة/المتوسطة */
-      const ratio2 = (a, b2) => { const hi = Math.max(a, b2), lo = Math.min(a, b2); return (hi + 0.05) / (lo + 0.05); };
-      let kk2 = 0.56, ir2 = mix(r, kk2), ig2 = mix(g, kk2), ib2 = mix(b, kk2);
-      for (let i = 0; i < 12 && ratio2(L, lum(ir2, ig2, ib2)) < 4.5; i++) {
-        kk2 = Math.min(0.98, kk2 + 0.05); ir2 = mix(r, kk2); ig2 = mix(g, kk2); ib2 = mix(b, kk2);
-      }
-      ink = 'rgb(' + ir2 + ',' + ig2 + ',' + ib2 + ')';
-    }
     return 'background:' + fill + ';border:1px solid ' + ink + ';color:' + ink;
   }
   function colourPill(name, label) {
