@@ -2279,3 +2279,7 @@ body:has(.sheet-modal:not([hidden])) .tabbar{pointer-events:none}
 
 /* v10.417: الحبوب بعرض المحتوى — قاعدة زر عامة كانت بتخلي العرض ١٠٠٪ */
 .fchips.fchips-top button.fchip{width:auto!important;max-width:100%!important;flex:0 0 auto!important}
+
+/* v10.418: شيبس الملخص في «إرسال» للعرض بس (سبان مش أزرار) */
+.chips.breakdown .bchip{font-size:11.5px;padding:6px 10px;background:rgba(255,255,255,.04);color:var(--text-2);border:1px solid var(--line);border-radius:999px;line-height:1.2;display:inline-flex;align-items:center}
+#dFrom:disabled,#dTo:disabled{opacity:.45}
