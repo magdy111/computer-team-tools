@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.346';
+  const APP_VERSION = 'v10.347';
 
   const state = {
     devices: [],
@@ -3719,7 +3719,7 @@
     const _dl = (v) => String(v || '').replace(/\D/g, '').length;
     const _imeiBad1 = !!d.imei1 && (_dl(d.imei1) !== 15 || !luhn(d.imei1));
     const _imeiBad2 = !!d.imei2 && (_dl(d.imei2) !== 15 || !luhn(d.imei2));
-    $('#btnSave').disabled = !anyInput || _imeiBad1 || _imeiBad2;
+    $('#btnSave').disabled = !anyInput || _imeiBad1 || _imeiBad2 || !!state.dupBlock;
     /* v10.245: سطر بيقول الناقص قبل ما يدوس حفظ — الزرار المقفول مش بيقول حاجة لوحده */
     try {
       const sh = $('#saveHint');
@@ -3805,6 +3805,7 @@
   /* v10.152: بعد أي حفظ ناجح نفضّل الحالة كلها — مفيش داتا قديمة بتفضل للجهاز اللي بعده.
      الحفظ الفاشل ما بينداش هنا خالص، فالحالة بتفضل زي ما هي. */
   function resetTransientState() {
+    try { state.dupBlock = false; } catch (e) {}
     try { state.readFields = {}; } catch (e) {}
     try { state.unsure = {}; } catch (e) {}
     try { state.ocrRaw = {}; } catch (e) {}
@@ -4045,6 +4046,9 @@
     const when = found.savedAt ? uiDate(new Date(Number(found.savedAt)).toISOString()) : (found.date || '');
     $('#dupTxt').textContent = T('dupServer', { who: who || '—', when: when || '—' });
     box.hidden = false;
+    state.dupBlock = true;
+    try { refreshFields(); } catch (e) {}
+    try { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { try { box.scrollIntoView(); } catch (e2) {} }
     state.dupId = '';
     try { state.dupDraft = JSON.parse(JSON.stringify(state.draft)); } catch (e) { state.dupDraft = null; }
   }
@@ -4055,6 +4059,9 @@
     const when = rec.createdAt ? uiDate(rec.createdAt) : '';
     $('#dupTxt').textContent = T('dupWarn') + ' — ' + (rec.name || rec.code || '') + ' · ' + T('dupSavedOn') + ' ' + when;
     box.hidden = false;
+    state.dupBlock = true;
+    try { refreshFields(); } catch (e) {}
+    try { box.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { try { box.scrollIntoView(); } catch (e2) {} }
     state.dupId = rec.id || '';
     try { state.dupDraft = JSON.parse(JSON.stringify(state.draft)); } catch (e) { state.dupDraft = null; }
   }
@@ -4063,6 +4070,8 @@
     const box = $('#dupWarn');
     if (box) box.hidden = true;
     state.dupId = '';
+    state.dupBlock = false;
+    try { refreshFields(); } catch (e) {}
   }
 
 
@@ -8111,6 +8120,7 @@
     btn.textContent = T('cropBusy');
     let noLabel = false;
     try {
+      try {
       let codes = [];
       state.cropAbort = false;
       for (const f of [3, 5, 7]) {
@@ -8261,11 +8271,29 @@
         const okRead = !!(state.draft.imei1 && state.draft.name);
         learnRegion(sel, im2.naturalWidth || 0, im2.naturalHeight || 0, okRead);
       } catch (e) {}
-    } catch (e) {
-      showCropFail(true);
+      } catch (e) {
+        showCropFail(true);
+      }
+    } finally {
+      /* v10.347: مهما حصل — إلغاء، خروج مبكر، استثناء — الحالة تتقفل والحقول تتحدّث */
+      try { setCropBusy(false); } catch (e) {}
+      try { btn.textContent = T('cropScan'); } catch (e) {}
+      try { refreshFields(); } catch (e) {}
+      try { showAppliedChips(); } catch (e) {}
+      /* القراءة اللي طلعت في الشرايط بس (معاينة) لازم تتحوّل لحقول قبل ما نقفل */
+      try {
+        const pv = livePreview;
+        if (pv) {
+          if (!state.draft.imei1 && pv.imei1) setDraftField('imei1', pv.imei1);
+          if (!state.draft.imei2 && pv.imei2 && pv.imei2 !== state.draft.imei1) setDraftField('imei2', pv.imei2);
+          if (!state.draft.serial && pv.serial) setDraftField('serial', pv.serial);
+          if (!state.draft.code && pv.code) setDraftField('code', pv.code);
+          if (!state.draft.name && pv.name) setDraftField('name', pv.name);
+          refreshFields();
+        }
+      } catch (e) {}
+      try { dlog('crop_end'); } catch (e) {}
     }
-    setCropBusy(false);
-    btn.textContent = T('cropScan');
   }
 
   /* v10.186: استخراج الإيمي من نص الـOCR الخام — معيار النجاح إيمي واحد صالح وبس */
