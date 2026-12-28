@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.476';
+  const APP_VERSION = 'v10.477';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -14832,7 +14832,14 @@
         setBtn(T('statsRow'), 'btnReadStats') +
         '<div class="setrow"><span>' + esc(T('learnDataUp')) + '</span><b class="setval" id="mlUseVal" dir="auto">' + esc(mlUsageLabel()) + '</b></div>' +
         setRow(T('learned'), num((learnedCache || []).length)) +
-        (function () { const e = eanLearnedCount(); return setRow(T('eanKnown'), num(e.n) + (e.c ? ' · ' + T('eanConflict', { n: num(e.c) }) : '')); })() +
+        /* v10.477: عدّاد جدول الباركود للمالك بس — مفيش قايمة ولا تصفح، رقم واحد */
+        (function () {
+          const m = myMember() || {};
+          const isOwner = m.ownerMember === true || m.isOwner === true;
+          if (!isOwner) return '';
+          const e = eanLearnedCount();
+          return setRow(T('eanKnown'), num(e.n) + (e.c ? ' · ' + T('eanConflict', { n: num(e.c) }) : ''));
+        })() +
         setRow(T('corrLearned'), num(corrCount())) +
         setRow(T('regionsLearned'), num(regionCount())) +
         setDesc(T('dscLearned')) +
