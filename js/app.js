@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.398';
+  const APP_VERSION = 'v10.399';
 
   const state = {
     devices: [],
@@ -14149,7 +14149,9 @@
     if (bcc) bcc.addEventListener('click', async () => {
       /* v10.389: مسح التصحيحات بيسأل الأول، وبعد المسح فيه «تراجع» بيرجّعهم */
       await loadLearned();
-      const snap = (learnedCache || []).filter(x => String(x.key || '').indexOf('br:') === 0).map(x => Object.assign({}, x));
+      /* v10.399: نفس فلتر المسح بالظبط — br: و gl: — وإلا الزرار بيقول «مفيش» والعدّاد بيقول ٢٣ */
+      const isFixKey = (x) => { const k = String(x && x.key || ''); return k.indexOf('br:') === 0 || k.indexOf('gl:') === 0; };
+      const snap = (learnedCache || []).filter(isFixKey).map(x => Object.assign({}, x));
       if (!snap.length) { toast(T('corrNone')); return; }
       askYesNo(T('corrClearAsk', { n: num(snap.length) }), T('corrClearYes'), async () => {
         const n = await clearBrandFixes();
