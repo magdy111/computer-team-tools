@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.484';
+  const APP_VERSION = 'v10.485';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -5010,7 +5010,12 @@
   async function saveDevice() {
     if (state.learnMode === true) {   /* وضع التعلّم: عينة بس */
       await learnCapture();
-      try { const sh = actProbe().anySheet; actOp('btnSave', sh ? true : null, sh ? 'شيت تأكيد العيّنة فتح' : 'مفيش شيت'); } catch (e) {}
+      /* v10.485: شيت تأكيد العيّنة ممكن يفتح بعد لحظة — بنستناه لحد ١.٥ ثانية قبل الحكم */
+      try {
+        let sh = actProbe().anySheet;
+        for (let i = 0; i < 6 && !sh; i++) { await new Promise((r) => setTimeout(r, 250)); sh = actProbe().anySheet; }
+        actOp('btnSave', sh ? true : null, sh ? 'شيت تأكيد العيّنة فتح' : 'مفيش شيت');
+      } catch (e) {}
       return;
     }
     if (saveBusy) return;                 /* v10.71: قفل على مستوى الدالة — دوسة واحدة بس */
@@ -17120,9 +17125,9 @@
       reqs: (function () { try { return String((state.myReqs || []).length); } catch (e) { return ''; } })(),
       notifOpen: vis('#notifSheet'),
       reqForm: vis('#reqForm'),
-      anySheet: vis('#settings') || vis('#detail') || vis('#notifSheet') || vis('#rvSheet'),
+      anySheet: vis('#settings') || vis('#detail') || vis('#notifSheet') || vis('#rvSheet') || vis('#learnConfirm') || vis('#askOv'),
       ask: (function () { try { const o = $('#askOv'); return !!(o && !o.hidden); } catch (e) { return false; } })(),
-      nav: scr + '|' + ((vis('#settings') || vis('#detail') || vis('#notifSheet') || vis('#rvSheet') || vis('#searchSheet') || vis('#reqSheet') || vis('#uploadSheet')) ? 's' : '')
+      nav: scr + '|' + ((vis('#settings') || vis('#detail') || vis('#notifSheet') || vis('#rvSheet') || vis('#learnConfirm') || vis('#askOv') || vis('#searchSheet')) ? 's' : '')
     };
   }
   /* المتوقع لكل عنصر: اسم الحقل اللي لازم يتغير + شرح بالعربي */
@@ -17194,7 +17199,9 @@
     window.__actWired = 1;
     document.addEventListener('click', (e) => {
       const hasPoint = (e.clientX || e.clientY) ? true : false;
-      const hit = hasPoint ? document.elementFromPoint(e.clientX, e.clientY) : null;
+      const hit0 = hasPoint ? document.elementFromPoint(e.clientX, e.clientY) : null;
+      /* v10.485: النص جوه الزرار مش عنصر مستقل — بنحسب الزرار نفسه */
+      const hit = (hit0 && hit0.closest) ? (hit0.closest('button,[role=button],a,.tab,.dnav-i,.sw,.setrow') || hit0) : hit0;
       const SEL = 'button,[data-id],.tab,.dnav-i,.setrow,.sw,[data-col],[data-scope],.pill';
       /* v10.464 (35d): لو الدوسة وقعت على عنصر مغطّى، بنكتب سطر برضه — مفيش صمت */
       let el = (e.target && e.target.closest ? e.target.closest(SEL) : null) || (hit && hit.closest ? hit.closest(SEL) : null) || hit || e.target;
