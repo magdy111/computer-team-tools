@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.279';
+  const APP_VERSION = 'v10.280';
 
   const state = {
     devices: [],
@@ -6470,7 +6470,7 @@
   }
 
   async function analyzeStill(still, onStep) {
-    const out = { fields: {}, label: null, rows: [], ms: 0 };
+    const out = { fields: {}, label: null, rows: [], ms: 0, stages: {}, got: {} };
     const t0 = Date.now();
     const step = (k, p) => { try { if (onStep) onStep(k, p); } catch (e) {} };
     step('prepare', 12);
@@ -6502,6 +6502,7 @@
     out.altCount = box && box.count ? box.count : 1;
     dlog('label_pick', { x: Math.round(box.vx), y: Math.round(box.vy), w: Math.round(box.vw), h: Math.round(box.vh), inside: insideFrame(box, fr), alts: out.altCount, center: !!box.center });
     step('label', 30);
+    out.stages.label = Date.now() - t0;
     logEvent('read_stage', { stage: 'label', box: [Math.round(box.vx), Math.round(box.vy), Math.round(box.vw), Math.round(box.vh)], area: +(((box.vw * box.vh) / Math.max(1, still.w * still.h))).toFixed(2), ms: Date.now() - t0 });
     // ٢) سطور النص جوه الملصق
     let rows = labelRows(still, box);
@@ -6510,6 +6511,7 @@
     out.rows = pick;
     dlog('rows', { n: rows.length, read: pick.length });
     step('rows', 45);
+    out.stages.rows = Date.now() - t0; out.rowsN = rows.length;
     logEvent('read_stage', { stage: 'rows', n: rows.length, read: pick.length, ms: Date.now() - t0 });
     out.serialVotes = {};
     const voteSerial = (v) => {
@@ -6553,6 +6555,24 @@
         logEvent('read_stage', { stage: useFrame ? 'frame' : 'box', w: bw, h: bh, ms: Date.now() - t0, got: !!(oBox && oBox.fields && oBox.fields.imei1) });
       }
     } catch (e) { /* القراءة الكاملة فشلت — السطور هتكمّل */ }
+    /* v10.280: الملصق اتحدد صغير/غلط (أقل من ٢٠٪ من الصورة) والفريم فيه الملصق كامل —
+       لو لسه مفيش IMEI، نقرا الفريم كامل مرة قبل ما نستسلم */
+    if (!out.fields.imei1 && !out.fields.imei2) {
+      try {
+        const areaFrac = (box.vw * box.vh) / Math.max(1, still.w * still.h);
+        if (areaFrac < 0.2) {
+          const fs2 = Math.min(2.2, Math.max(1, 1600 / Math.max(1, still.w)));
+          const fc = document.createElement('canvas');
+          fc.width = Math.round(still.w * fs2); fc.height = Math.round(still.h * fs2);
+          const fx = fc.getContext('2d');
+          fx.imageSmoothingQuality = 'high';
+          fx.drawImage(still.src, 0, 0, still.w, still.h, 0, 0, fc.width, fc.height);
+          const oFull = await ocrT(fc, { confirm: false, target: 1600 });
+          merge(oFull && oFull.fields);
+          logEvent('read_stage', { stage: 'frame_small_box', frac: +areaFrac.toFixed(2), got: !!(oFull && oFull.fields && (oFull.fields.imei1 || oFull.fields.imei2)), ms: Date.now() - t0 });
+        }
+      } catch (e) {}
+    }
     /* v10.210: عندنا سطور مقروءة؟ نقراها بس ونلغي تمريرات الأعمدة (كانت أغلى جزء) */
     const cols = pick.length >= 3 ? [] : [[0, 0, 0.55, 1], [0.5, 0, 1, 1]];
     for (let ci = 0; ci < cols.length; ci++) {
@@ -13249,14 +13269,22 @@
               try {
                 const fr0 = await analyzeStill(capStill(shot0), () => {});
                 const ff0 = (fr0 && fr0.fields) || {};
+                /* v10.280: أي حقل مقروء = مفيش «ملصق مش موجود» — ممنوع نمسح شغل صح */
+                const anyField = !!(ff0.imei1 || ff0.imei2 || ff0.name || ff0.serial || ff0.code);
                 if (ff0.imei1 && luhn(ff0.imei1)) {
                   fullOk = true;
                   dlog('no_label_full_read', { imei: true });
                   try { applyOcrFields(ff0, fr0.confidence, true); } catch (e) {}
                 }
+                if (!fullOk && anyField) {
+                  fullOk = true;
+                  dlog('no_label_partial_keep', { imei1: !!ff0.imei1, imei2: !!ff0.imei2, name: !!ff0.name });
+                  try { applyOcrFields(ff0, fr0.confidence, true); } catch (e) {}
+                }
               } catch (e) {}
               if (!fullOk) {
                 dlog('no_label_bail');
+                try { capReport({ id: 'c' + Date.now().toString(36), platform: navigator.platform || '', w: (shot0 && shot0.w) || 0, h: (shot0 && shot0.h) || 0, stages: { bail: Date.now() }, rowsN: 0, got: {}, miss: ['imei1', 'imei2', 'name', 'serial'], end: 'no_label_bail', ms: 0 }); } catch (e) {}
                 try { showShotProgress(false); } catch (e) {}
                 try { jobSet('idle', 0, ''); } catch (e) {}
                 try { Scanner.stop(); } catch (e) {}
@@ -13486,6 +13514,13 @@
         }
         setTimeout(() => showShotProgress(false), 350);
         jobSet('done', 100, T('jobDone'));
+        try {
+          capReport({ id: 'c' + Date.now().toString(36), platform: (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '', w: still.w, h: still.h,
+            stages: (res && res.stages) || {}, rowsN: (res && res.rowsN) || 0,
+            got: { i1: !!(res && res.fields && res.fields.imei1), i2: !!(res && res.fields && res.fields.imei2), nm: !!(res && res.fields && res.fields.name), sn: !!(res && res.fields && res.fields.serial) },
+            miss: [].concat(!(res && res.fields && res.fields.imei1) ? ['imei1'] : [], !(res && res.fields && res.fields.imei2) ? ['imei2'] : [], !(res && res.fields && res.fields.name) ? ['name'] : [], !(res && res.fields && res.fields.serial) ? ['serial'] : []),
+            end: 'ok', ms: (res && res.ms) || 0 });
+        } catch (e) {}
         openReviewSheet();
         dlog('shot_done', { ms: res.ms, paths: state.paths || null });
       } catch (err) {
@@ -13493,6 +13528,7 @@
         el.className = 'chip';
         el.textContent = T('camFailShort');
         jobSet('failed', 0, T('jobFail'));
+        try { capReport({ id: 'c' + Date.now().toString(36), platform: navigator.platform || '', w: (still && still.w) || 0, h: (still && still.h) || 0, stages: {}, rowsN: 0, got: {}, miss: [], end: 'error:' + String((err && err.message) || err).slice(0, 20), ms: 0 }); } catch (e) {}
         dlog('shot_error', { msg: String((err && err.message) || err) });
         try { const o = logRead(); logCount(o.errors, String((err && err.message) || err).slice(0, 40)); logWrite(o); } catch (e) {}
       } finally {
@@ -14444,6 +14480,29 @@
     const key = String(k).slice(0, 40);
     map[key] = (map[key] || 0) + 1;
   }
+  /* v10.280: تقرير محاولة قراءة صغير (≤٢ كيلو، من غير صور) — بيتبعت مع اللوج اليومي */
+  function capReport(rep) {
+    try {
+      const o = logRead();
+      const rec = {
+        id: String(rep.id || '').slice(0, 24),
+        v: APP_VERSION,
+        pf: String(rep.platform || '').slice(0, 16),
+        w: rep.w || 0, h: rep.h || 0,
+        st: rep.stages || {},
+        rows: rep.rowsN || 0,
+        got: rep.got || {},
+        miss: rep.miss || [],
+        end: String(rep.end || '').slice(0, 24),
+        ms: rep.ms || 0,
+        at: Date.now()
+      };
+      o.caps = (o.caps || []).slice(-19).concat([rec]);
+      logWrite(o);
+      return rec;
+    } catch (e) { return null; }
+  }
+
   function logWrite(o) { try { localStorage.setItem(LOG_KEY, JSON.stringify(o)); } catch (e) {} }
   function logBump(k) {
     const o = logRead();
