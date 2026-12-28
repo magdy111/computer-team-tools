@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.387';
+  const APP_VERSION = 'v10.388';
 
   const state = {
     devices: [],
@@ -210,6 +210,8 @@
     ['mint green', 'أخضر نعناعي'], ['olive green', 'أخضر زيتي'], ['sea green', 'أخضر بحري'],
     ['light blue', 'أزرق فاتح'], ['sky blue', 'أزرق سماوي'], ['baby blue', 'أزرق فاتح'],
     ['dark blue', 'أزرق غامق'], ['deep blue', 'أزرق غامق'], ['navy blue', 'كحلي'],
+    /* v10.388: Icyblue (Galaxy A57) — أزرق فاتح، مش كحلي (ملصق مجدي) */
+    ['awesome icyblue', 'أزرق فاتح'], ['icyblue', 'أزرق فاتح'], ['icy blue', 'أزرق فاتح'], ['iceblue', 'أزرق فاتح'],
     ['royal blue', 'أزرق ملكي'], ['ice blue', 'أزرق ثلجي'], ['ocean blue', 'أزرق بحري'],
     ['light green', 'أخضر فاتح'], ['dark green', 'أخضر غامق'],
     ['light grey', 'رمادي فاتح'], ['light gray', 'رمادي فاتح'],
@@ -789,7 +791,7 @@
     return '';
   }
   /* أكواد ألوان سامسونج المؤكدة بس — أي كود مش هنا يفضل فاضي (مفيش تخمين) */
-  const SAMSUNG_COLOUR_CODES = { ZAV: 'رمادي', LV: 'وردي فاتح' };
+  const SAMSUNG_COLOUR_CODES = { ZAV: 'رمادي', LV: 'وردي فاتح', DB: 'كحلي', LB: 'أزرق فاتح' };
   const SAMSUNG_MARKETS = { MEA: 'الشرق الأوسط وأفريقيا' };
   function colourFromCode(code) {
     const sp = samsungSplit(code);
