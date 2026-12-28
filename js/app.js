@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.364';
+  const APP_VERSION = 'v10.365';
 
   const state = {
     devices: [],
@@ -12659,8 +12659,9 @@
     if (st === 'blocked') return '<i class="conn bad">' + esc(T('connBlocked')) + '</i>';
     if (st === 'bad_code') return '<i class="conn bad">' + esc(T('connBadCode')) + '</i>';
     if (st === 'fail') { const why = syncErrNote(); return '<i class="conn bad">' + esc(why ? T('connFailWhy', { w: why }) : T('connFail')) + '</i>'; }
-    if (st === 'ok') return '<i class="conn on">' + esc(t ? T('syncLastShort', { t: t }) : T('teamOnline')) + '</i>';
-    return '<i class="conn off">' + esc(t ? T('syncLastShort', { t: t }) : T('teamOnline')) + '</i>';
+    /* v10.365: «آخر مزامنة» مرة واحدة بس في الشاشة — الشيب يقول متصل/غير متصل */
+    if (st === 'ok') return '<i class="conn on">' + esc(T('teamOnline')) + '</i>';
+    return '<i class="conn off">' + esc(T('teamOffline')) + '</i>';
   }
 
   function syncNoteHtml() {
@@ -12773,7 +12774,14 @@
   }
 
   function memberBranchText(m) {
-    return brName(m) || T('brNoBranch');
+    /* v10.365: فرع العضو بس — brName(m) كانت بترجع اسم الشخص كـfallback فيتطبع مرتين */
+    const id = m && (m.branchId || (m.branch && m.branch.branchId));
+    if (!id) return T('brNoBranch');
+    const hit = (state.branches || []).find((b) => b && b.branchId === id);
+    if (hit && (hit.name || hit.branchId)) return hit.name || hit.branchId;
+    if (m.branchName) return m.branchName;
+    if (previewOn()) return T('pvDemoBranch');
+    return T('brNoBranch');
   }
 
   function memberStateText(m) {
