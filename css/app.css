@@ -2187,3 +2187,9 @@ button.chip,button.pill,.tab{min-height:44px}
 .zov .zbar button{flex:1;padding:13px 10px;border-radius:12px;font:inherit;font-weight:800;font-size:14px;
   border:1px solid #3DC864;background:rgba(61,200,100,.16);color:#eafff2;cursor:pointer}
 .zov .zbar button.zclose{border-color:#39413f;background:#181c1e;color:#cfd6d9;flex:0 0 42%}
+
+/* v10.345: شاشة الكاميرا — إرشاد تحت الحالة، وإخفاء سطر الجهاز، وحالة «مشغول» للرجوع */
+#camIdleTip{display:block;margin-top:6px;font-size:12px;line-height:1.6;color:#9aa4a8;font-weight:500}
+.camidle-tip{display:block}
+#camDevLbl{display:none !important}
+.camhead-btn.busy{opacity:.55;pointer-events:none}
