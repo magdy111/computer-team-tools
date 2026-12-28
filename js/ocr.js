@@ -273,6 +273,23 @@
         return chk == null ? m : pre + d14 + String(chk);
       });
     } catch (e) {}
+    /* v10.281: تصحيح حروف جوه رقم IMEI مقروء غلط (S→5, O→0, B→8, l→1) — بشرط Luhn */
+    try {
+      flat = flat.replace(/((?:IMEI|MEID|[I1lWw|]M[E3e][I1l!|T]?)[\s.):\-]*[12]?[\s.):\-]*)([0-9A-Za-z]{15})(?!\d)/gi, (m, pre, body) => {
+        if (/^\d+$/.test(body)) return m;
+        const dg = body.replace(/[OoQD]/g, '0').replace(/[Il|!]/g, '1').replace(/[Zz]/g, '2').replace(/[Ss]/g, '5').replace(/[Bb]/g, '8').replace(/[Gg]/g, '6').replace(/[Tt]/g, '7').replace(/[Aa]/g, '4');
+        return (/^\d{15}$/.test(dg) && luhnOk(dg)) ? pre + dg : m;
+      });
+      flat = flat.replace(/((?:IMEI|MEID|[I1lWw|]M[E3e][I1l!|T]?)[\s.):\-]*[12]?[\s.):\-]*)([0-9A-Za-z]{14})(?!\d)/gi, (m, pre, body) => {
+        const dg = body.replace(/[OoQD]/g, '0').replace(/[Il|!]/g, '1').replace(/[Zz]/g, '2').replace(/[Ss]/g, '5').replace(/[Bb]/g, '8').replace(/[Gg]/g, '6').replace(/[Tt]/g, '7').replace(/[Aa]/g, '4');
+        if (!/^\d{14}$/.test(dg)) return m;
+        const chk = luhnCheckDigit(dg);
+        return chk == null ? m : pre + dg + String(chk);
+      });
+    } catch (e) {}
+    /* v10.281: كلمة IMEI نفسها بتتقرا غلط (WME / lMEI / 1MEI) — نفس الخانات */
+    const LAB1 = /(?:IMEI|MEID|[I1lWw|]M[E3e][I1l!|T]?)\s*[.):\-]*\s*(?:1|A)\b/;
+    const LAB2 = /(?:IMEI|MEID|[I1lWw|]M[E3e][I1l!|T]?)\s*[.):\-]*\s*(?:2|B)\b/;
     const found = [];
     const re = /\d{15,}/g;
     let m;
@@ -283,61 +300,70 @@
       const before = flat.slice(Math.max(0, m.index - 60), m.index).toUpperCase();
       const after = flat.slice(m.index + 15, m.index + 40).toUpperCase();
       let slot = '';
-      if (/IMEI\s*2|IMEI2|MEID\s*2|\bIMEI\s*B\b/.test(before)) slot = 'imei2';
-      else if (/IMEI\s*1|IMEI1|IMEI\s*\/?\s*MEID|\bIMEI\s*A\b/.test(before)) slot = 'imei1';
-      else if (/IMEI\s*2|IMEI2/.test(after)) slot = 'imei1'; // الرقم اللي بعده IMEI2 يبقى الأول
+      if (LAB2.test(before)) slot = 'imei2';
+      else if (LAB1.test(before)) slot = 'imei1';
+      else if (LAB2.test(after)) slot = 'imei1'; // الرقم اللي بعده IMEI2 يبقى الأول
       const pref = /^(35|86|49|01)/.test(v);
       if (!pref && !luhnOk(v)) continue;
       found.push({ v: v, slot: slot, luhn: luhnOk(v), idx: m.index });
     }
-    const good = found.filter(x => x.luhn);
-    const pool = good.length ? good : found;
-    pool.forEach(x => {
-      if (x.slot === 'imei1' && !out.imei1) out.imei1 = x.v;
-      else if (x.slot === 'imei2' && !out.imei2) out.imei2 = x.v;
+    /* v10.281: التعيين حسب موضع النص على الملصق — اللي جنبه «IMEI 1» ياخد خانة ١،
+       واللي جنبه «IMEI 2» ياخد خانة ٢، والباقي بالترتيب (أول رقم → ١، التاني → ٢).
+       رقم واحد بس من غير لافتة = ملتبس، مايتحطّش في خانة غلط. */
+    const all = found.slice();
+    const byPos = all.slice().sort((a, b) => a.idx - b.idx);
+    const hinted1 = byPos.filter((x) => x.slot === 'imei1');
+    const hinted2 = byPos.filter((x) => x.slot === 'imei2');
+    const take = (arr) => { const ok = arr.filter((x) => x.luhn); return (ok.length ? ok : arr)[0]; };
+    if (hinted1.length) out.imei1 = take(hinted1).v;
+    if (hinted2.length) out.imei2 = take(hinted2).v;
+    if (out.imei1 && out.imei1 === out.imei2) out.imei2 = '';
+    const free = [];
+    byPos.forEach((x) => {
+      if (x.slot) return;
+      if (x.v === out.imei1 || x.v === out.imei2) return;
+      if (free.some((y) => y.v === x.v)) return;
+      free.push(x);
     });
-    const lab1 = pool.some(x => x.slot === 'imei1');
-    const lab2 = pool.some(x => x.slot === 'imei2');
-    out.labeled = !!(out.imei1 && out.imei2 && lab1 && lab2);
-    const rest = pool.filter(x => x.v !== out.imei1 && x.v !== out.imei2);
-    if (!out.imei1 && rest.length) { out.imei1 = rest.shift().v; }
-    if (!out.imei2 && rest.length) { out.imei2 = rest.shift().v; }
-    // لسه ناقص واحد؟ ندوّر على أي ١٥ رقم سليم (Luhn) في نفس النص ومختلف عن اللي معانا
-    if (!out.imei1 || !out.imei2) {
-      const anyRe = /\d{15}/g;
-      let am;
-      while ((am = anyRe.exec(flat))) {
-        const v = am[0];
-        if (v === out.imei1 || v === out.imei2) continue;
-        if (!luhnOk(v)) continue;
-        if (!out.imei1) { out.imei1 = v; continue; }
-        if (!out.imei2) { out.imei2 = v; break; }
-      }
+    if (free.length >= 2) {
+      if (!out.imei1) out.imei1 = take(free).v;
+      const rest2 = free.filter((x) => x.v !== out.imei1);
+      if (!out.imei2 && rest2.length) out.imei2 = take(rest2).v;
+    } else if (free.length === 1) {
+      if (!out.imei1 && !out.imei2) out.ambiguous = free[0].v;
+      else if (!out.imei1) out.imei1 = free[0].v;
+      else if (!out.imei2) out.imei2 = free[0].v;
     }
-
-    /* v10.263: ترتيب رأسي + منع تكرار الرقم في الحقلين */
-    const orderedIds = good.slice().sort((a, b) => a.idx - b.idx).map((x) => x.v);
+    if (out.ambiguous) out.pool = [out.ambiguous];
+    /* v10.281: وجود لافتة IMEI مقروءة كفاية لإننا نعتبره ملصق — مش لازم الخانتين مليانين */
+    out.labeled = !!(out.imei1 || out.imei2 || hinted1.length || hinted2.length) && (hinted1.length > 0 || hinted2.length > 0 || !!out.imei1 || !!out.imei2);
     if (out.imei1 && out.imei2 && out.imei1 === out.imei2) { out.imei2 = ''; out.imei2dup = true; }
-    if (!out.imei1 && orderedIds.length) out.imei1 = orderedIds[0];
-    if (!out.imei2) { const other = orderedIds.find((v) => v !== out.imei1); if (other) out.imei2 = other; }
-    if (out.imei1 && out.imei2 && out.imei1 === out.imei2) { out.imei2 = ''; out.imei2dup = true; }
+    const good = all.filter((x) => x.luhn);
 
-    // احتياطي أخير: أي سطر فيه IMEI → نشيل كل حاجة مش رقم، ولو طلع ١٥ رقم سليم ناخده
+    /* احتياطي أخير: أي سطر فيه IMEI → نشيل كل حاجة مش رقم، ولو طلع ١٥ رقم سليم ناخده.
+       v10.281: بنجمعهم الأول وبعدين نعيّن بالترتيب — رقم واحد ملتبس مايتحطّش في خانة ١ */
     if (!out.imei1 || !out.imei2) {
+      const fb = [];
       for (let i = 0; i < lines.length; i++) {
         const L = lines[i];
         if (!/IME/i.test(L)) continue;
         let after = L.replace(/^.*?IME[I1!l]?\s*[12]?\s*[:.\-]?/i, '');
-        // جوه رقم IMEI مفيش حروف: أي حرف هنا = رقم اتقرا غلط
         after = after.replace(/B/g, '8').replace(/O/g, '0').replace(/[Il|]/g, '1').replace(/S/g, '5').replace(/Z/g, '2').replace(/G/g, '6').replace(/Q/g, '0');
         const digs = after.replace(/\D/g, '');
         if (digs.length !== 15 || !luhnOk(digs)) continue;
         if (digs === out.imei1 || digs === out.imei2) continue;
-        const isTwo = /IME[I1!l]?\s*2/i.test(L);
-        if (isTwo && !out.imei2) { out.imei2 = digs; continue; }
-        if (!out.imei1) { out.imei1 = digs; continue; }
-        if (!out.imei2) { out.imei2 = digs; }
+        if (fb.indexOf(digs) >= 0) continue;
+        fb.push(digs);
       }
+      if (fb.length >= 2) {
+        if (!out.imei1) out.imei1 = fb[0];
+        if (!out.imei2) { const o = fb.filter((v) => v !== out.imei1); if (o.length) out.imei2 = o[0]; }
+      } else if (fb.length === 1) {
+        if (!out.imei1 && !out.imei2) out.ambiguous = fb[0];
+        else if (!out.imei1) out.imei1 = fb[0];
+        else if (!out.imei2) out.imei2 = fb[0];
+      }
+      if (out.ambiguous) out.pool = [out.ambiguous];
     }
 
     const serialLine = /(?:\(\s*S\s*\)|S\s*\)|\(\s*5\s*\))?\s*(?:SERIAL|SERIA1|SER1AL|SER\s*NO|S\s*[\/1I|]\s*N|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:.,\-–]{0,3}\s*([A-Z0-9][A-Z0-9\-\/ ]{6,19})/i;
@@ -359,6 +385,21 @@
       if (/^[A-Z]{1,3}\d{3,4}-[A-Z0-9]{4,}$/i.test(val)) continue;
       if (/^(ML|MK|MN|MP|MQ|MR|MT|MU|MV|MW|MX|MY)[A-Z0-9]{2}\/A$/i.test(val)) continue;
       if (!/[A-Z]/.test(val) && !/\bsn\b|serial|s\/n/i.test(L)) continue;
+      /* v10.281: في خط الملصق الرقم 8 بيتقرا B و0 بيتقرا O و1 بيتقرا I. بنصلّح
+         السلاسل المتصلة (حرفين أو أكتر) بس — الحرف المفرد بيسيب زي ما هو */
+      if (/^[A-Z0-9]{11,12}$/.test(val) && /[BOIQSZG]{2,}/.test(val)) {
+        const D = { B: '8', O: '0', I: '1', Q: '0', S: '5', Z: '2', G: '6' };
+        const fixed = val.replace(/[BOIQSZG]{2,}/g, (run) => run.replace(/./g, (ch) => D[ch] || ch));
+        if (/^[A-Z0-9]{11,12}$/.test(fixed) && /[0-9]/.test(fixed)) val = fixed;
+      }
+      /* v10.281: سيريال أغلبه أرقام واتزقّت فيه حروف زيادة → ناخد أطول سلسلة أرقام */
+      try {
+        const runs = String(val).match(/\d{13,}/g);
+        if (runs && runs.length && runs[0].length >= 13) {
+          const digits = String(val).replace(/[^0-9]/g, '');
+          if (digits.length >= 13 && digits.length <= 20) val = digits;
+        }
+      } catch (e) {}
       out.serial = val;
       break;
     }
@@ -777,6 +818,20 @@
     return c;
   }
 
+  /* v10.282: قراءة كلمات مع مواضعها — بندوّر على كلمة IMEI/SN نفسها في الصورة،
+     وبعدين نقرا سطرها بتكبير عالي. ده أدق من تخمين منطقة الملصق */
+  async function words(canvas, opts) {
+    const pre = preprocess(canvas, (opts && opts.target) || 1600);
+    const w = await getWorker();
+    const r = await w.recognize(pre.canvas);
+    const d = (r && r.data) || {};
+    const scale = pre.canvas.width / Math.max(1, canvas.width);
+    const ws = (d.words || []).map((x) => ({
+      t: x.text || '', x0: x.bbox.x0, y0: x.bbox.y0, x1: x.bbox.x1, y1: x.bbox.y1, c: x.confidence || 0
+    })).filter((x) => x.t && x.c >= 20);
+    return { text: d.text || '', words: ws, scale: scale, skew: pre.skew || 0 };
+  }
+
   async function recognize(canvas, onProgress, opts) {
     const pre = preprocess(canvas, opts && opts.target);
     const w = await getWorker(onProgress);
@@ -837,6 +892,7 @@
     parse: parse,
     extractIds: extractIds,
     preprocess: preprocess,
+    words: words,
     warm: () => getWorker(),
     isLoaded: () => !!worker
   };
