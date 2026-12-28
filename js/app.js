@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.379';
+  const APP_VERSION = 'v10.380';
 
   const state = {
     devices: [],
@@ -5543,7 +5543,7 @@
       try { refineLabelChoice(img, still, box, c, W, H); } catch (e) {}
       try {
         const h = $('#cropHint');
-        if (h) h.textContent = box.multi > 1 ? T('multiLabelPick') : T('cropHint');
+        if (h) h.textContent = box.multi > 1 ? T('multiLabelPick') : (cropState.noZoom ? T('cropHintNoZoom') : T('cropHint'));
         if (box.multi > 1) dlog('multi_label_box', { n: box.multi });
       } catch (e) {}
       try { toast(T('cropAutoFound')); } catch (e) {}
@@ -5616,7 +5616,7 @@
         $$('#cropLabels .chip.lab').forEach((x) => x.classList.remove('on'));
         b.classList.add('on');
         const h = $('#cropHint');
-        if (h) h.textContent = T('cropHint');
+        if (h) h.textContent = cropState.noZoom ? T('cropHintNoZoom') : T('cropHint');
         dlog('multi_label_pick', { i: i + 1 });
       });
       wrap.appendChild(b);
@@ -5732,7 +5732,7 @@
       const wb = $('#cropFailWhole'); if (wb) { wb.hidden = false; wb.disabled = false; }
       const pk = $('#cropFailPick'); if (pk) pk.hidden = true;
     } catch (e) {}
-    $('#cropHint').textContent = T('cropHint');
+    $('#cropHint').textContent = cropState.noZoom ? T('cropHintNoZoom') : T('cropHint');
     try { const cs2 = $('#cropScan'); if (cs2) cs2.disabled = false; } catch (e) {}
     $('#cropCancel').textContent = T('cropCancel');
     $('#cropScan').textContent = T('cropScan');
