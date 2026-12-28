@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.437';
+  const APP_VERSION = 'v10.438';
 
   const state = {
     devices: [],
@@ -428,10 +428,12 @@
     /* v10.432: اللون نفسه هو خلفية الشريحة (مش نقطة صغيرة) والنص بيتقلب حسب سطوعه */
     const bg = 'rgba(' + r + ',' + g + ',' + b + ',.92)';
     const text = L > 0.5 ? '#0B1116' : '#FFFFFF';
-    /* الألوان الغامقة جدًا (أسود/كحلي) بتحتاج حد واضح عشان متبانش فاضية */
-    const border = L < 0.06 ? 'rgba(255,255,255,.55)' : 'rgba(' + r + ',' + g + ',' + b + ',.95)';
-    const bd = L < 0.06 ? '1.5px solid ' + border : '1px solid ' + border;
-    return 'background:' + bg + ';border:' + bd + ';color:' + text;
+    /* v10.438: الحد بلون أفتح من نفس اللون (مش أبيض ولا لون شارة تانية) */
+    const light = (c, k) => Math.round(c + (255 - c) * k);
+    const k = L < 0.06 ? 0.78 : (L < 0.22 ? 0.55 : 0.32);
+    const bd = 'rgb(' + light(r, k) + ',' + light(g, k) + ',' + light(b, k) + ')';
+    const ring = 'rgba(' + light(r, Math.min(0.9, k + 0.25)) + ',' + light(g, Math.min(0.9, k + 0.25)) + ',' + light(b, Math.min(0.9, k + 0.25)) + ',.35)';
+    return 'background:' + bg + ';border:1.5px solid ' + bd + ';box-shadow:0 0 0 1px ' + ring + ';color:' + text;
   }
   function colourPill(name, label) {
     const hex = colourHex(name);
