@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.440';
+  const APP_VERSION = 'v10.442';
 
   const state = {
     devices: [],
@@ -14586,6 +14586,8 @@
       settingsGroup(T('setGroupShoot'), 
         '<label class="setrow"><span>' + esc(T('learnMode')) + '</span><span class="sw' + (state.learnMode ? ' on' : '') + '"><input type="checkbox" id="swLearn"' + (state.learnMode ? ' checked' : '') + '><i></i></span></label>' +
         setDesc(T('learnModeShort')) +
+        '<label class="setrow"><span>' + esc(T('recStart')) + '</span><button type="button" class="btn ghost" id="btnRec" style="min-width:auto;padding:0 14px"><span>' + esc(T('recStart')) + '</span></button></label>' +
+        '<div class="note">' + esc(T('recHint')) + '</div>' +
         '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>' +
         setDesc(T('repeatLastDesc')) +
         '<label class="setrow"><span>' + esc(T('torchAssist')) + '</span><span class="sw' + (torchAssistOn() ? ' on' : '') + '"><input type="checkbox" id="swTorch"' + (torchAssistOn() ? ' checked' : '') + '><i></i></span></label>', 'learned') +
@@ -15914,6 +15916,7 @@
   async function boot() {
     /* v10.422: ترحيل مفاتيح الإعدادات القديمة قبل أي قراءة للإعدادات */
     try { migrateLegacySettings(); } catch (e) {}
+    try { recWire(); } catch (e) {}
     try { setTimeout(() => { migrateLegacyColours(); }, 2500); } catch (e) {}
     /* v10.267: السايدبار على الديسكتوب يظهر بس لما يبقى فيه حساب موظف */
     try { syncSessionClass(); } catch (e) {}
@@ -16547,11 +16550,17 @@
     window.addEventListener('unhandledrejection', (ev) => {
       try {
         const r = ev && ev.reason;
+        /* v10.442: الرفض كان بيسجل الرسالة بس — بنسجل الملف والسطر والعمود كمان
+           عشان الخطأ يبان مكانه من غير تخمين */
         logEvent('exception', {
           msg: String((r && r.message) || r || 'rejection').slice(0, 200),
-          stack: String((r && r.stack) || '').slice(0, 600),
+          stack: String((r && r.stack) || '').slice(0, 800),
+          file: String((r && (r.fileName || r.sourceURL)) || '').slice(0, 160),
+          line: Number((r && (r.lineNumber || r.line)) || 0),
+          col: Number((r && (r.columnNumber || r.column)) || 0),
           kind: 'promise'
         });
+        try { cover('js_error', { kind: 'promise', msg: String((r && r.message) || r || '').slice(0, 80), line: Number((r && (r.lineNumber || r.line)) || 0) }); } catch (e2) {}
       } catch (e) {}
     });
   } catch (e) {}
@@ -16578,7 +16587,8 @@
       platform: (navigator.userAgent || '').indexOf('iPhone') >= 0 ? 'ios' : (/(Android)/.test(navigator.userAgent || '') ? 'android' : 'web'),
       ua: navigator.userAgent,
       errors: Object.keys(errs).sort((a, b) => errs[b] - errs[a]).slice(0, 10).map((k) => ({ k: k, n: errs[k] })),
-      events: (dlogBuf || []).slice(-300)
+      events: (dlogBuf || []).slice(-300),
+      session: (function () { const r = recOn(); return r ? { mode: r.mode, startedAt: r.startedAt, stoppedAt: r.stoppedAt || 0, steps: (r.steps || []).slice(-160) } : null; })()
     };
     try {
       const res = await fetch(SYNC_BASE + '/log', {
@@ -16674,6 +16684,64 @@
   /* ---------- السجل اليومي: عدّادات بس، من غير أي IMEI أو سيريال أو أسماء ---------- */
   const LOG_PENDING = 'dl.logNowPending';
   let logNowBusy = false;
+  /* v10.441: تسجيل الجلسة — على iOS (Safari مش بيسجل الشاشة) بنسجل خطوات مقروءة
+     (دوسات/شاشات/تغيير حقول) وبتتبعت مع اللوج. مش بيسجل أي حاجة غير لما يدوس. */
+  const REC_KEY = 'dl.sessionRec';
+  function recOn() { try { return JSON.parse(localStorage.getItem(REC_KEY) || 'null'); } catch (e) { return null; } }
+  function recSave(rec) { try { localStorage.setItem(REC_KEY, JSON.stringify(rec)); } catch (e) {} }
+  function recPush(step) {
+    const rec = recOn();
+    if (!rec || !rec.on) return;
+    try {
+      rec.steps = (rec.steps || []).slice(-160);
+      rec.steps.push(Object.assign({ t: Date.now() - (rec.startedAt || Date.now()) }, step));
+      recSave(rec);
+    } catch (e) {}
+  }
+  function recStart() {
+    recSave({ on: true, mode: 'session', startedAt: Date.now(), ver: APP_VERSION, steps: [] });
+    try { cover('session_rec_start', { mode: 'session' }); } catch (e) {}
+    recPaint();
+    try { toast(T('recStart')); } catch (e) {}
+  }
+  function recStop() {
+    const rec = recOn() || {};
+    rec.on = false; rec.stoppedAt = Date.now();
+    recSave(rec);
+    try { cover('session_rec_stop', { n: (rec.steps || []).length }); } catch (e) {}
+    recPaint();
+    try { toast(T('recStopped')); } catch (e) {}
+  }
+  function recPaint() {
+    const rec = recOn();
+    const on = !!(rec && rec.on);
+    const b = $('#btnRec');
+    if (b) {
+      b.classList.toggle('rec', on);
+      const sp = b.querySelector('span');
+      if (sp) sp.textContent = on ? T('recStop') : T('recStart');
+    }
+    const dot = $('#recDot');
+    if (dot) dot.hidden = !on;
+  }
+  function recWire() {
+    if (window.__recWired) return;
+    window.__recWired = 1;
+    document.addEventListener('click', (e) => {
+      const el = e.target && e.target.closest ? e.target.closest('button,[data-id],.tab,.dnav-i,.setrow,.sw') : null;
+      if (!el) return;
+      recPush({ k: 'tap', id: el.id || '', txt: String(el.textContent || '').trim().slice(0, 28) });
+    }, true);
+    document.addEventListener('change', (e) => {
+      const el = e.target || {};
+      if (!el.id) return;
+      const v = String(el.value == null ? '' : el.value);
+      recPush({ k: 'field', id: el.id, len: v.length, v: /imei|serial|barcode/i.test(el.id) ? '' : v.slice(0, 24) });
+    }, true);
+    const b = $('#btnRec');
+    if (b) b.addEventListener('click', () => { if ((recOn() || {}).on) recStop(); else recStart(); });
+    recPaint();
+  }
   async function sendLogNow(btn) {
     if (logNowBusy) return false;
     logNowBusy = true;
