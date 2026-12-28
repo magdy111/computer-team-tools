@@ -182,10 +182,12 @@
     return (brand + ' ' + rest.join(' ')).replace(/\s{2,}/g, ' ').trim();
   }
 
+  const BOX_FILLER = /\b(comprend|includes|included|earpods|lightning|usb|adapter|adaptateur|cable|câble|batterie|battery|chargeur|charger|contents|contenu|garantie|warranty|notice|manuel|manual)\b/i;
   function nameFromLine(line) {
     if (!line) return '';
     if (NON_LATIN.test(line)) return '';
     if (BAD_WORDS.test(line)) return '';
+    if (BOX_FILLER.test(line)) return '';
     if (!BRAND_HEAD.test(line) && !STRICT_BRAND.test(line)) return '';
     const words = line.split(/\s+/).filter(Boolean);
     if (words.length > 7) return '';
@@ -288,7 +290,8 @@
       });
     } catch (e) {}
     /* v10.281: كلمة IMEI نفسها بتتقرا غلط (WME / lMEI / 1MEI) — نفس الخانات */
-    const LAB1 = /(?:IMEI|MEID|[I1lWw|]M[E3e][I1l!|T]?)\s*[.):\-]*\s*(?:1|A)\b/;
+    /* v10.288: «IMEI/MEID» من غير رقم = خانة ١ (ملصقات آبل)، و«IMEI2» = خانة ٢ */
+    const LAB1 = /(?:IME[I1!lWw]?\s*\/\s*ME[I1!l]?D?)|(?:IMEI|MEID|[I1lWw|]M[E3e][I1l!|T]?)\s*[.):\-]*\s*(?:1|A)\b/;
     const LAB2 = /(?:IMEI|MEID|[I1lWw|]M[E3e][I1l!|T]?)\s*[.):\-]*\s*(?:2|B)\b/;
     const found = [];
     const re = /\d{15,}/g;
@@ -300,7 +303,11 @@
       const before = flat.slice(Math.max(0, m.index - 60), m.index).toUpperCase();
       const after = flat.slice(m.index + 15, m.index + 40).toUpperCase();
       let slot = '';
-      if (LAB2.test(before)) slot = 'imei2';
+      /* v10.288: اللافتة الأقرب للرقم هي الصح — مش أي لافتة في آخر ٦٠ حرف */
+      const near = before.slice(-42);
+      if (LAB2.test(near)) slot = 'imei2';
+      else if (LAB1.test(near)) slot = 'imei1';
+      else if (LAB2.test(before)) slot = 'imei2';
       else if (LAB1.test(before)) slot = 'imei1';
       else if (LAB2.test(after)) slot = 'imei1'; // الرقم اللي بعده IMEI2 يبقى الأول
       const pref = /^(35|86|49|01)/.test(v);
@@ -377,7 +384,10 @@
       if (!val && lines[i + 1] && /^[A-Z0-9]{8,16}$/i.test(lines[i + 1].replace(/\s/g, ''))) {
         val = lines[i + 1].replace(/\s/g, '');
       }
-      val = String(val || '').replace(/\s+/g, '').replace(/[^A-Z0-9\/]/gi, '').toUpperCase();
+      const rawVal = String(val || '').replace(/\s+/g, '').toUpperCase();
+      /* v10.288: رقم بارت آبل AA826-07380-B مش سيريال */
+      if (/^[A-Z]{1,3}\d{3,4}-[A-Z0-9]{3,}$/i.test(rawVal)) continue;
+      val = rawVal.replace(/[^A-Z0-9\/]/gi, '');
       if (val.length < 8 || val.length > 20) continue;
       if (/^SM-|^MF[A-Z0-9]{3}\//.test(val)) continue;
       if (val === out.imei1 || val === out.imei2) continue;
@@ -476,6 +486,14 @@
       const bar2 = /(\d{1,2})\s*GB\s*[|\/]\s*(\d{2,4})\s*GB\b/.exec(up);
       if (bar2 && (!ram || !storage)) { ram = ram || num(bar2[1]); storage = storage || num(bar2[2]); }
     }
+    /* v10.288: «8GB 25608» — المساحة اتقرت 256GB+H حروف غلط: ناخد 128/256/512/1024 بعد الرام */
+    if (!storage) {
+      const garb = /(\d{1,2})\s*GB\s*[|\/\s]\s*(64|128|256|512|1024)\d{0,2}\b/i.exec(up);
+      if (garb) {
+        const a2 = parseInt(garb[1], 10), b2 = parseInt(garb[2], 10);
+        if (a2 >= 2 && a2 <= 32 && b2 >= 32) { ram = a2; storage = b2; }
+      }
+    }
     // أي فاصل بين رقمين GB (| أو I أو / أو شرطة أو مسافة) — أول رقم رام والتاني مساحة
     if (!ram || !storage) {
       const anySep = /(\d{1,4})\s*GB\s*[^A-Za-z0-9]{1,4}\s*(\d{1,4})\s*GB\b/i.exec(up);
@@ -514,6 +532,22 @@
     if (ram && storage && Number(ram) >= Number(storage)) { ram = ''; }
     if (storage) out.storage = storage;
     if (ram) out.ram = ram;
+    /* v10.288: مفيش اسم سوقي؟ «OPPO CPH2831» من الماركة + الكود المقروء */
+    try {
+      /* اسم = ماركة لوحدها؟ نكمّلها بالكود */
+      if (out.name && out.model && /^(OPPO|VIVO|REALME|INFINIX|TECNO|HONOR|HUAWEI|NOKIA|MOTOROLA|ONEPLUS|XIAOMI|POCO|ITEL)$/i.test(out.name.trim())) {
+        out.name = out.name.trim() + ' ' + out.model;
+      }
+      if (!out.name && out.model) {
+        const up2 = raw.toUpperCase();
+        const BR = [['OPPO', /\bOPPO\b/], ['realme', /\bREALME\b/], ['Infinix', /\bINFINIX\b/], ['TECNO', /\bTECNO\b/],
+          ['vivo', /\bVIVO\b/], ['HONOR', /\bHONOR\b/], ['HUAWEI', /\bHUAWEI\b/], ['Nokia', /\bNOKIA\b/],
+          ['Motorola', /\bMOTOROLA\b/], ['OnePlus', /\bONEPLUS\b/], ['Xiaomi', /\bXIAOMI\b/], ['POCO', /\bPOCO\b/]];
+        for (let i = 0; i < BR.length; i++) {
+          if (BR[i][1].test(up2)) { out.name = BR[i][0] + ' ' + out.model; break; }
+        }
+      }
+    } catch (e) {}
 
     const low = all.toLowerCase().replace(/bluetooth/g, ' ');
     for (let i = 0; i < COLOURS.length; i++) {
