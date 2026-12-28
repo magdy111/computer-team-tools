@@ -1,0 +1,138 @@
+{
+ "assetsVersion": 10280,
+ "minAssetsVersion": 10280,
+ "appVersion": "v10.280",
+ "generatedAt": "2026-12-28T07:23:19Z",
+ "patch": {
+  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10280.zip",
+  "size": 479848,
+  "sha256": "bf9e5c93ec4f50d8d4396eb0a46b3446bc21a96769b3e0736b49b235075976cd"
+ },
+ "files": [
+  {
+   "path": "app-version.json",
+   "sha256": "3230ab009621220a941d4c3c104821cd16dd29c6b311350655a7c0d339f7bdae",
+   "size": 54
+  },
+  {
+   "path": "catalog/phones.json",
+   "sha256": "3d528d4d57f3551be8c1ce2582830889432414a678a5748651c1870190a65003",
+   "size": 336236
+  },
+  {
+   "path": "catalog/version.json",
+   "sha256": "6112bf306cdaaca591be6807486adba41e93b27c09673aeef894aaa6fd73980a",
+   "size": 95
+  },
+  {
+   "path": "css/app.css",
+   "sha256": "fc581125dad098be2e5548709a5c876ae4f67e37d6762f4bb521d68c558a4e72",
+   "size": 151381
+  },
+  {
+   "path": "css/fonts.css",
+   "sha256": "2f4b9cc447449cc459be6c270342159920f75c1ddf6bf6020b06c1d9d25f6c39",
+   "size": 2880
+  },
+  {
+   "path": "index.html",
+   "sha256": "3cc9abf27fa77770d29ce4ded753872e317480423593bc1b9f07552a4b0c2f93",
+   "size": 39084
+  },
+  {
+   "path": "ml-config.json",
+   "sha256": "8271c9e9911af43e5b654e8976fb1b768fbcaf9bc5cb6254358fef3e92d2d0e4",
+   "size": 273
+  },
+  {
+   "path": "js/app.js",
+   "sha256": "5e0670f29526444800e85b2c897621051a153716fdef20f286e80d7f6b1a86df",
+   "size": 783325
+  },
+  {
+   "path": "js/bcworker.js",
+   "sha256": "0fd486cb8064f452481f9d9a3b28f0d43c134963e1d6129f095be5828b89f6be",
+   "size": 1547
+  },
+  {
+   "path": "js/brands.js",
+   "sha256": "fd25633b705e86bda93f47c53059204454ed4e7103aff7ec0ff9ffe5d6d88d3a",
+   "size": 5172
+  },
+  {
+   "path": "js/db.js",
+   "sha256": "c52efc039a0680602da003894124a3953b9b5ef7882e1bd98e768143e377b2dc",
+   "size": 4844
+  },
+  {
+   "path": "js/i18n.js",
+   "sha256": "cad59cadc9375de742b84f6dad682b7e8ed4968bdfecc858f35595d48b771b58",
+   "size": 115404
+  },
+  {
+   "path": "js/label.js",
+   "sha256": "e1b844e551ccddf216a213c0609901d174decbca43a5925812fa917317b3f8d6",
+   "size": 8454
+  },
+  {
+   "path": "js/ocr.js",
+   "sha256": "08f4a7293531b672f7d5af7f84df6afc27c92913a132a561f5e27542f71b4c8d",
+   "size": 42497
+  },
+  {
+   "path": "js/scan.js",
+   "sha256": "e3a8ad159fd9087aa375f1621a81de9abb69c11c0891d21c8fa9a08c1b658fb9",
+   "size": 47199
+  },
+  {
+   "path": "js/xlsx.js",
+   "sha256": "3dd3469197b415beb01c315936b43083ea02214a0bc9cc7eb063c4030038c194",
+   "size": 10042
+  },
+  {
+   "path": "sw.js",
+   "sha256": "d604dbc27313c0d3fbfc1df22db371cacac38ba487536e3d493391cc50d09c00",
+   "size": 4871
+  },
+  {
+   "path": "tac/apple.json",
+   "sha256": "25822d71263411b2c485dd3ca9cda46381821ca82c4370ff0476ba52ad5da8e7",
+   "size": 44603
+  },
+  {
+   "path": "tac/era-2020-plus.json",
+   "sha256": "95637943ffce1caabf75a4680f2f75733abab858178d341e12b6bf9e750d624d",
+   "size": 71110
+  },
+  {
+   "path": "tac/index.json",
+   "sha256": "a66a1d7b38a1af062c9dd3fc585ddf6cf838075ad72753cd526f780962e7a44c",
+   "size": 701
+  },
+  {
+   "path": "tac/others.json",
+   "sha256": "f99562ea52ebc2dd2229ec0e480858941d78d79daaa96b1707dcdbbd8e1e84a9",
+   "size": 38110
+  },
+  {
+   "path": "tac/samsung.json",
+   "sha256": "7897874b48076e637f7261034c9ae2abfa873ce45fd3565de73614b7ce3dbc70",
+   "size": 88498
+  },
+  {
+   "path": "tac/tac.json",
+   "sha256": "54a6b1e40bf6d1433211bad226ea7fa01fb429b215826d58b9af6d798e9a18f6",
+   "size": 60167
+  },
+  {
+   "path": "tac/transsion.json",
+   "sha256": "e17af9bff0c3085e23ecb7c015c06a59a93bea6b54bf6d85f475edb95508d3d7",
+   "size": 59157
+  },
+  {
+   "path": "tac/xiaomi.json",
+   "sha256": "f7cef2a5ec216a7aa06fb1456b99034a48928cf3d2f7d5e9f14b7e6e7dd5cec3",
+   "size": 25185
+  }
+ ]
+}

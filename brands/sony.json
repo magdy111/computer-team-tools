@@ -1,0 +1,35 @@
+{
+ "id": "sony",
+ "name": {
+  "ar": "سوني",
+  "en": "Sony"
+ },
+ "aliases": [
+  "sony",
+  "xperia"
+ ],
+ "codePatterns": [
+  "^XQ-[A-Z]{2}\\d{2}$"
+ ],
+ "nameLine": "^(sony|xperia)\\b",
+ "memory": {
+  "sep": [
+   "|",
+   "/"
+  ],
+  "order": "ram_storage"
+ },
+ "colour": {
+  "extra": [
+   "ice blue"
+  ]
+ },
+ "label": {
+  "aspect": [
+   1.4,
+   1.9
+  ],
+  "mm": null,
+  "note": "مقاس الملصق بالمليمتر غير متوفر — بنستخدم نسبة أبعاد تقريبية"
+ }
+}
