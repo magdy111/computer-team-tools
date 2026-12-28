@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.482';
+  const APP_VERSION = 'v10.483';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -1069,7 +1069,7 @@
   /* v10.473: جدول EAN ↔ النسخة (موديل + لون). كل EAN بيدل على نسخة واحدة.
      المصدر لازم يكون صفحة/متجر بيعرض الـEAN مع الـSKU مع بعض. أي EAN مش هنا → فاضي. */
   const EAN_VARIANTS = {};
-  function eanNorm(v) { return String(v || '').replace(/\D/g, ''); }
+  function eanNorm(v) { return ean13(v); }
   function eanRow(ean) {
     const e = eanNorm(ean);
     if (e.length < 8) return null;
@@ -2736,9 +2736,15 @@
   }
 
   /* v10.478: تحقق رقم التحقق (EAN-8 / UPC-A / EAN-13) — باركود غلط ميتقبلش وميبعتش للسيرفر */
-  function eanOk(v) {
+  /* v10.483: الماسح بيطلع UPC-12 كتير (أبل/موتورولا) — بنحوّله لـEAN-13 بصفر في الأول */
+  function ean13(v) {
     const s = String(v || '').replace(/\D/g, '');
-    if (s.length !== 8 && s.length !== 12 && s.length !== 13) return false;
+    if (s.length === 12) return '0' + s;
+    return s;
+  }
+  function eanOk(v) {
+    const s = ean13(v);
+    if (s.length !== 8 && s.length !== 13) return false;
     const dg = s.split('').map(Number);
     const check = dg.pop();
     let sum = 0, w = 3;
@@ -2779,7 +2785,7 @@
   /* بعت مدخل جديد للسيرفر — من سجل مؤكد بس، وبباركود سليم، ومرة واحدة */
   async function bcServerLearn(rec, confirmed) {
     if (!BC_API_ON || !rec) return false;
-    const ean = String(rec.barcode || '').replace(/\D/g, '');
+    const ean = ean13(rec.barcode);
     if (!eanOk(ean) || !confirmed) return false;
     if (bcSentHas(ean)) return false;
     try {
@@ -3613,6 +3619,8 @@
     nav.querySelectorAll('.dnav-i').forEach((b) => b.addEventListener('click', () => go(b.dataset.d)));
     try {
       const vEl = document.getElementById('dnavVer'); if (vEl) vEl.textContent = APP_VERSION;
+      /* v10.483: تقرير التحديث — بعد ما التطبيق يقوم، مرة واحدة لكل نسخة */
+      setTimeout(() => { try { updReportOnce(); } catch (e) {} }, 5000);
     } catch (e) {}
   }
 
@@ -9617,6 +9625,7 @@
     } catch (e) {}
     if (!remote) {
       try { cover('update_check', { cur: APP_VERSION, remote: '', branch: 'failed', err: fetchErr || 'no_data' }); } catch (e) {}
+      try { updReportFail(fetchErr || 'no_data'); } catch (e) {}
       return { newer: false, remote: '', error: true };
     }
     state.remoteVersion = remote;
@@ -17309,6 +17318,39 @@
     sendLogNow($('#btnLogNow') || $('#glLogNow') || $('#ownLogNow') || null).catch(() => {});
   }
   let logErrTimer = null, logErrAt = 0;
+  /* v10.483: تقرير تحديث — مرة واحدة لكل نسخة لكل جهاز، وبيوضح القديم → الجديد */
+  async function updReportOnce() {
+    try {
+      const prev = localStorage.getItem('dl.lastVer') || '';
+      const cur = APP_VERSION;
+      const key = 'dl.updRep_' + cur;
+      const done = localStorage.getItem(key) === '1';
+      if (prev && prev !== cur && !done) {
+        const body = {
+          kind: 'update_report',
+          from: prev, to: cur, at: new Date().toISOString(),
+          how: (localStorage.getItem('dl.reloadedFor') === cur) ? 'auto' : 'button',
+          device: myDevName(), platform: platName(), deviceId: deviceId(),
+          ua: String(navigator.userAgent || '').slice(0, 180), ver: cur
+        };
+        try { cover('update_done', { from: prev, to: cur, how: body.how }); } catch (e) {}
+        try {
+          await fetchT(SYNC_BASE + '/log', { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(body) }, 8000);
+          localStorage.setItem(key, '1');
+        } catch (e) { /* لو السيرفر رفض، بنحاول في الفتحة الجاية */ }
+      }
+      try { localStorage.setItem('dl.lastVer', cur); } catch (e) {}
+    } catch (e) {}
+  }
+  function updReportFail(reason) {
+    try {
+      const key = 'dl.updFail_' + APP_VERSION;
+      if (localStorage.getItem(key) === '1') return;
+      localStorage.setItem(key, '1');
+      cover('update_fail', { reason: String(reason || '').slice(0, 120), ver: APP_VERSION });
+      fetchT(SYNC_BASE + '/log', { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify({ kind: 'update_fail', reason: String(reason || '').slice(0, 160), ver: APP_VERSION, device: myDevName(), platform: platName(), deviceId: deviceId(), at: new Date().toISOString() }) }, 8000).catch(() => {});
+    } catch (e) {}
+  }
   function sendDailyLogSoon() {
     if (logErrTimer || (Date.now() - logErrAt) < 600000) return;
     logErrTimer = setTimeout(() => { logErrTimer = null; logErrAt = Date.now(); sendDailyLog(false, 'error').catch(() => {}); }, 15000);
