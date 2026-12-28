@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.451';
+  const APP_VERSION = 'v10.452';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -461,11 +461,19 @@
     /* v10.432: اللون نفسه هو خلفية الشريحة (مش نقطة صغيرة) والنص بيتقلب حسب سطوعه */
     const bg = 'rgba(' + r + ',' + g + ',' + b + ',.92)';
     const text = L > 0.5 ? '#0B1116' : '#FFFFFF';
-    /* v10.446: حد أهدى ونص مخفّف شوية — مع الحفاظ على تباين واضح على كل لون */
-    /* v10.449: أهدى من كده — حد ٤٥٪ ونص ٨٨٪ مع الحفاظ على التباين */
-    const soft = L > 0.5 ? 'rgba(11,17,22,.42)' : 'rgba(255,255,255,.42)';
-    const txtC = L > 0.5 ? 'rgba(11,17,22,.88)' : 'rgba(255,255,255,.88)';
-    return 'background:' + bg + ';border:1px solid ' + soft + ';color:' + txtC;
+    /* v10.452: التعبئة بلون الموبايل بالظبط. النص والحد من هوية اللون نفسه:
+       غامق → درجة أفتح منه، فاتح → درجة أغمق منه. مفيش أبيض/أسود ثابت. */
+    const mix = (c, k2) => Math.round(c + (255 - c) * k2);
+    let ink;
+    if (L > 0.35) {
+      ink = 'rgb(' + mix(r, -0.55) + ',' + mix(g, -0.55) + ',' + mix(b, -0.55) + ')';
+    } else {
+      let k2 = 0.45, tr = mix(r, k2), tg = mix(g, k2), tb = mix(b, k2);
+      const lum = (R, G, B2) => 0.2126 * lin(R) + 0.7152 * lin(G) + 0.0722 * lin(B2);
+      for (let i = 0; i < 6 && lum(tr, tg, tb) < 0.42; i++) { k2 += 0.09; tr = mix(r, k2); tg = mix(g, k2); tb = mix(b, k2); }
+      ink = 'rgb(' + tr + ',' + tg + ',' + tb + ')';
+    }
+    return 'background:' + bg + ';border:1px solid ' + ink + ';color:' + ink;
   }
   function colourPill(name, label) {
     const hex = colourHex(name);
