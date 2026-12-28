@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.351';
+  const APP_VERSION = 'v10.352';
 
   const state = {
     devices: [],
@@ -8569,6 +8569,15 @@
     if (nx2) nx2.addEventListener('click', () => {
       /* الحفظ نفسه بيكمّل للصورة اللي بعدها في وضع الدفعة */
       try { saveDevice(); } catch (e) {}
+      /* v10.352: لو الفورم محتاج بيانات، الشاشة اللي ورا لازم تبان — بنقفل القص ونفتح المراجعة */
+      setTimeout(() => {
+        try {
+          const d = state.draft || {};
+          const missing = !(d.code || d.name || d.serial) || (!d.imei1 && !d.serial);
+          const stillCrop = !$('#crop').hidden;
+          if (stillCrop && missing) { closeCrop(); try { openReviewSheet(); } catch (e) {} }
+        } catch (e) {}
+      }, 900);
     });
     const cropAutoBtn = $('#cropAuto');
     if (cropAutoBtn) cropAutoBtn.addEventListener('click', () => { cropAutoSet(cropAutoOn !== true); });
