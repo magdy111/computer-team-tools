@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.477';
+  const APP_VERSION = 'v10.478';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -2735,6 +2735,39 @@
     return t.length >= 8 ? t : '';
   }
 
+  /* v10.478: تحقق رقم التحقق (EAN-8 / UPC-A / EAN-13) — باركود غلط ميتقبلش وميبعتش للسيرفر */
+  function eanOk(v) {
+    const s = String(v || '').replace(/\D/g, '');
+    if (s.length !== 8 && s.length !== 12 && s.length !== 13) return false;
+    const dg = s.split('').map(Number);
+    const check = dg.pop();
+    let sum = 0, w = 3;
+    for (let i = dg.length - 1; i >= 0; i--) { sum += dg[i] * w; w = w === 3 ? 1 : 3; }
+    return ((10 - (sum % 10)) % 10) === check;
+  }
+  /* نداءات جدول الباركود على السيرفر — بتشتغل لما المسارات تتأكد */
+  const BC_API_ON = false;
+  function bcSentSet() { try { return JSON.parse(localStorage.getItem('dl.eanSent') || '{}') || {}; } catch (e) { return {}; } }
+  function bcSentAdd(ean) { try { const m = bcSentSet(); m[ean] = Date.now(); const ks = Object.keys(m); if (ks.length > 400) ks.slice(0, ks.length - 400).forEach((k) => delete m[k]); localStorage.setItem('dl.eanSent', JSON.stringify(m)); } catch (e) {} }
+  function bcSentHas(ean) { return !!bcSentSet()[ean]; }
+  /* بعت مدخل جديد للسيرفر — من سجل مؤكد بس، وبباركود سليم، ومرة واحدة */
+  async function bcServerLearn(rec, confirmed) {
+    if (!BC_API_ON || !rec) return false;
+    const ean = String(rec.barcode || '').replace(/\D/g, '');
+    if (!eanOk(ean) || !confirmed) return false;
+    if (bcSentHas(ean)) return false;
+    try {
+      const cfg = syncCfg && syncCfg();
+      const res = await fetchT(SYNC_BASE + '/catalog/barcode', {
+        method: 'POST',
+        headers: authHeaders({ 'content-type': 'application/json' }),
+        body: JSON.stringify({ ean: ean, model: rec.code || '', name: rec.name || '', colour: rec.colour || '', sr: rec.sr || '', teamCode: (cfg && cfg.code) || '', deviceId: deviceId() })
+      }, 8000);
+      if (res && res.ok) { bcSentAdd(ean); return true; }
+    } catch (e) {}
+    return false;
+  }
+
   function bcMap() {
     const map = {};
     /* v10.474: نفس الباركود بلون مختلف = تعارض — بنخزّن الحالتين ومنرجّحش (مفيش تحديث صامت) */
@@ -4117,6 +4150,11 @@
       state.unsure = state.unsure || {};
       state.unsure.serial = serialAmbiguous(d.serial);
     }
+    /* v10.478: الباركود برقم تحقق غلط = «مش مظبوط» — ومش بيتبعت للسيرفر */
+    if (d.barcode) {
+      state.unsure = state.unsure || {};
+      state.unsure.barcode = !eanOk(d.barcode);
+    }
     if (isIphone()) { if (d.ram) { d.ram = ''; const rf = $('#fRam'); if (rf) rf.value = ''; } }
     d.sr = [d.storage, d.ram].filter(Boolean).join('|');
     /* v10.296: خانة واحدة «المساحة|الرام» زي شيت الإكسل */
@@ -5112,6 +5150,8 @@
     }
     if (addOk) { try { const rb = $('#btnRetrySave'); if (rb) rb.hidden = true; } catch (e) {} }
     try { actOp('btnSave', true, 'اتحفظ: ' + (rec.name || rec.code || '')); } catch (e) {}
+    /* v10.478: تعلّم الباركود على السيرفر من سجل مؤكد بس (مفيش إرسال مكرر) */
+    try { const conf = !(state.unsure || {}).colour && !(state.unsure || {}).barcode; bcServerLearn(rec, conf).catch(() => {}); } catch (e) {}
     learnSignals(rec);
     learnPairs(rec);
     /* v10.266: التعلّم في الخلفية — الحفظ ما يستناش السيرفر */
