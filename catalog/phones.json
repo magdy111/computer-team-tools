@@ -1,6 +1,6 @@
 {
  "schema": "devicelog.catalog.v1",
- "generated": "2026-12-28",
+ "generated": "2026-12-27",
  "coverage": "Phones announced 2025-2026, Egypt-relevant brands. Tablets and China-only variants excluded.",
  "fields": {
   "brand": "brand key used by the app",
@@ -16,8 +16,7 @@
  "caveats": [
   "storage/ram hold the single variant printed in the source listing (the top variant); other variants are added by the app when the user reads a different value.",
   "Apple rows: the source listing does not print 5G, all 2025-2026 iPhones are 5G so network is set to 5G.",
-  "Nokia and Lava returned no 2025-2026 phones with readable storage/RAM, so they are absent rather than guessed.",
-  "iPhone SE (2nd gen) added on request (used/refurb stock): it is outside the 2025-2026 window, and its name matches the TAC name «iPhone SE (2nd gen)» so the IMEI path resolves it too."
+  "Nokia and Lava returned no 2025-2026 phones with readable storage/RAM, so they are absent rather than guessed."
  ],
  "count": 511,
  "models": [
@@ -19727,50 +19726,6 @@
    "official_source": "https://support.apple.com/en-us/121032"
   },
   {
-   "brand": "Apple",
-   "sub_brand": "",
-   "name": "iPhone SE (2nd gen)",
-   "network": "4G",
-   "storage": [
-    "64",
-    "128",
-    "256"
-   ],
-   "ram": [
-    "3"
-   ],
-   "variant_flags": [],
-   "announced": "Apr 2020",
-   "source": "https://www.gsmarena.com/apple-phones-48.php",
-   "colors": [
-    "Black",
-    "White",
-    "Red"
-   ],
-   "colorsAr": [
-    "أسود",
-    "أبيض",
-    "أحمر"
-   ],
-   "storages": [
-    "64GB",
-    "128GB",
-    "256GB"
-   ],
-   "rams": [
-    "3GB"
-   ],
-   "model_codes": [
-    "A2296",
-    "A2275",
-    "A2298",
-    "iPhone12,8",
-    "MXD22AA/A"
-   ],
-   "code": "A2296",
-   "spec_source": "https://www.gsmarena.com/apple_iphone_se_(2020)-10170.php"
-  },
-  {
    "brand": "Xiaomi",
    "sub_brand": "Redmi",
    "name": "Redmi A7 Pro",
@@ -19833,6 +19788,50 @@
    ],
    "code": "CPH2831",
    "spec_source": ""
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone SE (2nd gen)",
+   "network": "4G",
+   "storage": [
+    "64",
+    "128",
+    "256"
+   ],
+   "ram": [
+    "3"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2020",
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black",
+    "White",
+    "Red"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أحمر"
+   ],
+   "storages": [
+    "64GB",
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "3GB"
+   ],
+   "model_codes": [
+    "A2296",
+    "A2275",
+    "A2298",
+    "iPhone12,8",
+    "MXD22AA/A"
+   ],
+   "code": "A2296",
+   "spec_source": "https://www.gsmarena.com/apple_iphone_se_(2020)-10170.php"
   }
  ]
 }
