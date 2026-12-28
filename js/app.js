@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.295';
+  const APP_VERSION = 'v10.296';
 
   const state = {
     devices: [],
@@ -2787,16 +2787,20 @@
     const o = sizeOptions();
     const d = state.draft;
     const stEl = $('#storageChips'), rmEl = $('#ramChips');
-    /* مفيش فئات موثّقة للموديل: الشرائح تختفي (مش بنعرض بدايل مخترعة) */
-    const stChips = o.st.filter((v) => v !== d.storage);
-    const showSt = !!o.known && stChips.length > 0;
+    /* v10.296: موديل مش في الكتالوج؟ بنعرض الاختيارات القياسية عشان يقدر يختار بنفسه
+       (مجدي: «مش قادر أختار المساحة والرام على أجهزة زي Azero 8») */
+    const DEF_ST = ['64', '128', '256', '512', '1024'];
+    const DEF_RAM = ['4', '6', '8', '12', '16'];
+    const stList = (o.known && o.st && o.st.length) ? o.st : DEF_ST;
+    const rmList = (o.known && o.rm && o.rm.length) ? o.rm : DEF_RAM;
+    const showSt = !isIphone() ? stList.length > 0 : false;
     if (stEl) {
-      stEl.innerHTML = showSt ? o.st.map(v => '<button type="button" dir="ltr" class="' + (v === d.storage ? 'on' : '') + '" data-st="' + esc(v) + '">' + esc(uiNumStr(fmtStorage(v))) + '</button>').join('') : '';
+      stEl.innerHTML = showSt ? stList.map(v => '<button type="button" dir="ltr" class="' + (v === d.storage ? 'on' : '') + '" data-st="' + esc(v) + '">' + esc(uiNumStr(fmtStorage(v))) + '</button>').join('') : '';
       stEl.hidden = !showSt;
     }
-    const noRam = isIphone() || !o.known || (o.spec && (o.spec.ram || []).length === 0);
+    const noRam = isIphone();
     if (rmEl) {
-      rmEl.innerHTML = o.rm.map(v => '<button type="button" dir="ltr" class="' + (v === d.ram ? 'on' : '') + '" data-ram="' + esc(v) + '">' + esc(uiNumStr(v)) + '</button>').join('');
+      rmEl.innerHTML = noRam ? '' : rmList.map(v => '<button type="button" dir="ltr" class="' + (v === d.ram ? 'on' : '') + '" data-ram="' + esc(v) + '">' + esc(uiNumStr(v)) + '</button>').join('');
       rmEl.hidden = noRam;
     }
     const ramF = $('#ramField');
@@ -2916,20 +2920,45 @@
         refreshFields();
       });
     }
-    $('#storageChips').addEventListener('click', (e) => {
-      const b = e.target.closest('button[data-st]');
-      if (!b) return;
-      haptic('snap');
-      setDraftField('storage', state.draft.storage === b.dataset.st ? '' : b.dataset.st);
-      refreshFields();
-    });
-    $('#ramChips').addEventListener('click', (e) => {
-      const b = e.target.closest('button[data-ram]');
-      if (!b) return;
-      haptic('snap');
-      setDraftField('ram', state.draft.ram === b.dataset.ram ? '' : b.dataset.ram);
-      refreshFields();
-    });
+    /* v10.296: كان كل refreshFields بيضيف listener جديد على نفس الزرار — عشرات الليسنرات
+       بتتضارب فالشريحة تتشال بدل ما تتحدد. التسليك مرة واحدة بس. */
+    const stBox = $('#storageChips');
+    if (stBox && !stBox.dataset.wired) {
+      stBox.dataset.wired = '1';
+      stBox.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-st]');
+        if (!b) return;
+        haptic('snap');
+        setDraftField('storage', state.draft.storage === b.dataset.st ? '' : b.dataset.st);
+        refreshFields();
+      });
+    }
+    const srInput = $('#fSR');
+    if (srInput && !srInput.dataset.wired) {
+      srInput.dataset.wired = '1';
+      srInput.addEventListener('input', (e) => {
+        const parts = String(e.target.value || '').split(/[|/,\s]+/).filter(Boolean);
+        let st = '', rm = '';
+        if (parts.length >= 2) { st = parts[0]; rm = parts[1]; }
+        else if (parts.length === 1) { if (Number(parts[0]) < 32) rm = parts[0]; else st = parts[0]; }
+        const ds = st.replace(/[^0-9]/g, ''), dr = rm.replace(/[^0-9]/g, '');
+        if ((state.draft.storage || '') !== ds) setDraftField('storage', ds);
+        if ((state.draft.ram || '') !== dr) setDraftField('ram', dr);
+        refreshFields();
+      });
+      srInput.addEventListener('blur', () => refreshFields());
+    }
+    const rmBox = $('#ramChips');
+    if (rmBox && !rmBox.dataset.wired) {
+      rmBox.dataset.wired = '1';
+      rmBox.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-ram]');
+        if (!b) return;
+        haptic('snap');
+        setDraftField('ram', state.draft.ram === b.dataset.ram ? '' : b.dataset.ram);
+        refreshFields();
+      });
+    }
     const cols = sheetHeaders();
     /* v10.262: دي أسماء أعمدة الشيت — ليبلز مش أزرار، عشان مايبانش إن ليها ضغط */
     $('#sheetCols').innerHTML = cols.map(c => '<span class="colpill">' + c + '</span>').join('');
@@ -3445,9 +3474,15 @@
     }
     if (isIphone()) { if (d.ram) { d.ram = ''; const rf = $('#fRam'); if (rf) rf.value = ''; } }
     d.sr = [d.storage, d.ram].filter(Boolean).join('|');
+    /* v10.296: خانة واحدة «المساحة|الرام» زي شيت الإكسل */
+    const srEl = $('#fSR');
+    if (srEl && document.activeElement !== srEl) {
+      const want = d.sr || '';
+      if (srEl.value !== want) srEl.value = want;
+    }
     const ramF = $('#ramField'), ramC = $('#ramChips');
     if (ramF) ramF.hidden = isIphone();
-    if (ramC) ramC.hidden = true;
+    if (ramC) ramC.hidden = isIphone();
     const iph = isIphone();
     const ramIn = $('#fRam');
     if (ramIn) ramIn.hidden = iph;
