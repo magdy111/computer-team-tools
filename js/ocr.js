@@ -532,6 +532,12 @@
     if (ram && storage && Number(ram) >= Number(storage)) { ram = ''; }
     if (storage) out.storage = storage;
     if (ram) out.ram = ram;
+    /* v10.289: آيفون مالوش رام مطبوع، وأي رقم بارت AA###-##### مش موديل */
+    try {
+      if (/iphone|ipad|apple/i.test(String(out.name || '') + ' ' + String(raw || ''))) out.ram = '';
+      if (out.model && /^[A-Z]{1,3}\d{3,4}-?\d{3,}$/i.test(String(out.model).replace(/\s/g, ''))) out.model = '';
+
+    } catch (e) {}
     /* v10.288: مفيش اسم سوقي؟ «OPPO CPH2831» من الماركة + الكود المقروء */
     try {
       /* اسم = ماركة لوحدها؟ نكمّلها بالكود */
