@@ -752,6 +752,8 @@ html.sections-form .sectioncard .chips{padding:8px 0 4px}
 .setval{font-size:12.5px;color:var(--text-2);font-weight:600}
 .setbtn{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:13px 14px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--text);font-family:inherit;font-size:14px;font-weight:600;text-align:start;cursor:pointer}
 .setbtn .chev{color:var(--muted);flex:0 0 auto}
+.setbtn.danger{color:#E45757}
+.setbtn.danger .chev{color:rgba(228,87,87,.7)}
 .setbtn.teamrow .setteam{flex:1 1 auto;min-width:0;display:flex}
 .setbtn.teamrow .teamname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .setseg{display:inline-flex;border:1px solid var(--line-2);border-radius:10px;overflow:hidden}
