@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.383';
+  const APP_VERSION = 'v10.384';
 
   const state = {
     devices: [],
@@ -4656,9 +4656,9 @@
       const u = youInfo() || {};
       const p = u.permissions || {};
       const owner = !!(u.ownerMember || p.admin);
-      /* v10.378: كل الفروع للمالك بس — أي حد تاني بيتقفل على فرعه */
+      /* v10.384: «يشوف أجهزة التيم» = كل أجهزة التيم (مش الفرع) — زي ما مجدي حددها */
       if (owner) return 'all';
-      if (p.viewTeam || p.viewTeamRecords) return 'branch';
+      if (p.viewTeam || p.viewTeamRecords) return 'all';
     } catch (e) {}
     return 'mine';
   }
