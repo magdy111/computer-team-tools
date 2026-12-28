@@ -887,8 +887,11 @@
     let bestScore = score(best.text) + (hasFields(best.fields) ? 12 : 0);
 
     const tryRot = !(opts && opts.rotations === false);
-    if (!hasFields(best.fields) && tryRot) {
-      for (const deg of [90, 270, 180]) {
+    /* v10.316: مفيش IMEI ولا سيريال = قراءة ضعيفة، حتى لو طلع «موديل» مشوّه —
+       ساعتها بنجرّب الدوران (١٨٠ الأول: الملصق المقلوب شائع) */
+    const weakRead = !best.fields.imei1 && !best.fields.imei2 && !best.fields.serial;
+    if ((!hasFields(best.fields) || weakRead) && tryRot) {
+      for (const deg of [180, 90, 270]) {
         if (onProgress) onProgress({ status: 'rotating', progress: 0 });
         const r2 = await w.recognize(rotateCanvas(pre.canvas, deg));
         const t2 = (r2 && r2.data && r2.data.text) || '';
