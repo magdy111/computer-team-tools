@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.362';
+  const APP_VERSION = 'v10.363';
 
   const state = {
     devices: [],
@@ -10315,7 +10315,7 @@
   function monthOptionsHtml(sel) {
     const now = new Date();
     const out = [];
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 3; i++) {   /* v10.363: آخر ٣ شهور بدل ١٤ */
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const v = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
       out.push('<option value="' + v + '"' + (v === sel ? ' selected' : '') + '>' + esc(monthLabel(v)) + '</option>');
@@ -10348,7 +10348,7 @@
       '<div class="admlabel">' + esc(T('admReports')) + '</div>' +
       '<div class="mfield"><label>' + esc(T('repMonth')) + '</label><select id="repMonthIn">' + monthOptionsHtml(m) + '</select></div>' +
       branchSel +
-      '<div class="drow" style="gap:8px"><button class="btn ghost" id="repGo" type="button" style="flex:1"><span>' + esc(T('admRefreshReports')) + '</span></button>' +
+      '<div class="drow" style="gap:8px"><button class="btn ghost" id="repGo" type="button" style="flex:1"><span>' + esc(T('admReportGet')) + '</span></button>' +
       (owner ? '<button class="btn ghost" id="repCompare" type="button" style="flex:1"><span>' + esc(T('repCompare')) + '</span></button>' : '') + '</div>' +
       '<button class="btn ghost" id="repXlsx" type="button" style="width:100%;margin-top:8px"><span>' + esc(T('repXlsx')) + '</span></button>' +
       '<div class="admstat" id="repStat" hidden></div>' +
@@ -10590,6 +10590,29 @@
     return '<div class="adm-loading">' + esc(T('admSaving')) + '</div><div class="admstat" id="admStat" hidden></div>';
   }
 
+  /* v10.363: نسخ كود الموظف من الكارت/البروفايل */
+  function wireCopyButtons() {
+    if (document.__copyWired) return;
+    document.__copyWired = true;
+    document.addEventListener('click', (ev) => {
+      const b = ev.target.closest && ev.target.closest('[data-copy]');
+      if (!b) return;
+      ev.preventDefault(); ev.stopPropagation();
+      const v = b.getAttribute('data-copy') || '';
+      const done = () => { try { toast(T('copied')); } catch (e) {} };
+      const fallback = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = v; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); done();
+        } catch (e2) { try { toast(T('copyFail'), true); } catch (e3) {} }
+      };
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done, fallback);
+        else fallback();
+      } catch (e) { fallback(); }
+    });
+  }
   function memberRowHtml(m) {
     const me = deviceId();
     const badges = [];
@@ -10624,7 +10647,9 @@
       '<span class="mgrow">' +
       '<b class="mname">' + esc(m.owner || m.name || T('memberNoName')) + '</b>' +
       (badges.length ? '<span class="mbadges">' + badges.join('') + '</span>' : '') +
-      '<span class="mmeta">' + esc(metaBits.join(' \u00b7 ')) + '</span></span>' +
+      '<span class="mmeta">' + esc(metaBits.join(' \u00b7 ')) + '</span>' +
+      (m.employeeCode ? '<span class="mmeta memp"><span>' + esc(T('empCodeLbl')) + ': <b dir="ltr">' + esc(m.employeeCode) + '</b></span>' +
+        '<button class="copybtn" type="button" data-copy="' + esc(m.employeeCode) + '">' + esc(T('copyLbl')) + '</button></span>' : '') + '</span>' +
       '<button class="mdots" type="button" data-menu="' + esc(m.memberId || '') + '" aria-label="' + esc(T('admMenu')) + '">\u22ef</button>' +
       '</div>';
   }
@@ -14796,6 +14821,7 @@
     });
 
     $('#btnSave').addEventListener('click', saveDevice);
+    try { wireCopyButtons(); } catch (e) {}
     /* v10.201: تحذير قبل ما الصفحة تتقفل وفيه بيانات مش محفوظة */
     window.addEventListener('beforeunload', (ev) => {
       try {
