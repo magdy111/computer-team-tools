@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.323';
+  const APP_VERSION = 'v10.324';
 
   const state = {
     devices: [],
@@ -5226,7 +5226,7 @@
 
   /* v10.151: تحديد التيكت أوتوماتيك في صور المعرض — نفس مسار كشف الكاميرا */
   let cropAutoOn = true;
-  function autoDetectCrop() {
+  async function autoDetectCrop() {
     const img = $('#cropImg');
     if (!img || !img.naturalWidth) return false;
     if (cropAutoOn !== true) return false;
@@ -5239,9 +5239,26 @@
       cx.drawImage(img, 0, 0, c.width, c.height);
       const still = { src: c, w: c.width, h: c.height };
       let box = null;
-      /* v10.295: الإطار التلقائي من كثافة النص الأول (بيقع على الملصق نفسه)،
-         وبعده كاشف الباركود والطرق القديمة */
-      try { box = textBandBox(still); } catch (e) { box = null; }
+      /* v10.324: الباركود أولًا — مكان الباركود هو أوضح دليل على الملصق،
+         والطرق القديمة كانت بتختار أكبر بقعة فاتحة (خلفية الصورة) فالإطار يقع برّه */
+      try {
+        if (window.Scanner && Scanner.decodeMulti) {
+          const codes = (await Scanner.decodeMulti(still)) || [];
+          const pts = codes.filter((c) => c && isFinite(c.cx) && isFinite(c.cy));
+          if (pts.length) {
+            let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+            pts.forEach((c) => { if (c.cx < minX) minX = c.cx; if (c.cx > maxX) maxX = c.cx; if (c.cy < minY) minY = c.cy; if (c.cy > maxY) maxY = c.cy; });
+            const spanX = Math.max(maxX - minX, c.width * 0.30);
+            const spanY = Math.max(maxY - minY, c.height * 0.10);
+            const padX = spanX * 0.30, padY = spanY * 1.7;
+            const x0 = Math.max(0, minX - padX), x1 = Math.min(c.width, maxX + padX);
+            const y0 = Math.max(0, minY - padY), y1 = Math.min(c.height, maxY + padY);
+            if (x1 - x0 > 40 && y1 - y0 > 30) box = { vx: x0, vy: y0, vw: x1 - x0, vh: y1 - y0 };
+          }
+        }
+      } catch (e) { box = null; }
+      /* v10.295: وبعده كثافة النص، وبعده كاشف الباركود والطرق القديمة */
+      if (!box || !box.vw || !box.vh) { try { box = textBandBox(still); } catch (e) { box = null; } }
       if (!box || !box.vw || !box.vh) { try { box = detectSticker(still); } catch (e) { box = null; } }
       if (!box || !box.vw || !box.vh) { try { box = detectLabelAdaptive(still); } catch (e) { box = null; } }
       if (!box || !box.vw || !box.vh) { try { box = labelBoxStill(still); } catch (e) { box = null; } }
