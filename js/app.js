@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.490';
+  const APP_VERSION = 'v10.491';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -5408,8 +5408,9 @@
         });
         const top = Array.from(counts.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3);
         /* v10.396: صف الملخص نص عادي — مش زرار شكله بيتداس ومبيعملش حاجة */
-        sb.innerHTML = top.map(([b, n]) => '<span class="sumbrand">' + esc(b) + ' <b>' + num(n) + '</b></span>').join('');
-        sb.hidden = !top.length;
+        /* v10.491 (تصميم-٢٦): الصف النصي مكرر مع الشيبس — الشيبس بس */
+        sb.innerHTML = '';
+        sb.hidden = true;
       }
     }
   }
@@ -11077,15 +11078,24 @@
   }
   function setMembersCache(list) { localStorage.setItem('dl.members', JSON.stringify((list || []).slice(0, 20))); }
 
+  /* v10.491 (تصميم-٣١): صياغة عربية سليمة — «قبل يوم» مش «قبل 1 يوم» */
+  function agoAr(n, one, two, few, many) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n >= 3 && n <= 10) return few.replace('{n}', num(n));
+    return many.replace('{n}', num(n));
+  }
   function ago(ms) {
     const t = Number(ms) || 0;
     if (!t) return '—';
     const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+    const en = (I18N && I18N.lang === 'en');
     if (m < 1) return T('agoNow');
-    if (m < 60) return T('agoMin', { n: num(m) });
+    if (m < 60) return en ? T('agoMin', { n: num(m) }) : agoAr(m, 'قبل دقيقة', 'قبل دقيقتين', 'قبل {n} دقايق', 'قبل {n} دقيقة');
     const h = Math.round(m / 60);
-    if (h < 24) return T('agoHour', { n: num(h) });
-    return T('agoDay', { n: num(Math.round(h / 24)) });
+    if (h < 24) return en ? T('agoHour', { n: num(h) }) : agoAr(h, 'قبل ساعة', 'قبل ساعتين', 'قبل {n} ساعات', 'قبل {n} ساعة');
+    const d = Math.round(h / 24);
+    return en ? T('agoDay', { n: num(d) }) : agoAr(d, 'قبل يوم', 'قبل يومين', 'قبل {n} أيام', 'قبل {n} يوم');
   }
 
   /* v10.329: العقد v42 — الصلاحية التامنة «يشوف سجلات التيم» (افتراضيًا مقفولة) */
@@ -14998,7 +15008,7 @@
         setBtn(T('logDownload'), 'btnDlog') +
         setBtn(T('checkUpdate'), 'btnCheck') +
         setBtn(T('corrClear'), 'btnClearCorr', 'danger') +
-        setBtn(T('resetDefaults'), 'btnResetDefaults'), 'diag') +
+        setBtn(T('resetDefaults'), 'btnResetDefaults', 'danger'), 'diag') +
       (shellReady() ? settingsGroup(T('setGroupDevice'), setBtn(T('setupRow'), 'btnSetup')) : '') +
       '';
 
@@ -17999,6 +18009,8 @@
   async function notifLoad() {
     const box = $('#notifList');
     if (!box) return;
+    /* v10.491 (تصميم-٣٣): هيكل تحميل بدل شرطة ساكتة */
+    if (!box.dataset.loaded) box.innerHTML = '<div class="nskel"><i></i><i></i><i></i></div>';
     if (!notifReady()) {
       box.innerHTML = '<div class="empty">' + esc(T('notifNoTeam')) + '</div>';
       return;
@@ -18024,6 +18036,7 @@
       ? notifItems.map(notifRowHtml).join('')
       : '<div class="empty">' + esc(T('notifEmpty')) + '</div>';
     box.classList.toggle('noscroll', notifItems.length <= 3);
+    try { box.dataset.loaded = '1'; } catch (e) {}
     notifUnreadN = notifItems.filter(x => !x.read).length;
     paintBell();
   }
@@ -18729,5 +18742,5 @@
     } catch (e) {}
   }
 
-  window.__app = { fmtDatesInText, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
+  window.__app = { ago, fmtDatesInText, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
 })();
