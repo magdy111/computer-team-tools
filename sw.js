@@ -1,5 +1,5 @@
 /* أوفلاين: تخزين التطبيق كامل على الجهاز بعد أول فتح */
-const CACHE = 'imei-log-v491';
+const CACHE = 'imei-log-v492';
 const ASSETS = [
   './',
   './index.html',
@@ -97,7 +97,22 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  /* الأصول: من الكاش فورًا + تحديث في الخلفية (stale-while-revalidate)
+  /* v10.326: الكود (js/css) من الشبكة الأول — كانت stale-while-revalidate بتخلي
+     أول فتحة بعد أي نشر تشتغل بالكود القديم (مجدي شاف نصوص اتشالت من نسختين) */
+  if (/\.(js|css)$/i.test(url.pathname)) {
+    e.respondWith(
+      fetch(req, { cache: 'no-store' }).then(res => {
+        if (res && res.status === 200 && res.type === 'basic') {
+          const copy = res.clone();
+          caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  /* باقي الأصول: من الكاش فورًا + تحديث في الخلفية (stale-while-revalidate)
      عشان أي نشر جديد يوصل مع أول تحميل بعد كده من غير ما المستخدم يعمل حاجة */
   e.respondWith(
     caches.match(req).then(hit => {
