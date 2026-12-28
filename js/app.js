@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.403';
+  const APP_VERSION = 'v10.404';
 
   const state = {
     devices: [],
@@ -8915,19 +8915,34 @@
   /* v10.401: الفحص اليدوي بقى يقارن نسخة السيرفر الحقيقية (بكسر الكاش) بالنسخة الشغالة،
      ويرجّع النتيجة — قبل كده كان بيسأل الـSW بس وبيقول «آخر نسخة» دايمًا */
   async function checkForUpdate() {
+    /* v10.404: الفحص كله بسقف زمني — كان بيعلّق على swReg.update() ويقعد ساكت دقيقة،
+       وفشل الشبكة كان بيتقال عليه «أنت على آخر نسخة». دلوقتي: نجاح/جديد/فشل، وكلهم في اللوج. */
+    const withTimeout = (pr, ms, fallback) => Promise.race([
+      pr.catch(() => fallback),
+      new Promise((res) => setTimeout(() => res(fallback), ms))
+    ]);
     let remote = '';
+    let fetchErr = '';
     try {
-      const r = await fetch('app-version.json?t=' + Date.now() + '&r=' + Math.random(), { cache: 'no-store' });
-      if (r.ok) {
-        const d = await r.json();
+      const r = await withTimeout(fetch('app-version.json?t=' + Date.now() + '&r=' + Math.random(), { cache: 'no-store' }), 8000, null);
+      if (r && r.ok) {
+        const d = await withTimeout(r.json(), 4000, null);
         remote = String((d && d.version) || '');
+      } else if (r && !r.ok) {
+        fetchErr = 'http_' + r.status;
+      } else {
+        fetchErr = 'timeout';
       }
-    } catch (e) { remote = ''; }
+    } catch (e) { fetchErr = String((e && e.message) || e || 'fetch').slice(0, 60); }
     try {
-      if (!swReg) swReg = await navigator.serviceWorker.getRegistration();
-      if (swReg) await swReg.update();
+      if (!swReg) swReg = await withTimeout(navigator.serviceWorker.getRegistration(), 3000, null);
+      if (swReg) await withTimeout(swReg.update(), 5000, null);
     } catch (e) {}
-    state.remoteVersion = remote || state.remoteVersion || '';
+    if (!remote) {
+      try { cover('update_check', { cur: APP_VERSION, remote: '', branch: 'failed', err: fetchErr || 'no_data' }); } catch (e) {}
+      return { newer: false, remote: '', error: true };
+    }
+    state.remoteVersion = remote;
     const cmp = (a, b) => {
       const pa = String(a || '').replace(/[^0-9.]/g, '').split('.').map(Number);
       const pb = String(b || '').replace(/[^0-9.]/g, '').split('.').map(Number);
@@ -8937,14 +8952,14 @@
       }
       return 0;
     };
-    const newer = remote && cmp(remote, APP_VERSION) > 0;
+    const newer = cmp(remote, APP_VERSION) > 0;
     if (newer) {
       try { showUpdateBar(true); } catch (e) {}
       try { cover('update_check', { cur: APP_VERSION, remote: remote, branch: 'newer' }); } catch (e) {}
       try { toast(T('updFound', { v: remote })); } catch (e) {}
       return { newer: true, remote: remote };
     }
-    try { cover('update_check', { cur: APP_VERSION, remote: remote || '', branch: 'same' }); } catch (e) {}
+    try { cover('update_check', { cur: APP_VERSION, remote: remote, branch: 'same' }); } catch (e) {}
     return { newer: false, remote: remote };
   }
 
@@ -14245,7 +14260,8 @@
       try { out = await checkForUpdate(); } catch (e) { out = null; }
       b.textContent = T('checkUpdate');
       /* v10.401: الرسالة على حسب النتيجة الحقيقية — مفيش «آخر نسخة» من غير مقارنة */
-      if (!out || !out.newer) toast(out && out.remote ? T('upToDate') : T('updCheckFailed'), !!(out === null));
+      if (!out || out.error || !out.remote) toast(T('updCheckFailed'), true);
+      else if (!out.newer) toast(T('upToDate'));
     });
     const swL = $('#swLearn');
     if (swL) swL.addEventListener('change', (e) => {
