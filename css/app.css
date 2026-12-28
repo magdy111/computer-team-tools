@@ -2167,3 +2167,23 @@ button.chip,button.pill,.tab{min-height:44px}
   color:#eafff2;background:rgba(61,200,100,.18);border:1px solid rgba(61,200,100,.55);cursor:pointer}
 .chipsnote .sugbtn b{font-weight:800}
 .chipsnote .sugbtn:active{transform:scale(.98)}
+
+/* v10.343: صورة الجزء المقروء جنب الحقل المشكوك + شاشة تكبير */
+.field .zthumb{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);
+  width:58px;height:46px;padding:0;border-radius:9px;overflow:hidden;z-index:2;
+  border:1px solid rgba(255,179,64,.55);background:#000;cursor:pointer}
+.field .zthumb i{display:block;width:100%;height:100%}
+.field .zthumb:active{transform:translateY(-50%) scale(.96)}
+.zov{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.94);display:flex;flex-direction:column;
+  gap:10px;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.zov[hidden]{display:none}
+.zov .zovhead{display:flex;align-items:center;gap:10px;color:#e9edf0;font-size:14px}
+.zov .zovhead b{font-size:15px;font-weight:800}
+.zov .zovhead button{margin-inline-start:auto;width:38px;height:38px;border-radius:50%;flex:0 0 auto}
+.zov .zimgwrap{flex:1;min-height:0;border-radius:14px;background:#000;overflow:auto;
+  display:block;touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.zov .zimg{width:100%;height:100%;background-repeat:no-repeat;transition:background-size .18s ease,background-position .18s ease}
+.zov .zbar{display:flex;gap:8px}
+.zov .zbar button{flex:1;padding:13px 10px;border-radius:12px;font:inherit;font-weight:800;font-size:14px;
+  border:1px solid #3DC864;background:rgba(61,200,100,.16);color:#eafff2;cursor:pointer}
+.zov .zbar button.zclose{border-color:#39413f;background:#181c1e;color:#cfd6d9;flex:0 0 42%}
