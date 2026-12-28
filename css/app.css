@@ -456,11 +456,13 @@ table.sheet tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
 .crop-imgwrap{position:relative;line-height:0;touch-action:none;margin:auto;flex:none}
 .crop-imgwrap img{display:block;max-width:none;user-select:none;-webkit-user-drag:none}
 .crop-imgwrap .sel{position:absolute;border:2px solid var(--accent);background:rgba(61,220,132,.14);box-shadow:0 0 0 9999px rgba(0,0,0,.45)}
-.crop-imgwrap .sel .h{position:absolute;width:18px;height:18px;border-radius:50%;background:var(--accent);border:2px solid #052A15}
-.crop-imgwrap .sel .tl{top:-9px;left:-9px}
-.crop-imgwrap .sel .tr{top:-9px;right:-9px}
-.crop-imgwrap .sel .bl{bottom:-9px;left:-9px}
-.crop-imgwrap .sel .br{bottom:-9px;right:-9px}
+/* v10.338: مقابض اللمس 44px (معيار الإصبع) — الشكل 18px والحواف الشفافة بتوسّع اللمس */
+.crop-imgwrap .sel .h{position:absolute;width:44px;height:44px;border-radius:50%;background:transparent;border:0}
+.crop-imgwrap .sel .h::after{content:'';position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:var(--accent);border:2px solid #052A15}
+.crop-imgwrap .sel .tl{top:-22px;left:-22px}
+.crop-imgwrap .sel .tr{top:-22px;right:-22px}
+.crop-imgwrap .sel .bl{bottom:-22px;left:-22px}
+.crop-imgwrap .sel .br{bottom:-22px;right:-22px}
 .crop-foot{padding:10px 12px calc(10px + var(--safe-b));border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
 .crop-foot-r{display:flex;align-items:flex-end;gap:10px}
 .crop-whole{flex:none;white-space:nowrap;font-size:12px;font-weight:700;color:var(--accent);background:none;border:0;padding:2px 0;text-decoration:underline}
