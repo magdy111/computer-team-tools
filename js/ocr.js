@@ -685,6 +685,11 @@
         }
       }
     } catch (e) {}
+    /* v10.262: نص اللابل نفسه («IMEI1» / «S/N» / «MODEL») ممنوع يتحول لكود موديل */
+    try {
+      const m = String(out.model || '').trim();
+      if (m && /^(?:IMEI|MEID|S\/?N|SN|SERIAL|MODEL|MODE1|M0DEL|BARCODE|QR)\s*\d{0,2}$/i.test(m)) out.model = '';
+    } catch (e) {}
     return out;
   }
 

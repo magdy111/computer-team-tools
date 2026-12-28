@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.261';
+  const APP_VERSION = 'v10.262';
 
   const state = {
     devices: [],
@@ -2832,8 +2832,9 @@
     el.hidden = !list.length;
     const note = $('#colourNote');
     if (note) {
-      note.hidden = exact && !!cur;
-      note.textContent = exact ? T('colourNone') : T('colourUnknown');
+      /* v10.262: الموديل اللي له ألوان موثّقة = الشيبس بتغني عن الملاحظة (مش رسالة «مفيش قايمة») */
+      note.hidden = exact;
+      note.textContent = exact ? '' : T('colourUnknown');
     }
     const mu = $('#modelUnknown');
     if (mu) {
@@ -2878,7 +2879,8 @@
       refreshFields();
     });
     const cols = sheetHeaders();
-    $('#sheetCols').innerHTML = cols.map(c => '<button type="button" tabindex="-1">' + c + '</button>').join('');
+    /* v10.262: دي أسماء أعمدة الشيت — ليبلز مش أزرار، عشان مايبانش إن ليها ضغط */
+    $('#sheetCols').innerHTML = cols.map(c => '<span class="colpill">' + c + '</span>').join('');
   }
 
   /* ---------------- tabs ---------------- */
@@ -3729,7 +3731,9 @@
     const clean = String(imei || '').replace(/\D/g, '');
     if (clean.length !== 15) return null;
     try {
-      const res = await fetch(SYNC_BASE + '/admin/imei?imei=' + encodeURIComponent(clean), { headers: notifHeaders() });
+      /* v10.262: سقف ٥ ثواني — الحفظ ممنوع يتعلّق على نداء سيرفر. لو ما ردّش، بنحفظ محليًا
+         والتزامن بيحدّث السجل بعدين. */
+      const res = await fetchT(SYNC_BASE + '/admin/imei?imei=' + encodeURIComponent(clean), { headers: notifHeaders() }, 5000);
       if (!res.ok) return null;
       const d = await res.json();
       return d && d.found ? d : null;
@@ -4052,6 +4056,11 @@
     try {
       const text = await file.text();
       const data = JSON.parse(text);
+      /* v10.262: ملف مش نسخة احتياطية = رسالة خطأ، مش «تم الاسترجاع» */
+      if (!data || typeof data !== 'object' || (data.app !== 'imei-log' && !Array.isArray(data.devices))) {
+        toast(T('restoreFail'), true);
+        return;
+      }
       const devices = Array.isArray(data.devices) ? data.devices : [];
       const profiles = Array.isArray(data.profiles) ? data.profiles : [];
       await DB.putProfiles(profiles);
@@ -4792,6 +4801,13 @@
     $('#fileMeta').textContent = T(rkey, { n: num(rn), size: fmtSize(size) });
     const cap = $('#rangeCap');
     if (cap) cap.textContent = rangeCaption();
+    /* v10.262: فترة مقلوبة = رسالة واضحة، مش صفر بصمت */
+    const se = $('#sendErr');
+    if (se) {
+      const inverted = !!(state.range.from && state.range.to && state.range.from > state.range.to);
+      if (inverted) { se.hidden = false; se.textContent = T('rangeBad'); se.dataset.range = '1'; }
+      else if (se.dataset.range === '1') { se.hidden = true; se.textContent = ''; delete se.dataset.range; }
+    }
   }
 
   function rangeCaption() {
@@ -7291,6 +7307,10 @@
   async function scanWholePhoto() {
     /* v10.182: «قراءة الصورة كاملة» بقت: قص الملصق الأول → تصغير → OCR على القصاصة بس، بسقف زمني */
     const btn = $('#cropScan');
+    /* v10.262: بناخد نسخة من اللي مكتوب قبل أي مسح — القراية القديمة ما تروحش لو الجديدة فشلت */
+    const prevDraft = JSON.stringify(state.draft || {});
+    const prevFields = {};
+    try { Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); prevFields[k] = el ? el.value : ''; }); } catch (e) {}
     resetReadState();
     const before = JSON.stringify(state.draft);
     showCropFail(false);
@@ -7365,13 +7385,14 @@
       } catch (e) {}
       /* ٥) النتيجة */
       const got = JSON.stringify(state.draft) !== before;
-      if (!got && !(codes && codes.length)) {
+      const noResult = !got && !(codes && codes.length);
+      if (noResult) {
         if (cropState.loadFailed) { showCropFail(true, 'decode'); }
         else if (timedOut) toast(T('readSlow'), true);
         else showCropFail(true, 'whole');
       }
       showAppliedChips();
-      try {
+      if (!noResult) try {
         const was = JSON.parse(before || '{}');
         const now = {};
         Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); now[k] = el ? String(el.value || '').trim() : ''; });
@@ -7388,8 +7409,29 @@
         else if (!(codes && codes.length) && !timedOut) toast(T('cropNoReadWhole'), true);
         dlog('whole_done', { ms: Date.now() - __t0, timedOut: timedOut, fields: gotList.length, codes: (codes || []).length });
       } catch (e) {}
+      if (noResult) {
+        /* v10.262: مفيش نتيجة جديدة؟ نرجّع اللي كان مكتوب بدل ما نسيبه فاضي */
+        try {
+          const pd = JSON.parse(prevDraft || '{}');
+          if (pd && Object.keys(pd).length) {
+            state.draft = pd;
+            Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); if (el) el.value = prevFields[k] || ''; });
+            try { refreshFields(); } catch (e2) {}
+            try { showAppliedChips(); } catch (e2) {}
+          }
+        } catch (e2) {}
+      }
     } catch (e) {
       showCropFail(true, 'whole');
+      /* v10.262: استثناء وسط القراية ما يمسحش اللي كان مكتوب */
+      try {
+        const pd = JSON.parse(prevDraft || '{}');
+        if (pd && Object.keys(pd).length) {
+          state.draft = pd;
+          Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); if (el) el.value = prevFields[k] || ''; });
+          try { refreshFields(); } catch (e2) {}
+        }
+      } catch (e2) {}
     }
     setCropBusy(false);
     clearInterval(__tick);
@@ -14108,7 +14150,8 @@
       events: (dlogBuf || []).slice(-300)
     };
     try {
-      const res = await fetch(SYNC_BASE + '/log', { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(body) });
+      /* v10.262: سقف ١٠ ثواني — الزرار لازم يرد بنجاح أو فشل، مش يفضل معلّق */
+      const res = await fetchT(SYNC_BASE + '/log', { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(body) }, 10000);
       if (!res.ok) throw new Error('http ' + res.status);
       let d = null; try { d = await res.json(); } catch (e) { d = null; }
       const id = (d && (d.reportId || d.id || d.logId)) || rid;
