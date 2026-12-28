@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.436';
+  const APP_VERSION = 'v10.437';
 
   const state = {
     devices: [],
@@ -377,7 +377,19 @@
     'blue': '#2D6CDF', 'أزرق': '#2D6CDF', 'أزرق ملكي': '#2D6CDF',
     'gold': '#D9B45B', 'ذهبي': '#D9B45B', 'ذهبي فاتح': '#E6CE93',
     'pink gold': '#E0B49B', 'ذهبي وردي': '#E0B49B', 'rose gold': '#E0B49B',
-    'red': '#E45757', 'أحمر': '#E45757', 'purple': '#9B6BE8', 'وردي': '#E7A6C8', 'وردي فاتح': '#F0C4DA'
+    'red': '#E45757', 'أحمر': '#E45757', 'purple': '#9B6BE8', 'وردي': '#E7A6C8', 'وردي فاتح': '#F0C4DA',
+    /* v10.437: كل لون في القايمة له بقعة لون — مفيش لون بيطلع فاضي */
+    'burgundy': '#6E1F3B', 'برجندي': '#6E1F3B', 'bordeaux': '#5E1B2E', 'بوردو': '#5E1B2E',
+    'maroon': '#6E1F3B', 'coral': '#F07A6A', 'مرجاني': '#F07A6A', 'مرجاني أحمر': '#E45757',
+    'olive': '#6B7B3A', 'زيتي': '#6B7B3A', 'أخضر زيتي': '#6B7B3A',
+    'mint': '#9FE3C2', 'أخضر نعناعي': '#9FE3C2', 'نعناعي': '#9FE3C2',
+    'teal': '#1F7A6B', 'cyan': '#3FB8C4', 'تركواز': '#2FB3A8', 'orange': '#E8893A', 'برتقالي': '#E8893A',
+    'yellow': '#E7C24A', 'أصفر': '#E7C24A', 'أصفر عنبري': '#E0A93B',
+    'brown': '#7A5230', 'بني': '#7A5230', 'بني موكا': '#6B4A33', 'beige': '#D8C7A8', 'بيج': '#D8C7A8',
+    'cream': '#EFE6D2', 'كريمي': '#EFE6D2', 'titanium': '#9A9C9E', 'تيتانيوم': '#9A9C9E',
+    'graphite': '#3A4048', 'جرافيت': '#3A4048', 'midnight': '#1E2430', 'ميدنايت': '#1E2430',
+    'starlight': '#EDE6DA', 'ستارلايت': '#EDE6DA', 'sage': '#A9BFA0', 'سيج': '#A9BFA0',
+    'lavender': '#C9B6E4', 'لافندر': '#C9B6E4', 'ضبابي': '#A7B4C0', 'أزرق ضبابي': '#A7B4C0'
   };
   /* v10.434: القيمة المتخزنة تبقى قانونية (بدون «Awesome») والاسم المعروض يتولد منها */
   function colourCanon(v) {
@@ -416,8 +428,10 @@
     /* v10.432: اللون نفسه هو خلفية الشريحة (مش نقطة صغيرة) والنص بيتقلب حسب سطوعه */
     const bg = 'rgba(' + r + ',' + g + ',' + b + ',.92)';
     const text = L > 0.5 ? '#0B1116' : '#FFFFFF';
-    const border = 'rgba(' + r + ',' + g + ',' + b + ',.95)';
-    return 'background:' + bg + ';border-color:' + border + ';color:' + text;
+    /* الألوان الغامقة جدًا (أسود/كحلي) بتحتاج حد واضح عشان متبانش فاضية */
+    const border = L < 0.06 ? 'rgba(255,255,255,.55)' : 'rgba(' + r + ',' + g + ',' + b + ',.95)';
+    const bd = L < 0.06 ? '1.5px solid ' + border : '1px solid ' + border;
+    return 'background:' + bg + ';border:' + bd + ';color:' + text;
   }
   function colourPill(name, label) {
     const hex = colourHex(name);
@@ -949,6 +963,49 @@
     return cands.length ? cands[0] : '';
   }
 
+  /* v10.437: ترحيل ألوان السجلات القديمة — بس القيم المطابقة بالحرف،
+     وبيتخطى أي لون كتبه المستخدم بإيده (colourManual) أو أحدث من بداية الترحيل. */
+  const LEGACY_COLOURS = {
+    'برا بلو': 'icyblue', 'brave blue': 'icyblue', 'ايس بلو': 'icyblue', 'آيس بلو': 'icyblue',
+    'كحلي': 'navy', 'كحلي أزرق': 'navy', 'navy': 'navy', 'navy blue': 'navy',
+    'رمادي': 'gray', 'grey': 'gray', 'gray': 'gray',
+    'أزرق جليدي': 'icyblue', 'أزرق فاتح': 'icyblue', 'ايسي بلو': 'icyblue',
+    'ليلكي': 'lilac', 'lilac': 'lilac', 'فضي': 'silver', 'silver': 'silver',
+    'أخضر': 'green', 'green': 'green', 'أسود': 'black', 'black': 'black'
+  };
+  async function migrateLegacyColours() {
+    try { if (localStorage.getItem('dl.colourMigrated') === '1') return; } catch (e) { return; }
+    const startedAt = Date.now();
+    let changed = 0, skipped = 0;
+    try {
+      for (const d of (state.devices || [])) {
+        const cur = String(d.colour || '').trim();
+        if (!cur) continue;
+        if (d.colourManual === true || (Number(d.colourAt) || 0) > startedAt) { skipped += 1; try { cover('colour_migrate', { from: cur, to: cur, model: d.name || '', skipped: 'manual' }); } catch (e) {} continue; }
+        const canon = colourCanon(cur).toLowerCase();
+        const box = coloursFor(d.name);
+        const already = box && box.some((x) => colourCanon(x).toLowerCase() === canon);
+        if (already) continue;
+        const to = LEGACY_COLOURS[cur] || LEGACY_COLOURS[canon] || '';
+        if (!to) { try { cover('colour_migrate', { from: cur, to: '', model: d.name || '', skipped: 'unknown' }); } catch (e) {} continue; }
+        const boxHit = box && box.find((x) => colourCanon(x).toLowerCase() === to);
+        const next = boxHit ? colourCanon(boxHit) : to;
+        try {
+          const upd = Object.assign({}, d, { colour: next, updatedAt: Date.now(), dirty: true });
+          await DB.update(upd);
+          const ix = state.devices.findIndex((x) => x.id === upd.id);
+          if (ix >= 0) state.devices[ix] = upd;
+          changed += 1;
+          try { cover('colour_migrate', { from: cur, to: next, model: d.name || '', skipped: '' }); } catch (e) {}
+        } catch (e) {
+          try { cover('colour_migrate', { from: cur, to: next, model: d.name || '', skipped: 'write_fail' }); } catch (e2) {}
+        }
+      }
+    } catch (e) {}
+    try { localStorage.setItem('dl.colourMigrated', '1'); } catch (e) {}
+    try { dlog('colour_migrate_done', { changed: changed, skipped: skipped }); } catch (e) {}
+    try { if (changed) { renderList(); renderSend(); } } catch (e) {}
+  }
   /* v10.425: أسماء الألوان زي المطبوع على العلبة بالظبط (مقروءة من ملصق الجهاز)
      — الكتالوج بيدي أسماء GSMArena، والعلبة بتطبع اسم تاني للماركة. */
   const BOX_COLOURS = {
@@ -15837,6 +15894,7 @@
   async function boot() {
     /* v10.422: ترحيل مفاتيح الإعدادات القديمة قبل أي قراءة للإعدادات */
     try { migrateLegacySettings(); } catch (e) {}
+    try { setTimeout(() => { migrateLegacyColours(); }, 2500); } catch (e) {}
     /* v10.267: السايدبار على الديسكتوب يظهر بس لما يبقى فيه حساب موظف */
     try { syncSessionClass(); } catch (e) {}
     try { applyDataI18n(); } catch (e) {}
