@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.276';
+  const APP_VERSION = 'v10.277';
 
   const state = {
     devices: [],
@@ -9571,6 +9571,7 @@
           '<div class="bractions">' +
           '<button class="brmini" type="button" data-br-rename="' + esc(b.branchId) + '">' + esc(T('brRename')) + '</button>' +
           '<button class="brmini' + (b.active === false ? '' : ' off') + '" type="button" data-br-toggle="' + esc(b.branchId) + '" data-br-active="' + (b.active === false ? '0' : '1') + '">' + esc(b.active === false ? T('brEnable') : T('brDisable')) + '</button>' +
+          '<button class="brmini danger" type="button" data-br-del="' + esc(b.branchId) + '">' + esc(T('brDelete')) + '</button>' +
           '</div></div>').join('')
       : '<div class="soon">' + esc(state.brAuthErr || T('brOwnerEmpty')) + '</div>';
     wireBrRows();
@@ -9605,6 +9606,7 @@
     if (st) { st.hidden = false; st.className = 'admstat'; st.textContent = T('admSaving'); }
     try {
       await adminCall('/admin/branches/update', { branchId: id, name: name });
+      if (st) { st.hidden = false; st.className = 'admstat ok'; st.textContent = T('admSaved'); }
       brClose('#brRenameSheet');
       toast(T('brRenamed'));
       await brLoadBranches();
@@ -9614,6 +9616,7 @@
   }
 
   function wireBrRows() {
+    try { wireBrDelete(); } catch (e) {}
     $$('#brOwnerList [data-br-rename]').forEach(b => b.addEventListener('click', (ev) => {
       ev.stopPropagation();
       const id = b.dataset.brRename;
@@ -9634,6 +9637,27 @@
         /* v10.81: السيرفر بيرفض القفل ويقول عدد الأعضاء — بنستخدم رقمه وبنوديهم على النقل */
         const code = (e && e.code) || '';
         if (code === 'branch_not_empty') { brNotEmptyGo(id, (e && e.data && e.data.members) || branchMembersCount(id)); return; }
+        toast(adminErrMsg(e), true);
+      }
+    }));
+  }
+
+  /* v10.277: حذف فرع للمالك — ممنوع لو فيه أعضاء (نفس قاعدة الإيقاف) */
+  function wireBrDelete() {
+    $$('#brOwnerList [data-br-del]').forEach(b => b.addEventListener('click', async (ev) => {
+      ev.stopPropagation();
+      const id = b.dataset.brDel;
+      const br = (state.branches || []).find(x => x.branchId === id) || {};
+      const cnt = branchMembersCount(id);
+      if (cnt > 0) { brNotEmptyGo(id, cnt); return; }
+      if (!window.confirm(T('brDeleteAsk', { n: br.name || '' }))) return;
+      try {
+        await adminCall('/admin/branches/delete', { branchId: id });
+        toast(T('brDeleted'));
+        await brLoadBranches();
+      } catch (e) {
+        const code = (e && e.code) || '';
+        if (code === 'branch_not_empty') { brNotEmptyGo(id, (e && e.data && e.data.members) || cnt); return; }
         toast(adminErrMsg(e), true);
       }
     }));
