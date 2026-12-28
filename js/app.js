@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.320';
+  const APP_VERSION = 'v10.321';
 
   const state = {
     devices: [],
@@ -11858,10 +11858,12 @@
     });
     $$('#adminBody input[data-perm]').forEach(inp => {
       inp.addEventListener('change', () => {
+        /* v10.321: بنقرأ كل السويتشات المعروضة مش قايمة ADMIN_PERMS بس —
+           سويتش «رئيس قسم» (صلاحية admin) كان بيتشال من الطلب فيرجع off لوحده */
         const next = {};
-        ADMIN_PERMS.forEach(k => {
-          const el = document.querySelector('#adminBody input[data-perm="' + k + '"]');
-          next[k] = !!(el && el.checked);
+        document.querySelectorAll('#adminBody input[data-perm]').forEach((el) => {
+          const k = el.getAttribute('data-perm');
+          if (k) next[k] = !!el.checked;
         });
         patchMember({ permissions: next });
       });
