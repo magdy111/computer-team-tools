@@ -146,6 +146,7 @@
     ['forest', 'أخضر'], ['space grey', 'رمادي'], ['space gray', 'رمادي'], ['deep purple', 'بنفسجي'],
     ['awesome graygreen', 'رمادي'], ['awesome blue', 'أزرق'], ['awesome violet', 'بنفسجي'],
     ['awesome white', 'أبيض'], ['awesome navy', 'كحلي'], ['awesome black', 'أسود'],
+    ['awesome icyblue', 'أزرق فاتح'], ['icyblue', 'أزرق فاتح'], ['icy blue', 'أزرق فاتح'],
     ['titanium black', 'تيتانيوم'], ['titanium gray', 'تيتانيوم'], ['titanium grey', 'تيتانيوم'],
     ['titanium silver', 'تيتانيوم'], ['titanium blue', 'تيتانيوم']
   ];
