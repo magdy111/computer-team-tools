@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.448';
+  const APP_VERSION = 'v10.449';
 
   const state = {
     devices: [],
@@ -444,8 +444,9 @@
     const bg = 'rgba(' + r + ',' + g + ',' + b + ',.92)';
     const text = L > 0.5 ? '#0B1116' : '#FFFFFF';
     /* v10.446: حد أهدى ونص مخفّف شوية — مع الحفاظ على تباين واضح على كل لون */
-    const soft = L > 0.5 ? 'rgba(11,17,22,.72)' : 'rgba(255,255,255,.72)';
-    const txtC = L > 0.5 ? 'rgba(11,17,22,.92)' : 'rgba(255,255,255,.94)';
+    /* v10.449: أهدى من كده — حد ٤٥٪ ونص ٨٨٪ مع الحفاظ على التباين */
+    const soft = L > 0.5 ? 'rgba(11,17,22,.42)' : 'rgba(255,255,255,.42)';
+    const txtC = L > 0.5 ? 'rgba(11,17,22,.88)' : 'rgba(255,255,255,.88)';
     return 'background:' + bg + ';border:1px solid ' + soft + ';color:' + txtC;
   }
   function colourPill(name, label) {
