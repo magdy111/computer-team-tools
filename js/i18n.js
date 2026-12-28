@@ -10,7 +10,7 @@
     appSubFew: '{n} أجهزة محفوظة',
     langBtn: 'EN',
     tabScan: 'سكان',
-    dnavSub: 'لوحة الإدارة', dnavReports: 'نظرة عامة', dnavActivity: 'النشاط', dnavMembers: 'الأعضاء والفروع', dnavReqs: 'الطلبات والشكاوي', dnavData: 'جمع داتا', dnavSheet: 'الشيت والتصدير',
+    dnavSub: 'لوحة الإدارة', updNowBtn: 'تحديث التطبيق', dnavReports: 'نظرة عامة', dnavActivity: 'النشاط', dnavMembers: 'الأعضاء والفروع', dnavReqs: 'الطلبات والشكاوي', dnavData: 'جمع داتا', dnavSheet: 'الشيت والتصدير',
     tabList: 'القائمة',
     tabSend: 'إرسال',
 
@@ -1008,7 +1008,7 @@
     appSubFew: '{n} devices saved',
     langBtn: 'ع',
     tabScan: 'Scan',
-    dnavSub: 'Admin panel', dnavReports: 'Overview', dnavActivity: 'Activity', dnavMembers: 'Employees & branches', dnavReqs: 'Requests & complaints', dnavData: 'Data collection', dnavSheet: 'Sheet & export',
+    dnavSub: 'Admin panel', updNowBtn: 'Update the app', dnavReports: 'Overview', dnavActivity: 'Activity', dnavMembers: 'Employees & branches', dnavReqs: 'Requests & complaints', dnavData: 'Data collection', dnavSheet: 'Sheet & export',
     tabList: 'List',
     tabSend: 'Send',
     tabTeam: 'Team',
