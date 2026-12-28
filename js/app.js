@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.473';
+  const APP_VERSION = 'v10.474';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -1077,7 +1077,17 @@
   }
   function colourFromEan(ean) {
     const row = eanRow(ean);
-    return row && row.c ? row.c : '';
+    if (row && row.c) return row.c;
+    /* v10.474: الجدول المتعلّم من السجلات — التعارض بيرجّع فاضي */
+    try {
+      const k = bcKey(ean);
+      const learned = k ? bcMap()[k] : null;
+      if (learned) return learned.conflict ? '' : (learned.colour || '');
+    } catch (e) {}
+    return '';
+  }
+  function eanLearnedCount() {
+    try { const m = bcMap(); const ks = Object.keys(m); return { n: ks.length, c: ks.filter((k) => m[k].conflict).length }; } catch (e) { return { n: 0, c: 0 }; }
   }
   /* التعارض: الاتنين موجودين وبيقولوا لونين مختلفين → فاضي («مش متأكد»)، ممنوع الترجيح */
   function colourConflict(ean, code) {
@@ -2727,12 +2737,21 @@
 
   function bcMap() {
     const map = {};
+    /* v10.474: نفس الباركود بلون مختلف = تعارض — بنخزّن الحالتين ومنرجّحش (مفيش تحديث صامت) */
+    const FIELDS = ['name', 'storage', 'ram', 'colour'];
     const add = (r) => {
       if (!r) return;
       const k = bcKey(r.barcode);
       if (!k) return;
       if (!r.name && !r.storage) return;
-      map[k] = { name: r.name || '', storage: r.storage || '', ram: r.ram || '', colour: r.colour || '' };
+      const row = { name: r.name || '', storage: r.storage || '', ram: r.ram || '', colour: r.colour || '' };
+      const cur = map[k];
+      if (!cur) { map[k] = row; map[k].alt = []; return; }
+      const diff = FIELDS.some((f) => String(cur[f] || '').trim().toLowerCase() !== String(row[f] || '').trim().toLowerCase() && String(row[f] || '').trim());
+      if (!diff) return;
+      cur.conflict = true;
+      cur.alt = cur.alt || [];
+      if (cur.alt.length < 4) cur.alt.push(row);
     };
     (state.devices || []).forEach(add);
     try { (state.teamRecords || []).forEach(add); } catch (e) {}
@@ -2743,11 +2762,17 @@
   function bcApplyVariant(code, v) {
     if (!v) return false;
     const d = state.draft;
+    /* v10.474: باركود عليه لونين مختلفين — منملأش اللون ونعلّمه «مش متأكد» */
+    if (v.conflict) {
+      state.unsure = state.unsure || {};
+      state.unsure.colour = true;
+      try { cover('ean_conflict', { n: (v.alt || []).length }); } catch (e) {}
+    }
     const model = v.model || v.name || '';
     if (model) d.name = model;
     if (v.storage) d.storage = String(v.storage);
     if (v.ram) d.ram = String(v.ram);
-    if (v.color || v.colour) d.colour = v.color || v.colour;
+    if ((v.color || v.colour) && !v.conflict) d.colour = v.color || v.colour;
     if (v.modelCode && !d.code) d.code = v.modelCode;
     if (v.brand && !d.name) d.name = v.brand + ' ' + model;
     d.barcode = code;
@@ -14807,6 +14832,7 @@
         setBtn(T('statsRow'), 'btnReadStats') +
         '<div class="setrow"><span>' + esc(T('learnDataUp')) + '</span><b class="setval" id="mlUseVal" dir="auto">' + esc(mlUsageLabel()) + '</b></div>' +
         setRow(T('learned'), num((learnedCache || []).length)) +
+        (function () { const e = eanLearnedCount(); return setRow(T('eanKnown'), num(e.n) + (e.c ? ' · ' + T('eanConflict', { n: num(e.c) }) : '')); })() +
         setRow(T('corrLearned'), num(corrCount())) +
         setRow(T('regionsLearned'), num(regionCount())) +
         setDesc(T('dscLearned')) +
