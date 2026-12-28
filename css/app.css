@@ -407,7 +407,7 @@ body.modal-open .tabbar{pointer-events:none}
 .tab.active svg{filter:drop-shadow(0 0 8px rgba(61,220,132,.5))}
 
 /* ---------- modals ---------- */
-.sheet-modal,.detail-modal{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet-modal,.detail-modal{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center}
 .sheet-backdrop{position:absolute;inset:0;background:rgba(3,6,9,.7);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 .sheet-card{
   position:relative;width:100%;max-width:680px;max-height:88dvh;
@@ -2263,3 +2263,7 @@ input::placeholder,textarea::placeholder{color:#3f4b55 !important;opacity:.9;fon
 #scanFormHolder > #reviewActions{position:static;inset:auto;margin:0;padding:10px 0 calc(6px + var(--safe-b));background:none;box-shadow:none}
 #scanFormHolder > #reviewActions::before{display:none}
 body.has-draft #screen-scan{padding-bottom:6px}
+
+/* v10.414: الشيت فوق الشريط الجانبي على الديسكتوب — والشريط مايتلمسش وهو مفتوح */
+body:has(.sheet-modal:not([hidden])) .dnav,body:has(.detail-modal:not([hidden])) .dnav{pointer-events:none}
+body:has(.sheet-modal:not([hidden])) .tabbar{pointer-events:none}
