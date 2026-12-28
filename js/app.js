@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.349';
+  const APP_VERSION = 'v10.350';
 
   const state = {
     devices: [],
@@ -3418,7 +3418,8 @@
     });
     const srW = $('#srField');
     if (srW && srW.classList.contains('filled') && !srW.classList.contains('unsure')) done++;
-    const txt = num(done) + ' ' + T('rvOf') + ' ' + num(5);
+    /* v10.350: LRM عشان الترتيب ميتقلبش في RTL («5 من 0») */
+    const txt = '\u200e' + num(done) + ' ' + T('rvOf') + ' ' + num(5);
     const b = $('#progBadge');
     if (b) { b.textContent = txt; b.classList.toggle('full', done === 5); }
     const rc = $('#rvCount');
