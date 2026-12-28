@@ -344,6 +344,8 @@
     if (out.ambiguous) out.pool = [out.ambiguous];
     /* v10.281: وجود لافتة IMEI مقروءة كفاية لإننا نعتبره ملصق — مش لازم الخانتين مليانين */
     out.labeled = !!(out.imei1 || out.imei2 || hinted1.length || hinted2.length) && (hinted1.length > 0 || hinted2.length > 0 || !!out.imei1 || !!out.imei2);
+    /* v10.295: لافتة صريحة برقم (IMEI 1 / IMEI 2) — مش مجرد ترتيب */
+    out.explicit = !!(hinted1.length && hinted2.length);
     if (out.imei1 && out.imei2 && out.imei1 === out.imei2) { out.imei2 = ''; out.imei2dup = true; }
     const good = all.filter((x) => x.luhn);
 
