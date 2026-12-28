@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.438';
+  const APP_VERSION = 'v10.439';
 
   const state = {
     devices: [],
@@ -416,7 +416,22 @@
     for (let i = 0; i < keys.length; i++) {
       if (keys[i].length >= 3 && (raw.indexOf(keys[i]) >= 0 || noAwesome.indexOf(keys[i]) >= 0)) return COLOUR_HEX[keys[i]];
     }
-    return '';
+    /* v10.439: أي اسم مش في الخريطة بياخد لون ثابت مشتق من الاسم — مفيش شريحة فاضية */
+    return colourFromName(noAwesome || raw);
+  }
+  function colourFromName(name) {
+    const t = String(name || '').trim();
+    if (!t) return '';
+    let h = 0;
+    for (let i = 0; i < t.length; i++) { h = (h * 31 + t.charCodeAt(i)) % 360; }
+    const s = 48, l = 52;
+    const a = (s / 100) * Math.min(l / 100, 1 - l / 100);
+    const f = (n) => {
+      const k = (n + h / 30) % 12;
+      const c = l / 100 - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+      return Math.round(255 * c).toString(16).padStart(2, '0');
+    };
+    return '#' + f(0) + f(8) + f(4);
   }
   /* تلوين الشريحة بلونها الحقيقي + اختيار لون النص حسب سطوع الخلفية الفعلية */
   function colourChipStyle(hex) {
@@ -428,12 +443,8 @@
     /* v10.432: اللون نفسه هو خلفية الشريحة (مش نقطة صغيرة) والنص بيتقلب حسب سطوعه */
     const bg = 'rgba(' + r + ',' + g + ',' + b + ',.92)';
     const text = L > 0.5 ? '#0B1116' : '#FFFFFF';
-    /* v10.438: الحد بلون أفتح من نفس اللون (مش أبيض ولا لون شارة تانية) */
-    const light = (c, k) => Math.round(c + (255 - c) * k);
-    const k = L < 0.06 ? 0.78 : (L < 0.22 ? 0.55 : 0.32);
-    const bd = 'rgb(' + light(r, k) + ',' + light(g, k) + ',' + light(b, k) + ')';
-    const ring = 'rgba(' + light(r, Math.min(0.9, k + 0.25)) + ',' + light(g, Math.min(0.9, k + 0.25)) + ',' + light(b, Math.min(0.9, k + 0.25)) + ',.35)';
-    return 'background:' + bg + ';border:1.5px solid ' + bd + ';box-shadow:0 0 0 1px ' + ring + ';color:' + text;
+    /* v10.439: الحد بلون نص الشريحة نفسه — نفس القاعدة على كل لون */
+    return 'background:' + bg + ';border:1.5px solid ' + text + ';color:' + text;
   }
   function colourPill(name, label) {
     const hex = colourHex(name);
