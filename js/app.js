@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.435';
+  const APP_VERSION = 'v10.436';
 
   const state = {
     devices: [],
@@ -10024,7 +10024,7 @@
     return names.map((n, i) => ({
       memberId: 'demo-' + (i + 1), name: n, owner: n, branchId: 'demo-branch', branchName: 'فرع تجريبي',
       deviceId: i < 4 ? 'demo-dev-' + (i + 1) : '', isHead: i === 0, pinSet: i !== 3, suspended: false,
-      permissions: i === 0 ? { view: true, edit: true, export: true, addMembers: true, viewTeam: true } : { view: true, edit: true, export: true },
+      permissions: i === 0 ? { view: true, edit: true, export: true, addMembers: true, viewTeamRecords: true } : { view: true, edit: true, export: true },
       records: 4 + i * 3, lastSeen: Date.now() - (i + 1) * 3600000
     }));
   }
@@ -10064,7 +10064,7 @@
         permissions: { view: true, edit: true, export: true }, preview: true };
     }
     return { memberId: 'demo-head', name: 'رئيس قسم تجريبي', role: 'رئيس قسم', isHead: true, branchId: p.branchId || 'demo-branch',
-      branchName: p.branchName || 'فرع تجريبي', permissions: { view: true, edit: true, export: true, addMembers: true, viewTeam: true, admin: true }, preview: true };
+      branchName: p.branchName || 'فرع تجريبي', permissions: { view: true, edit: true, export: true, addMembers: true, viewTeamRecords: true, admin: true }, preview: true };
   }
 
   let _pvTick = 0;
@@ -10645,8 +10645,9 @@
   }
 
   /* v10.329: العقد v42 — الصلاحية التامنة «يشوف سجلات التيم» (افتراضيًا مقفولة) */
-  const ADMIN_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode', 'viewTeam', 'viewTeamRecords'];
-  const SERVER_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode', 'viewTeam', 'viewTeamRecords'];
+  /* v10.436: الصلاحيات بقت ٧ والـAPI مش بيرجّع viewTeam — أي قراءة ليها بقت false */
+  const ADMIN_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode', 'viewTeamRecords'];
+  const SERVER_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode', 'viewTeamRecords'];
   const ADMIN_PERMS_OWNER = SERVER_PERMS.concat(['admin']);   /* صلاحية «رئيس قسم» تظهر للمالك بس */
   state.admin = state.admin || { members: [], view: 'list', current: null };
   const PERM_LABEL = {
@@ -10706,7 +10707,7 @@
     return {
       owner: false, admin: adm,
       export: !!(p.export || adm), addMembers: !!(p.addMembers || adm),
-      changeCode: !!(p.changeCode || adm), viewTeam: !!(p.viewTeam || adm), edit: !!(p.edit || adm)
+      changeCode: !!(p.changeCode || adm), viewTeamRecords: !!(p.viewTeamRecords || adm), edit: !!(p.edit || adm)
     };
   }
 
