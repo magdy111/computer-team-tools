@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.433';
+  const APP_VERSION = 'v10.434';
 
   const state = {
     devices: [],
@@ -379,6 +379,21 @@
     'pink gold': '#E0B49B', 'ذهبي وردي': '#E0B49B', 'rose gold': '#E0B49B',
     'red': '#E45757', 'أحمر': '#E45757', 'purple': '#9B6BE8', 'وردي': '#E7A6C8', 'وردي فاتح': '#F0C4DA'
   };
+  /* v10.434: القيمة المتخزنة تبقى قانونية (بدون «Awesome») والاسم المعروض يتولد منها */
+  function colourCanon(v) {
+    const t = String(v || '').trim();
+    if (!t) return '';
+    return t.replace(/^awesome\s+/i, '');
+  }
+  function colourBoxLabel(v, model) {
+    const c = colourCanon(v);
+    const list = model ? (BOX_COLOURS[model] || null) : null;
+    if (list) {
+      const hit = list.find((x) => colourCanon(x).toLowerCase() === c.toLowerCase());
+      if (hit) return hit;
+    }
+    return colourLabel(v) || v;
+  }
   function colourHex(name) {
     const raw = String(name || '').trim().toLowerCase();
     if (!raw) return '';
@@ -3179,9 +3194,11 @@
         const b = e.target.closest('button[data-col]');
         if (!b) return;
         haptic('snap');
-        try { cover('edit_colour', { picked: b.dataset.col, was: state.draft.colour || '', edit: !!state.editId }); } catch (er) {}
-        $('#fColour').value = b.dataset.col;
-        state.draft.colour = b.dataset.col;
+        /* v10.434: نخزّن القيمة القانونية، والاسم اللي على العلبة للعرض بس */
+        const canon = colourCanon(b.dataset.col);
+        try { cover('edit_colour', { picked: canon, label: b.dataset.col, was: state.draft.colour || '', edit: !!state.editId }); } catch (er) {}
+        $('#fColour').value = canon;
+        state.draft.colour = canon;
         refreshFields();
       });
     }
@@ -4760,7 +4777,7 @@
           sr: srNew,
           storage: stNew,
           ram: rmNew,
-          colour: (d.colour || '').trim(),
+          colour: colourCanon((d.colour || '').trim()),
           /* v10.430: لون كتبه بإيده — الترحيل التلقائي ممنوع يلمسه */
           colourManual: true,
           colourAt: Date.now(),
@@ -4805,7 +4822,7 @@
       imei2: d.imei2 || '',
       serial: (d.serial || '').trim(),
       sr: (d.sr || '').trim(),
-      colour: (d.colour || '').trim(),
+      colour: colourCanon((d.colour || '').trim()),
       barcode: (d.barcode || '').trim(),
       createdAt: new Date().toISOString(),
       updatedAt: Date.now(),
@@ -5025,7 +5042,7 @@
       '<div class="dev-pills">' +
       '<span class="pill by">' + esc(d.savedBy ? T('savedBy', { n: d.savedBy }) : T('savedByUnknown')) + '</span>' +
       (sr ? '<span class="pill mono" dir="ltr">' + esc(sr) + '</span>' : '') +
-      (d.colour ? colourPill(d.colour) : '') +
+      (d.colour ? colourPill(d.colour, colourBoxLabel(d.colour, d.name)) : '') +
       (d.serial ? '<span class="pill mono" dir="ltr"><i class="lbl">SN</i>' + esc(d.serial) + '</span>' : '') +
       (d.code ? '<span class="pill mono" dir="ltr">' + esc(d.code) + '</span>' : '') +
       (d.modelStatus === 'new' ? '<span class="pill newm">' + esc(T('mdlNew')) + '</span>' : '') +
