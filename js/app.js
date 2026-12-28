@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.496';
+  const APP_VERSION = 'v10.498';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -9052,6 +9052,7 @@
     if (!sel || sel.w < 10 || sel.h < 10) { toast(T('cropPick'), true); return; }
     const img = $('#cropImg');
     const btn = $('#cropScan');
+    const __cropT0 = Date.now();
     const before = JSON.stringify(state.draft);
     /* v10.346: نسخة من اللي مكتوب — عشان نرجّعها لو المنطقة مش فيها ملصق */
     const _prevDraft = JSON.stringify(state.draft || {});
@@ -9196,11 +9197,12 @@
         const now = {};
         Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); now[k] = el ? String(el.value || '').trim() : ''; });
         /* v10.494: ممنوع نسيب الحقول فاضية بصمت — رسالة صريحة + سبب واضح */
-        if (noLabel && !got.length) {
-          const msg = ocrErr ? T('ocrEngineFail') : T('cropNoText');
-          try { toast(msg, true, T('cropWhole'), () => { try { const w = $('#cropWhole'); if (w) w.click(); } catch (e) {} }); } catch (e) {}
+        if (!got.length) {
+          const why = ocrErr ? 'engine_not_started'
+            : (sel.w < 60 || sel.h < 40) ? 'region_small'
+            : 'no_text';
           try { showCropFail(true); } catch (e) {}
-          try { dlog('crop_no_text', { ocrErr: ocrErr, sel: [Math.round(sel.w), Math.round(sel.h)] }); } catch (e) {}
+          readFailLog(why, { img: [img.naturalWidth || 0, img.naturalHeight || 0], box: [Math.round(sel.w), Math.round(sel.h)], ms: Date.now() - __cropT0, err: ocrErr, path: 'region' });
           return;
         }
         if (noLabel) { toast(T('cropNoLabel'), true); return; }
@@ -9300,6 +9302,34 @@
     return out;
   }
 
+  /* v10.497: سبب واحد واضح لكل قراءة رجعت صفر حقول — وتسجيل المدخلات معاه */
+  function ocrReady() {
+    try { return !!(window.OCR && (typeof window.OCR.ready === 'function' ? window.OCR.ready() : true)); } catch (e) { return false; }
+  }
+  function readFailLog(reason, ctx) {
+    const c = ctx || {};
+    const payload = {
+      reason: reason,
+      img: c.img ? (c.img[0] + 'x' + c.img[1]) : '',   /* أبعاد الصورة */
+      box: c.box ? (c.box[0] + 'x' + c.box[1]) : '',   /* أبعاد المنطقة */
+      attempt: c.attempt || 1,
+      ms: c.ms || 0,
+      engine: ocrReady(),
+      err: c.err || '',
+      path: c.path || ''
+    };
+    try { cover('read_fail', payload); } catch (e) {}
+    try { dlog('read_fail', payload); } catch (e) {}
+    try {
+      const msg = reason === 'engine_not_started' ? T('ocrEngineFail')
+        : reason === 'engine_timeout' ? T('readSlow')
+        : reason === 'region_small' ? T('regionSmall')
+        : reason === 'no_still' ? T('readNoStill')
+        : T('cropNoText');
+      toast(msg, true, T('cropWhole'), () => { try { const w = $('#cropWhole'); if (w) w.click(); } catch (e) {} });
+    } catch (e) {}
+    return payload;
+  }
   async function scanWholePhoto() {
     /* v10.182: «قراءة الصورة كاملة» بقت: قص الملصق الأول → تصغير → OCR على القصاصة بس، بسقف زمني */
     const btn = $('#cropScan');
@@ -9370,8 +9400,11 @@
       const noResult = !got && !(codes && codes.length);
       if (noResult) {
         if (cropState.loadFailed) { showCropFail(true, 'decode'); }
-        else if (timedOut) toast(T('readSlow'), true);
-        else showCropFail(true, 'whole');
+        const why = cropState.loadFailed ? 'no_still'
+          : timedOut ? 'engine_timeout'
+          : !ocrReady() ? 'engine_not_started'
+          : 'no_text';
+        readFailLog(why, { img: [nw, nh], box: [nw, nh], ms: Date.now() - __t0, path: 'whole' });
       }
       showAppliedChips();
       if (!noResult) try {
@@ -18763,5 +18796,5 @@
     } catch (e) {}
   }
 
-  window.__app = { ago, fmtDatesInText, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
+  window.__app = { ago, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
 })();
