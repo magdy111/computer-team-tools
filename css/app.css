@@ -503,6 +503,8 @@ table.sheet tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
   box-shadow:0 18px 40px -20px #000;z-index:80;animation:fade .16s ease;
 }
 .toast.bad{background:#2A1616;border-color:rgba(255,110,110,.45);color:#FFD9D9}
+/* v10.410: نسخة داخل التخطيط — بتدفع المحتوى بدل ما تغطيه */
+.toast.toast-inline{position:static;inset:auto;margin:8px auto 0;width:calc(100% - 24px);max-width:none;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 8px 22px -14px #000}
 
 @media (min-width:600px){
   main{padding-bottom:calc(100px + var(--safe-b))}
