@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.273';
+  const APP_VERSION = 'v10.274';
 
   const state = {
     devices: [],
@@ -8513,7 +8513,7 @@
       joinState = st.status || 'none';
       if (joinState === 'approved') {
         const hadLocal = (state.devices || []).length > 0;
-        setMember({ memberId: st.memberId, name: st.name || '', role: st.role || '', permissions: st.permissions || null, at: Date.now() });
+        setMember({ memberId: st.memberId, name: st.name || '', role: st.role || '', ownerMember: st.ownerMember === true || st.isOwner === true, branchId: st.branchId || '', permissions: st.permissions || null, at: Date.now() });
         await adoptLocalRecords(myMember());
         stopJoinPoll();
         closeJoinSheet();
@@ -8541,7 +8541,7 @@
         if (pinGateRequired(st)) { enforcePinGate(st); return; }
         if (st.status === 'approved') {
           const hadLocal = (state.devices || []).length > 0;
-          setMember({ memberId: st.memberId, name: st.name || '', role: st.role || '', permissions: st.permissions || null, at: Date.now() });
+          setMember({ memberId: st.memberId, name: st.name || '', role: st.role || '', ownerMember: st.ownerMember === true || st.isOwner === true, branchId: st.branchId || '', permissions: st.permissions || null, at: Date.now() });
           await adoptLocalRecords(myMember());
           stopJoinPoll();
           closeJoinSheet();
@@ -8634,7 +8634,7 @@
         if (code === 'unknown_member') { loadNameList(); return joinStatus(T('joinRefreshNeeded'), true); }
         return joinStatus(T('syncFailFriendly'), true);
       }
-      setMember({ memberId: data.memberId || memberId, name: data.name || '', permissions: data.permissions || null, at: Date.now() });
+      setMember({ memberId: data.memberId || memberId, name: data.name || '', ownerMember: data.ownerMember === true || data.isOwner === true, branchId: data.branchId || '', permissions: data.permissions || null, at: Date.now() });
       await adoptLocalRecords(myMember());
       stopJoinPoll();
       closeJoinSheet();
@@ -8684,7 +8684,7 @@
         const st = await teamStatus();
         if (st.status === 'approved') {
           const prevM = myMember() || {};
-          setMember({ memberId: st.memberId, name: st.name || '', nameEn: st.nameEn || '', role: st.role || prevM.role || '', branchName: st.branchName || prevM.branchName || '', canEnterAdminCode: st.canEnterAdminCode === true, permissions: st.permissions || prevM.permissions || null, at: Date.now() });
+          setMember({ memberId: st.memberId, name: st.name || '', nameEn: st.nameEn || '', role: st.role || prevM.role || '', branchName: st.branchName || prevM.branchName || '', ownerMember: st.ownerMember === true || st.isOwner === true, branchId: st.branchId || prevM.branchId || '', canEnterAdminCode: st.canEnterAdminCode === true, permissions: st.permissions || prevM.permissions || null, at: Date.now() });
           setJoinPending(false);
           await adoptLocalRecords(myMember());
         } else if (adminCode()) {
@@ -9749,7 +9749,7 @@
       (isOwnerNow() ? '<button class="btn ghost" id="btnAdmErrors" type="button"><span>' + esc(T('admErrors')) + '</span></button>' : '') +
       (isOwnerNow() ? '<button class="btn ghost" id="btnAdmLogs" type="button"><span>' + esc(T('admLogs')) + '</span></button>' : '') +
       (isOwnerNow() ? '<button class="btn ghost" id="btnAdmNotifs" type="button"><span>' + esc(T('admNotifs')) + '</span></button>' : '') +
-      (canEnterAdmin() ? '<button class="btn ghost" id="admRelogin" type="button"><span>' + esc(T('admRelogin')) + '</span></button>' : '') +
+      '' +
       '<div class="admstat" id="admStat" hidden></div>' +
       '<div class="admcodebox" id="admCodeBox" hidden></div>';
   }
@@ -9764,6 +9764,10 @@
     head_claim: 'admActHeadClaim', head_claim_denied: 'admActHeadDenied',
     head_claim_reset: 'admActHeadReset', code_entry_failed: 'admActCodeFailed',
     member_move: 'admActMove', branch_create: 'admActBranchCreate', branch_update: 'admActBranchUpdate',
+    /* v10.274: أنواع كانت بتطلع إنجليزي جوه الواجهة العربية */
+    code_entry: 'admActCodeEntry', code_entry_ok: 'admActCodeEntry', code_entry_success: 'admActCodeEntry',
+    device_unlink: 'admActUnclaim', pin_reset: 'admActPinReset', invite_created: 'admActInviteCreate',
+    branch_created: 'admActBranchCreate', member_created: 'admActAdd', member_removed: 'admActDelete',
     /* v10.199: أنواع فعلية جاية من /admin/activity ومكانتش متغطية */
     member_suspend: 'admActSuspend', pin_set: 'admActPinSet', entry_state_pin_required: 'admActPinReq',
     login_ok: 'admActLoginOk', login_failed: 'admActLoginFail', device_auto_registered: 'admActAutoReg',
@@ -10070,7 +10074,7 @@
     // tools
     return '<div class="ocard"><h3>' + esc(T('ownTools')) + '</h3>' +
       '<button class="btn ghost" id="ownBackup2" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('admBackup')) + '</span></button>' +
-      (canEnterAdmin() ? '<button class="btn ghost" id="ownAdminCode" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('admRelogin')) + '</span></button>' : '') +
+      '' +
       '<div class="mfield" style="margin-top:10px"><label>' + esc(T('admName')) + '</label><input id="ownTeamName" type="text" maxlength="60" value="' + esc(teamName()) + '"></div>' +
       '<button class="btn ghost" id="ownTeamNameSave" type="button" style="width:100%;margin-bottom:8px"><span>' + esc(T('teamNameSave')) + '</span></button>' +
 
@@ -11743,7 +11747,7 @@
         renderTeamScreen();
         return;
       }
-      setMember({ memberId: d.memberId, name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
+      setMember({ memberId: d.memberId, name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', ownerMember: d.ownerMember === true || d.isOwner === true, branchId: d.branchId || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
       setJoinPending(false);
       gateCtx = null;
       state.teamTab = isHeadMember(myMember()) ? 'admin' : 'team';
@@ -11781,7 +11785,7 @@
         renderGatePin(true, gateCtx.info);
         return;
       }
-      setMember({ memberId: d.memberId, name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
+      setMember({ memberId: d.memberId, name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', ownerMember: d.ownerMember === true || d.isOwner === true, branchId: d.branchId || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
       setJoinPending(false);
       state.teamTab = isHeadMember(myMember()) ? 'admin' : 'team';
       try { localStorage.setItem('dl.teamTab', state.teamTab); } catch (e) {}
@@ -14591,7 +14595,7 @@
       let d = null;
       try { d = await res.json(); } catch (e) {}
       if (!res.ok) { brStat('#brEnterStat', brErrMsg(res.status, d), true); return; }
-      setMember({ memberId: d.memberId, name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
+      setMember({ memberId: d.memberId, name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', ownerMember: d.ownerMember === true || d.isOwner === true, branchId: d.branchId || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
       setJoinPending(false);
       brClose('#branchEnter');
       toast(T('brWelcome', { n: d.name || '' }));
