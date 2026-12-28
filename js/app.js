@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.348';
+  const APP_VERSION = 'v10.349';
 
   const state = {
     devices: [],
@@ -3422,7 +3422,13 @@
     const b = $('#progBadge');
     if (b) { b.textContent = txt; b.classList.toggle('full', done === 5); }
     const rc = $('#rvCount');
-    if (rc) { rc.textContent = txt; rc.classList.toggle('full', done === 5); }
+    if (rc) {
+      /* v10.349: البادج بقى مكتوب جنبه إنه عدّاد حقول — «٠ من ٥» لوحدها مبهمة */
+      rc.textContent = T('fieldsDone') + ' ' + txt;
+      rc.title = T('rvCountTip');
+      rc.setAttribute('aria-label', T('rvCountTip'));
+      rc.classList.toggle('full', done === 5);
+    }
     const anyInput = !!(d.code || d.name || d.serial || d.imei1 || d.imei2 || d.barcode);
     document.body.classList.toggle('has-draft', anyInput || !!state.editId);
   }
