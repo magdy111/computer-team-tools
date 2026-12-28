@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.409';
+  const APP_VERSION = 'v10.410';
 
   const state = {
     devices: [],
@@ -159,17 +159,27 @@
     /* v10.407: التوست اللي فيه زرار (زي «التالي») بيقعد فوق الشاشة — ممنوع يغطي أزرار
        الشاشة ولا آخر خانة، وده كان بيحصل في شاشة المسح */
     if (actionLabel) {
-      /* v10.409: التوست اللي فيه زرار بيتحط فوق شريط الحالة العلوي (أو أعلى الشاشة) —
-         ممنوع يغطي أي زرار، حتى «امسح التيكيت» */
-      let topPx = 0;
+      /* v10.410: التوست اللي فيه زرار بياخد مكان حقيقي في التخطيط — بيتحط بعد شريط الحالة
+         (أو بعد الهيدر) ويدفع المحتوى لتحت، وعند الإخفاء المساحة بتترجع. مفيش تغطية لأي عنصر. */
       try {
         const bar0 = document.getElementById('previewBar');
-        if (bar0 && bar0.getClientRects().length) topPx = 0;
-        else {
-          const hdr = document.querySelector('.topbar, #topbar, header');
-          if (hdr && hdr.getClientRects().length) topPx = Math.max(0, Math.round(hdr.getBoundingClientRect().top));
+        const hdr0 = document.querySelector('.topbar, #topbar, header');
+        const anchor = (bar0 && bar0.getClientRects().length) ? bar0 : (hdr0 && hdr0.getClientRects().length ? hdr0 : null);
+        if (anchor && anchor.parentElement) {
+          anchor.parentElement.insertBefore(el, anchor.nextSibling);
+          el.classList.add('toast-inline');
+          el.style.top = '';
+          el.style.bottom = '';
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => {
+            el.hidden = true;
+            el.classList.remove('toast-inline');
+            try { document.body.appendChild(el); } catch (e) {}
+          }, 9000);
+          return;
         }
-      } catch (e) { topPx = 0; }
+      } catch (e) {}
+      let topPx = 0;
       el.style.top = topPx + 'px';
       el.style.bottom = 'auto';
       clearTimeout(toastTimer);
