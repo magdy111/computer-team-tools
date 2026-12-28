@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.488';
+  const APP_VERSION = 'v10.489';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -9893,6 +9893,23 @@
       });
     });
     navigator.serviceWorker.addEventListener('controllerchange', () => { tryApplyUpdate(false); });
+    /* v10.489: فحص نسخة عند الإقلاع — لو السيرفر أحدث من اللي شغال، إعادة تحميل واحدة بس لكل نسخة.
+       ده بيمنع إن أول فتح بعد النشرة يبان فيه نسخة قديمة. */
+    setTimeout(async () => {
+      try {
+        const r = await fetchT('app-version.json?t=' + Date.now(), { cache: 'no-store' }, 6000);
+        if (!r || !r.ok) return;
+        const d = await r.json();
+        const remote = String((d && d.version) || '');
+        if (!remote || cmpVer(remote, APP_VERSION) <= 0) return;
+        let done = '';
+        try { done = localStorage.getItem('dl.reloadedFor') || ''; } catch (e) {}
+        if (done === remote) return;
+        try { localStorage.setItem('dl.reloadedFor', remote); } catch (e) {}
+        try { cover('boot_reload', { from: APP_VERSION, to: remote }); } catch (e) {}
+        location.reload();
+      } catch (e) {}
+    }, 1200);
     checkForUpdate();
     checkAppVersion();
     checkMinVersion();
@@ -17949,12 +17966,26 @@
 
   const NOTIF_ICONS = { join_request: 'i-users', member_approved: 'i-check', permission_changed: 'i-gear', sync_failed: 'i-x', app_update: 'i-sheet', daily_report: 'i-list' };
 
+  /* v10.489 (تصميم-١): أي تاريخ جوه نص التنبيه يتعرض dd/mm/yyyy — صيغة واحدة في كل مكان */
+  const AR_MONTHS_NUM = { 'يناير':1,'فبراير':2,'مارس':3,'أبريل':4,'ابريل':4,'مايو':5,'يونيو':6,'يوليو':7,'أغسطس':8,'اغسطس':8,'سبتمبر':9,'أكتوبر':10,'اكتوبر':10,'نوفمبر':11,'ديسمبر':12,
+    'jan':1,'feb':2,'mar':3,'apr':4,'may':5,'jun':6,'jul':7,'aug':8,'sep':9,'oct':10,'nov':11,'dec':12 };
+  function fmtDatesInText(v) {
+    let t = String(v || '');
+    /* 2026-12-28 → 28/12/2026 */
+    t = t.replace(/(\d{4})-(\d{2})-(\d{2})/g, (m, y, mo, d) => d + '/' + mo + '/' + y);
+    /* 29 ديسمبر 2026 → 29/12/2026 */
+    t = t.replace(/(\d{1,2})\s+([\u0600-\u06FFa-zA-Z]+)\s+(\d{4})/g, (m, d, mo, y) => {
+      const n = AR_MONTHS_NUM[String(mo).toLowerCase()] || AR_MONTHS_NUM[mo];
+      return n ? (String(d).padStart(2, '0') + '/' + String(n).padStart(2, '0') + '/' + y) : m;
+    });
+    return t;
+  }
   function notifRowHtml(it) {
     const icon = NOTIF_ICONS[it.kind] || 'i-bell';
     return '<button type="button" class="notifrow' + (it.read ? '' : ' unread') + '" data-nid="' + esc(it.id) + '">' +
       '<span class="nicon"><svg width="16" height="16"><use href="#' + icon + '"/></svg></span>' +
-      '<span class="ntext"><b>' + esc(it.title || '') + '</b>' +
-      (it.body ? '<span class="nbody">' + esc(it.body) + '</span>' : '') +
+      '<span class="ntext"><b>' + esc(fmtDatesInText(it.title || '')) + '</b>' +
+      (it.body ? '<span class="nbody">' + esc(fmtDatesInText(it.body)) + '</span>' : '') +
       '<span class="ntime">' + esc(ago(it.ts)) + '</span></span>' +
       (it.read ? '' : '<i class="ndot"></i>') + '</button>';
   }
@@ -18686,5 +18717,5 @@
     } catch (e) {}
   }
 
-  window.__app = { textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
+  window.__app = { fmtDatesInText, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
 })();
