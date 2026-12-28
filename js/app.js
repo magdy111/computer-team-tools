@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.378';
+  const APP_VERSION = 'v10.379';
 
   const state = {
     devices: [],
@@ -4802,6 +4802,13 @@
   }
 
   function renderList() {
+    /* v10.378: عنوان الصفحة — «سجلات التيم» للمالك، «سجلاتك» للعضو */
+    try {
+      const u0 = youInfo() || {};
+      const isOwner0 = !!(u0.ownerMember || (u0.permissions && u0.permissions.admin));
+      const rt0 = $('#recTitle');
+      if (rt0) rt0.textContent = isOwner0 ? T('recTitleTeam') : T('recTitleMine');
+    } catch (e) {}
     renderReviewChip();
     renderStats();
     renderSub();
@@ -4825,14 +4832,6 @@
       return;
     }
 
-    let html = '';
-    /* v10.378: عنوان الصفحة — «سجلات التيم» للمالك، «سجلاتك» للعضو */
-    try {
-      const u = youInfo() || {};
-      const isOwner = !!(u.ownerMember || (u.permissions && u.permissions.admin));
-      const rt = $('#recTitle');
-      if (rt) rt.textContent = isOwner ? T('recTitleTeam') : T('recTitleMine');
-    } catch (e) {}
     /* v10.330: مفتاح «فرعي / كل الفروع» — يظهر بس لما الصلاحية تسمح (viewTeamRecords) */
     try {
       if (recScopeAllowed() === 'all') {
@@ -13635,7 +13634,7 @@
       if (rot) { rot.title = T('cropRot'); rot.textContent = '\u21bb ' + T('cropRot90'); }
       $$('#cropZoom button').forEach((b, i) => { b.textContent = T('zoomN', { n: num(i + 1) }); });
       const hint = $('#cropHint');
-      if (hint) hint.textContent = T('cropHint');
+      if (hint) hint.textContent = (typeof cropState !== 'undefined' && cropState.noZoom) ? T('cropHintNoZoom') : T('cropHint');
     } catch (e) {}
     setTxt('#btnOpenCam span', 'camStart');
     setTxt('#btnPickMain span', 'camPick');
