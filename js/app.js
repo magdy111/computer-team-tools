@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.369';
+  const APP_VERSION = 'v10.370';
 
   const state = {
     devices: [],
@@ -12808,7 +12808,11 @@
   function memberBranchText(m) {
     /* v10.365: فرع العضو بس — brName(m) كانت بترجع اسم الشخص كـfallback فيتطبع مرتين */
     const id = m && (m.branchId || (m.branch && m.branch.branchId));
-    if (!id) return T('brNoBranch');
+    /* v10.370: السيرفر لسه مابيرجّعش فرع لكل عضو — طالما الشاشة متفلترة على فرع واحد،
+       السطر بيتشال خالص بدل «بدون فرع» تحت كل اسم */
+    const oneBranch = (state.admBranch && String(state.admBranch).trim()) ||
+      ((state.branches || []).length === 1 ? (state.branches[0] || {}).branchId : '');
+    if (!id) return oneBranch ? '' : T('brNoBranch');
     const hit = (state.branches || []).find((b) => b && b.branchId === id);
     if (hit && (hit.name || hit.branchId)) return hit.name || hit.branchId;
     if (m.branchName) return m.branchName;
