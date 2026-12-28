@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.350';
+  const APP_VERSION = 'v10.351';
 
   const state = {
     devices: [],
@@ -5770,13 +5770,20 @@
   /* v10.193: صورة مش قابلة للفك (HEIC) — رسالة حقيقية مش «مفيش نص» */
   function cropImgFail() {
     cropState.loadFailed = true;
+    try { dlog('img_decode_fail', { type: (cropState.fileType || '') }); } catch (e) {}
+    /* v10.351: صورة تالفة = الشاشة تتقفل، رسالة واضحة، وزرار يفتح اختيار صورة تانية */
     try {
-      showCropFail(true, 'decode');
       const cw = $('#cropWhole'); if (cw) cw.disabled = true;
       const cs = $('#cropScan'); if (cs) cs.disabled = true;
-      const pk = $('#cropFailPick'); if (pk) pk.hidden = false;
+      const hadBatch = !!(state.batch && state.batch.files && state.batch.files.length > 1);
+      try { closeCrop(); } catch (e) {}
+      try {
+        toast(T('imgUnsupported'), true, T('cropFailPick'), () => {
+          try { const i = $('#fileInMain'); if (i) i.click(); } catch (e) {}
+        });
+      } catch (e) {}
+      if (hadBatch) setTimeout(() => { try { batchNext(); } catch (e) {} }, 600);
     } catch (e) {}
-    try { dlog('img_decode_fail', { type: (cropState.fileType || '') }); } catch (e) {}
   }
 
   function closeCrop() {
