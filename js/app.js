@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.314';
+  const APP_VERSION = 'v10.315';
 
   const state = {
     devices: [],
@@ -4887,7 +4887,7 @@
       state.devices = state.devices.filter(x => x.id !== id);
       $('#detail').hidden = true;
       renderList(); renderSend(); refreshFields();
-      toast(T('dDeleted'), false, T('undo'), async () => {
+      toast(T('dDeleting'), false, T('undo'), async () => {
         try {
           const list = tombs().filter(t => t.id !== id);
           setTombs(list);
@@ -4899,7 +4899,16 @@
           dlog('delete_undo', { id: id });
         } catch (e) { toast(T('undoFail'), true); }
       });
+      /* v10.315: «اتمسح» بتتقال بس لما السيرفر يقبل المعرّف — وإلا بنقول إنه مستني */
       dlog('delete_confirmed', { id: id });
+      try {
+        if (typeof syncNow === 'function') {
+          await syncNow(null, null, true);
+          const still = tombs().some((t) => t && t.id === id);
+          if (!still) toast(T('dDeleted'), false);
+          else toast(T('dDeletePending'), true);
+        }
+      } catch (e) {}
     });
     const rv = $('#dReview');
     if (rv) rv.addEventListener('click', async () => {
@@ -8783,11 +8792,32 @@
       const half = Math.ceil(batch.length / 2);
       const a = await postPush(code, cfg, batch.slice(0, half));
       const b = await postPush(code, cfg, batch.slice(half));
-      return { accepted: a.accepted + b.accepted, ids: a.ids.concat(b.ids) };
+      const ok = new Set([...(a.okIds || []), ...(b.okIds || [])]);
+      const bad = new Set([...(a.badIds || []), ...(b.badIds || [])]);
+      return { accepted: a.accepted + b.accepted, okIds: ok, badIds: bad, ids: a.ids.concat(b.ids) };
     }
     if (!res.ok) throw await httpErr(res, 'push');
     const out = await res.json();
-    return { accepted: Number(out.accepted) || 0, ids: batch.map(r => r.id), dups: pushDups(out, batch) };
+    /* v10.315: الكونتراكت v41 — السيرفر بيرجّع نتيجة لكل معرّف. بنمسح محليًا
+       المقبول/المكرر بس. rejected/forbidden/skipped تفضل في الطابور. */
+    const okIds = new Set();
+    const badIds = new Set();
+    const results = Array.isArray(out && out.results) ? out.results : null;
+    if (results) {
+      results.forEach((r) => {
+        const rid = r && (r.id || r.recordId);
+        if (!rid) return;
+        const st = String((r && r.status) || '').toLowerCase();
+        if (st === 'accepted' || st === 'duplicate') okIds.add(rid);
+        else badIds.add(rid);
+      });
+    } else {
+      /* سيرفر قديم من غير results: نصدّق العدّاد بس لو غطّى الدفعة كلها */
+      const acc = Number(out && out.accepted) || 0;
+      if (acc >= batch.length) batch.forEach((r) => okIds.add(r.id));
+      else batch.forEach((r) => badIds.add(r.id));
+    }
+    return { accepted: Number(out.accepted) || 0, okIds: okIds, badIds: badIds, ids: batch.map(r => r.id), dups: pushDups(out, batch) };
   }
 
   /* السيرفر ممكن يقول «مكرر» بأكتر من شكل — بنلمّهم كلهم في مكان واحد */
@@ -8825,12 +8855,18 @@
       }
       const out = await postPush(code, cfg, batch);
       accepted += out.accepted;
-      const ids = new Set(out.ids);
+      const ids = new Set(out.okIds || []);
+      const badIds = out.badIds || new Set();
       const dups = out.dups || new Set();
       for (const d of state.devices) {
         if (ids.has(d.id) && d.dirty) { d.dirty = false; await DB.update(d); }
       }
+      /* v10.315: الـtombstone يتشال بس لما معرّفه يرجع accepted/duplicate */
       setTombs(tombs().filter(t => !ids.has(t.id)));
+      if (badIds.size) {
+        state.pushPending = true;
+        try { dlog('push_not_accepted', { n: badIds.size }); } catch (e) {}
+      }
       dupTotal += dups.size;
     }
     if (dupTotal && !suppressDupNote) { try { toast(T('dupAlready')); } catch (e) {} }
