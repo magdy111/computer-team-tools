@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.337';
+  const APP_VERSION = 'v10.338';
 
   const state = {
     devices: [],
@@ -5597,18 +5597,28 @@
       cropState.angle = a;
       const w = src.width, h = src.height;
       const swap = (a === 90 || a === 270);
+      /* v10.338: صور الموبايل الكبيرة كانت بتعمل canvas ضخم وtoDataURL يفشل،
+         فالصورة ماكانتش بتدور والتحديد يتصفّر. بنحدّد أقصى ضلع ٢٦٠٠px. */
+      const outW = swap ? h : w, outH = swap ? w : h;
+      const k = Math.min(1, 2600 / Math.max(outW, outH));
       const c = document.createElement('canvas');
-      c.width = swap ? h : w;
-      c.height = swap ? w : h;
+      c.width = Math.max(1, Math.round(outW * k));
+      c.height = Math.max(1, Math.round(outH * k));
       const x = c.getContext('2d');
       x.translate(c.width / 2, c.height / 2);
       x.rotate((a * Math.PI) / 180);
-      x.drawImage(src, -w / 2, -h / 2);
-      cropState.sel = null;
-      $('#cropSel').hidden = true;
-      cropState.srcIsRotated = true;
+      x.drawImage(src, -w / 2, -h / 2, w, h);
+      let url = '';
+      try { url = c.toDataURL('image/jpeg', 0.92); } catch (e) { url = ''; }
+      if (!url) { try { toast(T('rotFailed'), true); } catch (e) {} return; }
       img.onload = () => { try { fitCrop(); } catch (e) {} };
-      img.src = c.toDataURL('image/jpeg', 0.92);
+      img.src = url;
+      /* التحديد يتصفّر بعد ما الصورة الجديدة تتحط، وبعدها نحاول تحديد تلقائي */
+      cropState.sel = null;
+      const selEl = $('#cropSel'); if (selEl) selEl.hidden = true;
+      cropState.srcImg = c;
+      cropState.srcIsRotated = true;
+      try { setTimeout(() => { try { autoDetectCrop(); } catch (e) {} }, 120); } catch (e) {}
       dlog('crop_rotate', { deg: a, w: c.width, h: c.height });
     } catch (e) {}
   }
