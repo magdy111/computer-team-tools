@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.446';
+  const APP_VERSION = 'v10.447';
 
   const state = {
     devices: [],
@@ -9331,9 +9331,16 @@
     };
     const newer = cmp(remote, APP_VERSION) > 0;
     if (newer) {
-      try { showUpdateBar(true); } catch (e) {}
+      /* v10.447: إعلان واحد لكل نسخة في الجلسة — بانر + توست مرة واحدة بس */
+      let seen = '';
+      try { seen = sessionStorage.getItem('dl.announced') || ''; } catch (e) {}
+      if (seen !== remote) {
+        try { sessionStorage.setItem('dl.announced', remote); } catch (e) {}
+        try { showUpdateBar(true); } catch (e) {}
+        try { toast(T('updFound', { v: remote })); } catch (e) {}
+        try { cover('update_announce', { v: remote }); } catch (e) {}
+      }
       try { cover('update_check', { cur: APP_VERSION, remote: remote, branch: 'newer' }); } catch (e) {}
-      try { toast(T('updFound', { v: remote })); } catch (e) {}
       return { newer: true, remote: remote };
     }
     try { cover('update_check', { cur: APP_VERSION, remote: remote, branch: 'same' }); } catch (e) {}
