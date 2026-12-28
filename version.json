@@ -1,32 +1,32 @@
 {
- "version": "1.7.32",
- "versionCode": 63,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.32.apk",
- "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.32.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.32.apk",
- "size": 7226540,
- "sha256": "60ad8f8c762c278e816dae1f9bd752e7a233c63541d713de827daf434d773f06",
+ "version": "1.7.33",
+ "versionCode": 64,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.33.apk",
+ "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.33.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.33.apk",
+ "size": 7288125,
+ "sha256": "4cf4055d0542ec09fb822a08c8856e0ae1344062c166e4de8c028899abba4a3d",
  "minVersion": 60,
- "assetsVersion": "v10.206",
- "patchFrom": 44,
- "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.32.patch",
- "patchSize": 2079181,
- "patchSha256": "d1db9b7d678be1c38291a74e52c286d14de1fd1bc8e6c20229a5a848d5e9cfb3",
- "notes": "إصلاح تثبيت الأجهزة على حزمة قديمة: التحقق بقى على قائمة الحزمة نفسها مش النسخة القديمة، والفحص بيقارن النسخة قبل المؤقّت، وإعادة المحاولة كل ١٥ دقيقة بعد الفشل، وملف هاشه غلط بيروح لمسار الـzip الكامل بدل ما يرمي التحديث. والتقرير اليومي بقى فيه assetsVersion.",
- "notes_en": "Fixes phones getting stuck on an old bundle: a pack is verified against its own file list, the version is compared before any clock, retries are every 15 minutes, and one bad file hash now falls back to the full zip instead of dropping the update. The daily report now carries assetsVersion.",
- "published": "2026-12-27",
+ "assetsVersion": "v10.298",
+ "patchFrom": 63,
+ "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.32-to-1.7.33.patch",
+ "patchSize": 2121122,
+ "patchSha256": "0970b52d30d340928f5319ccc752ec6b4220e9acdc3f9e39d7000d3607dbd5ec",
+ "notes": "النسخة دي بتيجي بواجهة الويب الجديدة v10.298 جوه التطبيق: قراءة التيكت بقت أدق بكتير من «من الصور» — الـIMEI 1 والـIMEI 2 والسيريال والمساحة والرام واللون وكود الموديل بيتقروا من صورة الملصق، وصورة السامسونج SM-S948B/DS بتتقرأ كاملة صح. التحديث الذاتي شغال بالباتش من 1.7.32 أو من 1.7.13.",
+ "notes_en": "Ships the new web build v10.298 inside the app: reading a ticket from the gallery is far more accurate — IMEI 1, IMEI 2, serial, storage, RAM, colour and model code are read from the label photo, and a Samsung SM-S948B/DS label reads completely. Self-update works by patch from 1.7.32 or 1.7.13.",
+ "published": "2026-12-28",
  "patches": [
   {
-   "from": "1.7.31",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.31-to-1.7.32.patch",
-   "size": 1655423,
-   "sha256": "494e66f0b5dee128eabce6079d7b97cba53175ed92bb9e9f6b92c19f2056c0ad"
+   "from": "1.7.32",
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.32-to-1.7.33.patch",
+   "size": 2121122,
+   "sha256": "0970b52d30d340928f5319ccc752ec6b4220e9acdc3f9e39d7000d3607dbd5ec"
   },
   {
    "from": "1.7.13",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.32.patch",
-   "size": 2079181,
-   "sha256": "d1db9b7d678be1c38291a74e52c286d14de1fd1bc8e6c20229a5a848d5e9cfb3"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.33.patch",
+   "size": 2151580,
+   "sha256": "27e1abba78ee4ac2f4f240265ec287d3dbb1b2ddd382ef082e9effc76e41ad9e"
   }
  ]
 }
