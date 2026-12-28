@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.469';
+  const APP_VERSION = 'v10.470';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -1051,8 +1051,26 @@
   }
   /* أكواد ألوان سامسونج المؤكدة بس — أي كود مش هنا يفضل فاضي (مفيش تخمين) */
   const SAMSUNG_COLOUR_CODES = { ZAV: 'رمادي', LV: 'وردي فاتح', DB: 'كحلي', LB: 'أزرق فاتح' };
+  /* v10.470: جدول «كود ↔ لون» — المفتاح كود الموديل الكامل، والقيمة حرفا اللون في الـSKU.
+     المصدر: صفحات samsung.com الرسمية (كل صف متأكد من صفحة فيها اللون والـSKU مع بعض).
+     أي كود مش موجود هنا → اللون يفضل «مش متأكد». ممنوع التخمين. */
+  const SKU_COLOURS = {
+    /* Galaxy A57 5G — samsung.com/levant .../galaxy-a57-5g/buy (DB/LB/ZA/ZV) */
+    'SM-A576B': { DB: 'Navy', LB: 'Icyblue', ZA: 'Gray', ZV: 'Lilac' }
+  };
+  function colourFromSku(code) {
+    const c = String(code || '').toUpperCase().replace(/\s+/g, '');
+    const m = c.match(/^SM-([A-Z]\d{3}[A-Z])([A-Z]{2})/);
+    if (!m) return '';
+    const row = SKU_COLOURS['SM-' + m[1]];
+    if (!row) return '';
+    return row[m[2]] || '';
+  }
   const SAMSUNG_MARKETS = { MEA: 'الشرق الأوسط وأفريقيا' };
   function colourFromCode(code) {
+    /* v10.470: الـSKU الكامل أولًا (أدق)، وبعده الجدول القديم */
+    const fromSku = colourFromSku(code);
+    if (fromSku) return fromSku;
     const sp = samsungSplit(code);
     if (!sp) return '';
     return SAMSUNG_COLOUR_CODES[sp.colour] || '';
