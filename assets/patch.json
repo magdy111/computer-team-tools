@@ -1,17 +1,17 @@
 {
- "assetsVersion": 10261,
- "minAssetsVersion": 10261,
- "appVersion": "v10.261",
- "generatedAt": "2026-12-27T19:42:34Z",
+ "assetsVersion": 10264,
+ "minAssetsVersion": 10264,
+ "appVersion": "v10.264",
+ "generatedAt": "2026-12-28T06:03:15Z",
  "patch": {
-  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10261.zip",
-  "size": 467692,
-  "sha256": "f535a382e1515a36b1979bdc01ac20b9c5125951b7f4aa18156e184c53b13c14"
+  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10264.zip",
+  "size": 472532,
+  "sha256": "f6f959be1b8c14de950e28d21a0c6222d5972829f6d9ad7a5d9e7ef6a1370f1e"
  },
  "files": [
   {
    "path": "app-version.json",
-   "sha256": "44695d91748114e95f8e37f66e806ef97c260a0e7105cb5c29d6879a9c39be26",
+   "sha256": "990dfc03443d7a3b10e96c977ceeb10b5b298dd874b3946eb5ea5b9ab9418eaa",
    "size": 54
   },
   {
@@ -26,8 +26,8 @@
   },
   {
    "path": "css/app.css",
-   "sha256": "7801ede64bd2beed88b4796e86636c62a1833c86a1d5c503a5229db9e7dfb365",
-   "size": 139207
+   "sha256": "ed2ce4934f64f128e1a4a57abec5373a6d62e50d2c95809f2fc1407e898b0b73",
+   "size": 149118
   },
   {
    "path": "css/fonts.css",
@@ -36,8 +36,8 @@
   },
   {
    "path": "index.html",
-   "sha256": "3d5a74e62bf0b9458f881a1eda706bcdaab557529443ac75990a23d8b18b4065",
-   "size": 37774
+   "sha256": "2ec40c99828aac266a0cabda0eb2458a0da20f20d323d40b8825109de8e3da0c",
+   "size": 38794
   },
   {
    "path": "ml-config.json",
@@ -46,8 +46,8 @@
   },
   {
    "path": "js/app.js",
-   "sha256": "290a33715d46e21c0dc7ca9e6dc196c17b22f877e7d6f1b93f914c49c6a36fc4",
-   "size": 759725
+   "sha256": "de3dcb413641c16304783c3cdd8fc95d87060731e4be0d014c0e0f965835c34e",
+   "size": 767400
   },
   {
    "path": "js/bcworker.js",
@@ -66,8 +66,8 @@
   },
   {
    "path": "js/i18n.js",
-   "sha256": "04b55d41c40b6598b946900278fb691b81e290b3c7d1e58a1193efdb6eeecc0e",
-   "size": 112866
+   "sha256": "f0e455f50853fbf0900f68a6786aed5221ce78b57ef9352e43e9e2e66dcdb7de",
+   "size": 113208
   },
   {
    "path": "js/label.js",
@@ -76,13 +76,13 @@
   },
   {
    "path": "js/ocr.js",
-   "sha256": "710b9867ee924115e8ac7cf130e18c50f44d18de60961e3db493b41b285b6166",
-   "size": 38930
+   "sha256": "e72d667c51bcbf92f8196db594f7928461fa9034becb0b52827b06214a2f3d20",
+   "size": 39794
   },
   {
    "path": "js/scan.js",
-   "sha256": "c9f7d51d676f6f4185c07ea33e9639051caf29449bdd3396c24c23f6c75e3617",
-   "size": 46678
+   "sha256": "e3a8ad159fd9087aa375f1621a81de9abb69c11c0891d21c8fa9a08c1b658fb9",
+   "size": 47199
   },
   {
    "path": "js/xlsx.js",
@@ -91,7 +91,7 @@
   },
   {
    "path": "sw.js",
-   "sha256": "8c9c755b98f23100291d0c48687d331a1c8ed2f6c0b60f1c19dcdca735537eb8",
+   "sha256": "0acea5ec1ce5a1198fa16b42d9df51e1bdf1d0db16278e51b4e936d0ac0a477b",
    "size": 4871
   },
   {
