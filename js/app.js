@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.368';
+  const APP_VERSION = 'v10.369';
 
   const state = {
     devices: [],
@@ -11019,7 +11019,22 @@
     member_request_seen: 'admActReqSeen', device_bind: 'admActDeviceBind', notifications_delete: 'admActNotifDel'
   };
   /* أي مفتاح جديد مالوش ترجمة يتعرض بنص مفهوم، مش خام */
-  function actLabel(k) { const key = ACTIVITY_LABELS[k]; return key ? T(key) : T('admActOther'); }
+  function actLabel(k) {
+    /* v10.369: تطبيع المفتاح (حالة أحرف/شرطات) عشان مفيش إنجليزي خام وسط العربي */
+    const raw = String(k || '').trim();
+    const norm = raw.toLowerCase().replace(/[\s-]+/g, '_');
+    const key = ACTIVITY_LABELS[raw] || ACTIVITY_LABELS[norm] || ACTIVITY_LABELS[norm.replace(/_ok$|_success$|_failed$/, '')];
+    if (key) return T(key);
+    try { if (window.__logEvent) window.__logEvent('act_label_missing', { k: norm.slice(0, 40) }); } catch (e) {}
+    return T('admActOther');
+  }
+  /* v10.369: أكواد خام (br-… / dev-…) مش تنفع تتعرض للمستخدم */
+  function cleanRawId(v) {
+    const t = String(v || '').trim();
+    if (!t) return '';
+    if (/^(br|dev|demo)[-_]/i.test(t) || /^[0-9a-f]{8,}$/i.test(t)) return '';
+    return t;
+  }
 
   /* سجل الرفض: نحوّل سبب الرفض الإنجليزي لعربي مفهوم */
   const REASON_LABELS = {
@@ -11114,8 +11129,8 @@
     box.innerHTML = list.length
       ? list.map(ev => '<div class="actev"><div class="actevmain">' +
           (ev.ownerActor || ev.actorRole === 'owner' ? '<span class="actown">' + esc(T('admActOwnerBadge')) + '</span>' : '') +
-          '<b>' + esc(personName({ name: ev.actor || ev.actorName, nameEn: ev.actorNameEn }) || ev.actorMemberId || '—') + '</b> ' + esc(actLabel(ev.action)) +
-          (ev.targetName || ev.targetMemberId ? ' · ' + esc(ev.targetName || ev.targetMemberId) : '') +
+          '<b>' + esc(personName({ name: ev.actor || ev.actorName, nameEn: ev.actorNameEn }) || cleanRawId(ev.actorMemberId) || '—') + '</b> ' + esc(actLabel(ev.action)) +
+          ((ev.targetName || cleanRawId(ev.targetMemberId)) ? ' · ' + esc(ev.targetName || cleanRawId(ev.targetMemberId)) : '') +
           '<span class="actevmeta">' + esc(ago(ev.ts)) +
           (teamView && (ev.actorCode || ev.actorRole) ? ' · ' + esc([ev.actorRole, ev.actorCode].filter(Boolean).join(' ')) : '') +
           (ev.changes ? ' — ' + esc(actChanges(ev.changes)) : '') + '</span></div></div>').join('')
