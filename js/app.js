@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.360';
+  const APP_VERSION = 'v10.361';
 
   const state = {
     devices: [],
@@ -4368,6 +4368,11 @@
     toast(T('backupDone'));
   }
 
+  /* v10.361: خطأ صامت = مستخدم تايه. أي مسار بيقع بيقول سطر قصير + يتسجل */
+  function softFail(where, err, msgKey, arg) {
+    try { dlog('soft_fail', { at: where, m: String((err && err.message) || err || '').slice(0, 80) }); } catch (e) {}
+    try { toast(T(msgKey || 'softFail', arg || {}), true); } catch (e) {}
+  }
   async function doRestore(file) {
     try {
       const text = await file.text();
@@ -4381,12 +4386,14 @@
       const profiles = Array.isArray(data.profiles) ? data.profiles : [];
       await DB.putProfiles(profiles);
       /* v10.204: نقول بالظبط اتضاف كام وبقى عندك كام */
-      let added = 0;
-      for (const d of devices) { try { await DB.add(d); added++; } catch (e) {} }
+      let added = 0, skipped = 0;
+      for (const d of devices) { try { await DB.add(d); added++; } catch (e) { skipped++; } }
       state.devices = await DB.all();
       learnedCache = null;
       renderList(); renderSend();
-      toast(T('restoreMerged', { add: num(added), total: num(state.devices.length) }));
+      /* v10.361: نقول الحقيقة — اتضاف كام واتخطى كام (مكرر/تالف) */
+      if (skipped) toast(T('restorePartial', { add: num(added), skip: num(skipped), total: num(state.devices.length) }));
+      else toast(T('restoreMerged', { add: num(added), total: num(state.devices.length) }));
     } catch (e) { toast(T('restoreFail'), true); }
   }
 
@@ -4612,8 +4619,11 @@
     renderList();
     renderSend();
     setTimeout(() => {
-      try { if (!state.camCollapsed) retakePhoto(); } catch (e) {}
-      try { sendDailyLog(); } catch (e) {}
+      /* v10.361: لو الكاميرا مارجعتش، نقول إن الحفظ تم — مش نسيب المستخدم فاكر إنه فشل */
+      try { if (!state.camCollapsed) retakePhoto(); }
+      catch (e) { try { toast(T('savedCamStuck')); } catch (e2) {} }
+      try { sendDailyLog(); }
+      catch (e) { softFail('sendDailyLog', e, 'logNotSent'); }
     }, 150);
     if (state.batch) setTimeout(() => { try { batchNext(); } catch (e) {} }, 300);
   }
