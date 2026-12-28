@@ -1,32 +1,32 @@
 {
- "version": "1.7.33",
- "versionCode": 64,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.33.apk",
- "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.33.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.33.apk",
- "size": 7288125,
- "sha256": "4cf4055d0542ec09fb822a08c8856e0ae1344062c166e4de8c028899abba4a3d",
+ "version": "1.7.34",
+ "versionCode": 65,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.34.apk",
+ "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.34.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.34.apk",
+ "size": 7292221,
+ "sha256": "a2ebf86a7b709e620356343551c1ec87167039a54f0b470ae6fb4afbd3569bfc",
  "minVersion": 60,
- "assetsVersion": "v10.298",
- "patchFrom": 63,
- "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.32-to-1.7.33.patch",
- "patchSize": 2121122,
- "patchSha256": "0970b52d30d340928f5319ccc752ec6b4220e9acdc3f9e39d7000d3607dbd5ec",
- "notes": "النسخة دي بتيجي بواجهة الويب الجديدة v10.298 جوه التطبيق: قراءة التيكت بقت أدق بكتير من «من الصور» — الـIMEI 1 والـIMEI 2 والسيريال والمساحة والرام واللون وكود الموديل بيتقروا من صورة الملصق، وصورة السامسونج SM-S948B/DS بتتقرأ كاملة صح. التحديث الذاتي شغال بالباتش من 1.7.32 أو من 1.7.13.",
- "notes_en": "Ships the new web build v10.298 inside the app: reading a ticket from the gallery is far more accurate — IMEI 1, IMEI 2, serial, storage, RAM, colour and model code are read from the label photo, and a Samsung SM-S948B/DS label reads completely. Self-update works by patch from 1.7.32 or 1.7.13.",
+ "assetsVersion": "v10.334",
+ "patchFrom": 64,
+ "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.33-to-1.7.34.patch",
+ "patchSize": 1921390,
+ "patchSha256": "79a23f4d08972945dd4df5cf7d9b240dc1b3d780e0cb6cdda58aa9d2b932ddc7",
+ "notes": "البندل الجديد v10.334 جوه التطبيق: كتالوج v23 بـ511 موديل، وجدول TAC محدّث فيه REALME C85 4G (86140308)، ومعاه إصلاح الكاش: رابط الصفحة بقى فيه رقم إصدار الحزمة والـWebView مبقاش يقرأ من نسخة قديمة بعد تحديث الويب.",
+ "notes_en": "Bundles the new web pack v10.334: catalog v23 with 511 models, an updated TAC table including REALME C85 4G (86140308), plus the cache fix - the page URL now carries the pack version so the WebView cannot serve an older copy after a web update.",
  "published": "2026-12-28",
  "patches": [
   {
-   "from": "1.7.32",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.32-to-1.7.33.patch",
-   "size": 2121122,
-   "sha256": "0970b52d30d340928f5319ccc752ec6b4220e9acdc3f9e39d7000d3607dbd5ec"
+   "from": "1.7.33",
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.33-to-1.7.34.patch",
+   "size": 1921390,
+   "sha256": "79a23f4d08972945dd4df5cf7d9b240dc1b3d780e0cb6cdda58aa9d2b932ddc7"
   },
   {
    "from": "1.7.13",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.33.patch",
-   "size": 2151580,
-   "sha256": "27e1abba78ee4ac2f4f240265ec287d3dbb1b2ddd382ef082e9effc76e41ad9e"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.34.patch",
+   "size": 2168893,
+   "sha256": "2ad5dfb93f275fb3a03bcb6ef2155f1b086f96f33e35a7e8adc2a6e5dd01e848"
   }
  ]
 }
