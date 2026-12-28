@@ -643,7 +643,9 @@ html[dir="rtl"] .sw input:checked + i::after{transform:translateX(-17px)}
 
 /* ---------- نموذج تجريبي: الفورم على شبكة واحدة ---------- */
 html.grid-form .card.fields{display:flex;flex-direction:column;gap:0;padding:2px 14px}
-html.grid-form .field{display:grid;grid-template-columns:96px 1fr 24px;align-items:center;gap:10px;min-height:54px;border-bottom:1px solid var(--line);position:static;padding:0}
+html.grid-form .field{display:grid;grid-template-columns:104px 1fr 24px;align-items:center;gap:8px;min-height:44px;border-bottom:1px solid var(--line);position:static;padding:0}
+html.grid-form .field > label{font-size:13px !important;color:var(--text-2)}
+html.grid-form .field.filled > label{color:var(--text)}
 html.grid-form .field:last-child{border-bottom:0}
 html.grid-form .field > label{order:1;margin:0;font-size:12px;font-weight:700;color:var(--muted);text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.grid-form .field > input{order:2;width:100%;height:100%;padding:0;background:none;border:0;font-size:14.5px;font-weight:600;color:var(--text);text-align:start}
@@ -808,11 +810,14 @@ main:has(#screen-scan:not([hidden])){padding-bottom:0}
 .camhead-t{display:none}
 #screen-scan:not([hidden]){gap:clamp(6px,1.1dvh,12px)}
 /* صفوف الفورم أقصر وحشو أقل */
-#screen-scan .card.fields{padding:2px 12px 6px}
-#screen-scan .field{padding:6px 0;gap:8px}
-#screen-scan .field input{min-height:22px;font-size:14px;padding:1px 0}
-#screen-scan .field input.mono{font-size:13px}
-#screen-scan .field label{font-size:12px}
+#screen-scan .card.fields{padding:2px 12px 4px}
+/* v10.403: العنوان اتكبّر وبقى أوضح، والمسافة الزايدة اتشالت من ارتفاع الصف مش من الخط */
+#screen-scan .field{padding:3px 0;gap:8px}
+#screen-scan .field input{min-height:24px;font-size:14.5px;padding:1px 0}
+#screen-scan .field input.mono{font-size:13.5px}
+#screen-scan .field label{font-size:13px;font-weight:700;color:var(--text-2);white-space:nowrap}
+#screen-scan .field.filled label{color:var(--text)}
+#screen-scan .field.unsure label{color:#F5C542}
 #screen-scan .field .ok{width:18px;height:18px}
 #screen-scan .field .ok svg{width:12px;height:12px}
 #screen-scan .progress{gap:5px}
