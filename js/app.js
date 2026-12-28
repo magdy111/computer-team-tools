@@ -9,12 +9,24 @@
       ev.preventDefault();
       try { sendReq(); } catch (e) {}
     }, true);
+    /* v10.395: زرار «إلغاء» في فورم الطلب — يقفل الفورم من غير ما يبعت */
+    try {
+      document.addEventListener('click', (ev) => {
+        const c = ev.target && ev.target.closest ? ev.target.closest('#btnReqCancel') : null;
+        if (!c) return;
+        ev.preventDefault();
+        const f = document.getElementById('reqForm');
+        if (f) { f.hidden = true; f.innerHTML = ''; }
+        const nb = document.getElementById('btnReqNew');
+        if (nb) { try { nb.hidden = false; } catch (e) {} }
+      }, true);
+    } catch (e) {}
   } catch (e) {}
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.394';
+  const APP_VERSION = 'v10.395';
 
   const state = {
     devices: [],
@@ -13485,7 +13497,8 @@
       '<div class="mfield"><label>' + esc(T('reqText')) + '</label><textarea id="reqText" maxlength="1000" rows="4" placeholder="' + esc(T('reqTextPh')) + '"></textarea>' +
       '<div class="soon" id="reqCount">' + num(0) + ' / ' + num(1000) + '</div></div>' +
       (devs ? '<div class="mfield"><label>' + esc(T('reqLink')) + '</label><select id="reqDev"><option value="">' + esc(T('reqLinkNone')) + '</option>' + devs + '</select></div>' : '') +
-      '<button class="btn primary" id="btnReqSend" type="button"><span>' + esc(T('reqSend')) + '</span></button>';
+      '<div class="reqform-foot"><button class="btn primary" id="btnReqSend" type="button"><span>' + esc(T('reqSend')) + '</span></button>' +
+      '<button class="btn ghost" id="btnReqCancel" type="button"><span>' + esc(T('actCancel')) + '</span></button></div>';
   }
 
   function wireReqCard() {
@@ -16787,11 +16800,41 @@
     }
   }
 
+  /* v10.395: البحث بالعربي بيلاقي الإنجليزي والعكس (جالكسي ↔ Galaxy) */
+  const SEARCH_ALIAS = [
+    ['جالكسي', 'galaxy'], ['جلاكسى', 'galaxy'], ['سامسونج', 'samsung'], ['سامسونغ', 'samsung'],
+    ['ايفون', 'iphone'], ['آيفون', 'iphone'], ['ابل', 'apple'], ['أبل', 'apple'],
+    ['ريد مي', 'redmi'], ['ريدمي', 'redmi'], ['شاومي', 'xiaomi'], ['شياومي', 'xiaomi'],
+    ['انفينكس', 'infinix'], ['إنفينكس', 'infinix'], ['تكنو', 'tecno'], ['اوبو', 'oppo'], ['أوبو', 'oppo'],
+    ['فيفو', 'vivo'], ['ريلمي', 'realme'], ['ريالمي', 'realme'], ['هونر', 'honor'], ['نوكيا', 'nokia'],
+    ['بوكو', 'poco'], ['موتورولا', 'motorola'], ['ون بلس', 'oneplus'], ['ونبلس', 'oneplus'],
+    ['ايتل', 'itel'], ['لينوفو', 'lenovo'], ['هواوي', 'huawei'], ['بيكسل', 'pixel'],
+    ['ايباد', 'ipad'], ['تابلت', 'tab'], ['نوت', 'note'], ['الترا', 'ultra'], ['برو', 'pro']
+  ];
+  function searchVariants(term) {
+    const t0 = String(term || '').trim().toLowerCase();
+    if (!t0) return [];
+    const out = [t0];
+    SEARCH_ALIAS.forEach(([ar, en]) => {
+      const a = ar.toLowerCase(), e = en.toLowerCase();
+      if (t0.indexOf(a) >= 0) out.push(t0.split(a).join(e));
+      else if (t0.indexOf(e) >= 0) out.push(t0.split(e).join(a));
+      else if (a.indexOf(t0) === 0 || e.indexOf(t0) === 0) { out.push(a); out.push(e); }
+    });
+    return out.filter((v, i, arr) => v && arr.indexOf(v) === i);
+  }
+
   function searchResults(q) {
     const term = String(q || '').trim().toLowerCase();
     const out = { branches: [], members: [], records: [] };
     if (!term) return out;
-    const hit = (v) => String(v || '').toLowerCase().indexOf(term) >= 0;
+    const variants = searchVariants(term);
+    const hit = (v) => {
+      const s = String(v || '').toLowerCase();
+      if (!s) return false;
+      for (let i = 0; i < variants.length; i++) if (s.indexOf(variants[i]) >= 0) return true;
+      return false;
+    };
     out.branches = (state.branches || []).filter(b => hit(b.name) || hit(b.branchId));
     out.members = (state.admin.members || []).filter(m => hit(m.name) || hit(m.owner) || hit(m.employeeCode) || hit(m.branchName));
     out.records = (state.devices || []).filter(d => !d.deleted && (hit(d.imei1) || hit(d.imei2) || hit(d.serial) || hit(d.barcode) || hit(d.name)));
@@ -16839,7 +16882,23 @@
       };
       if (!openIt()) setTimeout(openIt, 600);   /* لو القايمة لسه بتتحمل */
     }));
-    $$('#searchOut [data-sd]').forEach(b => b.addEventListener('click', () => { closeSearch(); setTab('list'); openDetail(b.dataset.sd); }));
+    /* v10.395: نتيجة الجهاز بتفتح القايمة مركّزة على السجل نفسه (تمييز + سكرول) */
+    $$('#searchOut [data-sd]').forEach(b => b.addEventListener('click', () => {
+      const id = b.dataset.sd;
+      closeSearch();
+      setTab('list');
+      try { state.search = ''; } catch (e) {}
+      try { renderList(); } catch (e) {}
+      setTimeout(() => {
+        try {
+          const row = document.querySelector('#listBody [data-id="' + id + '"]');
+          if (!row) return;
+          row.classList.add('focusrec');
+          row.scrollIntoView({ block: 'center' });
+          setTimeout(() => { try { row.classList.remove('focusrec'); } catch (e) {} }, 2800);
+        } catch (e) {}
+      }, 320);
+    }));
     $$('#searchOut [data-more]').forEach(b => b.addEventListener('click', () => {
       const kind = b.dataset.more;
       closeSearch();
