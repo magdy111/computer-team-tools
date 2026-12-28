@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.388';
+  const APP_VERSION = 'v10.389';
 
   const state = {
     devices: [],
@@ -8669,6 +8669,32 @@
   }
 
   /* v10.348: سؤال «إلغاء» في وضع الدفعة — صورة واحدة ولا الدفعة كلها */
+  /* v10.389: تأكيد بسيط بنعم/إلغاء — لأي إجراء بيمسح داتا */
+  function askYesNo(text, yesLabel, onYes) {
+    let ov = document.getElementById('askOv');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'askOv';
+      ov.className = 'askov';
+      ov.hidden = true;
+      ov.innerHTML = '<div class="askcard"><div class="asktxt" id="askTxt"></div>'
+        + '<button type="button" class="askb" id="askA"></button>'
+        + '<button type="button" class="askb askdanger" id="askB"></button>'
+        + '<button type="button" class="askb askkeep" id="askC"></button></div>';
+      document.body.appendChild(ov);
+    }
+    const a = ov.querySelector('#askA'), b2 = ov.querySelector('#askB'), c = ov.querySelector('#askC');
+    ov.querySelector('#askTxt').textContent = text;
+    a.hidden = true;
+    b2.hidden = false;
+    b2.textContent = yesLabel || T('admOk');
+    c.hidden = false;
+    c.textContent = T('actCancel');
+    b2.onclick = () => { ov.hidden = true; try { onYes(); } catch (e) {} };
+    c.onclick = () => { ov.hidden = true; };
+    ov.hidden = false;
+  }
+
   function askCropCancel(onThis, onAll) {
     let ov = document.getElementById('askOv');
     if (!ov) {
@@ -13695,6 +13721,9 @@
   }
 
   function setLang(lang) {
+    /* v10.389: تغيير اللغة ما يرجّعش المستخدم لأول الصفحة */
+    const keepY = (window.pageYOffset || document.documentElement.scrollTop || 0);
+    const keepCard = (() => { try { const c = $('#settingsCard'); return c ? c.scrollTop : 0; } catch (e) { return 0; } })();
     I18N.set(lang);
     localStorage.setItem('imeilog.lang', lang);
     applyStatic();
@@ -13704,6 +13733,11 @@
     renderList(); renderSend(); refreshFields();
     try { learnPaint(); learnRender(); } catch (e) {}
     if (!$('#settings').hidden) openSettings();
+    try {
+      window.scrollTo(0, keepY);
+      const c2 = $('#settingsCard'); if (c2) c2.scrollTop = keepCard;
+      requestAnimationFrame(() => { try { window.scrollTo(0, keepY); const c3 = $('#settingsCard'); if (c3) c3.scrollTop = keepCard; } catch (e) {} });
+    } catch (e) {}
   }
 
   /* v10.268: أي عنصر عليه data-i18n بياخد نصه من الملف — سايدبار الإدارة وغيره */
@@ -13964,14 +13998,17 @@
       '<div class="sethead plain"><h2>' + esc(T('settings')) + '</h2><button class="setx" id="btnCloseSettings" type="button" aria-label="' + esc(T('close')) + '">\u00d7</button></div>' +
       settingsGroup(T('setGroupApp'),
         '<div class="setrow"><span>' + esc(T('language')) + '</span><span class="setseg"><button type="button" class="' + (lang === 'ar' ? 'on' : '') + '" data-lang="ar">AR</button><button type="button" class="' + (lang === 'en' ? 'on' : '') + '" data-lang="en">EN</button></span></div>' +
-        setRow(T('version'), APP_VERSION, 'version') + setDesc(T('dscVersion')) +
-        setRow(T('devicesSaved'), num(n), 'devices') + setDesc(T('dscDevices')) +
-        setRow(T('learned'), num((learnedCache || []).length), 'learned') +
+        setRow(T('version'), APP_VERSION) + setDesc(T('dscVersion')) +
+        setRow(T('devicesSaved'), num(n)) + setDesc(T('dscDevices')) +
+        setRow(T('learned'), num((learnedCache || []).length)) +
         setRow(T('corrLearned'), num(corrCount())) +
         setRow(T('regionsLearned'), num(regionCount())) +
+        setDesc(T('dscLearned')) +
         setBtn(T('corrClear'), 'btnClearCorr')) +
       settingsGroup(T('setGroupData'),
-        (myMember() ? setBtn(T('pinRow'), 'btnPinSet', '', 'pin') + setDesc(T('dscPin')) : '') +
+        (myMember()
+          ? setBtn(T('pinRow'), 'btnPinSet', '', 'pin') + setDesc(T('dscPin'))
+          : '<div class="setrow"><span>' + esc(T('pinRow')) + '</span><b class="setval">' + esc(T('pinNoMember')) + '</b></div>') +
         setBtn(T('trashRow', { n: num(trashList().length) }), 'btnTrash') +
         '<div class="setdesc" id="trashBox" hidden></div>' +
         setBtn(T('backup'), 'btnBackup', '', 'backup') + setDesc(T('dscBackup')) +
@@ -14013,9 +14050,24 @@
         box.hidden = false;
         box.innerHTML = list.map((x) => {
           const r = (x && x.rec) || {};
-          return '<div class="trashrow"><span>' + esc((r.name || r.code || '—') + ' · ' + (r.imei1 || '')) + '</span>' +
+          const last4 = String(r.imei1 || r.serial || '').replace(/\D/g, '').slice(-4);
+          const when = x && x.at ? ago(x.at) : '';
+          return '<div class="trashrow"><span>' + esc((r.name || r.code || '—') + (last4 ? ' · …' + last4 : '') + (when ? ' · ' + when : '')) + '</span>' +
             '<button type="button" class="trashundo" data-tid="' + esc(r.id || '') + '">' + esc(T('undo')) + '</button></div>';
         }).join('');
+        box.innerHTML += '<button type="button" class="trashclear" id="trashClear">' + esc(T('trashClear')) + '</button>';
+        const tc = box.querySelector('#trashClear');
+        if (tc) tc.addEventListener('click', () => {
+          askYesNo(T('trashClearAsk'), T('trashClearYes'), () => {
+            const keep = trashList();
+            try { localStorage.setItem(TRASH_KEY, '[]'); } catch (e) {}
+            toast(T('trashCleared'), false, T('undo'), () => {
+              try { localStorage.setItem(TRASH_KEY, JSON.stringify(keep)); } catch (e) {}
+              toast(T('undoDone')); openSettings();
+            });
+            openSettings();
+          });
+        });
         box.querySelectorAll('[data-tid]').forEach((b2) => b2.addEventListener('click', async () => {
           const ok = await trashRestore(b2.dataset.tid);
           toast(ok ? T('undoDone') : T('undoFail'), !ok);
@@ -14025,9 +14077,23 @@
     } catch (e) {}
     const bcc = $('#btnClearCorr');
     if (bcc) bcc.addEventListener('click', async () => {
-      const n = await clearBrandFixes();
-      toast(T('corrCleared', { n: num(n) }));
-      openSettings();
+      /* v10.389: مسح التصحيحات بيسأل الأول، وبعد المسح فيه «تراجع» بيرجّعهم */
+      await loadLearned();
+      const snap = (learnedCache || []).filter(x => String(x.key || '').indexOf('br:') === 0).map(x => Object.assign({}, x));
+      if (!snap.length) { toast(T('corrNone')); return; }
+      askYesNo(T('corrClearAsk', { n: num(snap.length) }), T('corrClearYes'), async () => {
+        const n = await clearBrandFixes();
+        openSettings();
+        toast(T('corrCleared', { n: num(n) }), false, T('undo'), async () => {
+          try {
+            await DB.putProfiles(snap);
+            learnedCache = null;
+            await loadLearned();
+            openSettings();
+            toast(T('undoDone'));
+          } catch (e) { toast(T('undoFail'), true); }
+        });
+      });
     });
     $('#btnCloseSettings').addEventListener('click', closeSettings);
     const pinBtn = $('#btnPinSet');
