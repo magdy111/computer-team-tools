@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.377';
+  const APP_VERSION = 'v10.378';
 
   const state = {
     devices: [],
@@ -4656,8 +4656,9 @@
       const u = youInfo() || {};
       const p = u.permissions || {};
       const owner = !!(u.ownerMember || p.admin);
-      if (owner || (p.viewTeam && p.viewTeamRecords)) return 'all';
-      if (p.viewTeam) return 'branch';
+      /* v10.378: كل الفروع للمالك بس — أي حد تاني بيتقفل على فرعه */
+      if (owner) return 'all';
+      if (p.viewTeam || p.viewTeamRecords) return 'branch';
     } catch (e) {}
     return 'mine';
   }
@@ -4825,6 +4826,13 @@
     }
 
     let html = '';
+    /* v10.378: عنوان الصفحة — «سجلات التيم» للمالك، «سجلاتك» للعضو */
+    try {
+      const u = youInfo() || {};
+      const isOwner = !!(u.ownerMember || (u.permissions && u.permissions.admin));
+      const rt = $('#recTitle');
+      if (rt) rt.textContent = isOwner ? T('recTitleTeam') : T('recTitleMine');
+    } catch (e) {}
     /* v10.330: مفتاح «فرعي / كل الفروع» — يظهر بس لما الصلاحية تسمح (viewTeamRecords) */
     try {
       if (recScopeAllowed() === 'all') {
@@ -12910,9 +12918,8 @@
     const id = m && (m.branchId || (m.branch && m.branch.branchId));
     /* v10.370: السيرفر لسه مابيرجّعش فرع لكل عضو — طالما الشاشة متفلترة على فرع واحد،
        السطر بيتشال خالص بدل «بدون فرع» تحت كل اسم */
-    const oneBranch = (state.admBranch && String(state.admBranch).trim()) ||
-      ((state.branches || []).length === 1 ? (state.branches[0] || {}).branchId : '');
-    if (!id) return oneBranch ? '' : T('brNoBranch');
+    /* v10.378: على شاشة الفريق مفيش «بدون فرع» خالص — السطر بيتشال لما مفيش فرع */
+    if (!id) return '';
     const en = (function () { try { return (I18N && I18N.lang) === 'en'; } catch (e) { return false; } })();
     /* v10.371: السيرفر بقى يرجّع branchName/branchNameEn مع كل عضو */
     if (m && m.branchName) return (en && m.branchNameEn) ? m.branchNameEn : m.branchName;
