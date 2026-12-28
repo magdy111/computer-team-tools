@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.396';
+  const APP_VERSION = 'v10.397';
 
   const state = {
     devices: [],
@@ -4684,12 +4684,11 @@
     } catch (e) {}
     return 'mine';
   }
+  /* v10.397: بكتين بس — «سجلاتي» و«سجلات التيم» (طلب مجدي). مفيش عرض بسجلات الفرع خالص */
   function recScopeNow() {
     const allowed = recScopeAllowed();
-    const want = state.recScope || allowed;
-    if (allowed === 'mine') return 'mine';
-    if (allowed === 'branch') return 'branch';
-    return want === 'branch' ? 'branch' : 'all';
+    if (allowed !== 'all') return 'mine';
+    return state.recScope === 'mine' ? 'mine' : 'all';
   }
   function myBranchId() {
     try { const u = youInfo() || {}; return String(u.branchId || ''); } catch (e) { return ''; }
@@ -4709,15 +4708,8 @@
     return false;
   }
   function inScope(d) {
-    const sc = recScopeNow();
-    if (sc === 'all') return true;
-    const mine = isMyRecord(d);
-    /* v10.382: سجلاتي أنا تظهر دايماً — حتى لو ملهاش فرع أو الفرع اتغيّر */
-    if (mine) return true;
-    if (sc === 'mine') return false;
-    const br = myBranchId();
-    if (!br) return true;
-    return String(d.branchId || '') === br;
+    if (recScopeNow() === 'all') return true;
+    return isMyRecord(d);
   }
   function filtered() {
     const q = state.search.trim().toLowerCase();
@@ -4883,15 +4875,14 @@
       return;
     }
 
-    /* v10.330: مفتاح «فرعي / كل الفروع» — يظهر بس لما الصلاحية تسمح (viewTeamRecords) */
+    /* v10.397: بكتين بس — «سجلاتي» دايماً، و«سجلات التيم» بس لو صلاحية يشوف سجلات التيم */
     try {
-      if (recScopeAllowed() === 'all') {
-        const cur = recScopeNow();
-        html += '<div class="chips tight" id="recScopeBar" style="margin:4px 0 10px">' +
-          '<button type="button" class="' + (cur === 'branch' ? 'on' : '') + '" data-scope="branch">' + esc(T('scopeBranch')) + '</button>' +
-          '<button type="button" class="' + (cur === 'all' ? 'on' : '') + '" data-scope="all">' + esc(T('scopeAll')) + '</button>' +
-          '</div>';
-      }
+      const cur0 = recScopeNow();
+      const teamOk = recScopeAllowed() === 'all';
+      html += '<div class="chips tight" id="recScopeBar" style="margin:4px 0 10px">' +
+        '<button type="button" class="' + (cur0 === 'mine' ? 'on' : '') + '" data-scope="mine">' + esc(T('scopeMine')) + '</button>' +
+        (teamOk ? '<button type="button" class="' + (cur0 === 'all' ? 'on' : '') + '" data-scope="all">' + esc(T('scopeTeam')) + '</button>' : '') +
+        '</div>';
     } catch (e) {}
     if (state.groupBy === 'brand') {
       const groups = new Map();
@@ -4933,7 +4924,7 @@
     body.innerHTML = html;
     try {
       $$('#recScopeBar button').forEach((b) => b.addEventListener('click', () => {
-        state.recScope = b.dataset.scope === 'branch' ? 'branch' : 'all';
+        state.recScope = b.dataset.scope === 'all' ? 'all' : 'mine';
         renderList();
       }));
     } catch (e) {}
@@ -4971,7 +4962,13 @@
     d.colour = rec.colour || '';
     d.barcode = rec.barcode || '';
     d.sr = [d.storage, d.ram].filter(Boolean).join('|');
-    Object.keys(FIELD_IDS).forEach(k => { const el = $(FIELD_IDS[k]); if (el) el.value = d[k] || ''; });
+    /* v10.397: الحقول كانت بتتفضّى لما setTab('scan') يعيد رسم الشاشة بعد ما نكتب القيم،
+       فالفورم كان بيفتح فاضي والتعديل بيمسح باقي الحقول. بنكتب القيم بعد الرسم وبعد أول فريم. */
+    const paintDraftValues = () => {
+      const dd = state.draft || {};
+      Object.keys(FIELD_IDS).forEach(k => { const el = $(FIELD_IDS[k]); if (el) el.value = dd[k] || ''; });
+      try { paintImei(); } catch (e) {}
+    };
     state.forceDup = false;
     state.forceName = false;
     state.suggestName = '';
@@ -4980,9 +4977,14 @@
     hideDupWarn();
     const bar = $('#editBar');
     if (bar) { bar.hidden = false; const t = $('#editBarTxt'); if (t) t.textContent = T('editBanner'); }
+    try { closeReviewSheet(); } catch (e) {}
     setTab('scan');
     setCamCollapsed(true);
+    paintDraftValues();
     refreshFields();
+    paintDraftValues();
+    requestAnimationFrame(() => { try { paintDraftValues(); } catch (e) {} });
+    setTimeout(() => { try { paintDraftValues(); } catch (e) {} }, 250);
     setSaveLabel();
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
