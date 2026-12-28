@@ -2306,6 +2306,8 @@ body:has(#reviewActions:not([hidden])) #screen-scan{padding-bottom:calc(var(--ta
 #colourChips button.cbtn{font-weight:800;border:1px solid rgba(255,255,255,.22)}
 #colourChips button.cbtn.on{box-shadow:0 0 0 2px rgba(255,255,255,.55) inset,0 6px 16px -8px #000}
 
-/* v10.461: جرس الإشعارات يشتغل والشيت مفتوح — الهيدر فوق الشيت، والكارت نفسه فوق الاتنين */
-header, .hdr, .top{position:relative;z-index:105}
-.sheet-modal .detail-card, .sheet-modal .sheet-card{position:relative;z-index:106}
+/* v10.461: جرس الإشعارات يشتغل والشيت مفتوح — الشريط العلوي فوق الشيت، والكارت فوقه */
+body:has(.sheet-modal:not([hidden])) .topbar{z-index:105}
+body:has(.sheet-modal:not([hidden])) .topbar .topactions{pointer-events:auto}
+.sheet-modal .detail-card, .sheet-modal .sheet-card, .sheet-modal .sheet-backdrop{position:relative}
+.sheet-modal .detail-card, .sheet-modal .sheet-card{z-index:106}
