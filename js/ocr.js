@@ -696,12 +696,35 @@
         }
       }
     } catch (e) {}
-    /* v10.262: نص اللابل نفسه («IMEI1» / «S/N» / «MODEL») ممنوع يتحول لكود موديل */
+    /* v10.262: نص اللابل نفسه («IMEI1» / «S/N» / «MODEL») ممنوع يتحول لكود موديل
+       v10.267: بغطي بدائل الـOCR — I تُقرأ 1/l/L/|/T، والمحارف ممكن تتباعد بمسافة أو نقطة:
+       IMET1 · 1MEI1 · IMEII · lMEI1 · IMEl1 · I M E I 1 */
     try {
       const m = String(out.model || '').trim();
-      if (m && /^(?:IMEI|MEID|S\/?N|SN|SERIAL|MODEL|MODE1|M0DEL|BARCODE|QR)\s*\d{0,2}$/i.test(m)) out.model = '';
+      if (m && looksLikeLabelText(m)) out.model = '';
     } catch (e) {}
     return out;
+  }
+
+  /* v10.267: نص اللابل مش كود موديل — ببدائل الـOCR المعروفة */
+  function looksLikeLabelText(v) {
+    const t = String(v || '');
+    if (!t) return false;
+    const sep = '[\\s._\\-/]*';
+    const i = '[I1lL|T]';           /* حرف I بأشكاله في القراءة */
+    const pats = [
+      i + sep + 'M' + sep + 'E' + sep + i,               /* IMEI */
+      i + sep + 'M' + sep + 'E' + sep + i + sep + i,     /* IMEII */
+      'M' + sep + 'E' + sep + i + sep + 'D',             /* MEID */
+      'S' + sep + 'N',                                    /* SN */
+      'S' + sep + 'E' + sep + 'R' + sep + i + sep + 'A' + sep + '[L1]', /* SERIAL */
+      'M' + sep + '[O0]' + sep + 'D' + sep + 'E' + sep + '[L1]',        /* MODEL */
+      'B' + sep + 'A' + sep + 'R' + sep + 'C' + sep + '[O0]' + sep + 'D' + sep + 'E',
+      'Q' + sep + 'R'
+    ];
+    const tail = sep + '\\d{0,3}';
+    const re = new RegExp('^(?:' + pats.join('|') + ')' + tail + '$', 'i');
+    return re.test(t);
   }
 
   function hasFields(f) {
