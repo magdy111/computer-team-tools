@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.487';
+  const APP_VERSION = 'v10.488';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -3619,6 +3619,17 @@
     nav.querySelectorAll('.dnav-i').forEach((b) => b.addEventListener('click', () => go(b.dataset.d)));
     try {
       const vEl = document.getElementById('dnavVer'); if (vEl) vEl.textContent = APP_VERSION;
+      /* v10.488: رقم النسخة ظاهر دايماً في القايمة (كان في شريط الديسكتوب بس) */
+      try {
+        let vm = document.getElementById('verMini');
+        const host = document.getElementById('screen-list');
+        if (!vm && host) {
+          vm = document.createElement('div');
+          vm.id = 'verMini'; vm.className = 'vermini';
+          host.appendChild(vm);
+        }
+        if (vm) vm.textContent = APP_VERSION;
+      } catch (e) {}
       /* v10.483: تقرير التحديث — بعد ما التطبيق يقوم، مرة واحدة لكل نسخة */
       setTimeout(() => { try { updReportOnce(); } catch (e) {} }, 5000);
     } catch (e) {}
@@ -5008,6 +5019,11 @@
   }
 
   async function saveDevice() {
+    /* v10.488: تحت الحد الأدنى = مفيش حفظ — رسالة عربية واضحة */
+    try {
+      const fu = $('#forceUpd');
+      if (fu && !fu.hidden) { toast(T('forceUpdTitle'), true); return; }
+    } catch (e) {}
     if (state.learnMode === true) {   /* وضع التعلّم: عينة بس */
       await learnCapture();
       /* v10.485: شيت تأكيد العيّنة ممكن يفتح بعد لحظة — بنستناه لحد ١.٥ ثانية قبل الحكم */

@@ -2371,3 +2371,5 @@ input::placeholder,textarea::placeholder{color:#8A9BAA !important;opacity:1 !imp
 .fixcol:active{background:rgba(61,220,132,.16);color:var(--accent);border-color:rgba(61,220,132,.4)}
 #colourChips.pickon{outline:2px solid rgba(61,220,132,.55);outline-offset:3px;border-radius:12px}
 /* v10.482: (تصليح بناء) لا تغيير بصري — النشرة دي لاختبار بناء Pages بعد إيقاف رفع الزيب */
+/* v10.488: سطر النسخة في القايمة — ظاهر على الموبايل كمان */
+.vermini{font-size:12px;color:var(--muted);text-align:center;padding:10px 0 calc(14px + var(--safe-b));opacity:.9;font-variant-numeric:tabular-nums}
