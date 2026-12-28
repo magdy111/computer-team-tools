@@ -14,7 +14,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.328';
+  const APP_VERSION = 'v10.330';
 
   const state = {
     devices: [],
@@ -4472,9 +4472,42 @@
     return T('brandOther');
   }
 
+  /* v10.329: العقد v42 — نطاق السجلات حسب الصلاحيات
+     مفيش viewTeam → سجلاتي · viewTeam بس → سجلات فرعي · viewTeamRecords → كل الفروع */
+  function recScopeAllowed() {
+    try {
+      const u = youInfo() || {};
+      const p = u.permissions || {};
+      const owner = !!(u.ownerMember || p.admin);
+      if (owner || (p.viewTeam && p.viewTeamRecords)) return 'all';
+      if (p.viewTeam) return 'branch';
+    } catch (e) {}
+    return 'mine';
+  }
+  function recScopeNow() {
+    const allowed = recScopeAllowed();
+    const want = state.recScope || allowed;
+    if (allowed === 'mine') return 'mine';
+    if (allowed === 'branch') return 'branch';
+    return want === 'branch' ? 'branch' : 'all';
+  }
+  function myBranchId() {
+    try { const u = youInfo() || {}; return String(u.branchId || ''); } catch (e) { return ''; }
+  }
+  function inScope(d) {
+    const sc = recScopeNow();
+    if (sc === 'all') return true;
+    const mine = !d.deviceId || d.deviceId === deviceId();
+    if (sc === 'mine') return mine;
+    const br = myBranchId();
+    if (mine) return true;
+    if (!br) return true;
+    return String(d.branchId || '') === br;
+  }
   function filtered() {
     const q = state.search.trim().toLowerCase();
     return state.devices.filter(d => {
+      if (!inScope(d)) return false;
       if (state.brand !== '*' && brandOf(d) !== state.brand) return false;
       if (state.newOnly && d.modelStatus !== 'new') return false;
       if (state.needsSet && d.modelStatus !== 'unset') return false;
@@ -4615,6 +4648,16 @@
     }
 
     let html = '';
+    /* v10.330: مفتاح «فرعي / كل الفروع» — يظهر بس لما الصلاحية تسمح (viewTeamRecords) */
+    try {
+      if (recScopeAllowed() === 'all') {
+        const cur = recScopeNow();
+        html += '<div class="chips tight" id="recScopeBar" style="margin:4px 0 10px">' +
+          '<button type="button" class="' + (cur === 'branch' ? 'on' : '') + '" data-scope="branch">' + esc(T('scopeBranch')) + '</button>' +
+          '<button type="button" class="' + (cur === 'all' ? 'on' : '') + '" data-scope="all">' + esc(T('scopeAll')) + '</button>' +
+          '</div>';
+      }
+    } catch (e) {}
     if (state.groupBy === 'brand') {
       const groups = new Map();
       shown.forEach(d => {
@@ -4653,6 +4696,12 @@
         esc(T('listMore', { n: num(rows.length - shown.length) })) + '</span></button>';
     }
     body.innerHTML = html;
+    try {
+      $$('#recScopeBar button').forEach((b) => b.addEventListener('click', () => {
+        state.recScope = b.dataset.scope === 'branch' ? 'branch' : 'all';
+        renderList();
+      }));
+    } catch (e) {}
     body.querySelectorAll('.dev').forEach(el => {
       el.addEventListener('click', (ev) => {
         const ab = ev.target.closest('[data-approve-model]');
@@ -9528,14 +9577,15 @@
     return T('agoDay', { n: num(Math.round(h / 24)) });
   }
 
-  const ADMIN_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode', 'viewTeam'];
-  const SERVER_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode', 'viewTeam'];
+  /* v10.329: العقد v42 — الصلاحية التامنة «يشوف سجلات التيم» (افتراضيًا مقفولة) */
+  const ADMIN_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode', 'viewTeam', 'viewTeamRecords'];
+  const SERVER_PERMS = ['view', 'edit', 'export', 'addMembers', 'changeCode', 'viewTeam', 'viewTeamRecords'];
   const ADMIN_PERMS_OWNER = SERVER_PERMS.concat(['admin']);   /* صلاحية «رئيس قسم» تظهر للمالك بس */
   state.admin = state.admin || { members: [], view: 'list', current: null };
   const PERM_LABEL = {
     view: 'permView', edit: 'permEdit', export: 'permExport', addMembers: 'permAdd', changeCode: 'permCode',
     viewTeam: 'permTeam', admin: 'permAdmin',
-    viewTeamRecords: 'permTeam', viewAllRecords: 'permView', viewLogs: 'permTeam', manageMembers: 'permAdd'
+    viewTeamRecords: 'permTeamRecords', viewAllRecords: 'permView', viewLogs: 'permTeam', manageMembers: 'permAdd'
   };
   function permLabel(k) {
     const key = PERM_LABEL[k];
