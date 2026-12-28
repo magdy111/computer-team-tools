@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.422';
+  const APP_VERSION = 'v10.423';
 
   const state = {
     devices: [],
@@ -5864,7 +5864,46 @@
   try { window.__receiveNativePhoto = receiveNativePhoto; } catch (e) {}
   try { window.addEventListener('devicelog:native-photo', (ev) => { receiveNativePhoto(ev && ev.detail && (ev.detail.dataUrl || ev.detail)); }); } catch (e) {}
 
+  /* v10.423: HEIC من الآيفون — بنحوّله JPEG على الجهاز قبل أي فك.
+     لو المتصفح مش قادر، رسالة واضحة وزرار يفتح صورة تانية، ومن غير أي حلقة إعادة. */
+  async function toJpegIfHeic(file) {
+    try {
+      if (!window.createImageBitmap) return null;
+      const bmp = await Promise.race([
+        createImageBitmap(file),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000))
+      ]);
+      const c = document.createElement('canvas');
+      c.width = bmp.width || 1; c.height = bmp.height || 1;
+      c.getContext('2d').drawImage(bmp, 0, 0);
+      const blob = await new Promise((res) => { try { c.toBlob(res, 'image/jpeg', 0.92); } catch (e) { res(null); } });
+      try { cover('img_heic_convert', { ok: !!blob, w: c.width, h: c.height }); } catch (e) {}
+      return blob || null;
+    } catch (e) {
+      try { cover('img_heic_convert', { ok: false, err: String((e && e.message) || e).slice(0, 40) }); } catch (er) {}
+      return null;
+    }
+  }
   function openCrop(file) {
+    if (!file) return;
+    const t0 = String(file.type || '').toLowerCase();
+    const nm = String(file.name || '');
+    cropState.fileType = t0;
+    const heic = /heic|heif/.test(t0) || /\.hei[cf]$/i.test(nm) || (!t0 && /\.hei/i.test(nm));
+    if (heic && !file.__converted) {
+      try { cover('img_heic_seen', { type: t0 || '', size: Number(file.size) || 0 }); } catch (e) {}
+      toJpegIfHeic(file).then((blob) => {
+        if (blob) {
+          let f2 = null;
+          try { f2 = new File([blob], (nm || 'photo') + '.jpg', { type: 'image/jpeg' }); } catch (e) { f2 = blob; }
+          try { f2.__converted = true; } catch (e) {}
+          openCrop(f2);
+        } else {
+          cropImgFail();
+        }
+      }).catch(() => { try { cropImgFail(); } catch (e) {} });
+      return;
+    }
     const url = URL.createObjectURL(file);
     /* v10.377: صور المعرض — مفيش زووم خالص: قص وبس */
     cropState.noZoom = true;
@@ -5886,8 +5925,20 @@
     $('#cropSel').hidden = true;
     const img = $('#cropImg');
     cropState.loadFailed = false;
+    cropState.failCount = 0;
+    cropState.failedOnce = false;
     try { setCropBusy(true); } catch (e) {}
+    /* v10.423: سقف ٣ ثواني لأي فتح صورة — الواجهة ما تتجمّدش أبدًا */
+    clearTimeout(cropState.openTimer);
+    cropState.openTimer = setTimeout(() => {
+      try {
+        if (img && img.complete && img.naturalWidth) return;
+        try { cover('img_open_timeout', { type: cropState.fileType || '', size: Number(file.size) || 0 }); } catch (e) {}
+        cropImgFail();
+      } catch (e) {}
+    }, 3000);
     img.onload = () => {
+      clearTimeout(cropState.openTimer);
       try { setCropBusy(false); } catch (e) {}
       if (!img.naturalWidth) { cropImgFail(); return; }
       if (!cropState.srcImg || cropState.srcIsRotated) {
@@ -5903,7 +5954,7 @@
       fitCrop();
       try { setTimeout(autoDetectCrop, 60); } catch (e) {}
     };
-    img.onerror = () => cropImgFail();
+    img.onerror = () => { clearTimeout(cropState.openTimer); cropImgFail(); };
     img.src = url;
     try { wireCropZoomBtn(); } catch (e) {}
     $('#crop').hidden = false;
@@ -5998,8 +6049,14 @@
 
   /* v10.193: صورة مش قابلة للفك (HEIC) — رسالة حقيقية مش «مفيش نص» */
   function cropImgFail() {
+    /* v10.423: كان بيتنفّذ ٢٨٨ مرة في ٢١٩ مللي وبيجمّد الواجهة — سقف ٣ محاولات وبعدها رسالة وبس */
+    cropState.failCount = (Number(cropState.failCount) || 0) + 1;
+    try { cover('img_decode_fail', { type: (cropState.fileType || ''), n: cropState.failCount }); } catch (e) {}
+    if (cropState.failCount > 3) return;
+    if (cropState.failedOnce) return;
+    cropState.failedOnce = true;
     cropState.loadFailed = true;
-    try { dlog('img_decode_fail', { type: (cropState.fileType || '') }); } catch (e) {}
+    try { dlog('img_decode_fail', { type: (cropState.fileType || ''), n: cropState.failCount }); } catch (e) {}
     /* v10.351: صورة تالفة = الشاشة تتقفل، رسالة واضحة، وزرار يفتح اختيار صورة تانية */
     try {
       const cw = $('#cropWhole'); if (cw) cw.disabled = true;
