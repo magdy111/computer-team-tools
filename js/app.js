@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.569';
+  const APP_VERSION = 'v10.570';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -12137,11 +12137,13 @@
         );
         return;
       }
-      /* v10.523f: «إلغاء» كان بيرجّع للكاميرا والقيم لسه متطبّقة — يعني بيحفظ وهو اسمه إلغاء.
-         دلوقتي بيمسح اللي اتقرا فعلًا (وفي وضع التعديل بيرجّع السجل زي ما كان). */
+      /* v10.570 (بلاغ ٨:٠٨): «إلغاء» كان بيمسح قراية كاملة — خمس حقول اتقرأت وتضيع.
+         القاعدة: الإلغاء **بيقفل شاشة القص بس**، والقراية اللي تمت بتفضل في الفورم.
+         المسح ليه زراره المنفصل («استرجاع ومسح») مش الإلغاء. */
       try {
-        if (state.editId) { clearDraft(); } else { clearDraft(); resetTransientState(); }
-        try { dlog('crop_cancelled', { had: Object.keys(state.draft || {}).filter((k) => state.draft[k]).length }); } catch (e) {}
+        const __kept = ['name', 'code', 'imei1', 'imei2', 'serial', 'storage', 'ram', 'colour', 'barcode']
+          .filter((k) => String((state.draft || {})[k] || '').trim()).length;
+        try { dlog('crop_cancelled', { kept: __kept, cleared: false }); } catch (e) {}
       } catch (e) {}
       closeCrop();
     });
