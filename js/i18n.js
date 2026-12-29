@@ -253,7 +253,7 @@
     fieldIdle: '—',
     /* v10.537 (مجدي ٢٩/١٢): البلاسهولدرز كانت أوصاف («15 رقم» / «السيريال») مش سامبلز.
        كل خانة بتاخد سامبل حقيقي من نوعها — بشكل جهاز حقيقي، عشان العضو يفهم المطلوب بالعين. */
-    phIdleName: 'Galaxy S25', phIdleCode: 'SM-S931B', phIdleImei: '350782283979008', phIdleSerial: 'RF9B22XW7T',
+    phIdleName: 'Galaxy S25', phIdleCode: 'SM-S931B', phIdleImei: '350782…9008', phIdleSerial: 'RF9B2…W7T',
     phIdleBarcode: 'الباركود', phIdleStorage: '128', phIdleRam: '8', phIdleSr: '128|8', phIdleColour: 'Titanium Black',
     readingNow: 'جارٍ قراءة جديدة…',
     readingLbl: 'بيقرا…',
@@ -1509,7 +1509,7 @@
     ocrFound: 'Read from the text: {x}',
     notCaught: 'not read',
     fieldIdle: '—',
-    phIdleName: 'Galaxy S25', phIdleCode: 'SM-S931B', phIdleImei: '350782283979008', phIdleSerial: 'RF9B22XW7T',
+    phIdleName: 'Galaxy S25', phIdleCode: 'SM-S931B', phIdleImei: '350782…9008', phIdleSerial: 'RF9B2…W7T',
     phIdleBarcode: 'Barcode', phIdleStorage: '128', phIdleRam: '8', phIdleSr: '128|8', phIdleColour: 'Titanium Black',
     readingNow: 'Reading a new device…',
     readingLbl: 'reading…',
