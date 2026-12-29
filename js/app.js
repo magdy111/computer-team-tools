@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.504';
+  const APP_VERSION = 'v10.506';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -8255,6 +8255,9 @@
     const modelVals = [];   /* v10.295: كل أكواد الموديل اللي اتقرت — الكامل أدق من المختصر */
     const pv = {};   /* v10.295: أصوات الأرقام الملتبسة (رقم واحد من غير لافتة) */
     const ivote = (k, v) => { if (!v) return; iv[k][v] = (iv[k][v] || 0) + 1; };
+    /* v10.505: النص الخام بيتجمع — عشان السعة والرام يتقروا منه مباشرة
+       مهما سقطت مرحلة tiles أو الصندوق */
+    const addRaw = (t) => { try { if (t) out.rawText = String(out.rawText || '') + '\n' + String(t); } catch (e) {} };
     const merge = (f) => {
       if (!f) return;
       if (f.serial) voteSerial(f.serial);
@@ -8298,7 +8301,7 @@
         if (box.textDensity) boostContrast(bcv);
         /* v10.295: الملصق المعدول مش محتاج تدوير — التدوير بيختار قراءة أوحش بنتيجة أعلى */
         const oBox = await ocrT(bcv, { rotations: !box.textDensity, confirm: false, target: 1600 });
-        merge(oBox && oBox.fields);
+        merge(oBox && oBox.fields); addRaw(oBox && oBox.text);
         logEvent('read_stage', { stage: useFrame ? 'frame' : 'box', w: bw, h: bh, ms: Date.now() - t0, got: !!(oBox && oBox.fields && oBox.fields.imei1) });
       }
     } catch (e) { /* القراءة الكاملة فشلت — السطور هتكمّل */ }
@@ -8315,7 +8318,7 @@
           fx.imageSmoothingQuality = 'high';
           fx.drawImage(still.src, 0, 0, still.w, still.h, 0, 0, fc.width, fc.height);
           const oFull = await ocrT(fc, { confirm: false, target: 1600 });
-          merge(oFull && oFull.fields);
+          merge(oFull && oFull.fields); addRaw(oFull && oFull.text);
           logEvent('read_stage', { stage: 'frame_small_box', frac: +areaFrac.toFixed(2), got: !!(oFull && oFull.fields && (oFull.fields.imei1 || oFull.fields.imei2)), ms: Date.now() - t0 });
         }
       } catch (e) {}
@@ -8339,7 +8342,7 @@
             try { tx.drawImage(still.src, tx0, ty0, tw, th, 0, 0, tc.width, tc.height); } catch (e) { continue; }
             if (box.textDensity) boostContrast(tc);
             const o = await ocrT(tc, { rotations: false, confirm: false, target: 1600 });
-            merge(o && o.fields);
+            merge(o && o.fields); addRaw(o && o.text); addRaw(o && o.text);
           }
         }
         logEvent('read_stage', { stage: 'tiles', ms: Date.now() - t0, got: !!(out.fields.imei1 || out.fields.imei2) });
@@ -8368,7 +8371,7 @@
             try { x5.drawImage(still.src, rr.x0, rr.y0, w2, h2, 0, 0, c5.width, c5.height); } catch (e) { continue; }
             boostContrast(c5);
             const o5 = await ocrT(c5, { rotations: false, confirm: false, target: 1600 });
-            merge(o5 && o5.fields);
+            merge(o5 && o5.fields); addRaw(o5 && o5.text);
           }
           logEvent('read_stage', { stage: 'anchor_retry', got: !!(out.fields.imei1 || out.fields.serial), ms: Date.now() - t0 });
         }
@@ -8389,7 +8392,7 @@
       try { cx2.drawImage(still.src, box.vx + cc[0] * box.vw, box.vy + cc[1] * box.vh, cw, ch, 0, 0, c2.width, c2.height); } catch (e) { continue; }
       try {
         const o = await ocrT(c2, { rotations: false, confirm: false, target: 1200 });
-        merge(o && o.fields);
+        merge(o && o.fields); addRaw(o && o.text);
       } catch (e) {}
     }
     // ٤) لو لسه فيه حقول أساسية ناقصة: نقرا السطور واحدة واحدة
@@ -8410,7 +8413,7 @@
       if (box.textDensity || allRows) boostContrast(c);
       try {
         const o = await ocrT(c, { rotations: false, confirm: false, target: 1200 });
-        merge(o && o.fields);
+        merge(o && o.fields); addRaw(o && o.text);
       } catch (e) { /* سطر واحد فشل مش يوقف الباقي */ }
     }
     /* v10.295: الحسم من التصويت + منع نفس الرقم في الخانتين */
@@ -8563,6 +8566,29 @@
     } catch (e) {}
     dlog('fields', { imei1: out.fields.imei1, imei2: out.fields.imei2, model: out.fields.model, serial: out.fields.serial ? 'yes' : '', ms: Date.now() - t0 });
     step('match', 85);
+    /* v10.505: السعة والرام من النص الخام مباشرة — مش مربوطين بأي مرحلة ممكن تسقط.
+       «64GB 4B» على علب إنفينكس كان بيضيع لأن مرحلة tiles بترجع got:false. */
+    try {
+      /* v10.506: تشخيص كامل — بنسجّل هل الكود اشتغل، وحجم النص، ومقتطف حوالين أي GB/TB */
+      const __rt = String(out.rawText || '');
+      const __snips = [];
+      try {
+        const re = /(GB|TB)/gi; let m2;
+        while ((m2 = re.exec(__rt)) && __snips.length < 4) {
+          __snips.push(__rt.slice(Math.max(0, m2.index - 24), Math.min(__rt.length, m2.index + 26)).replace(/\s+/g, ' '));
+        }
+      } catch (e) {}
+      dlog('capacity_raw', { fired: true, needStorage: !out.fields.storage, needRam: !out.fields.ram,
+        textLen: __rt.length, gbSnips: __snips, hasGb: /GB|TB/i.test(__rt) });
+      if ((!out.fields.storage || !out.fields.ram) && __rt) {
+        const pr = window.OCR && window.OCR.parse ? window.OCR.parse(__rt) : null;
+        if (pr) {
+          if (!out.fields.storage && pr.storage) out.fields.storage = pr.storage;
+          if (!out.fields.ram && pr.ram) out.fields.ram = pr.ram;
+          dlog('capacity_parsed', { storage: pr.storage || '', ram: pr.ram || '', from: 'rawText', len: __rt.length });
+        }
+      }
+    } catch (e) {}
     out.brand = labelBrand(out.fields);
     step('done', 100);
     out.ms = Date.now() - t0;
