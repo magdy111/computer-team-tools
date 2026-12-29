@@ -20229,22 +20229,40 @@
       exportedAt: new Date().toISOString()
     };
     const txt = JSON.stringify({ head: head, events: dlogBuf || [] }, null, 1);
-    try {
-      const blob = new Blob([txt], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      const lname = 'DeviceLog-log-' + new Date().toISOString().slice(0, 10) + '.json';
-      a.download = lname;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
-      dlog('log_export', { bytes: txt.length, file: lname });
-      /* v10.523: الرسالة بتقول الملف اللي اتنزل، مش «تم» بس */
-      toast(T('logSavedNamed', { f: lname }));
-    } catch (e) {
-      toast(T('logFail'), true);
-    }
+    /* v10.548 (طلب مجدي ٢٩/١٢ ٧:٠١م): «خلي اللوج ينزل في ملف سهل أشاركه ليم».
+       المحتوى زي ما هو بالحرف (٦٠٠ حدث) — اللي بيتغيّر اسم الملف وطريقة التسليم بس. */
+    const lname = 'DeviceLog-' + new Date().toISOString().slice(0, 10) + '-' + String(APP_VERSION || '').replace(/[^0-9A-Za-z.\-]/g, '') + '.json';
+    const __dlFallback = () => {
+      try {
+        const url = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+        const a = document.createElement('a');
+        a.href = url; a.download = lname;
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
+        dlog('log_export', { bytes: txt.length, file: lname, via: 'download' });
+        toast(T('logSavedNamed', { f: lname }));
+      } catch (e) { toast(T('logFail'), true); }
+    };
+    (async () => {
+      /* شير شيت iOS في خطوة واحدة، والتنزيل احتياطي لو الشير مش مدعوم أو اتلغى */
+      try {
+        const file = new File([txt], lname, { type: 'application/json' });
+        if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+          try {
+            await navigator.share({ files: [file], title: lname });
+            dlog('log_export', { bytes: txt.length, file: lname, via: 'share' });
+            return;
+          } catch (e) {
+            if (e && (e.name === 'AbortError')) { dlog('log_share_cancel', {}); return; }
+            dlog('log_share_fail', { err: String((e && e.name) || e).slice(0, 30) });
+          }
+        } else {
+          dlog('log_share_unsupported', { canShare: !!(navigator.canShare) });
+          toast(T('logShareNo'));
+        }
+      } catch (e) {}
+      __dlFallback();
+    })();
   }
 
   /* ---------- السجل اليومي: عدّادات بس، من غير أي IMEI أو سيريال أو أسماء ---------- */
