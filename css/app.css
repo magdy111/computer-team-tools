@@ -2675,3 +2675,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   #app,main,#scanScreen,#screen-scan{height:auto !important;min-height:0 !important;overflow:visible !important}
   #scanForm,#fieldsCard{margin-bottom:110px}
 }
+
+/* v10.583: شيبس اللون عناصر <button> مش .chip — الكهرماني بيتطبق على الاتنين */
+#colourChips button.picked{background:rgba(226,178,96,.18) !important;border-color:rgba(226,178,96,.55) !important;color:rgb(226,178,96) !important}

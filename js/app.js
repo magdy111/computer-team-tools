@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.582';
+  const APP_VERSION = 'v10.583';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -675,7 +675,8 @@
     setTxt('#lCode', T('lCode'));
     setTxt('#lName', T('lName'));
     setTxt('#lImei1', T('lImei1'));
-    setHtml('#lImei2', T('lImei2') + ' <small>' + T('lImei2Opt') + '</small>');
+    /* v10.583 (أمر ٨:٥٤): كل الحقول إلزامية — مفيش «(اختياري)» */
+    { const __l2 = $('#lImei2'); if (__l2) __l2.textContent = T('lImei2'); }
     setTxt('#lSerial', T('lSerial'));
     setTxt('#lSR', isIphone() ? T('lStorage') : T('lSR'));
     setTxt('#lColour', T('lColour'));
@@ -3665,7 +3666,10 @@
        الموديل اللي مالوش ألوان موثّقة = مفيش شرائح، والكتابة بإيد. */
     const own = coloursFor(state.draft.name);
     const exact = !!(own && own.length);
-    const list = exact ? own.slice() : [];
+    /* v10.583 (بلوكر اللون ٨:٥٤): لو الموديل مش معروف مفيش شيبس، والخانة read-only
+       و«صحّح» مخفي — يعني اللون مقفول تمامًا. لازم طريق: قايمة عامة لما مفيش كتالوج. */
+    const GENERIC = ['أسود', 'أبيض', 'فضي', 'رمادي', 'أزرق', 'أخضر', 'أحمر', 'ذهبي', 'بنفسجي', 'برتقالي', 'وردي', 'أصفر'];
+    const list = exact ? own.slice() : GENERIC.slice();
     const cur = String(state.draft.colour || '').trim();
     /* v10.457: الموديل اللي له ألوان موثقة ميتحطش فيها لون محفوظ من موديل تاني */
     if (cur && !exact && list.indexOf(cur) < 0) list.push(cur);
@@ -4280,7 +4284,7 @@
         ['#storageChips', '#ramChips', '#colourChips'].forEach((sel) => {
           document.querySelectorAll(sel + ' .chip').forEach((c) => c.classList.remove('picked'));
         });
-        document.querySelectorAll('#storageChips .chip,#ramChips .chip,#colourChips .chip').forEach((c) => {
+        document.querySelectorAll('#storageChips .chip,#ramChips .chip,#colourChips button').forEach((c) => {
           if (String(c.textContent || '').indexOf(String((state.draft || {})[k] || '')) >= 0) c.classList.add('picked');
         });
       } catch (e) {}
@@ -4414,6 +4418,11 @@
   }
   function paintPickedChips() {
     try {
+      /* v10.583: الشيب بياخد `on` مش `picked` — بنوحّد الاتنين */
+      document.querySelectorAll('#storageChips .chip,#ramChips .chip,#colourChips button').forEach((c) => {
+        if (c.classList.contains('on') && !c.classList.contains('picked')) c.classList.add('picked');
+        if (!c.classList.contains('on') && c.classList.contains('picked')) c.classList.remove('picked');
+      });
       const d = state.draft || {};
       [['storageChips', 'storage'], ['ramChips', 'ram'], ['colourChips', 'colour']].forEach(([id, k]) => {
         const val = String(d[k] || '');
@@ -4426,13 +4435,14 @@
   }
   try {
     document.addEventListener('click', (ev) => {
-      const c = ev.target && ev.target.closest ? ev.target.closest('#storageChips .chip,#ramChips .chip,#colourChips .chip') : null;
+      const c = ev.target && ev.target.closest ? ev.target.closest('#storageChips .chip,#ramChips .chip,#colourChips .chip,#colourChips button') : null;
       if (!c) return;
       const host = c.parentElement ? c.parentElement.id : '';
       const k = host === 'storageChips' ? 'storage' : host === 'ramChips' ? 'ram' : 'colour';
       setTimeout(() => { try { markSrc(k, 'pick'); paintPickedChips(); } catch (e) {} }, 30);
     }, true);
   } catch (e) {}
+  try { setTimeout(() => { try { renderChips(); } catch (e) {} }, 1200); } catch (e) {}
   function updateCounts() {
     try { wireFieldTools(); } catch (e) {}
     /* v10.575: «صحّح» يظهر بس لما فيه لون، وخانة اللون قراية/شيبس مش كتابة */
