@@ -2734,3 +2734,19 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
 
 /* v10.589b: #fSR كان ١٤.٥ — الخط الرابع ثابت */
 @media (max-width:400px){ #fSR{font-size:14px !important} }
+
+/* v10.590: عنوان الكارت سطر واحد، الليبل عرضه كامل، وأربع مقاسات على ١٥٨٦ كمان */
+@media (max-width:400px){
+  #fieldsCard .cardhead-t{white-space:nowrap !important;overflow:visible !important;font-size:16px !important;line-height:1.15 !important}
+  .field > label{max-width:none !important;flex:0 0 auto !important;white-space:nowrap !important;
+    overflow:visible !important;text-overflow:clip !important;font-size:12px !important}
+  .field > input{min-width:0 !important;flex:1 1 auto !important}
+}
+@media (min-width:1024px){
+  #screen-scan .cardhead-t,#screen-scan .card-title{font-size:16px !important}
+  #screen-scan .field > label{font-size:14px !important}
+  #screen-scan .field > input,#screen-scan #fSR,#screen-scan button,#screen-scan .chip{font-size:14px !important}
+  #screen-scan .chip,#screen-scan small,#screen-scan .cnt-badge,#screen-scan .note,#screen-scan .fhint{font-size:12px !important}
+  #screen-scan .brand-text h1{font-size:24px !important}
+  #screen-scan h2,#screen-scan .rvTitle{font-size:18px !important}
+}
