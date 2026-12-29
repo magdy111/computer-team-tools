@@ -16824,6 +16824,8 @@
     const st = String((d && (d.status || d.error)) || '').trim();
     const left = d && Number(d.attemptsLeft);
     if (st === 'pin_required') return (d && d.pinSet === false) ? T('pinNeedSet') : T('pinNeedEnter');
+    /* v10.546 (REG-212): pending_approval مكنش له حالة هنا، فالدالة كانت ترجّع '' والشاشة تفضل ساكتة */
+    if (st === 'pending_approval' || st === 'pending') return T('joinPending');
     if (st === 'code_claimed') return T('codeClaimedMsg');
     if (st === 'bad_pin') return T('pinLen');
     if (st === 'weak_pin') {
@@ -16923,6 +16925,16 @@
         /* نفس الحالة: الرقم مش مقبول — السبب من السيرفر، وممنوع شاشة ساكتة */
         gateStatSay(entryStatusMsg(d) || T('pinWrong'), true);
         if (btn) btn.disabled = false;
+        return;
+      }
+      /* v10.546 (REG-212): الانتظار بيتعامل **قبل** ok:false — وإلا العضو الجديد بياخد شاشة ساكتة */
+      if (d && (d.status === 'pending_approval' || d.pending === true || d.status === 'pending')) {
+        try { setJoinPending(true); } catch (e) {}
+        joinState = 'pending';
+        try { startJoinPoll(); } catch (e) {}
+        try { renderTeamScreen(); } catch (e) {}
+        gateStatSay(T('joinPendingMsg'), true);
+        try { dlog('pin_pending', { http: res.status, status: d.status || null }); } catch (e) {}
         return;
       }
       if (d && d.ok === false) { gateStatSay(entryStatusMsg(d), true); if (btn) btn.disabled = false; return; }
