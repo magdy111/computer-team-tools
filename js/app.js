@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.536';
+  const APP_VERSION = 'v10.538';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -3904,6 +3904,28 @@
   }
   /* v10.537: جهاز غير مربوط بعضو = مفيش بولينج. اللوج على جهاز غير مربوط كان بيعمل
      ٧٤ نداء 403 في جلسة واحدة (إشعارات ٤٤ · /log ١٧ · /models ١٠ · /learning ٣). */
+  /* v10.539 (سؤال مجدي ٢٩/١٢): وضع الكمبيوتر بيتعرف من الجهاز نفسه مش من العرض بس.
+     لابتوب ١٠٢٤ = مكتبي · تابلت ١٠٢٤ = لمس. المعيار: مؤشر دقيق + hover + مفيش شاشة لمس. */
+  function deskPointer() {
+    try {
+      const fine = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+      const hover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+      const touch = (navigator.maxTouchPoints || 0) > 0;
+      return !!(fine && hover && !touch);
+    } catch (e) { return false; }
+  }
+  function applyDeviceMode() {
+    try {
+      const d = deskPointer();
+      document.documentElement.classList.toggle('desk', d);
+      document.documentElement.classList.toggle('touch', !d);
+      if (state.__modeLogged !== d) {
+        state.__modeLogged = d;
+        dlog('device.mode', { mode: (d ? 'desktop' : 'touch'), width: window.innerWidth, pointer: (window.matchMedia && window.matchMedia('(pointer: fine)').matches ? 'fine' : 'coarse'), touchPoints: (navigator.maxTouchPoints || 0) });
+      }
+      return d;
+    } catch (e) { return false; }
+  }
   function memberLinkedNow() {
     try { const m = myMember() || {}; return !!(m && m.memberId); } catch (e) { return false; }
   }
@@ -3911,7 +3933,7 @@
     if (state.tab !== name) haptic('nav');
     state.tab = name;
     /* v10.534 (علامة ١٢): screen.open — screen · size · state */
-    try { dlog('screen.open', { screen: String(name || ''), size: (window.innerWidth < 800 ? 'narrow' : 'wide'), state: (document.visibilityState || null) }); } catch (e) {}
+    try { dlog('screen.open', { screen: String(name || ''), size: (deskPointer() ? 'desktop' : 'touch'), state: (document.visibilityState || null) }); } catch (e) {}
     /* v10.358: شريط المعاينة جزء من الهيكل الثابت — يترسم مع كل تنقل، مش على «الفريق» بس */
     try { paintPreviewBar(); } catch (e) {}
     $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
@@ -15092,7 +15114,7 @@
     /* v10.534: admin.gate — gate · layout · role */
     try {
       const __m = myMember() || {};
-      dlog('admin.gate', { gate: (canAdmin() ? (needCodeNow() ? 'code' : 'open') : 'blocked'), layout: (window.innerWidth < 800 ? 'narrow' : 'wide'), role: String(__m.role || '') || null });
+      dlog('admin.gate', { gate: (canAdmin() ? (needCodeNow() ? 'code' : 'open') : 'blocked'), layout: (deskPointer() ? 'desktop' : 'touch'), role: String(__m.role || '') || null });
     } catch (e) {}
     if (!canAdmin() || needCodeNow()) {
       state.admin.needCode = needCodeNow();
@@ -19189,6 +19211,7 @@
     window.addEventListener('online', () => { autoSync(); sendDailyLog(); retryPendingLog(); });
     setTimeout(() => sendDailyLog(), 8000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) autoSync(); });
+    try { applyDeviceMode(); window.addEventListener('resize', applyDeviceMode); if (window.matchMedia) { try { window.matchMedia('(pointer: fine)').addEventListener('change', applyDeviceMode); } catch (e) {} } } catch (e) {}
     window.addEventListener('popstate', () => {
       const el = $('#settings');
       if (el && !el.hidden) { el.hidden = true; lockBody(false); }
