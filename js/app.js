@@ -11322,11 +11322,15 @@
             /* ٢) بار: 4GB | 128GB — الأول رام والتاني سعة */
             m = /(\d{1,4})\s*(?:GB|G)\s*[|/]\s*(\d{1,4})\s*(?:GB|G)/.exec(t);
             if (m) return { sto: m[2], ram: m[1], shape: 'bar' };
-            /* ٣) إنفينكس: 64+4 B — الأول سعة والتاني رام */
+            /* ٣) إنفينكس: 64+4 B — الأول سعة والتاني رام.
+               v10.547 (مدخلات مباشرة ٢٩/١٢): «64+4Bh» و«256+8Bd» بدون مسافة كانوا بيترفضوا. */
+            m = /(\d{1,4})\s*\+\s*(\d{1,2})\s*B[dh]\b/.exec(t);
+            if (m) return { sto: m[1], ram: m[2], shape: 'plus' };
             m = /(\d{1,4})\s*\+\s*(\d{1,2})\s*[A-Z]?[a-z]?/.exec(t);
             if (m) return { sto: m[1], ram: m[2], shape: 'plus' };
             /* ٤) سعة صريحة لوحدها — رام مش من رقم سايب */
-            const gbs = t.match(/\d{1,4}\s*(?:GB|TB)\b/g) || [];
+            /* v10.547: الـOCR بيقرا B كـR — «64GR» سعة صحيحة. G[BR] مقبول. */
+            const gbs = t.match(/\d{1,4}\s*(?:G[BR]|TB)\b/g) || [];
             if (gbs.length === 1) return { sto: (gbs[0].match(/\d{1,4}/) || [''])[0], ram: '', shape: 'gb' };
             if (gbs.length >= 2) return { sto: '', ram: '', shape: 'ambiguous' };
             return { sto: '', ram: '', shape: '' };
