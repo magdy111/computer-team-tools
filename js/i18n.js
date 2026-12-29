@@ -251,8 +251,10 @@
     ocrFound: 'تمت قراءة من النص: {x}',
     notCaught: 'لم يُقرأ بعد',
     fieldIdle: '—',
-    phIdleName: 'اسم الموديل', phIdleCode: 'كود الموديل', phIdleImei: '15 رقم', phIdleSerial: 'السيريال',
-    phIdleBarcode: 'الباركود', phIdleStorage: 'مثال 128', phIdleRam: 'مثال 8', phIdleSr: 'مثال 128|8', phIdleColour: 'مثال أزرق',
+    /* v10.537 (مجدي ٢٩/١٢): البلاسهولدرز كانت أوصاف («15 رقم» / «السيريال») مش سامبلز.
+       كل خانة بتاخد سامبل حقيقي من نوعها — بشكل جهاز حقيقي، عشان العضو يفهم المطلوب بالعين. */
+    phIdleName: 'Galaxy S25', phIdleCode: 'SM-S931B', phIdleImei: '350782…9008', phIdleSerial: 'RF9B2…W7T',
+    phIdleBarcode: 'الباركود', phIdleStorage: '128', phIdleRam: '8', phIdleSr: '128|8', phIdleColour: 'Titanium Black',
     readingNow: 'جارٍ قراءة جديدة…',
     readingLbl: 'بيقرا…',
     savedHoldBtn: 'اتحفظ ✓ — صوّر اللي بعده',
@@ -1507,8 +1509,8 @@
     ocrFound: 'Read from the text: {x}',
     notCaught: 'not read',
     fieldIdle: '—',
-    phIdleName: 'Model name', phIdleCode: 'Model code', phIdleImei: '15 digits', phIdleSerial: 'Serial',
-    phIdleBarcode: 'Barcode', phIdleStorage: 'e.g. 128', phIdleRam: 'e.g. 8', phIdleSr: 'e.g. 128|8', phIdleColour: 'e.g. Blue',
+    phIdleName: 'Galaxy S25', phIdleCode: 'SM-S931B', phIdleImei: '350782…9008', phIdleSerial: 'RF9B2…W7T',
+    phIdleBarcode: 'Barcode', phIdleStorage: '128', phIdleRam: '8', phIdleSr: '128|8', phIdleColour: 'Titanium Black',
     readingNow: 'Reading a new device…',
     readingLbl: 'reading…',
     savedHoldBtn: 'Saved ✓ - scan the next',
