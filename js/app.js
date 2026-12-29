@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.547';
+  const APP_VERSION = 'v10.548';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -20654,7 +20654,16 @@
       rows: rec.rows || 0, ver: rec.v || '', pf: rec.pf || '', w: rec.w || 0, h: rec.h || 0,
       stages: rec.st || {}, errors: [], events: []
     };
-    try { if (JSON.stringify(out).length > 1900) { out.stages = {}; } } catch (e) {}
+    /* v10.548 (تدقيق المختبر ٢٩/١٢): التقرير كان بيبعت events:[] دايمًا، فعلامات
+       crop_ocr_scale · storageReview · rotWin كانت في الباندل ومش قابلة للقياس.
+       بنبعت آخر ١٢٠ سطر من dlogBuf زي ما التقرير اليدوي بيعمل. */
+    try {
+      out.events = (dlogBuf || []).slice(-120).map((x) => ({ t: x.t, ev: x.ev, d: x.d }));
+    } catch (e) { out.events = []; }
+    try {
+      if (JSON.stringify(out).length > 24000) out.events = out.events.slice(-40);
+      if (JSON.stringify(out).length > 24000) out.stages = {};
+    } catch (e) {}
     return out;
   }
   async function capSend(rec) {
