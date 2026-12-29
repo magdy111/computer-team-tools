@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.584';
+  const APP_VERSION = 'v10.585';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4458,7 +4458,8 @@
         }
         ['fName', 'fImei1', 'fImei2', 'fSerial', 'fBarcode', 'fCode', 'fSR', 'fColour'].forEach((id) => {
           const el = document.getElementById(id);
-          if (el) el.setAttribute('placeholder', 'لم يتم التعرف');
+          /* v10.585 (قياس ٩:٠٩): الحقل الفاضي يبقى فاضي — مفيش نص وهمي بيتقرا كقيمة */
+          if (el) el.setAttribute('placeholder', '');
         });
       } catch (e) {}
     }, 900);
@@ -4486,6 +4487,7 @@
       const __fb = $('#btnFixColour');
       if (__fb) { __fb.hidden = !__c; __fb.style.display = __c ? '' : 'none'; }
       const __fc = $('#fColour'); if (__fc) __fc.readOnly = true;
+      ['#fSR', '#fStorage', '#fRam'].forEach((sel) => { const e = $(sel); if (e) e.readOnly = true; });
       document.querySelectorAll('#dnavTabs .dnav-tab').forEach((t) => {
         const k = t.getAttribute('data-mirror');
         const real = document.querySelector('.tabbar .tab[data-tab="' + k + '"]');
@@ -4500,7 +4502,9 @@
     /* v10.561 (أوردر مجدي ٧:٣٣): العدّاد ٨ حقول، و«مش موجود» بتتحسب مكمّلة،
        والقيمة اللي مش متأكد منها مبتتحسبش. */
     let done = 0;
-    const has = (k) => srcOf(k) === 'absent' || (String((d && d[k]) || '').trim().length > 0 && !(state.unsure && state.unsure[k]));
+    /* v10.585 (قياس ٩:٠٩): الاسم السوقي متعبّي والعدّاد «0 من 8» — القيمة المقروءة
+       بتتحسب حتى لو عليها علامة «مش متأكد»، والعلامة بتفضل ظاهرة على الحقل. */
+    const has = (k) => srcOf(k) === 'absent' || (String((d && d[k]) || '').trim().length > 0 && (srcOf(k) === 'read' || srcOf(k) === 'pick' || !(state.unsure && state.unsure[k])));
     ['name', 'imei1', 'imei2', 'serial', 'barcode', 'code', 'colour'].forEach((k) => { if (has(k)) done++; });
     if (has('storage') || has('ram')) done++;
     /* v10.350: LRM عشان الترتيب ميتقلبش في RTL («5 من 0») */
