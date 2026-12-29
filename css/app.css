@@ -2796,3 +2796,40 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   #screen-scan .field > input,#screen-scan #fSR{font-size:16px !important}
   #screen-scan small,#screen-scan .cnt-badge,#screen-scan .note{font-size:12px !important}
 }
+
+/* ===== v10.596 (كسر على تليفون مجدي ٩:٥١): الصف ٥٦ والمحتوى جوّاه. flex + overflow = مفيش طفح ===== */
+@media (max-width:430px){
+  .field{display:flex !important;flex-direction:row-reverse !important;align-items:center !important;
+    height:56px !important;min-height:56px !important;max-height:56px !important;
+    padding:0 12px !important;gap:8px !important;overflow:hidden !important;position:relative !important}
+  .field > label{order:1;flex:0 0 auto;max-width:44% !important;font-size:12px !important;
+    white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;line-height:1 !important}
+  .field > input{order:2;flex:1 1 auto;min-width:0 !important;font-size:16px !important;line-height:1 !important;
+    border:0 !important;background:transparent !important;padding:0 !important;text-align:end;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .field .fshoot{order:3;flex:0 0 auto;height:32px !important;min-height:32px !important;max-height:32px !important;
+    padding:0 10px !important;font-size:12px !important;border-radius:12px !important}
+  .field .fab{order:4;flex:0 0 auto;font-size:12px !important;white-space:nowrap}
+  .field .pickbtn,.field .ok{order:5;position:static !important;flex:0 0 auto;width:20px;height:20px}
+  .field .fhint{display:none !important}
+}
+
+/* v10.596b: الصف مزدحم بأربع أزرار — على الموبايل: «صوّر» + الليبل + القيمة + علامة ✓ بس */
+@media (max-width:430px){
+  .field .fab{display:none !important}
+  .field .pickbtn{display:none !important}
+  .field > label,.field > input,.field .fshoot,.field .ok{height:32px !important;line-height:32px !important}
+  .field > input{padding:0 !important}
+  .field .ok svg{width:16px;height:16px}
+}
+
+/* v10.596c: مفيش ارتفاع ثابت — الصف بياخد طول محتواه (٥٦+) فمفيش طفح ولا تراكب.
+   الأزرار الزيادة اتشالت، والقيمة بتاخد العرض الباقي. */
+@media (max-width:430px){
+  .field{display:flex !important;flex-direction:row-reverse !important;align-items:center !important;
+    height:auto !important;min-height:56px !important;max-height:none !important;
+    padding:6px 12px !important;gap:8px !important;overflow:visible !important}
+  .field > input{flex:1 1 0 !important;width:auto !important;max-width:100% !important;min-width:0 !important}
+  .field > label{flex:0 0 auto !important;max-width:45% !important}
+  .field > label,.field > input,.field .fshoot,.field .ok{height:32px !important;line-height:32px !important}
+}
