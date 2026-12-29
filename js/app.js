@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.532';
+  const APP_VERSION = 'v10.533';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4113,6 +4113,10 @@
         if (k === 'storage' || k === 'ram') v = v.replace(/[^\d]/g, '').slice(0, 4);
         if (el.value !== v) el.value = v;
         state.draft[k] = v;
+        /* v10.533: الخانة اللي المستخدم كتبها بإيده بس هي اللي محمية من التعبئة الآلية.
+           قبل كده الحماية كانت على «أي خانة فيها قيمة»، فكانت بتمنع القراية الجديدة
+           كمان — وده سبب ضياع المساحة/الرام على الصور الكبيرة. */
+        try { state.typed = state.typed || {}; state.typed[k] = true; } catch (e) {}
         draftAutosave();
         if (k === 'code' || k === 'name') updateSuggestion();
         if (k === 'code' || k === 'barcode') { clearTimeout(state.knowT); state.knowT = setTimeout(() => { applyKnowledge(); }, 350); }
@@ -4651,12 +4655,16 @@
     const from = { storage: sr[0] || '', ram: sr[1] || '', colour: t.colour || '' };
     let n = 0;
     ['storage', 'ram', 'colour'].forEach((k) => {
-      if (String(d[k] || '').trim()) return;                 /* ممنوع نلمس خانة فيها قيمة */
+      if (state.typed && state.typed[k]) return;             /* v10.533: ممنوع نلمس خانة كتبها المستخدم بإيده بس */
       if (!String(from[k] || '').trim()) return;
       if (k === 'ram' && isIphone()) return;
       try { setDraftField(k, String(from[k])); } catch (e) { d[k] = String(from[k]); }
       state.learnSrc = state.learnSrc || {};
       state.learnSrc[k] = 'last';
+      /* v10.533 (قاعدة مجدي ٢٩/١٢): قيمة جاية من آخر جهاز مش من العلبة اللي قدامي —
+         تتعرض «مش متأكد» (؟) مهما كانت شكلها صح. قيمة غلط واثقة أخطر من فاضية. */
+      state.unsure = state.unsure || {};
+      state.unsure[k] = true;
       n++;
     });
     if (n) {
@@ -4676,7 +4684,7 @@
       const d = state.draft || (state.draft = {});
       Object.keys(FIELD_IDS).forEach((k) => { d[k] = ''; const el = $(FIELD_IDS[k]); if (el) el.value = ''; });
       state.unsure = {}; state.paths = {}; state.barcodeImei = {}; state.readFields = {}; state.ocrRaw = {};
-      state.learnSrc = {}; state.suggestName = '';
+      state.learnSrc = {}; state.typed = {}; state.suggestName = '';
       state.serialFromBarcode = false; state.imei2FromOcr = false; state.fromBarcode = false;
       state.colourFromCode = false; state.colourFromCodeVal = ''; state.colourFixed = null;
       state.codeFixedFrom = ''; state._codeSeen = []; state.serialVotesTop = 0;
@@ -5995,6 +6003,8 @@
       else if (state.newOnly) msg = T('emptyNew');
       else if (state.needsSet) msg = T('emptyNeeds');
       else if (!state.search.trim() && state.brand !== '*') msg = T('emptyBrand');
+      /* v10.533: سجلات موجودة ومختفية بسبب النطاق — لازم تتقال، مش «مفيش نتائج بحث» */
+      else if (!state.search.trim() && state.brand === '*' && !state.newOnly && !state.needsSet && state.reviewFilter !== true && state.devices.length) msg = T('listScopeHidden');
       /* v10.523g: حالة فاضية من غير مخرج = طريق مسدود. «للمراجعة» بياخد زر «اعرض الكل» —
          بيمسح الفلتر وبيسيب المستخدم مكانه، مش بيوديه شاشة تانية. */
       const act = (state.reviewFilter === true && state.devices.length)
@@ -12740,8 +12750,23 @@
     try { return JSON.parse(localStorage.getItem('dl.member') || 'null'); } catch (e) { return null; }
   }
   function setMember(m) {
+    /* v10.533 (بج القايمة الفاضية ٢٩/١٢): الدور والصلاحيات بيوصلوا من /team/status بعد
+       أول رسم. قبلهم recScopeAllowed() بترجع 'mine'، فكل سجل محفوظ على جهاز تاني بيتشال
+       من filtered() — والعداد بيقول ١٠ والكروت صفر. الرسم التاني مكنش بيتنادى خالص:
+       setMember كانت بتحفظ العضو وترسم الجرس بس. دلوقتي لو نطاق السجلات اتغيّر،
+       القايمة والإرسال وشاشة الفريق بيترسموا تاني. */
+    let __scopeBefore = 'mine';
+    try { __scopeBefore = recScopeAllowed(); } catch (e) {}
     try { setTimeout(() => { try { paintBell(); notifUnread().catch(() => {}); } catch (e) {} }, 60); } catch (e) {} localStorage.setItem('dl.member', JSON.stringify(m || null));
     try { syncSessionClass(); } catch (e) {}
+    try {
+      if (recScopeAllowed() !== __scopeBefore) {
+        try { renderList(); } catch (e) {}
+        try { renderSend(); } catch (e) {}
+        try { renderTeamScreen(); } catch (e) {}
+        try { dlog('scope_changed_rerender', { from: __scopeBefore, to: recScopeAllowed() }); } catch (e) {}
+      }
+    } catch (e) {}
   }
   /* v10.267: السايدبار ومساحة الـ٢٥٠ بكسل على الديسكتوب يظهروا بس بعد الدخول بحساب موظف */
   /* v10.383: دوسة على «فشلت المزامنة» تعيد المحاولة */
