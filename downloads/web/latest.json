@@ -1,7 +1,7 @@
 {
  "version": "v10.531",
- "sha256": "95a9dd079931233c9f099b76325bdd9c91feefdc7ed44b82fdcb39c6cef371fb",
- "size": 6090742,
+ "sha256": "71b5356e6a486f96cc43af5756f57e1c01b5efbd7ad75ba06c3667c946d54627",
+ "size": 6090741,
  "count": 72,
  "files": [
   {
@@ -12,7 +12,7 @@
   {
    "path": "app-version.json",
    "size": 128,
-   "sha256": "063d9c754c2bfcaf5292489a50ba375ce594fd525ac8d9f6ace44a88143b2657"
+   "sha256": "3ae3c444b1673f66e4207645e3724211bf16e9e9705a3d4bb937d10482e06b97"
   },
   {
    "path": "assets/patch.json",
