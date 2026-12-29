@@ -7692,6 +7692,24 @@
   }
 
   /* v10.366: أي استثناء جوه تطبيق الحقول يبان للمستخدم — مش حقول ناقصة بصمت */
+  /* v10.547 (لوج مجدي ٢٩/١٢، iOS v10.539): read.result كان بيبعت confidence:null ومفيش cls،
+     فالسيرفر يحسبه ٠ ويقرا غياب الكلاس كـguess → ok:false وfield_weak على قراية سليمة.
+     القاعدة دلوقتي: confidence رقم من ٠ لـ١ دايمًا، وcls واحدة من ok/weak/guess.
+     لو مفيش رقم ثقة، بنستخدم حكم التطبيق نفسه: الحقل المتعلّم «مش متأكد» = weak، وغيره ok. */
+  function readResultCls(field, raw, c) {
+    const unsure = !!(state.unsure && state.unsure[field]);
+    let v = (typeof c === 'number' && isFinite(c)) ? c : null;
+    if (v !== null) {
+      if (v > 1) v = v > 100 ? v / 100 : v / 10;
+      if (!isFinite(v) || v < 0) v = 0;
+      if (v > 1) v = 1;
+    } else {
+      v = (raw && !unsure) ? 0.75 : (raw ? 0.4 : 0);
+    }
+    const cls = !raw ? 'weak' : (unsure ? 'weak' : (v >= 0.7 ? 'ok' : (v > 0 ? 'weak' : 'guess')));
+    return { confidence: Math.round(v * 100) / 100, cls: cls };
+  }
+
   function applyOcrFields(f, conf, silent) {
     if (__guardDrop('applyOcrFields')) return;
     try {
@@ -7706,7 +7724,8 @@
           const field = (k === 'model' ? 'code' : k);
           const secret = (field === 'imei1' || field === 'imei2' || field === 'serial' || field === 'barcode');
           const c = (conf && (conf[field] !== undefined ? conf[field] : conf[k]));
-          dlog('read.result', { field: field, value: (secret ? dlogMask(raw) : raw.slice(0, 40)), confidence: (c === undefined ? null : c), source: 'ocr' });
+          const rc = readResultCls(field, raw, c);
+          dlog('read.result', { field: field, value: (secret ? dlogMask(raw) : raw.slice(0, 40)), confidence: rc.confidence, cls: rc.cls, source: 'ocr' });
         });
       } catch (e) {}
       /* v10.530z (قرار مجدي، بلاغ الأداء ٢٩/١٢): كود موديل مش موجود في الكتالوج
