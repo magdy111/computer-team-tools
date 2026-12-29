@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.614';
+  const APP_VERSION = 'v10.615';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -18971,6 +18971,12 @@
   }
 
   /* ---------------- wiring ---------------- */
+  /* v10.615: المحتوى محجوب لحد ما التطبيق يجهّز — وبنفكّه دايمًا حتى لو حصل خطأ */
+  try {
+    const __reveal = () => { try { document.documentElement.classList.add('app-ready'); } catch (e) {} };
+    window.addEventListener('load', () => setTimeout(__reveal, 250));
+    setTimeout(__reveal, 1500);
+  } catch (e) {}
   function wire() {
     $$('.tab').forEach(b => b.addEventListener('click', () => {
       /* v10.400: بعد تبديل اللغة الشيت بيتعاد رسمه، والضغطة اللي بعدها كانت بتوصل لشريط التنقل
@@ -19886,6 +19892,10 @@
         const __kept = ['name', 'code', 'imei1', 'imei2', 'serial', 'storage', 'ram', 'colour', 'barcode']
           .filter((k) => String((state.draft || {})[k] || '').trim()).length;
         try { dlog('cancel_click', { kept: __kept, cleared: false, edit: !!state.editId }); } catch (e) {}
+        /* v10.615: «إلغاء» يقفل رسالة التكرار ويفكّ حارس تكرار الصور */
+        try { hideDupWarn(); } catch (e) {}
+        try { state.dupBlock = false; state.dupId = ''; } catch (e) {}
+        try { if ((state.seenHashes || []).length) { state.seenHashes = []; dlog('dup_guard_reset', { why: 'cancel' }); } } catch (e) {}
         if (state.editId) { endEdit(false); }
         if (sheetIsOpen) { closeReviewSheet(); retakePhoto(); }
       } catch (e) {}
@@ -22948,7 +22958,9 @@
       Object.keys(EMPTY_IDS).forEach(function (k) {
         const el = $(EMPTY_IDS[k]);
         if (!el) return;
-        el.setAttribute('placeholder', fieldEmptyText(k, emptyMode));
+        /* v10.615 (بلاغ ١١:١٢): كان بيتكتب placeholder وكمان span.slotph → «مش موجود»
+           مرتين في الصف. النص بقى في الـspan بس. */
+        el.setAttribute('placeholder', '');
       });
     } catch (e) {}
     try { paintSlotPh(); } catch (e) {}
