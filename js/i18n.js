@@ -425,7 +425,7 @@
 
     progress: 'اكتملت {n} من 3',
     lCode: 'كود الموديل',
-    lName: 'الاسم',
+    lName: 'الاسم السوقي',
     lImei1: 'IMEI 1',
     lImei2: 'IMEI 2',
     lImei2Opt: '(اختياري)',

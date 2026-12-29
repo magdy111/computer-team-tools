@@ -2723,3 +2723,14 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
 @media (max-width:400px){
   .field > input:placeholder-shown{background:rgba(255,255,255,.02);border-style:dashed}
 }
+
+/* v10.589 (أمر ٩:٢٧): ممنوع تقصير الكلام. الليبل ياخد عرضه ويكسر سطرين،
+   والخطوط ٤ بالظبط (مفيش ١٤.٥). */
+@media (max-width:400px){
+  .field > label{white-space:normal !important;line-height:1.25 !important;max-width:50% !important;
+    overflow:visible !important;text-overflow:clip !important;word-break:keep-all}
+}
+.tab,.dnav-i,.dnav-tab{font-size:14px !important}
+
+/* v10.589b: #fSR كان ١٤.٥ — الخط الرابع ثابت */
+@media (max-width:400px){ #fSR{font-size:14px !important} }
