@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.503';
+  const APP_VERSION = 'v10.504';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -9863,6 +9863,37 @@
     tryApplyUpdate(false);
   }
 
+  /* v10.504: التطبيق اللي فاضل مفتوح على تاب طول اليوم كان بيفضل شغال على سكريبت قديم
+     لحد ما حد يعمل ريفريش. دلوقتي: فحص نسخة لما التاب يرجع يبان، وكل ٥ دقايق وهو ظاهر.
+     الريفريش بيحصل لوحده وبهدوء، وممنوع يقطع قراءة أو فورم فيه كتابة — بيتأجل لحد ما يخلص. */
+  let __verPoll = null, __verChecking = false;
+  async function quietVersionCheck() {
+    if (__verChecking || reloading) return;
+    if (document.hidden) return;
+    __verChecking = true;
+    try {
+      const r = await Promise.race([
+        fetch('app-version.json?t=' + Date.now() + '&r=' + Math.random(), { cache: 'no-store' }),
+        new Promise((res) => setTimeout(() => res(null), 6000))
+      ]);
+      if (!r || !r.ok) return;
+      const d = await Promise.race([r.json(), new Promise((res) => setTimeout(() => res(null), 3000))]);
+      const remote = d && d.version ? String(d.version) : '';
+      if (!remote) return;
+      state.remoteVersion = remote;
+      const newer = remote !== APP_VERSION;
+      try { dlog('ver_poll', { running: APP_VERSION, remote: remote, newer: newer, busy: busyWorking() || '' }); } catch (e) {}
+      if (newer) { updatePending = true; tryApplyUpdate(false); }
+    } catch (e) {
+    } finally { __verChecking = false; }
+  }
+  function startVersionWatch() {
+    try {
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) quietVersionCheck(); });
+      if (!__verPoll) __verPoll = setInterval(() => { if (!document.hidden) quietVersionCheck(); }, 5 * 60 * 1000);
+    } catch (e) {}
+  }
+
   /* v10.401: الفحص اليدوي بقى يقارن نسخة السيرفر الحقيقية (بكسر الكاش) بالنسخة الشغالة،
      ويرجّع النتيجة — قبل كده كان بيسأل الـSW بس وبيقول «آخر نسخة» دايمًا */
   async function checkForUpdate() {
@@ -10163,6 +10194,8 @@
     window.addEventListener('online', mlRefresh);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) mlRefresh(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkForUpdate(); checkAppVersion(); } });
+    /* v10.504: فحص نسخة دوري + عند رجوع التاب — ريفريش هادي ومؤجّل لو فيه شغل مفتوح */
+    try { startVersionWatch(); } catch (e) {}
     setInterval(checkForUpdate, 5 * 60 * 1000);
     setInterval(checkAppVersion, 10 * 60 * 1000);
   }
