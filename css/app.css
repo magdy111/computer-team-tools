@@ -2682,3 +2682,19 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
 /* v10.584: العدّاد برّه الكارت */
 .cnt-outside{display:flex;justify-content:flex-end;margin:2px 2px 8px}
 .cnt-outside .cnt-badge{position:static}
+
+/* v10.585b (قياس ٩:٠٩ — صف ٣ سطور على ٣٧٥): تثبيت الصف على سطر واحد للقيمة
+   وسطر تانٍ للأزرار، والأيقونات جوّه السطر الأول مش سطر لوحدها. */
+@media (max-width:400px){
+  .field{grid-template-columns:auto minmax(0,1fr) auto !important;min-height:96px !important;
+    grid-template-rows:min-content min-content !important}
+  .field > label{grid-column:1 !important;grid-row:1 !important;max-width:42% !important;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .field > input{grid-column:2 !important;grid-row:1 !important;min-width:0 !important;width:100% !important}
+  .field .pickbtn{grid-column:3 !important;grid-row:1 !important;position:static !important}
+  .field .ok{grid-column:3 !important;grid-row:1 !important;position:static !important}
+  .field .fab{grid-column:1 / 2 !important;grid-row:2 !important;justify-self:start}
+  .field .fshoot{grid-column:2 / 4 !important;grid-row:2 !important;justify-self:start}
+  .field .fhint{grid-column:1 / -1 !important;grid-row:3 !important}
+  .field .fixcol{grid-column:3 !important;grid-row:1 !important;position:static !important}
+}
