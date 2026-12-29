@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.591';
+  const APP_VERSION = 'v10.592';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4236,6 +4236,17 @@
      وزرار «صوّر تاني» بيظهر لما الحقل فاضي. الحقول النصية قراية بس — مفيش كتابة. */
   const ABSENT_FIELDS = ['name', 'imei1', 'imei2', 'serial', 'barcode', 'code'];
   function paintFieldTools() {
+    /* v10.592 (قياس ٩:٣٧): IMEI كان بيتعرض بمسافات («356789 012345 672») —
+       الرقم بيتعرض متصل LTR، ومفيش أي تنسيق بيحط مسافات. */
+    try {
+      ['imei1', 'imei2'].forEach((k) => {
+        const el = $(FIELD_IDS[k]);
+        if (!el) return;
+        const clean = String(el.value || '').replace(/\s+/g, '');
+        if (el.value !== clean) el.value = clean;
+        if (state.draft && String(state.draft[k] || '').replace(/\s+/g, '') !== String(state.draft[k] || '')) state.draft[k] = clean;
+      });
+    } catch (e) {}
     try {
       ABSENT_FIELDS.forEach((k) => {
         const f = document.querySelector('.field[data-f="' + k + '"]');
