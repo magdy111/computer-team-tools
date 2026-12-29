@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.538';
+  const APP_VERSION = 'v10.539';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -2688,7 +2688,7 @@
   /* v10.191: تنزيل التعلّم من السيرفر (GET /learning?since=) وتطبيقه محليًا */
   const LEARN_VER_KEY = 'dl.learnVer';
   async function learnPull(force) {
-    if (!memberLinkedNow()) return;
+    if (!memberLinkedNow('learning')) return;
     try {
       if (!navigator.onLine) return { ok: false, reason: 'offline' };
       const since = Number(localStorage.getItem(LEARN_VER_KEY) || 0) || 0;
@@ -3926,8 +3926,14 @@
       return d;
     } catch (e) { return false; }
   }
-  function memberLinkedNow() {
-    try { const m = myMember() || {}; return !!(m && m.memberId); } catch (e) { return false; }
+  function memberLinkedNow(why) {
+    /* v10.539: كل مرة بولينج بيتوقف بيقول ليه — عشان اللوج يثبت التوقف مش بس يوصفه */
+    try {
+      const m = myMember() || {};
+      const ok = !!(m && m.memberId);
+      if (!ok && why) { try { dlog('poll_skipped', { why: String(why), linked: false }); } catch (e) {} }
+      return ok;
+    } catch (e) { return false; }
   }
   function setTab(name) {
     if (state.tab !== name) haptic('nav');
@@ -5073,7 +5079,7 @@
 
   let modelsCache = null;
   async function loadModels() {
-    if (!memberLinkedNow()) return;
+    if (!memberLinkedNow('models')) return;
     if (modelsCache) return modelsCache;
     try {
       const res = await fetch(SYNC_BASE + '/models', { headers: authHeaders() });
@@ -5860,6 +5866,19 @@
      على السيرفر ومش ظاهرة لصاحبها. أجهزة العضو بتيجي مع كل /pull في out.devices
      (deviceId + memberId + owner)، فبنعتبر أي جهاز مربوط بعضويتي جهازي. */
   let myDevCache = { key: '', set: null };
+  /* v10.540 (REG-142): «افصل الجهاز» كان بيمسح dl.deviceId ويولّد هوية جديدة،
+     فكل سجل محفوظ على الجهاز ده بيبقى بلا صاحب: العدادات بتعدّه والقايمة متعرضهوش.
+     الحل: تاريخ هويات الجهاز — أي هوية استخدمها المتصفح ده بتفضل تبع صاحبه. */
+  function deviceIdHistory() {
+    try { return JSON.parse(localStorage.getItem('dl.deviceIds') || '[]') || []; } catch (e) { return []; }
+  }
+  function rememberDeviceId(id) {
+    try {
+      if (!id) return;
+      const l = deviceIdHistory();
+      if (l.indexOf(String(id)) < 0) { l.push(String(id)); localStorage.setItem('dl.deviceIds', JSON.stringify(l.slice(-20))); }
+    } catch (e) {}
+  }
   function myDeviceIds() {
     const m = myMember() || {};
     let key = '';
@@ -5867,6 +5886,7 @@
     if (myDevCache.set && myDevCache.key === key) return myDevCache.set;
     const set = new Set();
     try { const dev = deviceId(); if (dev) set.add(String(dev)); } catch (e) {}
+    try { deviceIdHistory().forEach((x) => { if (x) set.add(String(x)); }); } catch (e) {}
     try {
       const mid = String(m.memberId || '');
       const names = [m.name, m.owner, m.nameEn].filter(Boolean).map(String);
@@ -12259,6 +12279,7 @@
     if (!id) {
       id = 'web' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       localStorage.setItem('dl.deviceId', id);
+      try { rememberDeviceId(id); } catch (e) {}
     }
     return id;
   }
@@ -16197,6 +16218,7 @@
       localStorage.removeItem('dl.member');
       localStorage.removeItem('dl.deviceToken');
       try { setDeviceLinked(false); } catch (e) {}
+      try { rememberDeviceId(localStorage.getItem('dl.deviceId')); } catch (e) {}   /* v10.540: قبل المسح */
       localStorage.removeItem('dl.deviceId');
       localStorage.removeItem('dl.needCode');
       localStorage.setItem('dl.joinState', '');
@@ -16713,6 +16735,20 @@
         return;
       }
       if (d && d.ok === false) { gateStatSay(entryStatusMsg(d), true); return; }
+      /* v10.539 (بند ١٢٨): السيرفر بقى يرد 428 لـpin_required و403 لـpending_approval.
+         القرار لازم يبقى من body.status قبل `!res.ok`، وإلا العضو الجديد بيشوف شاشة خطأ
+         بدل شاشة الانتظار. */
+      try { dlog('enter.status', { http: res.status, status: (d && (d.status || d.error)) || null, pinSet: (d && d.pinSet !== undefined ? d.pinSet : null) }); } catch (e) {}
+      if (d && (d.status === 'pending_approval' || d.pending === true || d.status === 'pending')) {
+        try { setJoinPending(true); } catch (e) {}
+        joinState = 'pending';
+        try { startJoinPoll(); } catch (e) {}
+        try { renderTeamScreen(); } catch (e) {}
+        try { joinStatus(T('joinPending'), false); } catch (e) {}
+        try { toast(T('joinPending')); } catch (e) {}
+        try { dlog('gate_pending', { code: code.slice(0, 4) + '***', http: res.status }); } catch (e) {}
+        return;
+      }
       if (!res.ok) { gateStatSay(pinErrorMsg(res.status, d), true); return; }
       /* v10.525n: الجهاز الجديد بيرجع pending من السيرفر لحد ما رئيس القسم يوافق.
          المسار ده كان بيعتبره دخول ناجح، فالعضو بيتحط والمزامنة تفشل 403 —
@@ -19206,7 +19242,7 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) { try { corrFlush(); } catch (e) {} } });
     syncCatalog();
     setInterval(syncCatalog, 24 * 60 * 60 * 1000);
-    setInterval(() => { if (!memberLinkedNow()) return; autoSync(); sendDailyLog().catch(() => {}); retryPendingLog(); }, 60000);
+    setInterval(() => { if (!memberLinkedNow('tick')) return; autoSync(); sendDailyLog().catch(() => {}); retryPendingLog(); }, 60000);
     setTimeout(() => { loadModels().then(() => { try { refreshFields(); } catch (e) {} }).catch(() => {}); }, 2500);
     window.addEventListener('online', () => { autoSync(); sendDailyLog(); retryPendingLog(); });
     setTimeout(() => sendDailyLog(), 8000);
@@ -20892,7 +20928,7 @@
   function notifReady() { return !!(myMember() || deviceToken() || adminCode()); }
 
   async function notifUnread() {
-    if (!memberLinkedNow()) return;
+    if (!memberLinkedNow('notifications')) return;
     if (!notifReady()) { notifUnreadN = 0; notifServerUnread = 0; paintBell(); return 0; }
     if (navigator.onLine === false) { return notifUnreadN; }
     try {
