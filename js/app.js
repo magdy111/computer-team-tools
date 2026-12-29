@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.594';
+  const APP_VERSION = 'v10.595';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4330,6 +4330,15 @@
     if ((k === 'imei1' || k === 'imei2') && String(v == null ? '' : v).trim()) {
       const dv = String(v).replace(/\D/g, '');
       v = dv;   /* v10.591: الرقم بيتخزن متصل — مفيش مسافات في خانة بتتاخد كوبي */
+      /* v10.595: بعض المسارات بتعيد رسم القيمة من نسخة فيها مسافات — تنظيف بعد الرسم */
+      setTimeout(() => {
+        try {
+          const el2 = $(FIELD_IDS[k]);
+          const clean = String((el2 && el2.value) || '').replace(/\s+/g, '');
+          if (el2 && el2.value !== clean) el2.value = clean;
+          if (state.draft && String(state.draft[k] || '').replace(/\s+/g, '') !== String(state.draft[k] || '')) state.draft[k] = clean;
+        } catch (e) {}
+      }, 350);
       if (dv.length < 14 || !luhn(dv)) {
         try { dlog('imei_luhn_fail', { field: k, v: dv.slice(0, 20), len: dv.length, retried: false }); } catch (e) {}
         try { state.src = state.src || {}; state.src[k] = 'absent'; } catch (e) {}
