@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.517';
+  const APP_VERSION = 'v10.518';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -9803,19 +9803,27 @@
             t = t.replace(/[OQD]/g, '0').replace(/[IL|]/g, '1').replace(/S/g, '5').replace(/Z/g, '2');
             return t.replace(/[^0-9GBTH+\s]/g, ' ');
           };
-          /* v10.517: جرامر البادج من العلب: «64+4 Bh» · «128+6 B» · «256+8 B» —
-             سعة، زائد، رام، وحرف اختياري. الشكل ده هو الأساس.
-             بدونه بنقبل سعة صريحة بـGB/TB لوحدها (علب مش إنفينكس)، وممنوع رام من رقم سايب. */
-          const tokensOf = (t) => {
-            const out = { sto: [], ram: [], shape: '' };
+          /* v10.518: أربع جرامرات من ٢٨ علبة — القراءة بالكلمات مش بالترتيب:
+             إنفينكس «64+4 Bh» (سعة ثم رام) · شاومي «6GB RAM 128GB ROM» (بالكلمة)
+             أوبو/ريلمي «4GB | 128GB» (رام ثم سعة) · ڤيفو «RAM: 8GB / ROM: 256GB» (بالكلمة).
+             أي شكل مش واحد من دول = الخانتين فاضيين، وممنوع ناخد أول رقم كسعة. */
+          const parseBadge = (t) => {
             let m;
-            const reP = /(\d{1,4})\s*\+\s*(\d{1,2})\s*[A-Z]?[a-z]?/g;
-            while ((m = reP.exec(t))) { out.sto.push(m[1]); out.ram.push(m[2]); out.shape = 'plus'; }
-            if (!out.shape) {
-              const reG = /(\d{2,4})\s*(?:GB|TB)\b/g;
-              while ((m = reG.exec(t))) { out.sto.push(m[1]); out.shape = 'gb'; }
-            }
-            return out;
+            /* ١) بالكلمة: RAM / ROM — الرقم اللي جنب الكلمة هو بتاعها */
+            const mRam = /(\d{1,4})\s*(?:GB|G)?\s*RAM\b/.exec(t) || /RAM\s*[:：]?\s*(\d{1,4})\s*(?:GB|G)?/.exec(t);
+            const mRom = /(\d{1,4})\s*(?:GB|G)?\s*ROM\b/.exec(t) || /ROM\s*[:：]?\s*(\d{1,4})\s*(?:GB|G)?/.exec(t);
+            if (mRam || mRom) return { sto: mRom ? mRom[1] : '', ram: mRam ? mRam[1] : '', shape: 'words' };
+            /* ٢) بار: 4GB | 128GB — الأول رام والتاني سعة */
+            m = /(\d{1,4})\s*(?:GB|G)\s*[|/]\s*(\d{1,4})\s*(?:GB|G)/.exec(t);
+            if (m) return { sto: m[2], ram: m[1], shape: 'bar' };
+            /* ٣) إنفينكس: 64+4 B — الأول سعة والتاني رام */
+            m = /(\d{1,4})\s*\+\s*(\d{1,2})\s*[A-Z]?[a-z]?/.exec(t);
+            if (m) return { sto: m[1], ram: m[2], shape: 'plus' };
+            /* ٤) سعة صريحة لوحدها — رام مش من رقم سايب */
+            const gbs = t.match(/\d{1,4}\s*(?:GB|TB)\b/g) || [];
+            if (gbs.length === 1) return { sto: (gbs[0].match(/\d{1,4}/) || [''])[0], ram: '', shape: 'gb' };
+            if (gbs.length >= 2) return { sto: '', ram: '', shape: 'ambiguous' };
+            return { sto: '', ram: '', shape: '' };
           };
           const myCode = String(state.draft.code || '').toUpperCase();
           let rawShown = '', tokenSeen = '', reject = '';
@@ -9838,29 +9846,34 @@
             try { oD = await window.OCR.recognize(cvD, null, { rotations: false, confirm: false, target: Math.min(1100, Math.max(700, cvD.width)) }); } catch (e) { oD = null; }
             let flat = String((oD && oD.text) || '').replace(/\s+/g, ' ').trim();
             /* v10.517: بادج مقلوب ١٨٠° (علبة 017) — نجرب المقصوص المقلوب لو الأول مفيهوش توكن */
-            if (!tokensOf(clean(flat)).shape && budgetLeft()) {
+            if (!parseBadge(clean(flat)).shape && budgetLeft()) {
               let oD2 = null;
               try { oD2 = await window.OCR.recognize(rot180(cvD), null, { rotations: false, confirm: false, target: Math.min(1100, Math.max(700, cvD.width)) }); } catch (e) { oD2 = null; }
               const f2 = String((oD2 && oD2.text) || '').replace(/\s+/g, ' ').trim();
-              if (f2 && tokensOf(clean(f2)).shape) flat = f2;
+              if (f2 && parseBadge(clean(f2)).shape) flat = f2;
             }
             if (!flat) return { reject: 'empty' };
             if (!rawShown) rawShown = flat.slice(0, 120);
             if (/\d{15}/.test(flat.replace(/\s/g, ''))) return { reject: 'imei' };
             if (myCode && flat.toUpperCase().indexOf(myCode) >= 0) return { reject: 'code' };
-            const tk = tokensOf(clean(flat));
-            if (!tk.sto.length && !tk.ram.length) return { reject: 'notoken' };
-            tokenSeen = tk.sto.join('/') + (tk.ram.length ? '+' + tk.ram.join('/') : '');
+            /* v10.518: ستيكر المحل فيه اسم الموديل («Smart10 64G 3GB») — مش بيانات المنتج */
+            try {
+              const myName = String(state.draft.name || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+              const flatName = flat.toUpperCase().replace(/[^A-Z0-9]/g, '');
+              if (myName && myName.length >= 4 && flatName.indexOf(myName) >= 0) return { reject: 'sticker' };
+            } catch (e) {}
+            const pg = parseBadge(clean(flat));
+            if (!pg.shape) return { reject: 'notoken' };
+            if (pg.shape === 'ambiguous') return { reject: 'ambiguous' };
+            tokenSeen = pg.shape + ':' + (pg.sto || '-') + '/' + (pg.ram || '-');
             let sto = '', ram = '';
-            for (const c of tk.sto) { if (STO_OK.indexOf(Number(c)) >= 0) { sto = String(c); break; } }
-            if (!sto) for (const c of tk.sto) { const f = fixOne(c, (v) => STO_OK.indexOf(Number(v)) >= 0); if (f) { sto = f; break; } }
-            for (const c of tk.ram) { if (RAM_OK.indexOf(Number(c)) >= 0) { ram = String(c); break; } }
-            if (!ram) for (const c of tk.ram) { const f = fixOne(c, (v) => RAM_OK.indexOf(Number(v)) >= 0); if (f) { ram = f; break; } }
-            if (ram && sto && Number(ram) >= Number(sto)) return { reject: 'inconsistent' };
-            /* v10.517: مفيش قيمة جزئية — توكن مقروء النص ومش محلول = الخانتين فاضيين */
-            if ((tk.sto.length && !sto) || (tk.ram.length && !ram)) return { reject: 'unresolved' };
+            if (pg.sto) { sto = STO_OK.indexOf(Number(pg.sto)) >= 0 ? String(pg.sto) : fixOne(String(pg.sto), (v) => STO_OK.indexOf(Number(v)) >= 0); }
+            if (pg.ram) { ram = RAM_OK.indexOf(Number(pg.ram)) >= 0 ? String(pg.ram) : fixOne(String(pg.ram), (v) => RAM_OK.indexOf(Number(v)) >= 0); }
+            if (pg.sto && !sto) return { reject: 'unresolved' };
+            if (pg.ram && !ram) return { reject: 'unresolved' };
+            if (sto && ram && Number(sto) <= Number(ram)) return { reject: 'order' };
             if (!sto && !ram) return { reject: 'unresolved' };
-            return { sto: sto, ram: ram };
+            return { sto: sto, ram: ram, shape: pg.shape };
           };
           const pos0 = (Scanner.lastPositions && Scanner.lastPositions()) || [];
           const cyB = pos0.length ? Number(pos0[0].cy || 0) : Math.round(nh * 0.62);
@@ -9873,7 +9886,7 @@
           ];
           for (const rg of fixed) {
             const got = await readRegion(rg);
-            if (got.sto || got.ram) { applied = { sto: got.sto, ram: got.ram, tag: rg.tag }; break; }
+            if (got.sto || got.ram) { applied = { sto: got.sto, ram: got.ram, tag: rg.tag, shape: got.shape }; break; }
             reject = got.reject || reject;
           }
           /* v10.517: الموضع مش ثابت — نلاقي الملصق المطبوع ونفتّش شريطه العلوي */
@@ -9888,7 +9901,7 @@
                 ];
                 for (const rg of regs) {
                   const got = await readRegion(rg);
-                  if (got.sto || got.ram) { applied = { sto: got.sto, ram: got.ram, tag: rg.tag }; break; }
+                  if (got.sto || got.ram) { applied = { sto: got.sto, ram: got.ram, tag: rg.tag, shape: got.shape }; break; }
                   reject = got.reject || reject;
                 }
               }
@@ -9899,7 +9912,7 @@
             if (applied.ram && !state.draft.ram) setDraftField('ram', String(applied.ram));
           }
           dlog('badge_ocr', { region: applied ? applied.tag : 'none', raw: rawShown, token: tokenSeen,
-            got: applied ? { sto: applied.sto, ram: applied.ram } : null, reject: applied ? '' : reject,
+            got: applied ? { sto: applied.sto, ram: applied.ram } : null, shape: applied ? applied.shape : '', reject: applied ? '' : reject,
             applied: { storage: state.draft.storage || '', ram: state.draft.ram || '' } });
           if (!applied && tokenSeen) dlog('badge_review', { raw: rawShown, token: tokenSeen, why: reject || 'unresolved' });
         }
