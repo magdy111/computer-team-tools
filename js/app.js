@@ -14852,6 +14852,7 @@
 
   function ownerTab() {
     const t = state.ownerTab || localStorage.getItem('dl.ownerTab') || 'overview';
+    if (t === 'devices' && devApprovalOn()) return 'devices';
     return OWNER_TABS.indexOf(t) >= 0 ? t : 'overview';
   }
 
@@ -14875,16 +14876,18 @@
 
   function ownerSegHtml() {
     const reqN = (state.admin.requests || []).length;
-    const labels = { overview: 'ownOverview', branches: 'ownBranches', members: 'ownMembers', reports: 'ownReports', log: 'ownLog', tools: 'ownTools' };
+    const labels = { overview: 'ownOverview', branches: 'ownBranches', members: 'ownMembers', reports: 'ownReports', log: 'ownLog', tools: 'ownTools', devices: 'ownDevices' };
     setTimeout(() => {
       try {
         const on = document.querySelector('#adminBody .oseg .on');
         if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
       } catch (e) {}
     }, 60);
-    return '<div class="oseg">' + OWNER_TABS.map(t =>
+    const __tabs = devApprovalOn() ? OWNER_TABS.concat(['devices']) : OWNER_TABS;
+    return '<div class="oseg">' + __tabs.map(t =>
       '<button type="button" class="' + (ownerTab() === t ? 'on' : '') + '" data-otab="' + t + '">' +
-      esc(T(labels[t])) + (t === 'members' && reqN ? ' <b class="obadge">' + num(reqN) + '</b>' : '') + '</button>').join('') + '</div>';
+      esc(T(labels[t] || t)) + (t === 'members' && reqN ? ' <b class="obadge">' + num(reqN) + '</b>' : '') +
+      (t === 'devices' && state.admin.pending ? ' <b class="obadge">' + num(state.admin.pending.count || 0) + '</b>' : '') + '</button>').join('') + '</div>';
   }
 
   function ownerOverviewHtml() {
@@ -14934,6 +14937,7 @@
 
   function ownerPanelHtml() {
     const t = ownerTab();
+    if (t === 'devices' && devApprovalOn()) return pendingDevicesHtml();
     if (t === 'overview') return ownerOverviewHtml();
     if (t === 'branches') return brOwnerCardHtml();
     if (t === 'members') return ownerMembersHtml();
@@ -15147,6 +15151,40 @@
       renderAdmin();
     }));
     const t = ownerTab();
+    if (t === 'devices' && devApprovalOn()) {
+      const say = (m, bad) => devSay(m, bad);
+      if (!state.admin.pending) loadPendingDevices();
+      $$('#adminBody [data-devapprove]').forEach(b => b.addEventListener('click', async () => {
+        const id = b.dataset.devapprove; if (!id) return;
+        b.disabled = true; say(T('admSaving'));
+        try {
+          const out = await adminCall('/admin/devices/approve', { deviceIds: [id] });
+          const sk = (out && out.skipped) || [];
+          try { dlog('dev_approve', { id: id, skipped: sk.length }); } catch (e) {}
+          say(sk.length ? T('devSkipped') + ': ' + sk.map(x => (x.reason || x.error || '')).join(' · ') : T('devApproveDone'), !!sk.length);
+          state.admin.pending = null; loadPendingDevices(true);
+        } catch (e) { say(T('admErrGeneric') + ' · ' + String((e && (e.code || e.message)) || ''), true); b.disabled = false; }
+      }));
+      $$('#adminBody [data-devreject]').forEach(b => b.addEventListener('click', () => {
+        const box = document.getElementById('devrej-' + b.dataset.devreject);
+        if (box) { box.hidden = !box.hidden; const i = box.querySelector('input'); if (i && !box.hidden) i.focus(); }
+      }));
+      $$('#adminBody [data-devconfirm]').forEach(b => b.addEventListener('click', async () => {
+        const id = b.dataset.devconfirm; const box = document.getElementById('devrej-' + id);
+        const inp = box && box.querySelector('input');
+        const reason = ((inp && inp.value) || '').trim();
+        if (!reason) { say(T('devRejectReason'), true); if (inp) inp.focus(); return; }
+        b.disabled = true; say(T('admSaving'));
+        try {
+          const out = await adminCall('/admin/devices/reject', { deviceIds: [id], reason: reason });
+          const sk = (out && out.skipped) || [];
+          try { dlog('dev_reject', { id: id, skipped: sk.length, reasonLen: reason.length }); } catch (e) {}
+          say(sk.length ? T('devSkipped') + ': ' + sk.map(x => (x.reason || x.error || '')).join(' · ') : T('devRejectDone'), !!sk.length);
+          state.admin.pending = null; loadPendingDevices(true);
+        } catch (e) { say(T('admErrGeneric') + ' · ' + String((e && (e.code || e.message)) || ''), true); b.disabled = false; }
+      }));
+      return;
+    }
     if (t === 'overview') {
       loadOwnerActivity();
       /* الأرقام تتحدث في مكانها — ممنوع إعادة رسم كاملة (كانت بتعمل لوب) */
@@ -15196,6 +15234,69 @@
         startPreview('branch', 'head', id, (br && (br.name || br.branchId)) || id);
       });
     }
+  }
+
+  /* ================= v10.546 (REG-212): اعتماد الأجهزة المعلّقة — ورا علم =================
+     العلم: localStorage dl.devApproval = '1'. العقد v79:
+     GET /admin/devices/pending {count, devices[]} · POST /admin/devices/approve {deviceIds}
+     POST /admin/devices/reject {deviceIds, reason} والرد فيه skipped بسبب كل صف ماتعملش.
+     السيرفر لوحده بيفك الحجب ويقرن العضو ويوقف الجهاز القديم — الواجهة مش بتعمل أي حاجة من دي. */
+  function devApprovalOn() {
+    try {
+      if (localStorage.getItem('dl.devApproval') === '1') return true;
+      /* v10.546: تشغيل من رابط لاختبار عضو QA (?devApproval=1) — من غير كونسول */
+      if (/[?&]devApproval=1(&|$)/.test(String(location.search || ''))) { localStorage.setItem('dl.devApproval', '1'); return true; }
+    } catch (e) {}
+    return false;
+  }
+
+  async function loadPendingDevices(force) {
+    if (!devApprovalOn()) return;
+    if (state.admin.pending && !force) return;
+    try {
+      const out = await adminCall('/admin/devices/pending');
+      const list = (out && (out.devices || out.items)) || [];
+      state.admin.pending = { count: Number(out && out.count) || list.length, devices: list };
+      try { dlog('dev_pending', { count: state.admin.pending.count, n: list.length }); } catch (e) {}
+    } catch (e) {
+      state.admin.pending = { count: 0, devices: [], err: String((e && (e.code || e.message)) || 'err').slice(0, 40) };
+      try { dlog('dev_pending_fail', { err: state.admin.pending.err }); } catch (e2) {}
+    }
+    try { renderAdmin(); } catch (e) {}
+  }
+
+  /* v10.546: نتيجة الموافقة/الرفض لازم تفضل ظاهرة بعد إعادة تحميل القايمة — كانت بتتمسح */
+  function devSay(m, bad) {
+    state.admin.devMsg = { m: m || '', bad: !!bad };
+    const st = $('#devStat');
+    if (st) { st.hidden = !m; st.className = 'admstat' + (bad ? ' bad' : ''); st.textContent = m || ''; }
+  }
+
+  function pendingDevicesHtml() {
+    const p = state.admin.pending || null;
+    const list = (p && p.devices) || [];
+    let html = '<div class="ocard"><h3>' + esc(T('devPendingTitle')) + (p ? ' · ' + num(p.count) : '') + '</h3>' +
+      '<div class="soon" style="margin:0 0 10px">' + esc(T('devPendingNote')) + '</div>';
+    if (p && p.err) html += '<div class="admstat bad">' + esc(T('devPendingFail')) + ' · <span dir="ltr">' + esc(p.err) + '</span></div>';
+    if (!p) html += '<div class="soon">' + esc(T('admLoading')) + '</div>';
+    if (p && !p.err && !list.length) html += '<div class="soon">' + esc(T('devPendingEmpty')) + '</div>';
+    list.forEach((d) => {
+      const di = d.deviceInfo || {};
+      const info = [di.model || di.platform || '', di.os || ''].filter(Boolean).join(' ');
+      const id = esc(d.deviceId || '');
+      html += '<div class="reqrow"><div><b>' + esc(d.memberName || T('memberNoName')) +
+        (d.employeeCode ? ' · <span dir="ltr">' + esc(d.employeeCode) + '</span>' : '') + '</b>' +
+        '<span>' + esc([info, d.requestedAt ? ago(d.requestedAt) : '', d.lastSeen ? T('devLastSeen') + ' ' + ago(d.lastSeen) : ''].filter(Boolean).join(' · ')) + '</span></div>' +
+        '<div class="setacts">' +
+        (d.canApprove !== false ? '<button class="setact mini" data-devapprove="' + id + '" type="button"><span>' + esc(T('devApprove')) + '</span></button>' : '') +
+        (d.canReject !== false ? '<button class="setact mini" data-devreject="' + id + '" type="button"><span>' + esc(T('devReject')) + '</span></button>' : '') +
+        '</div></div>' +
+        '<div class="devrej" id="devrej-' + id + '" hidden>' +
+        '<input type="text" maxlength="120" placeholder="' + esc(T('devRejectReason')) + '">' +
+        '<button class="setact mini" data-devconfirm="' + id + '" type="button"><span>' + esc(T('devRejectConfirm')) + '</span></button></div>';
+    });
+    const dm = state.admin.devMsg || {};
+    return html + '<div class="admstat' + (dm.bad ? ' bad' : '') + '" id="devStat"' + (dm.m ? '' : ' hidden') + '>' + esc(dm.m || '') + '</div></div>';
   }
 
   function renderAdmin() {
