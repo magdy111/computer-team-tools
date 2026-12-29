@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.564';
+  const APP_VERSION = 'v10.565';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -5040,8 +5040,18 @@
       if (isSerial) {
         if (!d.serial) { setDraftField('serial', c.v); flash('#fSerial'); }
       } else if (isModel || !d.code) {
-        if (!d.code) { setDraftField('code', normalizeModelCode(c.v, d.name)); flash('#fCode'); }
-        else if (!d.serial) { setDraftField('serial', c.v); flash('#fSerial'); }
+        /* v10.565 (تشخيص ٨:٠٤): أول توكن حر كان بيكسب، فـ`D/N:P6N19` طلعت `PON19`
+           والكود الصح `X6895B` (اللي بيطابق الكاتالوج) كان بيخسر. القاعدة:
+           توكن مطابق للكاتالوج بيكسب دايمًا، والتوكن الحر يستنى وميتكتبش لوحده. */
+        const __norm = normalizeModelCode(c.v, d.name);
+        let __known = false;
+        try { __known = !!(catalogFind(__norm) || catalogFind(c.v) || specFor(__norm) || specFor(c.v)); } catch (e) {}
+        if (__known) {
+          if (!d.code || !d.codeKnown) { setDraftField('code', __norm); flash('#fCode'); try { d.codeKnown = true; } catch (e) {} }
+        } else if (!d.code && !d.codeKnown) {
+          state.codePending = __norm;
+          try { dlog('code_pending', { v: String(__norm).slice(0, 24) }); } catch (e) {}
+        } else if (!d.serial) { setDraftField('serial', c.v); flash('#fSerial'); }
       } else if (!d.serial) {
         setDraftField('serial', c.v); flash('#fSerial');
       }
