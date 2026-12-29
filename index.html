@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>/* v10.534: مفيش شاشة تفضل على «—» أكتر من ١٠ ثواني على أي شبكة.
+   السكربت ده في أول الهيد قبل أي CSS — لو حطينا مكانه جوه البودي، تحميل الـCSS
+   بيوقف تنفيذه وبيوقف تحليل الصفحة معاه (ده اللي كان بيخلي readyState يفضل loading). */
+setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textContent==="—"||!e.textContent.trim()))e.textContent="بيحمّل…";}catch(x){}},10000);</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
 <title>DeviceLog</title>
@@ -631,15 +635,13 @@
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/i18n.js?v=531"></script>
-<script src="js/db.js?v=531"></script>
-<script src="js/label.js?v=531"></script>
-<script src="js/xlsx.js?v=531"></script>
-<script src="js/scan.js?v=531"></script>
-<script src="vendor/bwip-qr.min.js?v=531"></script>
-<script src="vendor/qr.min.js?v=531"></script>
-<script src="js/brands.js?v=531"></script>
-<script src="js/ocr.js?v=531"></script>
-<script src="js/app.js?v=531"></script>
+<script defer src="js/i18n.js?v=539"></script>
+<script defer src="js/db.js?v=539"></script>
+<script defer src="js/label.js?v=539"></script>
+<script defer src="js/xlsx.js?v=539"></script>
+<script defer src="js/scan.js?v=539"></script>
+<script defer src="js/brands.js?v=539"></script>
+<script defer src="js/ocr.js?v=539"></script>
+<script defer src="js/app.js?v=539"></script>
 </body>
 </html>
