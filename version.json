@@ -7,7 +7,7 @@
  "size": 9341750,
  "sha256": "9878126a7563a1e0122f60fb7653627f526504bbeded56b932cd1c064073397f",
  "minVersion": 62,
- "assetsVersion": "v10.606",
+ "assetsVersion": "v10.607",
  "patchFrom": 74,
  "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.43-to-1.7.44.patch",
  "patchSize": 2705109,
@@ -147,6 +147,6 @@
  ],
  "published": "2026-12-29T15:28:00+02:00",
  "minAssetsVersion": "v10.567",
- "webBuild": "9a086dd75681ef5cb78434e630dc3127b3ed47a4",
- "webVersion": "v10.606"
+ "webBuild": "2ff2d5944e32f01a100c77b1ca5ec6d9b89f13c8",
+ "webVersion": "v10.607"
 }
