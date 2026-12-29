@@ -2203,6 +2203,9 @@
   async function learnRefreshCount() { const list = await learnAll(); learnCount = list.length; learnPaint(); return list; }
 
   function learnSetOn(on, quiet) {
+    const __was = state.learnMode === true;
+    /* v10.534 (علامة ١٣): settings.switch — switch · before · after */
+    try { dlog('settings.switch', { switch: 'learn', before: __was, after: !!on }); } catch (e) {}
     state.learnMode = !!on;
     try { localStorage.setItem(LEARN_ON_KEY, on ? '1' : '0'); } catch (e) {}
     learnPaint();
@@ -2966,13 +2969,19 @@
     if (v.conflict) {
       state.unsure = state.unsure || {};
       state.unsure.colour = true;
+      /* v10.534 (علامة ٣): لون متناقض = مش متأكد */
+      try { dlog('device.colour', { colour: null, guessed: true, known: false }); } catch (e) {}
       try { cover('ean_conflict', { n: (v.alt || []).length }); } catch (e) {}
     }
     const model = v.model || v.name || '';
     if (model) d.name = model;
     if (v.storage) d.storage = String(v.storage);
     if (v.ram) d.ram = String(v.ram);
-    if ((v.color || v.colour) && !v.conflict) d.colour = v.color || v.colour;
+    if ((v.color || v.colour) && !v.conflict) {
+      d.colour = v.color || v.colour;
+      /* v10.534 (علامة ٣): device.colour — colour · guessed · known */
+      try { dlog('device.colour', { colour: String(d.colour || '') || null, guessed: false, known: true }); } catch (e) {}
+    }
     /* v10.523: كود من فئة الباركود ممنوع يدخل لو الكتالوج بيقول إنه بتاع موديل تاني.
        (بج A37 اتاخد كود A57 — الكود الغلط بيدخل السجل ويبان صح.) */
     if (v.modelCode && !d.code) {
@@ -3873,6 +3882,8 @@
   function setTab(name) {
     if (state.tab !== name) haptic('nav');
     state.tab = name;
+    /* v10.534 (علامة ١٢): screen.open — screen · size · state */
+    try { dlog('screen.open', { screen: String(name || ''), size: (window.innerWidth < 800 ? 'narrow' : 'wide'), state: (document.visibilityState || null) }); } catch (e) {}
     /* v10.358: شريط المعاينة جزء من الهيكل الثابت — يترسم مع كل تنقل، مش على «الفريق» بس */
     try { paintPreviewBar(); } catch (e) {}
     $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
@@ -5407,6 +5418,8 @@
     try { toast(T(msgKey || 'softFail', arg || {}), true); } catch (e) {}
   }
   async function doRestore(file) {
+    /* v10.534 (علامة ١٣): backup.run — action · rows · result */
+    try { dlog('backup.run', { action: 'restore', rows: null, result: 'start' }); } catch (e) {}
     try {
       const text = await file.text();
       const data = JSON.parse(text);
@@ -5423,6 +5436,7 @@
       for (const d of devices) { try { await DB.add(d); added++; } catch (e) { skipped++; } }
       state.devices = await DB.all();
       learnedCache = null;
+      try { dlog('backup.run', { action: 'restore', rows: (state.devices || []).length, result: 'ok' }); } catch (e) {}
       renderList(); renderSend();
       /* v10.361: نقول الحقيقة — اتضاف كام واتخطى كام (مكرر/تالف) */
       if (skipped) toast(T('restorePartial', { add: num(added), skip: num(skipped), total: num(state.devices.length) }));
@@ -7566,6 +7580,19 @@
     if (__guardDrop('applyOcrFields')) return;
     try {
       const r = applyOcrFieldsInner(f, conf, silent);
+      /* v10.534 (علامة ٢ القراءة): read.result — field · value · confidence · source
+         أهم علامة في القايمة: كل قيمة بتتكتب من القراية بتتسجل بمصدرها وثقتها.
+         الإيمي والسيريال والباركود بيتقصوص لآخر ٤ زي باقي اللوج. */
+      try {
+        Object.keys(f || {}).forEach((k) => {
+          const raw = String((f[k] === 0 ? '0' : f[k]) || '').trim();
+          if (!raw) return;
+          const field = (k === 'model' ? 'code' : k);
+          const secret = (field === 'imei1' || field === 'imei2' || field === 'serial' || field === 'barcode');
+          const c = (conf && (conf[field] !== undefined ? conf[field] : conf[k]));
+          dlog('read.result', { field: field, value: (secret ? dlogMask(raw) : raw.slice(0, 40)), confidence: (c === undefined ? null : c), source: 'ocr' });
+        });
+      } catch (e) {}
       /* v10.530z (قرار مجدي، بلاغ الأداء ٢٩/١٢): كود موديل مش موجود في الكتالوج
          ممنوع يفضل في الخانة — أربع صور طلّعت PEN19 وOYN14 وOPS3 و4512GBR0MLE
          مش مطبوعين على العلبة أصلاً. القاعدة: يا يطابق الكتالوج يا الخانة فاضية. */
@@ -10925,8 +10952,16 @@
     /* v10.500: OCR.ready مش موجودة أصلًا — الطريقة الحقيقية OCR.isLoaded() */
     try {
       const o = window.OCR;
-      if (!o) return false;
-      if (typeof o.isLoaded === 'function') return !!o.isLoaded();
+      if (!o) { try { if (state.__engLogged !== 'missing') { state.__engLogged = 'missing'; dlog('read.engine', { model: 'tesseract', version: null, state: 'missing' }); } } catch (e) {} return false; }
+      if (typeof o.isLoaded === 'function') {
+        const __on = !!o.isLoaded();
+        /* v10.534 (علامة ٢): read.engine — model · version · state (مرة واحدة لكل حالة) */
+        try {
+          const __st = __on ? 'loaded' : 'loading';
+          if (state.__engLogged !== __st) { state.__engLogged = __st; dlog('read.engine', { model: 'tesseract', version: (o.version || null), state: __st }); }
+        } catch (e) {}
+        return __on;
+      }
       if (typeof o.ready === 'function') return !!o.ready();
       return false;
     } catch (e) { return false; }
@@ -10976,6 +11011,10 @@
     const c = ctx || {};
     /* v10.523d: التقرير كان ناقص اللي بيتاخد عليه قرار — النسخة والمنصة والموديل والمرحلة.
        الزمن بيتحسب لو مش موجود، وصفر بقى معناه «التايمر ماشتغلش» مش «مش عارفين». */
+    /* v10.534 (علامة ٢): read.fail — reason · stage · ms · mime */
+    try {
+      dlog('read.fail', { reason: String(reason || ''), stage: (c.stage || readStageOf(reason) || null), ms: (c.ms === undefined ? null : c.ms), mime: (c.mime || null) });
+    } catch (e) {}
     const payload = {
       reason: reason,
       stage: c.stage || readStageOf(reason),
@@ -20321,6 +20360,8 @@
     el.className = 'admstat' + (bad ? ' bad' : ' ok');
   }
   function brClose(id) {
+    /* v10.534 (علامة ١٢): sheet.close — sheetId · closedBy */
+    try { dlog('sheet.close', { sheetId: String(id || ''), closedBy: 'code' }); } catch (e) {}
     const el = $(id);
     if (el) el.hidden = true;
     lockBody(false);
