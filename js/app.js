@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.565';
+  const APP_VERSION = 'v10.568';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4269,6 +4269,7 @@
   }
   function setDraftField(k, v) {
     state.forceDup = false;
+    /* k ممكن يتغيّر جوّه (نقل IMEI الوحيد لخانة ١) */
     /* v10.556 (قرار مجدي ٧:٣٨): قراية جديدة **بتغلب** «مش موجود»، واختيار المستخدم
        من الشيبس (pick) هو الوحيد اللي القراية مبتلمسوش. الحقول النصية قراية بس. */
     if (srcOf(k) === 'pick' && String(v == null ? '' : v).trim()) {
@@ -4277,6 +4278,12 @@
     }
     /* v10.559 (قاعدة مجدي: الغلط في رقم أسوأ من خانة فاضية): أي IMEI ما يعدّيش Luhn
        بيتحسب «مش مقروءة» ومش بيتحفظ، وميتصلحش بالتخمين. */
+    /* v10.567 (بلوكر ٨:٠٨): جهاز بـIMEI واحد — الرقم لازم يقع في IMEI 1.
+       كان بيقع في IMEI 2 لما IMEI 1 يترفض/يتفضّى، فيستحيل الحفظ. */
+    if (k === 'imei2' && String(v == null ? '' : v).trim() && !String((state.draft || {}).imei1 || '').trim()) {
+      try { dlog('imei_moved', { to: 'imei1', v: String(v).slice(-4) }); } catch (e) {}
+      k = 'imei1';
+    }
     if ((k === 'imei1' || k === 'imei2') && String(v == null ? '' : v).trim()) {
       const dv = String(v).replace(/\D/g, '');
       if (dv.length < 14 || !luhn(dv)) {
@@ -11548,6 +11555,9 @@
             }
             let oD = null;
             try { oD = await window.OCR.recognize(cvD, null, { rotations: false, confirm: false, target: rg.sent ? __sentW : Math.min(900, Math.max(600, cvD.width)) }); } catch (e) { oD = null; }
+            /* v10.568 (قاعدة مجدي: من غير تخريف): كل قيمة لازم النص الخام اللي جت منه
+               يكون في نفس السطر — قيمة بلا مصدر تترفض. */
+            try { dlog('region_result', { tag: rg.tag, raw: String((oD && oD.text) || '').replace(/\s+/g, ' ').trim().slice(0, 60), sent_w: cvD.width }); } catch (e) {}
             try { dlog('region_read', { tag: rg.tag, src_w: nw, src_h: nh, crop_w: Math.round(rg.w), crop_h: Math.round(rg.h), sent_w: cvD.width, target: rg.sent ? __sentW : Math.min(900, Math.max(600, cvD.width)), ms: Date.now() - __rgT0 }); } catch (e) {}
             let flat = String((oD && oD.text) || '').replace(/\s+/g, ' ').trim();
             /* v10.517: بادج مقلوب ١٨٠° (علبة 017) — نجرب المقصوص المقلوب لو الأول مفيهوش توكن */
@@ -11633,22 +11643,7 @@
             if (lb && lb.vw > 20 && lb.vh > 10) {
               /* شبكة معزولة على يمين شريط النص: ٣ عروض × ٣ صفوف، كل واحدة تتبعت لوحدها
                  على ١٠٠ بكسل. الترتيب: الأعرض الأول (البادج عادةً سطر واحد في الشريط العلوي) */
-              /* v10.558c: شبكة بحجم البادج نفسه (عرض ~٠٫١١ من الصورة، ارتفاع ~٠٫٠٣)
-                 بتتحرك على الشريط — كل نافذة تتبعت لوحدها على ١٠٠ بكسل، وأول قراية
-                 ناجحة بتحسم. كده الصندوق بيتحدد لكل صورة، مش إحداثيات محفوظة. */
-              const bw0 = Math.max(40, Math.round(nw * 0.11));
-              const bh0 = Math.max(18, Math.round(nh * 0.030));
-              const x0b = Math.max(0, Math.round(lb.vx + lb.vw * 0.25));
-              const x1b = Math.min(nw - bw0, Math.round(lb.vx + lb.vw - bw0 * 0.5));
-              const y0b = Math.max(0, Math.round(lb.vy - bh0 * 0.5));
-              const y1b = Math.min(nh - bh0, Math.round(lb.vy + lb.vh * 0.55));
-              const stepX = Math.max(12, Math.round(bw0 * 0.45));
-              const stepY = Math.max(8, Math.round(bh0 * 0.55));
-              for (let yy = y0b; yy <= y1b; yy += stepY) {
-                for (let xx = x0b; xx <= x1b; xx += stepX) {
-                  __isoTry('iso_g' + xx + '_' + yy, xx, yy, bw0, bh0);
-                }
-              }
+              /* v10.566: الشبكة بقت نافذة احتياطية بعد القراية العادية، وبأحجام متعددة. */
               regs.push({ tag: 'label_tr', x: Math.round(lb.vx + lb.vw * 0.55), y: Math.round(lb.vy), w: Math.max(8, Math.round(lb.vw * 0.45)), h: Math.max(8, Math.round(Math.min(lb.vh * 0.45, nh * 0.16))) });
             }
           } catch (e) { try { dlog('badge_label', { err: String(e).slice(0, 60) }); } catch (e2) {} }
@@ -11664,6 +11659,55 @@
             const got = await readRegion(rg);
             if (got.sto || got.ram) { applied = { sto: got.sto, ram: got.ram, tag: rg.tag, shape: got.shape }; break; }
             reject = got.reject || reject;
+          }
+          /* v10.566 (قياس الريج ٨:٠٦): القراية العادية الأول — البحث نافذة احتياطية
+             للحقول الناقصة بس، وبأحجام متعددة (٣ عروض × ٣ ارتفاعات)، وبسقف ١٢ قراءة
+             منطقة للصورة، ولو السقف خلص بنقول region_cap مش budget. */
+          if (!applied) {
+            const CAP = 12;
+            let used = regs.length;
+            const sizes = [[0.09, 0.024], [0.13, 0.034], [0.18, 0.050]];
+            const cands = [];
+            try {
+              const lb2 = textBandBox({ src: im, w: nw, h: nh, kind: 'canvas' });
+              const bx0 = lb2 && lb2.vw > 20 ? Math.max(0, Math.round(lb2.vx + lb2.vw * 0.30)) : Math.round(nw * 0.30);
+              const bx1 = lb2 && lb2.vw > 20 ? Math.round(lb2.vx + lb2.vw) : Math.round(nw * 0.95);
+              const by0 = lb2 && lb2.vh > 10 ? Math.max(0, Math.round(lb2.vy)) : Math.round(nh * 0.35);
+              const by1 = lb2 && lb2.vh > 10 ? Math.round(lb2.vy + lb2.vh) : Math.round(nh * 0.65);
+              for (const [fw, fh] of sizes) {
+                const w0 = Math.round(nw * fw), h0 = Math.round(nh * fh);
+                const stepsX = 4, stepsY = 2;
+                for (let iy = 0; iy < stepsY; iy++) {
+                  for (let ix = 0; ix < stepsX; ix++) {
+                    const x0 = bx0 + (bx1 - bx0 - w0) * (stepsX === 1 ? 0 : ix / (stepsX - 1));
+                    const y0 = by0 + (by1 - by0 - h0) * (stepsY === 1 ? 0 : iy / (stepsY - 1));
+                    cands.push({ tag: 'iso_w' + Math.round(fw * 100) + '_' + Math.round(fh * 1000) + '_' + ix + iy, x: Math.max(0, x0), y: Math.max(0, y0), w: w0, h: h0, sent: 100 });
+                  }
+                }
+              }
+            } catch (e) {}
+            let capped = false;
+            for (const rg of cands) {
+              if (used >= CAP) { capped = true; break; }
+              if (!budgetLeftBadge()) { capped = true; break; }
+              used++;
+              const got = await readRegion(rg);
+              if (got.sto || got.ram) { applied = { sto: got.sto, ram: got.ram, tag: rg.tag, shape: got.shape }; break; }
+            }
+            if (capped) { try { dlog('region_cap', { used: used, cap: CAP }); } catch (e) {} }
+          }
+          if (applied) {
+            /* v10.566: تحقق منطقي — سعة ٤ ورام ٢ لجهاز ٢٥٦ جيجا مرفوضة قبل التطبيق */
+            try {
+              const __sto = Number(applied.sto || 0), __ram = Number(applied.ram || 0);
+              const __stoOk = !__sto || [16, 32, 64, 128, 256, 512, 1024, 2048].indexOf(__sto) >= 0;
+              const __ramOk = !__ram || [2, 3, 4, 6, 8, 12, 16, 24].indexOf(__ram) >= 0;
+              const __order = !(__sto && __ram) || __sto > __ram;
+              if (!__stoOk || !__ramOk || !__order) {
+                try { dlog('badge_implausible', { sto: applied.sto, ram: applied.ram, tag: applied.tag }); } catch (e) {}
+                applied = null;
+              }
+            } catch (e) {}
           }
           if (applied) {
             if (applied.sto && !state.draft.storage) { setDraftField('storage', String(applied.sto)); __meta.storage = { src: 'image', badge: true }; }
