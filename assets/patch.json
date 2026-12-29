@@ -1,33 +1,33 @@
 {
- "assetsVersion": 10295,
- "minAssetsVersion": 10295,
- "appVersion": "v10.295",
- "generatedAt": "2026-12-28T09:28:24Z",
+ "assetsVersion": 10539,
+ "minAssetsVersion": 10539,
+ "appVersion": "v10.539",
+ "generatedAt": "2026-12-29T13:51:35Z",
  "patch": {
-  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10295.zip",
-  "size": 490705,
-  "sha256": "55a7d915343ad31d0693879b52aeb16042d6b693acecfbad916c66372119e351"
+  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10539.zip",
+  "size": 628782,
+  "sha256": "ab6a5d436049de0d3738dfc051b14a794bc9ad1b8d41fd93d972c5f96b58032e"
  },
  "files": [
   {
    "path": "app-version.json",
-   "sha256": "b1e7451bce03aed64c2801b8b0d0f04f511bf5b5d80daad7c1dff3ee1e76824f",
-   "size": 55
+   "sha256": "579a2e995ac78a8ef1f24dd5fb75d19ed1a861f9c4817a6703de564521b534b3",
+   "size": 156
   },
   {
    "path": "catalog/phones.json",
-   "sha256": "3d528d4d57f3551be8c1ce2582830889432414a678a5748651c1870190a65003",
-   "size": 336236
+   "sha256": "d52957882317002df55c73e31990d68bf974940afb74d84530466a2b51b825b3",
+   "size": 339213
   },
   {
    "path": "catalog/version.json",
-   "sha256": "6112bf306cdaaca591be6807486adba41e93b27c09673aeef894aaa6fd73980a",
-   "size": 95
+   "sha256": "4a3c7d2fa7e3622f62cb4cc87346c656e7a4e0caca5e663f69a0a0f9b3b33ee7",
+   "size": 94
   },
   {
    "path": "css/app.css",
-   "sha256": "cb92337bcb36d7394410b7f0d2f11d84c0c6eb8d58fb851f7b3c51a5735b0b83",
-   "size": 153819
+   "sha256": "25e042382f2241dd49a12378e09c39e40886f2bcce04aa2e64020891363c8ea1",
+   "size": 189036
   },
   {
    "path": "css/fonts.css",
@@ -36,8 +36,8 @@
   },
   {
    "path": "index.html",
-   "sha256": "3cc9abf27fa77770d29ce4ded753872e317480423593bc1b9f07552a4b0c2f93",
-   "size": 39084
+   "sha256": "346779f925d20a2c9bf1fc5f273d974d5f0371f6be5bdd7b124637454019c6c4",
+   "size": 44309
   },
   {
    "path": "ml-config.json",
@@ -46,8 +46,8 @@
   },
   {
    "path": "js/app.js",
-   "sha256": "c5560a8b850645d522bf4e12e31dcc94970074e8022969faa59d304bbfc54b74",
-   "size": 812538
+   "sha256": "b073800b336c37539bfd60306643e48dbe64af464d8cc3ceb6c4cc8deff0285c",
+   "size": 1191629
   },
   {
    "path": "js/bcworker.js",
@@ -66,23 +66,23 @@
   },
   {
    "path": "js/i18n.js",
-   "sha256": "cad59cadc9375de742b84f6dad682b7e8ed4968bdfecc858f35595d48b771b58",
-   "size": 115404
+   "sha256": "ccc3d4f248675dca32637a255cd6a35a4fe21743a20faac093364ca3ba73638d",
+   "size": 146710
   },
   {
    "path": "js/label.js",
-   "sha256": "e1b844e551ccddf216a213c0609901d174decbca43a5925812fa917317b3f8d6",
-   "size": 8454
+   "sha256": "53f4b9ebc23536aaa23fe632b799f10dc38b675741ccb1850b560077432c1c7c",
+   "size": 8604
   },
   {
    "path": "js/ocr.js",
-   "sha256": "11344c362e7122fcfe026834efec2b41e74024345939164334d48710a4f609fe",
-   "size": 49047
+   "sha256": "862021c3dae7fcbbf21b1e88b0553f30a61d50ca3124a117b0b02597ee0e3a61",
+   "size": 62641
   },
   {
    "path": "js/scan.js",
-   "sha256": "8a0a170446bca4131e696bd2275da047e3786db4886d54fab7408caa568d1539",
-   "size": 48826
+   "sha256": "321431212bb9957836a2fd7458667ded7e67a2667f21ff1d272fe6b1a8625122",
+   "size": 53285
   },
   {
    "path": "js/xlsx.js",
@@ -91,8 +91,8 @@
   },
   {
    "path": "sw.js",
-   "sha256": "01d6c102760f80cc76f8231d218a3970598621e70929ac386a3c164805c490ce",
-   "size": 4871
+   "sha256": "132ced700c0721058a8dfd970936246bae9ed148b123670fc337f8897b4a75b4",
+   "size": 6982
   },
   {
    "path": "tac/apple.json",
@@ -106,13 +106,13 @@
   },
   {
    "path": "tac/index.json",
-   "sha256": "a66a1d7b38a1af062c9dd3fc585ddf6cf838075ad72753cd526f780962e7a44c",
-   "size": 701
+   "sha256": "b4075bacad1bdb394d25d7590eba69a4bb804c316352761fab773cd87faf5d66",
+   "size": 717
   },
   {
    "path": "tac/others.json",
-   "sha256": "f99562ea52ebc2dd2229ec0e480858941d78d79daaa96b1707dcdbbd8e1e84a9",
-   "size": 38110
+   "sha256": "0e4fd89c9fd93bb12194112d8fd3511b486894b41e047502192e32c461cd460e",
+   "size": 38157
   },
   {
    "path": "tac/samsung.json",
