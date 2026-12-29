@@ -2698,3 +2698,23 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   .field .fhint{grid-column:1 / -1 !important;grid-row:3 !important}
   .field .fixcol{grid-column:3 !important;grid-row:1 !important;position:static !important}
 }
+
+/* v10.587 (قياس ٩:٢٠ بعد reload): صف واحد الارتفاع، ومفيش ليبل مقصوص.
+   التلميحات (fhint) بتتشال على الموبايل من جوه الصف — هي اللي كانت بتطوّل الصف لـ155. */
+@media (max-width:400px){
+  .field{height:96px !important;min-height:96px !important;max-height:96px !important;overflow:hidden}
+  .field > label{max-width:46% !important;overflow:visible !important;text-overflow:clip !important;font-size:14px !important}
+  .field .fhint{display:none !important}
+  .field > input{font-size:14px !important}
+}
+
+/* v10.587b: الليبل ما يتقصش + الخطوط ٤ مقاسات على شاشة المسح */
+@media (max-width:400px){
+  .field > label{font-size:12px !important;max-width:50% !important;flex:0 0 auto !important;
+    overflow:visible !important;text-overflow:clip !important;white-space:nowrap}
+  #screen-scan .cardhead-t,#screen-scan .card-title{font-size:16px !important}
+  #screen-scan .field > input,#screen-scan .field > label,#screen-scan button,#screen-scan .chip{font-size:14px !important}
+  #screen-scan .field > label{font-size:12px !important}
+  #screen-scan .chip,#screen-scan small,#screen-scan .cnt-badge,#screen-scan .note{font-size:12px !important}
+  #screen-scan .brand-text h1{font-size:24px !important}
+}
