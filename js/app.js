@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.536';
+  const APP_VERSION = 'v10.537';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -2688,6 +2688,7 @@
   /* v10.191: تنزيل التعلّم من السيرفر (GET /learning?since=) وتطبيقه محليًا */
   const LEARN_VER_KEY = 'dl.learnVer';
   async function learnPull(force) {
+    if (!memberLinkedNow()) return;
     try {
       if (!navigator.onLine) return { ok: false, reason: 'offline' };
       const since = Number(localStorage.getItem(LEARN_VER_KEY) || 0) || 0;
@@ -3901,6 +3902,11 @@
     });
     return __qrLoading;
   }
+  /* v10.537: جهاز غير مربوط بعضو = مفيش بولينج. اللوج على جهاز غير مربوط كان بيعمل
+     ٧٤ نداء 403 في جلسة واحدة (إشعارات ٤٤ · /log ١٧ · /models ١٠ · /learning ٣). */
+  function memberLinkedNow() {
+    try { const m = myMember() || {}; return !!(m && m.memberId); } catch (e) { return false; }
+  }
   function setTab(name) {
     if (state.tab !== name) haptic('nav');
     state.tab = name;
@@ -5045,6 +5051,7 @@
 
   let modelsCache = null;
   async function loadModels() {
+    if (!memberLinkedNow()) return;
     if (modelsCache) return modelsCache;
     try {
       const res = await fetch(SYNC_BASE + '/models', { headers: authHeaders() });
@@ -19177,7 +19184,7 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) { try { corrFlush(); } catch (e) {} } });
     syncCatalog();
     setInterval(syncCatalog, 24 * 60 * 60 * 1000);
-    setInterval(() => { autoSync(); sendDailyLog().catch(() => {}); retryPendingLog(); }, 60000);
+    setInterval(() => { if (!memberLinkedNow()) return; autoSync(); sendDailyLog().catch(() => {}); retryPendingLog(); }, 60000);
     setTimeout(() => { loadModels().then(() => { try { refreshFields(); } catch (e) {} }).catch(() => {}); }, 2500);
     window.addEventListener('online', () => { autoSync(); sendDailyLog(); retryPendingLog(); });
     setTimeout(() => sendDailyLog(), 8000);
@@ -20862,6 +20869,7 @@
   function notifReady() { return !!(myMember() || deviceToken() || adminCode()); }
 
   async function notifUnread() {
+    if (!memberLinkedNow()) return;
     if (!notifReady()) { notifUnreadN = 0; notifServerUnread = 0; paintBell(); return 0; }
     if (navigator.onLine === false) { return notifUnreadN; }
     try {
