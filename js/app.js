@@ -2264,6 +2264,7 @@
   function learnDeviceInfo() {
     let name = '';
     try { name = (localStorage.getItem('dl.savedBy') || '').trim(); } catch (e) {}
+    if (!name) { try { name = String((myMember() || {}).name || '').trim(); } catch (e) {} }   /* v10.541: عضو الجلسة */
     if (!name) { try { name = (navigator.userAgent || '').indexOf('Android') >= 0 ? 'أندرويد' : 'متصفح'; } catch (e) { name = 'متصفح'; } }
     return { id: deviceId(), name: name };
   }
@@ -5752,8 +5753,13 @@
       updatedAt: Date.now(),
       deleted: false,
       dirty: true,
-      savedBy: cfgSave.name || '',
+      /* v10.541 (REG-161): الاسم كان بيتكتب من cfgSave.name (اللي بييجي من dl.savedBy)
+         والقراءة من dl.savedBy برضه — لكن عضو داخل بحساب اسمه في dl.member مش في dl.savedBy،
+         فالسجل بيتسجل «غير معروف» رغم إن الجهاز مربوط. القاعدة: اللي بيتكتب هو اللي بيتقرا،
+         ولو فاضي بيتاخد من عضو الجلسة. */
+      savedBy: (cfgSave.name || (myMember() && myMember().name) || (function () { try { return (localStorage.getItem('dl.savedBy') || '').trim(); } catch (e) { return ''; } })() || ''),
       byCode: myCode(),
+      memberId: (myMember() && myMember().memberId) || null,
       deviceId: cfgSave.deviceId,
       thumb: shotThumb()
     };
