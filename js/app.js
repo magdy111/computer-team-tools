@@ -10750,10 +10750,13 @@
         /* v10.199: قصاصة صغيرة؟ نكبّرها لمقاس يقدر الـOCR يقراه (١٤٠٠–١٦٠٠ بكسل) */
         const fAdapt = Math.max(1, Math.min(8, 1450 / Math.max(1, sel.w)));
         const ocrCanvas = cropCanvas(img, sel.x, sel.y, sel.w, sel.h, fAdapt);
-        dlog('crop_ocr_scale', { sel: [Math.round(sel.w), Math.round(sel.h)], f: +fAdapt.toFixed(2), out: [ocrCanvas.width, ocrCanvas.height] });
+        dlog('crop_ocr_scale', { sel: [Math.round(sel.w), Math.round(sel.h)], f: +fAdapt.toFixed(2), out: [ocrCanvas.width, ocrCanvas.height], target: 'auto2600' });
         ocr = await withReadTimeout(window.OCR.recognize(ocrCanvas, (m) => {
           if (m.status === 'recognizing text') btn.textContent = T('cropBusy');
-        }, { target: Math.min(1700, Math.max(1200, ocrCanvas.width)) }), 'region');
+        /* v10.544 (عزل المجدي على ٥٣٩): target منخفض بيقصّر النص قبل الـparse وبيضيّع سطر
+           السعة — rotations:true + target:3600 ✓ · target:1400 ✗ · بدون target ✓.
+           فالسقف الافتراضي (2600) هو اللي بيشتغل هنا، ومفيش target مخصوص. */
+        }), 'region');
       } catch (e) {
         ocr = null; ocrErr = String((e && (e.message || e)) || 'ocr').slice(0, 90);
         try { cover('ocr_engine_fail', { err: ocrErr, timeout: !!(e && e.timeout) }); } catch (er) {}
@@ -10772,7 +10775,7 @@
             try { dlog('block_retry', { box: [blk.vx, blk.vy, blk.vw, blk.vh], sel: [Math.round(sel.x), Math.round(sel.y), Math.round(sel.w), Math.round(sel.h)], from: blk.from || '' }); } catch (e) {}
             const fB = Math.max(1, Math.min(8, 1450 / Math.max(1, blk.vw)));
             const cvB = cropCanvas(img, blk.vx, blk.vy, blk.vw, blk.vh, fB);
-            const oB = await window.OCR.recognize(cvB, null, { rotations: false, confirm: false, target: Math.min(1700, Math.max(1200, cvB.width)) });
+            const oB = await window.OCR.recognize(cvB, null, { rotations: false, confirm: false });
             if (oB && oB.fields) {
               /* تكمّل الناقص بس — ممنوع تكتب فوق قراءة شغالة */
               const kb = Object.assign({}, oB.fields);
@@ -10869,7 +10872,7 @@
         try {
           const f2 = Math.max(2, Math.min(9, 1700 / Math.max(1, sel.w)));
           const big = cropCanvas(img, sel.x, sel.y, sel.w, sel.h, f2);
-          const ocr2 = await window.OCR.recognize(big, null, { rotations: false, confirm: false, target: Math.min(1800, Math.max(1200, big.width)) });
+          const ocr2 = await window.OCR.recognize(big, null, { rotations: false, confirm: false });
           if (ocr2 && ocr2.fields && !__stale()) applyOcrFields(ocr2.fields, ocr2.confidence, true);
         } catch (e) {}
       }
