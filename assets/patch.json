@@ -1,18 +1,18 @@
 {
- "assetsVersion": 10547,
- "minAssetsVersion": 10547,
- "appVersion": "v10.547",
- "generatedAt": "2026-12-29T16:45:22Z",
+ "assetsVersion": 10548,
+ "minAssetsVersion": 10548,
+ "appVersion": "v10.548",
+ "generatedAt": "2026-12-29T16:50:43Z",
  "patch": {
-  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10547.zip",
-  "size": 632130,
-  "sha256": "c47ccac39cbdd831b0d822f3e662b3d08fa2332790743f614039db4eedf98204"
+  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10548.zip",
+  "size": 632667,
+  "sha256": "9766067eca1202f53d7dd5aec6db948fbb342cea6988929cffc35e8cf1d089b6"
  },
  "files": [
   {
    "path": "app-version.json",
-   "sha256": "43c019db28c303246817105242f8866042f207d3340fd58c88a7221ebe1f2b04",
-   "size": 156
+   "sha256": "d594190f2011d96438a4c42ea29bf028813b883c3ac4a75914303e07d2b6a3fb",
+   "size": 189
   },
   {
    "path": "catalog/phones.json",
@@ -36,7 +36,7 @@
   },
   {
    "path": "index.html",
-   "sha256": "3a607ff60b523b86645b146dfe9e88369bb2a97c43b1182c23b014ed76df5794",
+   "sha256": "1f9a4b616efa29c6e6c5e68912490d7ab43cffd33389e3bde8551d03199d3285",
    "size": 44309
   },
   {
@@ -46,8 +46,8 @@
   },
   {
    "path": "js/app.js",
-   "sha256": "aa33e0767cf841aa9b4faff73ab5cce745afd5ff0db19f5738acb64bb08e7317",
-   "size": 1202419
+   "sha256": "849e5f04b7fdd603d9a8949c952ae0a6e8d49bf90981267fecc97b488e3ca8ac",
+   "size": 1203448
   },
   {
    "path": "js/bcworker.js",
