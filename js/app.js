@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.570';
+  const APP_VERSION = 'v10.571';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4258,7 +4258,18 @@
   }
   function markSrc(k, why) {
     try { state.src = state.src || {}; state.src[k] = why; } catch (e) {}
-    if (why === 'pick') { try { state.typed = state.typed || {}; state.typed[k] = true; } catch (e) {} }
+    if (why === 'pick') {
+      try { state.typed = state.typed || {}; state.typed[k] = true; } catch (e) {}
+      /* v10.571: الشيب اللي المستخدم دوسه يتعلم كهرماني — اختيار مش قراية */
+      try {
+        ['#storageChips', '#ramChips', '#colourChips'].forEach((sel) => {
+          document.querySelectorAll(sel + ' .chip').forEach((c) => c.classList.remove('picked'));
+        });
+        document.querySelectorAll('#storageChips .chip,#ramChips .chip,#colourChips .chip').forEach((c) => {
+          if (String(c.textContent || '').indexOf(String((state.draft || {})[k] || '')) >= 0) c.classList.add('picked');
+        });
+      } catch (e) {}
+    }
     try { dlog('read_source', { field: k, src: why }); } catch (e) {}
   }
   function srcOf(k) { try { return (state.src && state.src[k]) || ''; } catch (e) { return ''; } }
@@ -5230,7 +5241,8 @@
     if (!box) return;
     const who = [found.savedBy || '', found.branchName || ''].filter(Boolean).join(' · ');
     const when = found.savedAt ? uiDate(new Date(Number(found.savedAt)).toISOString()) : (found.date || '');
-    $('#dupTxt').textContent = T('dupServer', { who: who || '—', when: when || '—' });
+    /* v10.571: رسالة التكرار كانت بتطلع «— ·» من غير اسم الجهاز */
+    $('#dupTxt').textContent = T('dupServer', { who: who || (state.dupRec && (state.dupRec.name || state.dupRec.code)) || 'جهاز مسجل', when: when || '—' });
     box.hidden = false;
     state.dupBlock = true;
     try { refreshFields(); } catch (e) {}
@@ -11402,6 +11414,12 @@
       if (sec >= 3) { const b2 = $('#cropScan'); if (b2) b2.textContent = T('cropBusyBig', { s: num(sec) }); }
     }, 1000);
     btn.textContent = T('cropBusy');
+    /* v10.571: «جاري القراءة… ٤٩ ثانية» كانت بتفضل بعد ما النتيجة تظهر — بعض المسارات
+       بترجع قبل سطر التنظيف. حرس وقت: بعد ٤٥ ثانية النص بيرجع لحاله مهما حصل. */
+    const __wd = setTimeout(() => {
+      try { clearInterval(__tick); setCropBusy(false); const b3 = $('#cropScan'); if (b3) b3.textContent = T('cropScan'); } catch (e) {}
+      try { dlog('crop_busy_watchdog', { ms: Date.now() - __t0 }); } catch (e) {}
+    }, 45000);
     let timedOut = false;
     try {
       const im = $('#cropImg');
@@ -12003,6 +12021,7 @@
     }
     setCropBusy(false);
     clearInterval(__tick);
+    try { clearTimeout(__wd); } catch (e) {}
     btn.textContent = T('cropScan');
   }
 
