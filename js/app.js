@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.613';
+  const APP_VERSION = 'v10.614';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -11905,11 +11905,16 @@
               const by0 = __tb ? Math.max(0, Math.round(__tb.y)) : (lb2 && lb2.vh > 10 ? Math.max(0, Math.round(lb2.vy)) : Math.round(nh * 0.35));
               const by1 = __tb ? Math.round(__tb.y + __tb.h) : (lb2 && lb2.vh > 10 ? Math.round(lb2.vy + lb2.vh) : Math.round(nh * 0.65));
               try { dlog('badge_area', { ticket: !!__tb, x0: bx0, x1: bx1, y0: by0, y1: by1 }); } catch (e) {}
-              for (const [fw, fh] of sizes) {
-                const w0 = Math.round(nw * fw), h0 = Math.round(nh * fh);
-                const stepsX = 4, stepsY = 2;
-                for (let iy = 0; iy < stepsY; iy++) {
-                  for (let ix = 0; ix < stepsX; ix++) {
+              /* v10.614 (REG-255): الترتيب القديم كان بيكمّل كل مواضع أصغر مقاس قبل
+                 ما يجرّب أي مقاس أكبر — ومع سقف ١٢ قراية كانت الصورة بتخلص على مقاس
+                 ٩٪ ومحدش بيوصل للمقاسات ١٣٪ و١٨٪. النتيجة: البادج العريض (سطر واحد
+                 زي «4GB | 64GB») ماكانش بيتقرا خالص. دلوقتي بنلف على المواضع الأول
+                 وكل موضع بياخد التلات مقاسات، فالسقف بيغطي التلاتة. */
+              const stepsX = 4, stepsY = 2;
+              for (let iy = 0; iy < stepsY; iy++) {
+                for (let ix = 0; ix < stepsX; ix++) {
+                  for (const [fw, fh] of sizes) {
+                    const w0 = Math.round(nw * fw), h0 = Math.round(nh * fh);
                     const x0 = bx0 + (bx1 - bx0 - w0) * (stepsX === 1 ? 0 : ix / (stepsX - 1));
                     const y0 = by0 + (by1 - by0 - h0) * (stepsY === 1 ? 0 : iy / (stepsY - 1));
                     cands.push({ tag: 'iso_w' + Math.round(fw * 100) + '_' + Math.round(fh * 1000) + '_' + ix + iy, x: Math.max(0, x0), y: Math.max(0, y0), w: w0, h: h0, sent: 100 });
