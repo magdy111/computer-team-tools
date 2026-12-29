@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.531';
+  const APP_VERSION = 'v10.532';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4113,6 +4113,10 @@
         if (k === 'storage' || k === 'ram') v = v.replace(/[^\d]/g, '').slice(0, 4);
         if (el.value !== v) el.value = v;
         state.draft[k] = v;
+        /* v10.533: الخانة اللي المستخدم كتبها بإيده بس هي اللي محمية من التعبئة الآلية.
+           قبل كده الحماية كانت على «أي خانة فيها قيمة»، فكانت بتمنع القراية الجديدة
+           كمان — وده سبب ضياع المساحة/الرام على الصور الكبيرة. */
+        try { state.typed = state.typed || {}; state.typed[k] = true; } catch (e) {}
         draftAutosave();
         if (k === 'code' || k === 'name') updateSuggestion();
         if (k === 'code' || k === 'barcode') { clearTimeout(state.knowT); state.knowT = setTimeout(() => { applyKnowledge(); }, 350); }
@@ -4651,12 +4655,16 @@
     const from = { storage: sr[0] || '', ram: sr[1] || '', colour: t.colour || '' };
     let n = 0;
     ['storage', 'ram', 'colour'].forEach((k) => {
-      if (String(d[k] || '').trim()) return;                 /* ممنوع نلمس خانة فيها قيمة */
+      if (state.typed && state.typed[k]) return;             /* v10.533: ممنوع نلمس خانة كتبها المستخدم بإيده بس */
       if (!String(from[k] || '').trim()) return;
       if (k === 'ram' && isIphone()) return;
       try { setDraftField(k, String(from[k])); } catch (e) { d[k] = String(from[k]); }
       state.learnSrc = state.learnSrc || {};
       state.learnSrc[k] = 'last';
+      /* v10.533 (قاعدة مجدي ٢٩/١٢): قيمة جاية من آخر جهاز مش من العلبة اللي قدامي —
+         تتعرض «مش متأكد» (؟) مهما كانت شكلها صح. قيمة غلط واثقة أخطر من فاضية. */
+      state.unsure = state.unsure || {};
+      state.unsure[k] = true;
       n++;
     });
     if (n) {
@@ -4676,7 +4684,7 @@
       const d = state.draft || (state.draft = {});
       Object.keys(FIELD_IDS).forEach((k) => { d[k] = ''; const el = $(FIELD_IDS[k]); if (el) el.value = ''; });
       state.unsure = {}; state.paths = {}; state.barcodeImei = {}; state.readFields = {}; state.ocrRaw = {};
-      state.learnSrc = {}; state.suggestName = '';
+      state.learnSrc = {}; state.typed = {}; state.suggestName = '';
       state.serialFromBarcode = false; state.imei2FromOcr = false; state.fromBarcode = false;
       state.colourFromCode = false; state.colourFromCodeVal = ''; state.colourFixed = null;
       state.codeFixedFrom = ''; state._codeSeen = []; state.serialVotesTop = 0;
@@ -16441,19 +16449,10 @@
     gateStatSay(T('admSaving'));
     const btn = $('#gatePinGo'); if (btn) btn.disabled = true;
     try {
-      /* v10.206: عضو من غير PIN → POST /team/pin {employeeCode, pin} الأول، وبعدها ندخل عادي */
-      if (gateCtx && gateCtx.setting) {
-        const r2 = await fetch(SYNC_BASE + '/team/pin', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ employeeCode: (gateCtx && gateCtx.code) || '', pin: pin })
-        });
-        let d2 = null; try { d2 = await r2.json(); } catch (e) {}
-        if (d2 && d2.ok === false) { gateStatSay(entryStatusMsg(d2), true); if (btn) btn.disabled = false; return; }
-        if (!r2.ok) { gateStatSay(pinErrorMsg(r2.status, d2), true); if (btn) btn.disabled = false; return; }
-        gateCtx.setting = false;
-        try { dlog('pin_created'); } catch (e) {}
-      }
+      /* v10.532 (٢٩/١٢): /team/pin مش مسار أول دخول. هو مسار تغيير رقم سري لعضو **داخل**،
+         وبيرد not_approved لأنه مالوش هوية في النداء. أول دخول = نداء واحد على /team/enter
+         ومعاه pin: بيظبط الرقم السري، ويسجل الجهاز، ويربط العضو، ويرجّع role وpermissions.
+         النداء المسبق على /team/pin اتشال — كان بيوقف كل أول دخول على 403 not_approved. */
       const res = await fetch(SYNC_BASE + '/team/enter', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -17262,7 +17261,10 @@
       '<div class="mfield"><label>' + esc(T('pinConfirm')) + '</label><input id="pinNew2" type="password" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="new-password" placeholder="••••"></div>' +
       '<div class="admstat" id="pinStat" hidden></div>' +
       '<button class="btn primary" id="pinSaveBtn" type="button"><span>' + esc(T('pinSave')) + '</span></button>';
-    btn.parentElement.insertBefore(box, btn.nextSibling);
+    /* v10.531: الفورم مينفعش يعتمد على وجود زرار معيّن — لو مفيش زرار
+       (زي جهاز لسه مش مربوط) بيتحط جوه كارت الإعدادات. */
+    if (btn && btn.parentElement) btn.parentElement.insertBefore(box, btn.nextSibling);
+    else { const host = document.getElementById('settingsCard') || document.body; host.appendChild(box); }
     const say = (m, bad) => { const st = $('#pinStat'); if (st) { st.hidden = false; st.className = 'admstat' + (bad ? ' bad' : ''); st.textContent = m; } };
     /* v10.235: تحقق أثناء الكتابة — الطول والتطابق باينين قبل الحفظ */
     const pinLive = () => {
@@ -20378,7 +20380,19 @@
         try { dlog('br_enter_refused', { err: String((d && d.error) || res.status).slice(0, 40) }); } catch (e) {}
         /* محتاج رقم سري؟ الشاشة اللي بتعمله تفتح — مش رسالة وخلاص */
         if (d && (d.pinRequired || d.error === 'pin_required')) {
-          try { brClose('#branchEnter'); openPinForm(); } catch (e) {}
+          /* الرقم السري بيتظبط من الإعدادات — نفتحها ونفتح الفورم بنفسه */
+          try {
+            brClose('#branchEnter');
+            openSettings();
+            setTimeout(() => {
+              try {
+                const pb = document.getElementById('btnPinSet');
+                if (pb) pb.click(); else openPinForm(null);
+                const f = document.getElementById('pinNew'); if (f) { try { f.scrollIntoView({ block: 'center' }); f.focus(); } catch (e) {} }
+                try { dlog('pin_form_opened', { viaBtn: !!pb }); } catch (e) {}
+              } catch (e) {}
+            }, 700);
+          } catch (e) {}
         }
         return;
       }
