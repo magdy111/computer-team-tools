@@ -1,97 +1,111 @@
 {
- "version": "1.7.37",
- "versionCode": 68,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.37.apk",
- "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.37.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.37.apk",
- "size": 8309003,
- "sha256": "daf9c8271fb6a74e98ccbe82ff965fb536b0506bb31859e0125126b80008ac6b",
+ "version": "1.7.39",
+ "versionCode": 70,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.39.apk",
+ "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.39.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.39.apk",
+ "size": 8956652,
+ "sha256": "6512e1dedb84761b0219662a9700fe5d3472006e89bfb0b97f5b186fce91815f",
  "minVersion": 62,
- "assetsVersion": "v10.375",
- "patchFrom": 67,
- "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.36-to-1.7.37.patch",
- "patchSize": 2544970,
- "patchSha256": "3d994edde83c56cd7817251e9377dcfc3b03cc6d3e0ace2785ba7c3ef437643a",
- "notes": "التطبيق بقى يمنع النسخ القديمة: أقل نسخة مسموحة بقت 1.7.31 (code 62)، وأي موبايل تحتها بيقابله شاشة «لازم تحدّث التطبيق» فيها زرار تحديث بيشتغل لوحده، ولو التنزيل أو التثبيت فشل بيقول السبب وزرار «جرّب تاني». مفيش خروج من الشاشة غير التحديث — ما عدا موبايل صاحب الحساب (سبع دسات على العنوان). الباتشات من كل النسخ اللي على الأجهزة (1.7.13 و1.7.26 لحد 1.7.36) كلها بتوصل لـ1.7.37 مباشرة.",
- "notes_en": "Old builds are now blocked: the minimum allowed version is 1.7.31 (code 62). Anything below it gets a «لازم تحدّث التطبيق» screen whose update button runs on its own, names the reason when the download or install fails, and offers «جرّب تاني». Nothing gets past it except the owner's own phone (seven taps on the title). Patches from every version live on devices (1.7.13, 1.7.26 through 1.7.36) reach 1.7.37 directly.",
+ "assetsVersion": "v10.530",
+ "patchFrom": 69,
+ "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.38-to-1.7.39.patch",
+ "patchSize": 3727646,
+ "patchSha256": "275ca795845d15eeb56b4ccd71f78e5da2fda20d972df90cae63ba3441099428",
+ "notes": "حزمة الويب v10.530 جوه الابك + اصلاحات الموبايل: الكاميرا بتطلب الاذن من شاشة التصوير، وqueries للكاميرا، ورفض الصورة الفاضية، وحفظ مسار الصورة لو النظام قتل التطبيق. الاشعارات: طلب الاذن قبل العرض. التحديث: سبب عربي لكل فشل من النظام، فحص مساحة قبل التنزيل، وقفل session التثبيت لما يفشل. والصفحة جوه التطبيق مابقتش تقرا version.json من الحزمة.",
+ "notes_en": "Web bundle v10.530 inside the APK plus the Android fixes: the camera asks for its permission on the capture screen, IMAGE_CAPTURE query, zero-byte photo refused, capture uri survives a process kill. Notifications ask then show. Updates name the system's reason, check free space first, and close the install session on failure. The page inside the app no longer reads version.json from the bundle.",
  "patches": [
+  {
+   "from": "1.7.38",
+   "fromCode": 69,
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.38-to-1.7.39.patch",
+   "size": 3727646,
+   "sha256": "275ca795845d15eeb56b4ccd71f78e5da2fda20d972df90cae63ba3441099428"
+  },
+  {
+   "from": "1.7.37",
+   "fromCode": 68,
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.37-to-1.7.39.patch",
+   "size": 3726978,
+   "sha256": "e9836c8dcece7c6862c62dabbd68fc770afc5d7b309dd2bb5b74bb191ec5ec78"
+  },
   {
    "from": "1.7.36",
    "fromCode": 67,
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.36-to-1.7.37.patch",
-   "size": 2544970,
-   "sha256": "3d994edde83c56cd7817251e9377dcfc3b03cc6d3e0ace2785ba7c3ef437643a"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.36-to-1.7.39.patch",
+   "size": 3569521,
+   "sha256": "31ddf2d9626ec6faab245f11f12a8ff8eb57cf8eea0db044a35bce86db8d3704"
   },
   {
    "from": "1.7.35",
    "fromCode": 66,
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.35-to-1.7.37.patch",
-   "size": 2637685,
-   "sha256": "87915ab121c37924c355d5b4c1b09a735b6e9337852d74c8bc3c6100a5711828"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.35-to-1.7.39.patch",
+   "size": 3659288,
+   "sha256": "73c396d1519d18da3713f552efdf759af75f1a804e1e603552492af171f49b4b"
   },
   {
    "from": "1.7.34",
    "fromCode": 65,
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.34-to-1.7.37.patch",
-   "size": 3162430,
-   "sha256": "e40839f6e021a86715799b03681569eff37d7eed5ce4c77f689504312da2e7e3"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.34-to-1.7.39.patch",
+   "size": 3817845,
+   "sha256": "a43c22fd803647abc626c2c894041c7625fa449b9f870fb640eb18d6f50f6b77"
   },
   {
    "from": "1.7.33",
    "fromCode": 64,
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.33-to-1.7.37.patch",
-   "size": 3010066,
-   "sha256": "107b4fd9e83e1f561407a7520266a190961e61fbc34b7c1e24f60b933781296b"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.33-to-1.7.39.patch",
+   "size": 3672025,
+   "sha256": "b46c769e0e691e566fe4acf197ad51813e95e60267e3b593a1f8103bbc58e673"
   },
   {
    "from": "1.7.32",
    "fromCode": 63,
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.32-to-1.7.37.patch",
-   "size": 3182385,
-   "sha256": "f40b2042b4fd32e4463212794777382cf9eefcd700b6ffd429b57ed849865f13"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.32-to-1.7.39.patch",
+   "size": 3834658,
+   "sha256": "f9c7889d3156cc458920f5ff656247488295d47ff49df7683580d400c09a30ec"
   },
   {
    "from": "1.7.31",
    "fromCode": 62,
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.31-to-1.7.37.patch",
-   "size": 3023147,
-   "sha256": "eb783f902110b213cdecd2dfa41405d8baaad025daf85c53c58ce850f2ae548e"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.31-to-1.7.39.patch",
+   "size": 3675960,
+   "sha256": "b7bfbba0e126e4c91247a7512c8c359fbba7f9a1bd0ce156ad8088cfd458a417"
   },
   {
    "from": "1.7.30",
    "fromCode": 61,
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.30-to-1.7.37.patch",
-   "size": 3193981,
-   "sha256": "b8afd7d8c7a8328e5d869c1cd41cacc7b8d2505c4b680c5d0c2fa236b0926fe6"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.30-to-1.7.39.patch",
+   "size": 3833925,
+   "sha256": "4a8c821c2c5491a1a0d2afb8f5aa69fef061fe82efc4394b35e56458b71ede1a"
   },
   {
    "from": "1.7.29",
    "fromCode": 60,
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.29-to-1.7.37.patch",
-   "size": 3193743,
-   "sha256": "f4785e6d5c13a4b3b364f744975cda9e3dde7afb3e4e425bb970ea0cb9ca2329"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.29-to-1.7.39.patch",
+   "size": 3833671,
+   "sha256": "a45f17468b038e1d8ba90d4bb7e43a24eb798777144e7e2e94374f937a0cf850"
   },
   {
    "from": "1.7.28",
    "fromCode": 59,
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.28-to-1.7.37.patch",
-   "size": 3193711,
-   "sha256": "f4ce8a8486012f55b059e735d9c4625b7b96c8462ac3475d43ff1306dfbd6cbc"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.28-to-1.7.39.patch",
+   "size": 3833965,
+   "sha256": "e120022f2da749bb1b50288bc286499c0667a32afcb23dbc004859e2be3094a7"
   },
   {
    "from": "1.7.26",
    "fromCode": 58,
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.26-to-1.7.37.patch",
-   "size": 3193672,
-   "sha256": "c35d9b0477246ae130b529de8860506c32e5242c9747a4e9c719cf4017d67889"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.26-to-1.7.39.patch",
+   "size": 3834370,
+   "sha256": "80e43dba2bf573b9251b195bbc174fd25bcd42134307babcadcf9fb7a5b6a8f7"
   },
   {
    "from": "1.7.13",
    "fromCode": 44,
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.37.patch",
-   "size": 3164750,
-   "sha256": "65dc95025ddd7bc6b31578b005bc553cde16daacee37119e19ac51f953c623f2"
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13-to-1.7.39.patch",
+   "size": 3805123,
+   "sha256": "91c947d09f1eba6c0caaca9e6129edffd48a36814c6d616b860abc002a8b9fc0"
   }
  ],
- "published": "2026-12-28"
+ "published": "2026-12-29"
 }
