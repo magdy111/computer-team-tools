@@ -9592,6 +9592,14 @@
     } catch (e) {}
   }
   async function analyzeStill(still, onStep, onFields) {
+    /* v10.548 (لوج المختبر ٢٩/١٢): قرايتين رجعوا كل الحقول فاضية بـms:0 وstages:{} —
+       الشكل ده معناه إن القراية ماشتغلتش أصلًا (محرك مش جاهز) مش إنها فشلت.
+       السطر ده بيقول حالة المحرك في لحظة البدء عشان السبب يتقال بالقياس. */
+    try {
+      let __rdy = null;
+      try { __rdy = (typeof ocrReady === 'function') ? !!ocrReady() : null; } catch (e) { __rdy = null; }
+      dlog('read_start', { ready: __rdy, w: still && still.w || 0, h: still && still.h || 0, online: navigator.onLine !== false });
+    } catch (e) {}
     const out = { fields: {}, label: null, rows: [], ms: 0, stages: {}, got: {} };
     /* v10.525a (بند ٦٩): مصدر كل قيمة ومنطقتها بيتسجلوا **لحظة الإسناد**، مش بيتحسبوا بعدين.
        box بإحداثيات الصورة الأصلية. src: image | catalog | barcode | derived | unknown */
