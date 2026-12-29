@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.555';
+  const APP_VERSION = 'v10.556';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4185,6 +4185,7 @@
            قبل كده الحماية كانت على «أي خانة فيها قيمة»، فكانت بتمنع القراية الجديدة
            كمان — وده سبب ضياع المساحة/الرام على الصور الكبيرة. */
         try { state.typed = state.typed || {}; state.typed[k] = true; } catch (e) {}
+        try { if (String(v || '').trim()) markSrc(k, 'pick'); } catch (e) {}
         draftAutosave();
         if (k === 'code' || k === 'name') updateSuggestion();
         if (k === 'code' || k === 'barcode') { clearTimeout(state.knowT); state.knowT = setTimeout(() => { applyKnowledge(); }, 350); }
@@ -4206,8 +4207,28 @@
     return /[IOJ]/.test(t);
   }
 
+  /* v10.556 (قرار مجدي ٧:٣٧): لكل حقل مصدر واحد من تلاتة — read / manual / absent.
+     اليدوي محمي من أي قراية بعدها، والعدّاد والتصدير بيقروا من الخريطة دي مش من الفاضي. */
+  function markSrc(k, why) {
+    try { state.src = state.src || {}; state.src[k] = why; } catch (e) {}
+    if (why === 'pick') { try { state.typed = state.typed || {}; state.typed[k] = true; } catch (e) {} }
+    try { dlog('read_source', { field: k, src: why }); } catch (e) {}
+  }
+  function srcOf(k) { try { return (state.src && state.src[k]) || ''; } catch (e) { return ''; } }
+  function countComplete() {
+    const d = state.draft || {};
+    return ['name', 'code', 'imei1', 'imei2', 'serial', 'storage', 'ram', 'colour', 'barcode']
+      .filter((k) => srcOf(k) === 'absent' || String(d[k] == null ? '' : d[k]).trim().length > 0).length;
+  }
   function setDraftField(k, v) {
     state.forceDup = false;
+    /* v10.556 (قرار مجدي ٧:٣٨): قراية جديدة **بتغلب** «مش موجود»، واختيار المستخدم
+       من الشيبس (pick) هو الوحيد اللي القراية مبتلمسوش. الحقول النصية قراية بس. */
+    if (srcOf(k) === 'pick' && String(v == null ? '' : v).trim()) {
+      try { dlog('read_skipped', { field: k, why: 'pick' }); } catch (e) {}
+      return;
+    }
+    try { if (!state.src) state.src = {}; if (!state.src[k] && String(v == null ? '' : v).trim()) state.src[k] = 'read'; } catch (e) {}
     state.draft[k] = v;
     const el = $(FIELD_IDS[k]);
     /* v10.193: العرض عربي-هندي في الواجهة العربية، والقيمة المخزنة لاتينية */
@@ -4752,6 +4773,7 @@
       const d = state.draft || (state.draft = {});
       Object.keys(FIELD_IDS).forEach((k) => { d[k] = ''; const el = $(FIELD_IDS[k]); if (el) el.value = ''; });
       state.unsure = {}; state.paths = {}; state.barcodeImei = {}; state.readFields = {}; state.ocrRaw = {};
+      state.src = {};
       state.learnSrc = {}; state.typed = {}; state.suggestName = '';
       state.serialFromBarcode = false; state.imei2FromOcr = false; state.fromBarcode = false;
       state.colourFromCode = false; state.colourFromCodeVal = ''; state.colourFixed = null;
