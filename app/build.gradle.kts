@@ -90,6 +90,14 @@ android {
             all {
                 it.testLogging { events("passed", "failed", "skipped") }
                 it.maxHeapSize = "700m"
+                // CI pre-downloads Robolectric's android-all jar and sets ROBOLECTRIC_DIR,
+                // so the tests never touch the network there. Locally the variable is unset
+                // and Robolectric resolves its own dependencies as usual.
+                val roboDir = System.getenv("ROBOLECTRIC_DIR")
+                if (!roboDir.isNullOrBlank()) {
+                    it.systemProperty("robolectric.offline", "true")
+                    it.systemProperty("robolectric.dependency.dir", roboDir)
+                }
             }
         }
     }
