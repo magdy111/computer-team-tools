@@ -7087,7 +7087,19 @@
       }
     }
   }
-  function openCrop(file) {
+  /* HEIC/HEIF الحقيقي: ftyp عند البايت ٤ وفيه heic/heix/hevc/mif1/msf1 */
+  async function isHeicFile(file) {
+    try {
+      const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      if (head.length < 12) return false;
+      const box = String.fromCharCode(head[4], head[5], head[6], head[7]);
+      if (box !== 'ftyp') return false;
+      const brand = String.fromCharCode(head[8], head[9], head[10], head[11]).toLowerCase();
+      return ['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1', 'heim', 'heis'].indexOf(brand) >= 0;
+    } catch (e) { return false; }
+  }
+
+  async function openCrop(file) {
     if (!file) return;
     /* v10.530e: صورة جديدة = جهاز جديد — الحالة بتتفضّى قبل أي قراية */
     try { beginNewRead('pick'); } catch (e) {}
@@ -7100,7 +7112,10 @@
     const t0 = String(file.type || '').toLowerCase();
     const nm = String(file.name || '');
     cropState.fileType = t0;
-    const heic = /heic|heif/.test(t0) || /\.hei[cf]$/i.test(nm) || (!t0 && /\.hei/i.test(nm));
+    /* v10.530z: الكشف بقى من بايتات الملف (magic number) مش من الـMIME والاسم.
+       كان JPEG بييجي MIME بتاعه image/heic (المعرض بيرجّع نوع الأصل) أو اسمه .heic،
+       فيدخل فرع HEIC، يفشل يفكّه، ويرمي توست أحمر على صورة سليمة. */
+    const heic = await isHeicFile(file);
     if (heic && !file.__converted) {
       try { cover('img_heic_seen', { type: t0 || '', size: Number(file.size) || 0 }); } catch (e) {}
       toJpegIfHeic(file).then((blob) => {
@@ -7110,9 +7125,14 @@
           try { f2.__converted = true; } catch (e) {}
           openCrop(f2);
         } else {
-          cropImgFail();
+          /* فشل فك HEIC: ممنوع توست أحمر على صورة سليمة — بنكمل كصورة عادية */
+          try { dlog('heic_decode_failed_fallback', {}); } catch (e) {}
+          try { const f3 = file; try { f3.__converted = true; } catch (e) {} openCrop(f3); } catch (e) { try { cropImgFail(); } catch (er) {} }
         }
-      }).catch(() => { try { cropImgFail(); } catch (e) {} });
+      }).catch(() => {
+        try { dlog('heic_convert_error_fallback', {}); } catch (e) {}
+        try { const f3 = file; try { f3.__converted = true; } catch (e) {} openCrop(f3); } catch (e) { try { cropImgFail(); } catch (er) {} }
+      });
       return;
     }
     const url = URL.createObjectURL(file);
@@ -17120,35 +17140,40 @@
       }
       if (typeof nat === 'string') { try { nat = JSON.parse(nat); } catch (e) { nat = null; } }
     } catch (e) { nat = null; }
-    /* قواعد الغلاف: null معناها «مقدرتش أقرا» وممنوع تترسم صفر أو false؛
-       التثبيت بيتعرض بالاسم مش بالكود؛ الكاميرا بتفرّق بين resolved/filtered/no camera/missing. */
-    const NATIVE = [
-      ['install_permission', 'install'],
-      ['battery_optimisation', 'battery'],
-      ['autostart_screen', 'autostart'],
-      ['last_install_status', 'install_last'],
-      ['capture_intent', 'capture'],
-      ['notifications', 'notifications'],
-      ['free_storage', 'free_storage']
-    ];
-    NATIVE.forEach(([label, key]) => {
-      const raw = nat ? nat[key] : undefined;
-      let shown;
-      if (raw === null || raw === undefined) shown = 'not readable (null from the shell)';
-      else if (typeof raw === 'boolean') shown = raw ? 'yes' : 'no';
-      else if (typeof raw === 'object') {
-        if (key === 'capture') {
-          const st = String(raw.state || raw.status || '');
-          const map = { resolved: 'resolves', filtered: 'cannot be confirmed (Android 11+ with no queries element)', no_camera: 'no camera', missing: 'missing' };
-          shown = map[st] || ('state=' + st);
-        } else if (key === 'install_last') {
-          shown = String(raw.name || raw.label || (raw.code === undefined ? 'unknown' : 'code ' + raw.code));
-        } else if (key === 'notifications') {
-          shown = String(raw.channel || raw.state || JSON.stringify(raw));
-        } else shown = JSON.stringify(raw);
-      } else shown = String(raw);
-      add(label, shown);
-    });
+    /* v10.530z: الشكل اللي الجسر بيبعته فعلاً (من كود الغلاف، مش من وثيقة):
+       shell, app, code, sdk, maker, model, install{allowed,lastCode,lastName,lastText,lastAt},
+       battery{ignoring}, settings{kind,detail,at}, camera{permission,resolves,note},
+       notifications{permission,enabled,channel,importance}, storage{freeBytes}.
+       القواعد: null = مش مقروء وممنوع تتحول صفر/false؛ التثبيت بالاسم مش بالكود؛
+       camera.note=filtered معناها «مش قادر أتأكد» مش «مفيش كاميرا». */
+    const nn = (v, yes, no) => (v === null || v === undefined) ? 'not readable (null from the shell)' : (v === true ? (yes || 'yes') : (v === false ? (no || 'no') : String(v)));
+    if (!nat) {
+      add('shell', 'not available (no bridge on this platform)');
+    } else {
+      add('shell', [nat.shell, nat.app, nat.code].filter(x => x !== null && x !== undefined && x !== '').join(' · ') || 'not readable');
+      add('device', [nat.maker, nat.model, (nat.sdk !== undefined && nat.sdk !== null) ? ('sdk ' + String(nat.sdk)) : ''].filter(Boolean).join(' · ') || 'not readable');
+      const ins = nat.install || {};
+      add('install_permission', nn(ins.allowed));
+      /* الاسم مش الكود: الكود للي بيقرا اللوج بس */
+      add('install_last', ins.lastName ? String(ins.lastName) + (ins.lastAt ? ' · ' + String(ins.lastAt) : '') : nn(ins.lastName));
+      add('install_last_code', ins.lastCode === null || ins.lastCode === undefined ? 'not readable' : 'code ' + String(ins.lastCode));
+      const bat = nat.battery || {};
+      add('battery_optimisation', bat.ignoring === true ? 'optimisation ignored (battery unrestricted)' : nn(bat.ignoring, 'optimisation ignored', 'optimisation on'));
+      const set = nat.settings || {};
+      add('settings_last_screen', set.kind ? (String(set.kind) + (set.detail ? ' — ' + String(set.detail) : '') + (set.at ? ' · ' + String(set.at) : '')) : 'not readable');
+      const cam = nat.camera || {};
+      let camTxt;
+      if (cam.resolves === true) camTxt = 'capture resolves';
+      else if (cam.resolves === false) {
+        const note = String(cam.note || '');
+        camTxt = note === 'filtered' ? 'cannot be confirmed (Android 11+ with no queries element)' : (note === 'missing' ? 'capture intent missing' : 'capture does not resolve');
+      } else camTxt = 'not readable';
+      add('camera', camTxt + (cam.permission ? ' · permission ' + String(cam.permission) : ''));
+      const nt = nat.notifications || {};
+      add('notifications', [nn(nt.permission), nt.enabled === true ? 'enabled' : (nt.enabled === false ? 'disabled' : 'not readable'), nt.channel ? 'channel ' + String(nt.channel) : '', nt.importance !== undefined && nt.importance !== null ? 'importance ' + String(nt.importance) : ''].filter(Boolean).join(' · '));
+      const st2 = nat.storage || {};
+      add('free_storage', (st2.freeBytes === null || st2.freeBytes === undefined) ? 'not readable' : (Math.round(Number(st2.freeBytes) / 1048576) + ' MB free'));
+    }
     const text = rows.join('\n');
     if (out) out.textContent = text;
     try { dlog('dev_state', { n: rows.length }); } catch (e) {}
