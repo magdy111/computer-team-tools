@@ -2854,3 +2854,12 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
 }
 
 @media (max-width:430px){ .field .pickbtn{display:none !important} }
+
+/* v10.598: شريط أسماء الحقول فوق الكارت كان بياكل نص الشاشة ويكرر اللي في الكارت.
+   الصف كمان بياخد طول محتواه (مفيش قص). */
+@media (max-width:430px){
+  #fieldChips{display:none !important}
+  .field{height:auto !important;min-height:88px !important;max-height:none !important;overflow:visible !important;
+    row-gap:8px !important;padding:10px 12px !important}
+  .field .fhint{display:none !important}
+}
