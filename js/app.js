@@ -20323,9 +20323,19 @@
       const res = await fetch(SYNC_BASE + '/log/upload', { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(payload) });
       let d = null; try { d = await res.json(); } catch (e) {}
       const ms = Date.now() - t0;
-      try { dlog('log_send', { ok: !!res.ok, status: res.status, ms: ms, bytes: JSON.stringify(payload).length }); } catch (e) {}
-      if (!res.ok) { toast(T('logSendFail'), true); if (btn) btn.disabled = false; return; }
-      const at = Number((d && (d.at || d.receivedAt)) || Date.now());
+      try { dlog('log_send', { ok: !!res.ok, status: res.status, ms: ms, bytes: JSON.stringify(payload).length, id: (d && d.id) || null, received_at: (d && d.received_at) || null, truncated: !!(d && d.truncated) }); } catch (e) {}
+      if (!res.ok) {
+        /* رسالة السيرفر هي المرجع لو موجودة (owner_only / not_approved) */
+        let srv = '';
+        try { srv = (I18N && I18N.lang === 'en') ? String((d && (d.messageEn || d.messageAr)) || '') : String((d && (d.messageAr || d.messageEn)) || ''); } catch (e) {}
+        toast(srv || T('logSendFail'), true);
+        if (btn) btn.disabled = false;
+        return;
+      }
+      /* العقد الحقيقي (السيرفر ١٩:٠٢): {ok, id, received_at (ms), size, truncated} */
+      const at = Number((d && (d.received_at || d.at)) || Date.now());
+      try { if (d && d.id) localStorage.setItem('dl.logSentId', String(d.id)); } catch (e) {}
+      if (d && d.truncated === true) { try { toast(T('logSentTrunc'), true); } catch (e) {} }
       try { localStorage.setItem(LOG_SENT_AT, String(at)); localStorage.setItem(LOG_SENT_MARK, String(Date.now())); } catch (e) {}
       const dd = new Date(at);
       toast(T('logSentAt', { t: String(dd.getHours()).padStart(2, '0') + ':' + String(dd.getMinutes()).padStart(2, '0') }));
