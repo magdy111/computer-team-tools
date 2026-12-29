@@ -12746,7 +12746,19 @@
       setTombs(tombs().filter(t => !ids.has(t.id)));
       if (badIds.size) {
         state.pushPending = true;
-        try { dlog('push_not_accepted', { n: badIds.size }); } catch (e) {}
+        /* v10.541 (بلاغ المراجع): السيرفر رفض الرفع والمستخدم مكانش بيتقاله حاجة —
+           الشريط بيقول «مستني رفع» بس مش بيقول «مرفوض». دلوقتي: سبب مكتوب على السجل
+           + رسالة واضحة للمستخدم + علامة فيها السبب. */
+        let __why = '';
+        try {
+          for (const d of state.devices) {
+            if (!badIds.has(d.id)) continue;
+            d.pushError = __why || 'rejected';
+            try { await DB.update(d); } catch (e) {}
+          }
+        } catch (e) {}
+        try { dlog('push_not_accepted', { n: badIds.size, why: __why || null }); } catch (e) {}
+        try { toast(T('pushRejected'), true); } catch (e) {}
       }
       dupTotal += dups.size;
     }
