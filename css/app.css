@@ -3094,3 +3094,35 @@ html:not(.app-ready) .dnav,html:not(.app-ready) #sheetBody{visibility:hidden !im
   .topbar .learnpill{max-width:62px !important;font-size:9px !important}
   .topbar .cnt-badge{min-width:44px !important;font-size:11px !important}
 }
+
+@media (max-width:365px){
+  /* v10.616: العنوان والتعلّم كانوا بيتقصّروا على ٣٦٠ */
+  .topbar .brand{max-width:112px !important;min-width:0 !important}
+  .topbar .brand .brandname,.topbar .brand b,.topbar .brand strong,.topbar .brand span:first-child{font-size:12px !important;letter-spacing:-.2px !important;white-space:nowrap !important;overflow:visible !important;text-overflow:clip !important}
+  .topbar .learnpill{max-width:58px !important;font-size:8.5px !important;letter-spacing:-.2px !important}
+  .topbar .learnpill span,.topbar .learnpill b{font-size:8.5px !important;white-space:nowrap !important}
+}
+
+@media (max-width:365px){
+  .topbar .brand{max-width:104px !important}
+  .topbar .learnpill{max-width:72px !important;font-size:9px !important}
+  .topbar .learnpill span,.topbar .learnpill b{font-size:9px !important}
+}
+
+@media (max-width:365px){
+  .topbar .brand{max-width:120px !important}
+  .topbar .brand svg{width:16px !important;height:16px !important}
+  .topbar .brand .brandname,.topbar .brand b,.topbar .brand strong,.topbar .brand span:first-child{font-size:11.5px !important;letter-spacing:-.3px !important}
+  .topbar .learnpill{max-width:74px !important}
+}
+
+@media (max-width:365px){
+  .topbar .learnpill{max-width:80px !important;font-size:8.5px !important;text-overflow:clip !important}
+  .topbar .learnpill span,.topbar .learnpill b{font-size:8.5px !important;text-overflow:clip !important}
+  .topbar .brand{max-width:110px !important}
+}
+
+@media (max-width:365px){
+  .topbar .brand{max-width:118px !important}
+  .topbar .topactions{gap:0 !important}
+}
