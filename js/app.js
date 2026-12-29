@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.578';
+  const APP_VERSION = 'v10.580';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -11762,11 +11762,23 @@
             const sizes = [[0.09, 0.024], [0.13, 0.034], [0.18, 0.050]];
             const cands = [];
             try {
-              const lb2 = textBandBox({ src: im, w: nw, h: nh, kind: 'canvas' });
-              const bx0 = lb2 && lb2.vw > 20 ? Math.max(0, Math.round(lb2.vx + lb2.vw * 0.30)) : Math.round(nw * 0.30);
-              const bx1 = lb2 && lb2.vw > 20 ? Math.round(lb2.vx + lb2.vw) : Math.round(nw * 0.95);
-              const by0 = lb2 && lb2.vh > 10 ? Math.max(0, Math.round(lb2.vy)) : Math.round(nh * 0.35);
-              const by1 = lb2 && lb2.vh > 10 ? Math.round(lb2.vy + lb2.vh) : Math.round(nh * 0.65);
+              /* v10.579 (تشخيص ٠٠٣): شريط النص لوحده بيوقع على نص العلبة (فرنسي) مش على
+                 الملصق. الأصح: **صندوق الملصق** اللي autoDetectCrop لاقاه (ticketBox)،
+                 والبحث جواه. ده اللي بيرجّع الستيكر على العلبة الصح. */
+              let __tb = null;
+              try {
+                const b0 = state.ticketBox;
+                if (b0 && Number(b0[2]) > 40 && Number(b0[3]) > 20) {
+                  const k = Math.max(nw, nh) / 1000;
+                  __tb = { x: b0[0] * k, y: b0[1] * k, w: b0[2] * k, h: b0[3] * k };
+                }
+              } catch (e) {}
+              const lb2 = __tb ? null : textBandBox({ src: im, w: nw, h: nh, kind: 'canvas' });
+              const bx0 = __tb ? Math.max(0, Math.round(__tb.x + __tb.w * 0.25)) : (lb2 && lb2.vw > 20 ? Math.max(0, Math.round(lb2.vx + lb2.vw * 0.30)) : Math.round(nw * 0.30));
+              const bx1 = __tb ? Math.round(__tb.x + __tb.w) : (lb2 && lb2.vw > 20 ? Math.round(lb2.vx + lb2.vw) : Math.round(nw * 0.95));
+              const by0 = __tb ? Math.max(0, Math.round(__tb.y)) : (lb2 && lb2.vh > 10 ? Math.max(0, Math.round(lb2.vy)) : Math.round(nh * 0.35));
+              const by1 = __tb ? Math.round(__tb.y + __tb.h) : (lb2 && lb2.vh > 10 ? Math.round(lb2.vy + lb2.vh) : Math.round(nh * 0.65));
+              try { dlog('badge_area', { ticket: !!__tb, x0: bx0, x1: bx1, y0: by0, y1: by1 }); } catch (e) {}
               for (const [fw, fh] of sizes) {
                 const w0 = Math.round(nw * fw), h0 = Math.round(nh * fh);
                 const stepsX = 4, stepsY = 2;
@@ -12300,6 +12312,19 @@
   }
   function tryApplyUpdate(force) {
     if (reloading) return;
+    /* v10.580 (بلاغ ٨:٤٦): **ممنوع reload تلقائي في نص جلسة** — مجدي بيصوّر وبيعمل
+       قرايات، والتحديث اللي بيلفّ الصفحة بيضيّع شغله. النسخة الجديدة بتظهر كشريط
+       هادي، والتحديث بس لما هو يدوس (force) أو عند أول فتح جديد. */
+    if (!force) {
+      updatePending = true;
+      try { showUpdateBar(true); } catch (e) {}
+      try {
+        const t = $('#updateTxt');
+        if (t) t.textContent = T('updateReady');
+      } catch (e) {}
+      try { cover('update_deferred', { v: String(state.remoteVersion || '') }); } catch (e) {}
+      return;
+    }
     const why = busyWorking();
     if (!force && why) {
       updatePending = true;
@@ -12325,9 +12350,9 @@
   }
 
   function maybeApplyPending() {
+    /* v10.580: مفيش تطبيق تلقائي — الشريط يفضل معروض والمستخدم هو اللي يدوس */
     if (!updatePending || reloading) return;
-    if (busyWorking()) return;
-    tryApplyUpdate(false);
+    try { showUpdateBar(true); } catch (e) {}
   }
 
   /* v10.504: التطبيق اللي فاضل مفتوح على تاب طول اليوم كان بيفضل شغال على سكريبت قديم
