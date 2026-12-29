@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.549';
+  const APP_VERSION = 'v10.550';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -18023,6 +18023,9 @@
       /* ٤) الدعم — اللوج صف واحد بفعلين، «فيه مشكلة» زرار هادي مش أساسي */
       settingsGroup(T('setGroupSupport'),
         setActPair({ label: T('logRow'), id: 'btnLogNow', txt: T('logSendShort') }, { label: '', id: 'btnDlog', txt: T('logDownloadShort') }) +
+        /* v10.550: زرار إرسال اللوج للسيرفر — **لصاحب الحساب بس**، ومش موجود في الـDOM
+           لغيره خالص (مش مخفي ولا مقفول). الأمان الحقيقي على السيرفر. */
+        (isOwnerNow() ? setActPair({ label: T('logOwnerRow'), id: 'btnLogUpload', txt: logUploadLabel() }, { label: '', id: 'btnDlog2', txt: T('logDownloadShort') }) : '') +
         setDesc(T('logSendDesc')) +
         '<div class="setrow"><span>' + esc(T('recRow')) + '</span><button type="button" class="btn ghost" id="btnRec" style="min-width:auto;padding:0 14px"><span>' + esc(T('recStart')) + '</span></button></div>' +
         '<div class="note">' + esc(T('recHint')) + '</div>' +
@@ -18151,6 +18154,10 @@
     if (pinBtn) pinBtn.addEventListener('click', () => openPinForm(pinBtn));
     const lnBtn = $('#btnLogNow');
     if (lnBtn) lnBtn.addEventListener('click', () => { sendLogNow(lnBtn); });
+    const upBtn = $('#btnLogUpload');
+    if (upBtn) upBtn.addEventListener('click', () => { logUploadNow(upBtn); });
+    const dl2 = $('#btnDlog2');
+    if (dl2) dl2.addEventListener('click', () => { const b0 = $('#btnDlog'); if (b0) b0.click(); });
     const seBtn = $('#btnSettingsEnter');
     if (seBtn) seBtn.addEventListener('click', () => { try { closeSettings(); } catch (e) {} try { openBrEnter(); } catch (e) {} });
     const dsBtn = $('#btnDevState');
@@ -20282,6 +20289,64 @@
   }
 
   /* ---------- السجل اليومي: عدّادات بس، من غير أي IMEI أو سيريال أو أسماء ---------- */
+  /* v10.550 (طلب مجدي ٢٩/١٢ ٧:٠٢–٧:٠٣): زرار واحد يبعت اللوج للسيرفر دايركت، **لصاحب
+     الحساب بس**، ويظهر لما يكون فيه لوج جديد من آخر إرسال. الوقت المعروض من رد السيرفر. */
+  const LOG_SENT_AT = 'dl.logSentAt';
+  const LOG_SENT_MARK = 'dl.logSentMark';
+  function logUploadLabel() {
+    let at = 0;
+    try { at = Number(localStorage.getItem(LOG_SENT_AT) || 0); } catch (e) {}
+    if (!at) return T('logUploadBtn');
+    const d = new Date(at);
+    return T('logUploadBtnAt', { t: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') });
+  }
+  function logHasNew() {
+    try {
+      const mark = Number(localStorage.getItem(LOG_SENT_MARK) || 0);
+      const buf = dlogBuf || [];
+      const last = buf.length ? (Date.parse(buf[buf.length - 1].t) || 0) : 0;
+      return last > mark;
+    } catch (e) { return true; }
+  }
+  async function logUploadNow(btn) {
+    if (!isOwnerNow()) return;
+    const t0 = Date.now();
+    let payload = null;
+    try {
+      payload = { kind: 'log', version: APP_VERSION, device: deviceId(), at: new Date().toISOString(),
+        head: { ua: navigator.userAgent, lang: (I18N && I18N.lang) || 'ar', tz: (Intl && Intl.DateTimeFormat && Intl.DateTimeFormat().resolvedOptions().timeZone) || '', v: APP_VERSION },
+        events: dlogBuf || [] };
+    } catch (e) { payload = null; }
+    if (!payload) { toast(T('logFail'), true); return; }
+    if (btn) btn.disabled = true;
+    try {
+      const res = await fetch(SYNC_BASE + '/log/upload', { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(payload) });
+      let d = null; try { d = await res.json(); } catch (e) {}
+      const ms = Date.now() - t0;
+      try { dlog('log_send', { ok: !!res.ok, status: res.status, ms: ms, bytes: JSON.stringify(payload).length, id: (d && d.id) || null, received_at: (d && d.received_at) || null, truncated: !!(d && d.truncated) }); } catch (e) {}
+      if (!res.ok) {
+        /* رسالة السيرفر هي المرجع لو موجودة (owner_only / not_approved) */
+        let srv = '';
+        try { srv = (I18N && I18N.lang === 'en') ? String((d && (d.messageEn || d.messageAr)) || '') : String((d && (d.messageAr || d.messageEn)) || ''); } catch (e) {}
+        toast(srv || T('logSendFail'), true);
+        if (btn) btn.disabled = false;
+        return;
+      }
+      /* العقد الحقيقي (السيرفر ١٩:٠٢): {ok, id, received_at (ms), size, truncated} */
+      const at = Number((d && (d.received_at || d.at)) || Date.now());
+      try { if (d && d.id) localStorage.setItem('dl.logSentId', String(d.id)); } catch (e) {}
+      if (d && d.truncated === true) { try { toast(T('logSentTrunc'), true); } catch (e) {} }
+      try { localStorage.setItem(LOG_SENT_AT, String(at)); localStorage.setItem(LOG_SENT_MARK, String(Date.now())); } catch (e) {}
+      const dd = new Date(at);
+      toast(T('logSentAt', { t: String(dd.getHours()).padStart(2, '0') + ':' + String(dd.getMinutes()).padStart(2, '0') }));
+      try { renderSettings(); } catch (e) {}
+    } catch (e) {
+      try { dlog('log_send', { ok: false, status: 0, ms: Date.now() - t0, bytes: 0, err: String((e && e.name) || e).slice(0, 30) }); } catch (er) {}
+      toast(T('logSendFail'), true);
+      if (btn) btn.disabled = false;
+    }
+  }
+
   const LOG_PENDING = 'dl.logNowPending';
   let logNowBusy = false;
   /* v10.441: تسجيل الجلسة — على iOS (Safari مش بيسجل الشاشة) بنسجل خطوات مقروءة
