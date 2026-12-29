@@ -678,12 +678,27 @@
       const m2 = /(?:MODEL|MODE1|M0DEL|الموديل)\s*[:：]?\s*(?:TECNO|INFINIX|ITEL|OPPO|VIVO|HONOR|HUAWEI|NOKIA|SAMSUNG|XIAOMI|REDMI|POCO|REALME|ONEPLUS)\s+([A-Z0-9][A-Z0-9\-\/\.]{1,24})/i.exec(all);
       if (m2) out.model = m2[1].replace(/[^\w\-\/\.]/g, '');
     }
+    /* v10.502: سطور العناوين ممنوعة تبقى مرشح كود.
+       «13-15» اللي طلع في box-005 هو رقم شارع الموزّع: «вул. Бонусувальна, 13-15, Київ 01014». */
+    const ADDRESS_RE = /(вул\.|вул\b|ул\.|ул\b|str\.|street|st\.\s|road|rd\.|ave\.|avenue|blvd|po box|p\.o\.|Київ|Киев|Україна|Украина|Ukraine|Ireland|Cork|Industrial Estate|Hollyhill|China|Китай|01014|\b\d{5}\b\s*,)/i;
+    const codeLines = lines.filter((L) => !ADDRESS_RE.test(String(L || '')));
+    const allNoAddr = codeLines.join('  ');
     if (!out.model) {
-      const codes = all.match(/\b(?:SM-[A-Z0-9]{3,}(?:\/[A-Z0-9]+)?|RMX\d{4,6}|CPH\d{4,5}|[A-Z0-9]{2,5}-[A-Z0-9]{2,5}(?:-\d{1,2})?|\d{4,5}[A-Z]{2,8}\d{0,2}[A-Z]{0,2}|[A-Z]{1,4}\d{1,5}[A-Z]?(?:\/[A-Z]{2,3})?|[A-Z]\d{4})\b/g);
+      const codes = allNoAddr.match(/\b(?:SM-[A-Z0-9]{3,}(?:\/[A-Z0-9]+)?|RMX\d{4,6}|CPH\d{4,5}|(?:[A-Z]{1,5}\d{0,4}-[A-Z0-9]{2,5}|[A-Z0-9]{2,5}-[A-Z]{1,5}\d{0,4})(?:-\d{1,2})?|\d{4,5}[A-Z]{2,8}\d{0,2}[A-Z]{0,2}|[A-Z]{1,4}\d{1,5}[A-Z]?(?:\/[A-Z]{2,3})?|[A-Z]\d{4})\b/g);
       if (codes && codes.length) out.model = codes.slice().sort((a, b) => b.length - a.length)[0];
+    }
+    /* سطر فيه كلمة Model أهم من أي مطابقة تانية */
+    if (!out.model) {
+      const ml = codeLines.find((L) => /\bmodel\b/i.test(String(L || '')));
+      if (ml) {
+        const mc = String(ml).match(/\b([A-Z0-9]{3,10}\/[A-Z]{1,3}|[A-Z]{1,5}-?\d{2,5}[A-Z0-9\/\-]{0,8})\b/i);
+        if (mc) out.model = mc[1].toUpperCase();
+      }
     }
     /* v10.265: E1588/CE1588 = علامة CE على الملصق، مش كود موديل */
     if (out.model && /^I?C?E\d{3,5}$/.test(out.model)) out.model = '';
+    /* v10.502: أي كود من غير حرف واحد = مش كود موديل (13-15، 01014، 2026) */
+    if (out.model && !/[A-Z]/i.test(String(out.model))) out.model = '';
 
     for (let i = 0; i < lines.length; i++) {
       const L = lines[i];

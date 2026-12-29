@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.501';
+  const APP_VERSION = 'v10.502';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -8148,7 +8148,7 @@
     } catch (e) { return null; }
   }
 
-  async function analyzeStill(still, onStep) {
+  async function analyzeStill(still, onStep, onFields) {
     const out = { fields: {}, label: null, rows: [], ms: 0, stages: {}, got: {} };
     const t0 = Date.now();
     const step = (k, p) => { try { if (onStep) onStep(k, p); } catch (e) {} };
@@ -8238,6 +8238,8 @@
         if (k === 'model' && f.model) { modelVals.push(String(f.model)); if (!out.fields.model) out.fields.model = f.model; return; }
         if (f[k] && !out.fields[k]) out.fields[k] = f[k];
       });
+      /* v10.502: بنبلّغ الحقول أول بأول — القراءة اللي بتتقطع تسلّم اللي وصلت له */
+      try { if (onFields) onFields(out.fields); } catch (e) {}
     };
     const ivBest = (k) => { let b = '', bw = 0; Object.keys(iv[k]).forEach((v) => { if (iv[k][v] > bw) { bw = iv[k][v]; b = v; } }); return b; };
     const breathe = () => new Promise((r) => setTimeout(r, 0));
@@ -9492,15 +9494,29 @@
       /* ٣) قراءة الحقول بنفس مسار الكاميرا */
       btn.textContent = T('cropBusy');
       let res = null;
+      /* v10.502: الباركود بيمشي بالتوازي مع الـOCR بدل ما يستنى بعده —
+         الباركود أسرع إشارة عندنا، وممنوع يضيع وقت القراءة الكبيرة */
+      const __bcP = (async () => { try { return await Scanner.decodeFast(base, base.width, base.height, 0); } catch (e) { return []; } })();
+      const __partial = {};
+      let __lastStep = '';
       try {
         res = await Promise.race([
-          analyzeStill(still, () => {}),
-          new Promise((r2) => setTimeout(() => r2('TIMEOUT'), 30000))
+          analyzeStill(still, (k) => { __lastStep = k; }, (f) => { try { Object.assign(__partial, f || {}); } catch (e) {} }),
+          new Promise((r2) => setTimeout(() => r2('TIMEOUT'), 12000))
         ]);
       } catch (e) { res = null; }
       if (res === 'TIMEOUT') { timedOut = true; res = null; }
       try { await applyKnowledge(); } catch (e) {}
       if (res && res.fields) applyOcrFields(res.fields, 90, true);
+      else if (timedOut) {
+        /* v10.502: القطع ممنوع يرمي اللي اتقرا — الحقول الجزئية بتتسلّم والسبب بيتسجل */
+        try {
+          const pf = __partial || {};
+          const has = Object.keys(pf).filter((k) => pf[k]);
+          if (has.length) applyOcrFields(pf, 55, true);
+          readFailLog('engine_timeout', { img: [nw, nh], box: [nw, nh], ms: Date.now() - __t0, path: 'whole', err: 'partial:' + has.join(',') });
+        } catch (e) {}
+      }
       /* v10.295: تقرير بعد كل محاولة قراءة من «من الصور» */
       try {
         const ff0 = (res && res.fields) || {};
@@ -9512,7 +9528,7 @@
       /* ٣) الباركود بعد القراءة (اختياري) — فك الباركود بيشغل نفس الـworker
          فلو اشتغل الأول بيخلي قراءة الـOCR تتأخر وتفشل */
       let codes = [];
-      try { codes = await Scanner.decodeFast(base, base.width, base.height, 0); } catch (e) { codes = []; }
+      try { codes = await __bcP; } catch (e) { codes = []; }
       if (codes && codes.length) { handleCodes(codes); }
       /* v10.295: تأكيد المواصفات (الرام بتضيع في مسار «من الصور») */
       try {
@@ -9521,6 +9537,8 @@
         if (ff.storage && !state.draft.storage) setDraftField('storage', String(ff.storage));
         if (ff.ram && !state.draft.ram && !iph3) setDraftField('ram', String(ff.ram));
         dlog('whole_fields', { ram: ff.ram || '', storage: ff.storage || '', imei1: !!ff.imei1, imei2: !!ff.imei2, serial: !!ff.serial });
+      /* v10.502: تفكيك زمن القراءة بالمراحل */
+      try { dlog('whole_stages', { total: Date.now() - __t0, timedOut: timedOut, lastStep: __lastStep, stages: (res && res.stages) || null, partialFields: Object.keys(__partial || {}).filter((k) => __partial[k]), codes: (codes || []).length }); } catch (e) {}
       } catch (e) {}
       /* v10.187: نفس الرقم في الخانتين؟ IMEI 2 يفضل فاضي (مفيش تخمين) */
       try {
