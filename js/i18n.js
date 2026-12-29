@@ -1126,6 +1126,7 @@
     emptyList: 'لا توجد أجهزة بعد — ابدأ من شاشة المسح.',
     noResults: 'مفيش نتائج للبحث ده.',
     readNoFields: 'مفيش أي حقل اتقرأ من الصورة دي — قرّب الكاميرا على ملصق العلبة وصوّر تاني.',
+    pushRejected: 'السيرفر رفض رفع السجل ده — السجل محفوظ على جهازك بس. السبب في تفاصيل السجل (غالبًا IMEI مكرر).',
     /* v10.536: الرسالة كانت بتطلب «غيّر النطاق» ومفيش كونترول نطاق على الشاشة — تعليمة بلا كونترول = طريق مسدود */
     listScopeHidden: 'في أجهزة محفوظة على الجهاز ده بس مش ظاهرة في النطاق الحالي — سجّل دخول بحساب الموظف عشان تظهر.',
     emptyReview: 'لا توجد سجلات في انتظار المراجعة. كل السجلات تمت مراجعتها.',
@@ -2313,6 +2314,7 @@
     emptyList: 'No devices yet. Start from the Scan tab.',
     noResults: 'Nothing matches that search.',
     readNoFields: 'No fields were read from this photo - move closer to the box label and try again.',
+    pushRejected: 'The server rejected this record - it is saved on your device only. See the record details for the reason (usually a duplicate IMEI).',
     listScopeHidden: 'Devices are saved on this device but outside the current scope - sign in with an employee account to see them.',
     emptyReview: 'No records are waiting for review. Every record has been reviewed.',
     emptyNew: 'No new models waiting for confirmation.',
