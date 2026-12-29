@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.514';
+  const APP_VERSION = 'v10.515';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -11027,9 +11027,13 @@
     const p = String(path || '');
     if (p.indexOf('/admin/members') === 0) return { members: demoMembers() };
     if (p.indexOf('/admin/branches') === 0) return { branches: [{ branchId: 'demo-branch', name: 'فرع تجريبي', members: 5, devices: 4 }] };
-    if (p.indexOf('/admin/requests') === 0 || p.indexOf('/admin/join') === 0) return { items: [
-      { requestId: 'demo-r1', requestedName: 'متقدم تجريبي ١', branchName: 'فرع تجريبي', employeeCode: 'EMP-9001', createdAt: Date.now() - 1800000 },
-      { requestId: 'demo-r2', requestedName: 'متقدم تجريبي ٢', branchName: 'فرع تجريبي', employeeCode: 'EMP-9002', createdAt: Date.now() - 7200000 }
+    /* v10.515: الاتنين endpoints بشكلهم الحقيقي — join مصفوفة بلا نص، وmember أوبجكت فيه text وحالة */
+    if (p.indexOf('/admin/join-requests') === 0) return [
+      { requestId: 'demo-j1', requestedName: 'متقدم تجريبي ١', branchId: 'demo-branch', employeeCode: 'EMP-9001', deviceInfo: {}, createdAt: Date.now() - 1800000, inviteId: 'demo-inv-1', inviteToken: 'demo-tok-1', invitedMemberId: '' },
+      { requestId: 'demo-j2', requestedName: 'متقدم تجريبي ٢', branchId: 'demo-branch', employeeCode: '', deviceInfo: {}, createdAt: Date.now() - 7200000, inviteId: 'demo-inv-2', inviteToken: 'demo-tok-2', invitedMemberId: '' }
+    ];
+    if (p.indexOf('/admin/requests') === 0) return { ok: true, count: 1, counts: { new: 1, seen: 0, done: 0 }, requests: [
+      { id: 'demo-r1', type: 'edit', text: 'مطلوب تعديل اسم الجهاز المسجل في المخزن', ref: 'demo-dev-1', status: 'new', reply: '', replyAt: 0, repliedAt: 0, createdAt: Date.now() - 3600000, updatedAt: Date.now() - 3600000, memberId: 'demo-2', memberName: 'عضو تجريبي ٢', branchId: 'demo-branch', branchName: 'فرع تجريبي', branchNameAr: 'فرع تجريبي' }
     ] };
     if (p.indexOf('/admin/needs-action') === 0) return { count: 2, items: [
       { kind: 'join_request', severity: 'high', title: 'طلبات انضمام مستنية', detail: 'طلبان مستنيان · من ٣٠ دقيقة', action: { type: 'join_request', label: 'افتح الطلبات' } },
@@ -15043,7 +15047,37 @@
     }
   }
 
-  /* لوحة المالك: قايمة الطلبات + الرد */
+  /* لوحة المالك: طلبات الأعضاء + طلبات الانضمام.
+     v10.515: الاتنين endpoints مختلفين تمامًا — /admin/requests بيرجّع أوبجكت فيه requests[]
+     (memberName, text, status, reply, branchNameAr) و/admin/join-requests بيرجّع مصفوفة
+     (requestedName, employeeCode, branchId, createdAt) ومفيش فيها نص ولا حالة.
+     كل الأوقات مللي ثانية (مش ISO)، والحقول الفاضية بتيجي "" أو 0 — مش null. */
+  function reqIsAr() { return document.documentElement.lang !== 'en'; }
+  function reqNameOf(r) {
+    const n = String(r.requestedName || r.memberName || r.name || '').trim();
+    return n || T('memberNoName');
+  }
+  function reqWhen(ms) {
+    const n = Number(ms || 0);
+    return n > 0 ? fmtDMY(n) : '';
+  }
+  function reqMetaLine(r, kind) {
+    const bits = [];
+    if (kind === 'join') {
+      if (r.employeeCode) bits.push('#' + String(r.employeeCode));
+    } else {
+      const br = reqIsAr() ? (r.branchNameAr || r.branchName) : (r.branchName || r.branchNameAr);
+      if (br) bits.push(String(br));
+    }
+    const d = reqWhen(r.createdAt);
+    if (d) bits.push(d);
+    return bits.join(' · ');
+  }
+  function reqTypeLabel(r) {
+    const t = REQ_TYPES.find((x) => x[0] === String(r.type || '').toLowerCase());
+    return t ? T(t[1]) : '';
+  }
+
   async function renderAdminReqs() {
     const box = $('#adminBody');
     if (!box) return;
@@ -15054,27 +15088,43 @@
       if (b) b.addEventListener('click', () => { state.admin.view = 'members'; renderAdmin(); });
     };
     box.innerHTML = '<div class="adm-loading">' + esc(T('admSaving')) + '</div>';
-    let list = [];
+    let member = [], join = [];
     try {
       const d = await reqCallAny(['/admin/requests?limit=100', '/requests']);
-      list = (d && (d.requests || d.items)) || [];
+      member = Array.isArray(d) ? d : ((d && (d.requests || d.items)) || []);
       if (d && d.counts) state.reqCounts = d.counts;
     } catch (e) {
-      box.innerHTML = backHtml + '<div class="soon">' + esc(e && e.code === 'not_enabled' ? T('reqNotEnabled') : T('reqLoadFail')) + '</div>';
-      wireBack();
-      return;
+      if (e && e.code === 'not_enabled') { /* مسار مش متاح — بنعرض اللي في التاني */ }
     }
-    const open = list.filter((r) => !r.status || r.status === 'open').length;
+    try {
+      const j = await reqCallAny(['/admin/join-requests']);
+      join = Array.isArray(j) ? j : ((j && (j.requests || j.items)) || []);
+    } catch (e) { join = []; }
+    const openMember = member.filter((r) => !r.status || r.status === 'new' || r.status === 'seen').length;
+    const open = openMember + join.length;
+    const rows = join.map((r) => ({ r: r, kind: 'join' })).concat(member.map((r) => ({ r: r, kind: 'member' })));
     box.innerHTML = backHtml + '<div class="card-title">' + esc(T('reqAdminTitle')) + (open ? '<span class="reqbadge">' + num(open) + '</span>' : '') + '</div>' +
-      (list.length ? list.map((r) => '<div class="reqrow" data-rid="' + esc(r.requestId || r.id || '') + '">' +
-        '<div class="reqtop"><b>' + esc(r.memberName || r.name || '—') + '</b><span class="reqst ' + esc(String(r.status || 'open')) + '">' + esc(reqStatusLabel(r.status)) + '</span></div>' +
-        '<div class="reqtxt">' + esc(String(r.text || '').slice(0, 300)) + '</div>' +
-        (r.reply ? '<div class="reqreply"><b>' + esc(T('reqOwnerReply')) + '</b> ' + esc(String(r.reply).slice(0, 300)) + '</div>' : '') +
-        '<div class="reqform2"><textarea class="reqReplyIn" rows="2" placeholder="' + esc(T('reqReplyPh')) + '"></textarea>' +
-        '<button class="btn primary reqSendReply" type="button"><span>' + esc(T('reqReplySend')) + '</span></button></div>' +
-        '</div>').join('') : '<div class="soon">' + esc(T('reqNone')) + '</div>');
+      (rows.length ? rows.map((it) => {
+        const r = it.r;
+        if (it.kind === 'join') {
+          /* طلب انضمام: مفيش نص ولا حالة — الاسم والفرع/الكود والتاريخ بس */
+          return '<div class="reqrow" data-kind="join">' +
+            '<div class="reqtop"><b>' + esc(reqNameOf(r)) + '</b><span class="reqst new">' + esc(T('reqJoinTag')) + '</span></div>' +
+            (reqMetaLine(r, 'join') ? '<div class="reqmeta">' + esc(reqMetaLine(r, 'join')) + '</div>' : '') +
+            '</div>';
+        }
+        const typeLbl = reqTypeLabel(r);
+        return '<div class="reqrow" data-kind="member" data-rid="' + esc(r.id || r.requestId || '') + '">' +
+          '<div class="reqtop"><b>' + esc(reqNameOf(r)) + '</b><span class="reqst ' + esc(String(r.status || 'new')) + '">' + esc(reqStatusLabel(r.status)) + '</span></div>' +
+          ((typeLbl || reqMetaLine(r, 'member')) ? '<div class="reqmeta">' + esc([typeLbl, reqMetaLine(r, 'member')].filter(Boolean).join(' · ')) + '</div>' : '') +
+          (r.text ? '<div class="reqtxt">' + esc(String(r.text).slice(0, 300)) + '</div>' : '') +
+          (r.reply ? '<div class="reqreply"><b>' + esc(T('reqOwnerReply')) + '</b> ' + esc(String(r.reply).slice(0, 300)) + '</div>' : '') +
+          '<div class="reqform2"><textarea class="reqReplyIn" rows="2" placeholder="' + esc(T('reqReplyPh')) + '"></textarea>' +
+          '<button class="btn primary reqSendReply" type="button"><span>' + esc(T('reqReplySend')) + '</span></button></div>' +
+          '</div>';
+      }).join('') : '<div class="soon">' + esc(T('reqNone')) + '</div>');
     wireBack();
-    box.querySelectorAll('.reqrow').forEach((row) => {
+    box.querySelectorAll('.reqrow[data-kind="member"]').forEach((row) => {
       const b = row.querySelector('.reqSendReply');
       if (!b) return;
       b.addEventListener('click', async () => {
@@ -15520,7 +15570,7 @@
         setDesc(T('learnModeShort')) +
         '<div class="setrow"><span>' + esc(T('recRow')) + '</span><button type="button" class="btn ghost" id="btnRec" style="min-width:auto;padding:0 14px"><span>' + esc(T('recStart')) + '</span></button></div>' +
         '<div class="note">' + esc(T('recHint')) + '</div>' +
-        '<button type="button" class="btn primary" id="btnProblem" style="margin:10px 0 4px">' + esc(T('problemBtn')) + '</button>' +
+        '<button type="button" class="btn primary" id="btnProblem" style="margin:10px 14px 4px;display:flex;width:calc(100% - 28px);box-sizing:border-box">' + esc(T('problemBtn')) + '</button>' +
         '<div class="note" id="problemNote">' + esc(T('problemNote')) + '</div>' +
         '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>' +
         setDesc(T('repeatLastDesc')) +
