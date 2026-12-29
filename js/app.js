@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.521';
+  const APP_VERSION = 'v10.522';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -9706,7 +9706,8 @@
           tries.push({ tag: 'rot180', x: 0, y: by0, w: nw, h: bhh, f: 2, rot: 180 });
           for (const t2 of tries) {
             if ((Date.now() - __t0) > 9500) { try { dlog('bc_hard', { tag: 'budget', tries: tries.length }); } catch (e) {} break; }
-            let cvB = cropCanvas(im, t2.x, t2.y, t2.w, t2.h, t2.f);
+            const f2c = Math.min(t2.f, 2000 / Math.max(1, t2.w));
+            let cvB = cropCanvas(im, t2.x, t2.y, t2.w, t2.h, f2c);
             if (t2.rot) {
               const rc = document.createElement('canvas');
               const rot = t2.rot;
@@ -9740,7 +9741,7 @@
         if ((!state.draft.storage || !state.draft.ram) && window.OCR) {
           /* v10.520: للبادج ميزانية محجوزة من أول الطابور — هو المصدر الوحيد للسعة */
           const __bT0 = Date.now();
-          const budgetLeft = () => (Date.now() - __bT0) < 5000 && (Date.now() - __t0) < 16000;
+          const budgetLeft = () => (Date.now() - __bT0) < 8000;
           const RAM_OK = [2, 3, 4, 6, 8, 12, 16, 24];
           const STO_OK = [32, 64, 128, 256, 512, 1024];
           const subs = { '0': ['6', '8', '9'], '6': ['0', '8', '5'], '8': ['0', '6', '3'], '1': ['7', '4'], '7': ['1'], '3': ['8'], '5': ['6'], '9': ['0'], '2': ['7'], '4': ['1'] };
@@ -9796,12 +9797,12 @@
             if (!budgetLeft()) return { reject: 'budget' };
             const cvD = cropCanvas(im, rg.x, rg.y, rg.w, rg.h, 3);
             let oD = null;
-            try { oD = await window.OCR.recognize(cvD, null, { rotations: false, confirm: false, target: Math.min(1100, Math.max(700, cvD.width)) }); } catch (e) { oD = null; }
+            try { oD = await window.OCR.recognize(cvD, null, { rotations: false, confirm: false, target: Math.min(900, Math.max(600, cvD.width)) }); } catch (e) { oD = null; }
             let flat = String((oD && oD.text) || '').replace(/\s+/g, ' ').trim();
             /* v10.517: بادج مقلوب ١٨٠° (علبة 017) — نجرب المقصوص المقلوب لو الأول مفيهوش توكن */
             if (!parseBadge(clean(flat)).shape && budgetLeft()) {
               let oD2 = null;
-              try { oD2 = await window.OCR.recognize(rot180(cvD), null, { rotations: false, confirm: false, target: Math.min(1100, Math.max(700, cvD.width)) }); } catch (e) { oD2 = null; }
+              try { oD2 = await window.OCR.recognize(rot180(cvD), null, { rotations: false, confirm: false, target: Math.min(900, Math.max(600, cvD.width)) }); } catch (e) { oD2 = null; }
               const f2 = String((oD2 && oD2.text) || '').replace(/\s+/g, ' ').trim();
               if (f2 && parseBadge(clean(f2)).shape) flat = f2;
             }
@@ -9833,32 +9834,22 @@
           const bhB = Math.round(nh * 0.28);
           const byB = Math.max(0, Math.round(cyB - bhB * 0.65));
           let applied = null;
-          const fixed = [
-            { tag: 'badge_tr', x: Math.round(nw * 0.60), y: Math.max(0, Math.round(byB - bhB * 0.95)), w: Math.max(8, Math.round(nw * 0.40)), h: Math.max(8, Math.round(bhB * 0.55)) },
-            { tag: 'badge_tr2', x: Math.round(nw * 0.50), y: Math.max(0, Math.round(byB - bhB * 1.15)), w: Math.max(8, Math.round(nw * 0.50)), h: Math.max(8, Math.round(bhB * 0.80)) }
-          ];
-          for (const rg of fixed) {
+          /* v10.522: الملصق المكتشف الأول — البادج قاعد جواه، والنافذة الثابتة بقت احتياطي.
+             قبل كده محاولتين النافذة الثابتة كانوا بياكلوا الميزانية والمحاولة الصح بتتخطى. */
+          const regs = [];
+          try {
+            const lb = textBandBox({ src: im, w: nw, h: nh, kind: 'canvas' });
+            if (lb && lb.vw > 20 && lb.vh > 10) {
+              regs.push({ tag: 'label_tr', x: Math.round(lb.vx + lb.vw * 0.55), y: Math.round(lb.vy), w: Math.max(8, Math.round(lb.vw * 0.45)), h: Math.max(8, Math.round(Math.min(lb.vh * 0.45, nh * 0.16))) });
+              regs.push({ tag: 'label_tr2', x: Math.round(lb.vx + lb.vw * 0.40), y: Math.round(lb.vy), w: Math.max(8, Math.round(lb.vw * 0.60)), h: Math.max(8, Math.round(Math.min(lb.vh * 0.35, nh * 0.12))) });
+            }
+          } catch (e) { try { dlog('badge_label', { err: String(e).slice(0, 60) }); } catch (e2) {} }
+          regs.push({ tag: 'badge_tr', x: Math.round(nw * 0.60), y: Math.max(0, Math.round(byB - bhB * 0.95)), w: Math.max(8, Math.round(nw * 0.40)), h: Math.max(8, Math.round(bhB * 0.55)) });
+          regs.push({ tag: 'badge_tr2', x: Math.round(nw * 0.50), y: Math.max(0, Math.round(byB - bhB * 1.15)), w: Math.max(8, Math.round(nw * 0.50)), h: Math.max(8, Math.round(bhB * 0.80)) });
+          for (const rg of regs) {
             const got = await readRegion(rg);
             if (got.sto || got.ram) { applied = { sto: got.sto, ram: got.ram, tag: rg.tag, shape: got.shape }; break; }
             reject = got.reject || reject;
-          }
-          /* v10.517: الموضع مش ثابت — نلاقي الملصق المطبوع ونفتّش شريطه العلوي */
-          if (!applied && budgetLeft()) {
-            try {
-              const probe = { src: im, w: nw, h: nh, kind: 'canvas' };
-              const lb = textBandBox(probe);
-              if (lb && lb.vw > 20 && lb.vh > 10) {
-                const regs = [
-                  { tag: 'label_tr', x: Math.round(lb.vx + lb.vw * 0.50), y: Math.round(lb.vy), w: Math.max(8, Math.round(lb.vw * 0.50)), h: Math.max(8, Math.round(Math.min(lb.vh * 0.45, nh * 0.16))) },
-                  { tag: 'label_tr2', x: Math.round(lb.vx + lb.vw * 0.35), y: Math.round(lb.vy), w: Math.max(8, Math.round(lb.vw * 0.65)), h: Math.max(8, Math.round(Math.min(lb.vh * 0.35, nh * 0.12))) }
-                ];
-                for (const rg of regs) {
-                  const got = await readRegion(rg);
-                  if (got.sto || got.ram) { applied = { sto: got.sto, ram: got.ram, tag: rg.tag, shape: got.shape }; break; }
-                  reject = got.reject || reject;
-                }
-              }
-            } catch (e) { try { dlog('badge_label', { err: String(e).slice(0, 60) }); } catch (e2) {} }
           }
           if (applied) {
             if (applied.sto && !state.draft.storage) setDraftField('storage', String(applied.sto));
@@ -9882,31 +9873,31 @@
           let src = 'barcode', bands = [];
           const cy = __pos.length ? Number(__pos[0].cy || 0) : 0;
           const bandH = Math.round(nh * 0.28);
+          /* v10.522: شرائط الملصق المكتشف بتيجي الأول — الشريط اللي فوق الملصق مش بيقرا حاجة */
+          try {
+            const lb0 = textBandBox({ src: im, w: nw, h: nh, kind: 'canvas' });
+            if (lb0 && lb0.vw > 20 && lb0.vh > 10) {
+              const topH0 = Math.max(10, Math.round(Math.min(lb0.vh * 0.40, nh * 0.20)));
+              bands.push({ tag: 'label_top', y0: Math.max(0, Math.round(lb0.vy)), h: topH0, bonus: 5 });
+              bands.push({ tag: 'label_top2', y0: Math.max(0, Math.round(lb0.vy + lb0.vh * 0.15)), h: topH0, bonus: 2 });
+              dlog('label_text_band', { src: 'label', box: [Math.round(lb0.vx), Math.round(lb0.vy), Math.round(lb0.vw), Math.round(lb0.vh)], frac: +((lb0.vw * lb0.vh) / (nw * nh)).toFixed(2) });
+            }
+          } catch (e) {}
           if (__pos.length) {
-            bands = [
+            bands = bands.concat([
               { tag: 'mid', y0: Math.max(0, Math.round(cy - bandH * 0.65)), h: bandH },
-              { tag: 'up', y0: Math.max(0, Math.round(cy - bandH * 1.15)), h: Math.round(bandH * 0.75) },
-              { tag: 'low', y0: Math.max(0, Math.round(cy + bandH * 0.20)), h: Math.round(bandH * 0.70) }
-            ];
+              { tag: 'up', y0: Math.max(0, Math.round(cy - bandH * 1.15)), h: Math.round(bandH * 0.75) }
+            ]);
           } else {
             src = 'label';
-            let lb = null;
-            try { lb = textBandBox({ src: im, w: nw, h: nh, kind: 'canvas' }); } catch (e) { lb = null; }
-            if (lb && lb.vw > 20 && lb.vh > 10) {
-              const topH = Math.max(10, Math.round(Math.min(lb.vh * 0.40, nh * 0.20)));
-              bands = [
-                { tag: 'label_top', y0: Math.max(0, Math.round(lb.vy)), h: topH },
-                { tag: 'label_top2', y0: Math.max(0, Math.round(lb.vy + lb.vh * 0.15)), h: topH }
-              ];
-              dlog('label_text_band', { src: 'label', box: [Math.round(lb.vx), Math.round(lb.vy), Math.round(lb.vw), Math.round(lb.vh)], frac: +((lb.vw * lb.vh) / (nw * nh)).toFixed(2) });
-            } else {
+            if (!bands.length) {
               bands = [
                 { tag: 'center_top', y0: Math.round(nh * 0.14), h: Math.round(nh * 0.14) },
                 { tag: 'center_mid', y0: Math.round(nh * 0.34), h: Math.round(nh * 0.16) }
               ];
             }
           }
-          const fA = Math.min(3, Math.max(1.5, 1600 / Math.max(1, nw)));
+          const fA = Math.min(2.5, Math.max(1.2, 1400 / Math.max(1, nw)));
           let best = null, attempts = [];
           for (const bd of bands) {
             if ((Date.now() - __t0) > 14000) { attempts.push({ tag: bd.tag, skip: 'budget' }); break; }
@@ -9914,7 +9905,7 @@
             if (hh < 12) continue;
             const cvA = cropCanvas(im, 0, bd.y0, nw, hh, fA);
             let oA = null;
-            try { oA = await window.OCR.recognize(cvA, null, { rotations: false, confirm: false, target: Math.min(1800, Math.max(1200, cvA.width)) }); } catch (e) { oA = null; }
+            try { oA = await window.OCR.recognize(cvA, null, { rotations: false, confirm: false, target: Math.min(1400, Math.max(900, cvA.width)) }); } catch (e) { oA = null; }
             const tA = String((oA && oA.text) || '');
             const lines = tA.split(/\n+/).filter((x) => x.trim()).length;
             const long = tA.length > 240;
@@ -9922,7 +9913,7 @@
             const nf = pA ? ['storage', 'ram', 'colour', 'model', 'imei1', 'imei2', 'serial', 'name'].filter((k) => pA[k]).length : 0;
             attempts.push({ tag: bd.tag, len: tA.length, lines: lines, fields: nf, long: long });
             if (long || !tA) continue;
-            const score = nf * 10 + (lines <= 2 ? 3 : 0) - tA.length / 120;
+            const score = nf * 10 + (lines <= 2 ? 3 : 0) - tA.length / 120 + (bd.bonus || 0);
             if (!best || score > best.score) best = { score: score, tag: bd.tag, y0: bd.y0, hh: hh, tA: tA, pA: pA, nf: nf };
           }
           if (best && best.pA) {
