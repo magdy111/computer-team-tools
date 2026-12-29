@@ -1140,7 +1140,105 @@
     return out;
   }
 
+  /* v10.624 (قاعدة مجدي ١٢:٠٦): اللون من **سطر اللون** بس — مطابقة كلمة كاملة
+     على سطر قصير (١–٣ كلمات). مفيش مطابقة تقريبية ومفيش لون من نص طويل.
+     بيرجع '' لما مفيش تأكيد — «مش متأكد» أحسن من قيمة مخترعة. */
+  function colourFromLine(text) {
+    try {
+      const lines = String(text || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
+      const hit = (ln) => {
+        const low = ' ' + ln.toLowerCase() + ' ';
+        for (const [key, ar] of COLOURS) {
+          const re = new RegExp('(^|[^a-z\u0600-\u06FF])' + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z\u0600-\u06FF])', 'i');
+          if (re.test(low)) return ar;
+        }
+        return '';
+      };
+      /* v10.625 (قرار مجدي ١٢:١٦): سطر اللون لازم يتأكد إنه سطر اللون فعلًا.
+         الترتيب: (١) سطر فيه COLOR/COLOUR/اللون — أدق دليل، (٢) السطر اللي بعد
+         سطر MODEL/الموديل، (٣) وإلا مفيش لون (مش متأكد) بدل التخمين. */
+      for (const ln of lines) {
+        if (/colou?r|اللون/i.test(ln)) { const v = hit(ln); if (v) return v; }
+      }
+      for (let i = 0; i < lines.length; i++) {
+        if (/model|موديل|الطراز/i.test(lines[i]) && lines[i + 1]) { const v = hit(lines[i + 1]); if (v) return v; }
+      }
+      /* (٣) سطر مكوّن من كلمة لون واحدة بس (ملصقات آيفون: «Blue» لوحدها) */
+      for (const ln of lines) {
+        const words = ln.split(/[^A-Za-z\u0600-\u06FF]+/).filter(Boolean);
+        if (words.length === 1) { const v = hit(ln); if (v) return v; }
+      }
+      return '';
+    } catch (e) { return ''; }
+  }
+  /* v10.626 (قاعدة مجدي ١٢:٢٤): معجم ألوان بعائلات.
+     الأولوية: سطر فيه COLOR/اللون ← سطر الموديل ← باقي النص.
+     عائلة واحدة في أول نطاق فيه تطابق = الشيب. عائلتين = «مش متأكد». صفر = «مش متأكد».
+     الأسماء التسويقية بتتحل بالكلمة اللي جواها (CORAL TIDES → مرجاني · Mocha Brown → بني). */
+  const COLOUR_FAMILIES = [
+    { ar: 'أزرق فاتح', keys: ['icyblue', 'icy blue', 'light blue', 'أزرق فاتح'] },
+    { ar: 'مرجاني', keys: ['coral', 'مرجاني'] },
+    { ar: 'تركواز', keys: ['turquoise', 'teal', 'تركواز'] },
+    { ar: 'برتقالي', keys: ['orange', 'sunlike', 'برتقالي'] },
+    { ar: 'بنفسجي', keys: ['purple', 'violet', 'lilac', 'lavender', 'بنفسجي'] },
+    { ar: 'كحلي', keys: ['navy', 'كحلي'] },
+    { ar: 'ذهبي', keys: ['gold', 'golden', 'ذهبي'] },
+    { ar: 'فضي', keys: ['silver', 'platinum', 'فضي'] },
+    { ar: 'رمادي', keys: ['grey', 'gray', 'graphite', 'titanium', 'رمادي'] },
+    { ar: 'أسود', keys: ['black', 'obsidian', 'midnight', 'أسود', 'اسود'] },
+    { ar: 'أبيض', keys: ['white', 'أبيض', 'ابيض'] },
+    { ar: 'أزرق', keys: ['blue', 'أزرق', 'ازرق'] },
+    { ar: 'أحمر', keys: ['red', 'أحمر', 'احمر'] },
+    { ar: 'أخضر', keys: ['green', 'mint', 'celadon', 'أخضر', 'اخضر'] },
+    { ar: 'أصفر', keys: ['yellow', 'أصفر'] },
+    { ar: 'وردي', keys: ['pink', 'rose', 'وردي'] },
+    { ar: 'بني', keys: ['brown', 'mocha', 'بني'] }
+  ];
+  function colourFamiliesIn(txt) {
+    const low = ' ' + String(txt || '').toLowerCase().replace(/[\u2013\u2014]/g, '-') + ' ';
+    const found = [];
+    for (const fam of COLOUR_FAMILIES) {
+      for (const k of fam.keys) {
+        const re = new RegExp('(^|[^a-z\u0600-\u06FF])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z\u0600-\u06FF])', 'i');
+        if (re.test(low)) { if (found.indexOf(fam.ar) < 0) found.push(fam.ar); break; }
+      }
+    }
+    return found;
+  }
+  function colourFromText(text) {
+    try {
+      const all = String(text || '');
+      const lines = all.split(/\n+/).map((x) => x.trim()).filter(Boolean);
+      const scopes = [];
+      const colLines = lines.filter((l) => /colou?r|اللون/i.test(l));
+      if (colLines.length) scopes.push(colLines.join(' \n '));
+      const modelLines = lines.filter((l) => /model|موديل|الطراز|iphone|galaxy|redmi|infinix|smart/i.test(l));
+      if (modelLines.length) scopes.push(modelLines.join(' \n '));
+      scopes.push(all);
+      /* v10.626b: جوه النطاق بنقرا السطور بالترتيب، وأول عائلة بتظهر (الأقرب للبداية)
+         هي اللون — «MTP43AA/A iPhone 15, Blue, 128GB» → أزرق · «COLOR:CORAL TIDES» → مرجاني.
+         لو نفس الموضع فيه عائلتين مختلفتين → «مش متأكد». */
+      for (const sc of scopes) {
+        const ls = String(sc).split(/\n+/).map((x) => x.trim()).filter(Boolean);
+        for (const ln of ls) {
+          const low = ' ' + ln.toLowerCase() + ' ';
+          let best = null;
+          for (const fam of COLOUR_FAMILIES) {
+            for (const k of fam.keys) {
+              const re = new RegExp('(^|[^a-z\u0600-\u06FF])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z\u0600-\u06FF])', 'i');
+              const m = re.exec(low);
+              if (m && (!best || m.index < best.i)) best = { ar: fam.ar, i: m.index };
+            }
+          }
+          if (best) return best.ar;
+        }
+      }
+      return '';
+    } catch (e) { return ''; }
+  }
   window.OCR = {
+    colourFromLine: colourFromLine,
+    colourFromText: colourFromText,
     recognize: recognize,
     readIdBands: readIdBands,
     parse: parse,
