@@ -5549,6 +5549,7 @@
     let __saveResult = 'fail';
     /* v10.541: عدّ الحقول قبل الحفظ — الحفظ بيصفّر المسودة فكانت العلامة بتسجل صفر دايمًا */
     const __saveFields = (function () { try { return Object.keys(FIELD_IDS || {}).filter(k => String((state.draft || {})[k] || '').trim()).length; } catch (e) { return null; } })();
+    const __saveRowsBefore = (state.devices || []).length;
     const saveBtn0 = $('#btnSave');
     if (saveBtn0) { saveBtn0.disabled = true; saveBtn0.classList.add('busy'); }
     /* v10.344: أي خطأ غير متوقع في الحفظ يبان للمستخدم — ممنوع الحفظ الصامت */
@@ -5562,7 +5563,8 @@
     finally {
       /* v10.534: save.action — deviceId · fields · result · ms */
       try {
-        dlog('save.action', { deviceId: deviceId(), fields: __saveFields, result: __saveResult, ms: Date.now() - __saveT0, savedBy: (state.lastSavedBy || null) });
+        /* v10.541: rows بعد الحفظ — عشان «result:ok والفهرس زي ما هو» يبان في اللوج نفسه */
+        dlog('save.action', { deviceId: deviceId(), fields: __saveFields, result: __saveResult, ms: Date.now() - __saveT0, rowsBefore: __saveRowsBefore, rowsAfter: (state.devices || []).length, recordId: (state.lastSavedId || null) });
       } catch (e) {}
       saveBusy = false;
       if (saveBtn0) saveBtn0.classList.remove('busy');
@@ -5769,6 +5771,7 @@
     try {
       await DB.add(rec);
       addOk = true;
+      try { state.lastSavedId = rec.id || null; } catch (e) {}   /* v10.541: للسجل في اللوج */
       try { mlCaptureSample(rec); } catch (e) {}
     } catch (e) {
       const reason = String((e && (e.name + ' ' + e.message)) || e);
