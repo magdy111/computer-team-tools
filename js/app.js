@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.511';
+  const APP_VERSION = 'v10.514';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -9678,6 +9678,47 @@
          فلو اشتغل الأول بيخلي قراءة الـOCR تتأخر وتفشل */
       let codes = [];
       try { codes = await __bcP; } catch (e) { codes = []; }
+      /* v10.513: فك باركود عنيد — تكبير ٢× و٣×، ونص الملصق الأيسر/الأيمن، ودوران ٩٠/١٨٠.
+         الصور الصغيرة محتاجة بكسل أكتر، والستيكر نادرًا بيغطي الباركود كله. */
+      try {
+        if (!(codes && codes.length) && window.Scanner) {
+          const __pos2 = (Scanner.lastPositions && Scanner.lastPositions()) || [];
+          const cy2 = __pos2.length ? Number(__pos2[0].cy || 0) : Math.round(nh * 0.62);
+          const bh2 = Math.round(nh * 0.22);
+          const by0 = Math.max(0, Math.round(cy2 - bh2 * 0.6));
+          const bhh = Math.min(nh - by0, bh2);
+          const tries = [];
+          for (const up2 of [2, 3]) {
+            tries.push({ tag: 'band' + up2, x: 0, y: by0, w: nw, h: bhh, f: up2, rot: 0 });
+          }
+          tries.push({ tag: 'left', x: 0, y: by0, w: Math.round(nw * 0.62), h: bhh, f: 2, rot: 0 });
+          tries.push({ tag: 'right', x: Math.round(nw * 0.38), y: by0, w: Math.round(nw * 0.62), h: bhh, f: 2, rot: 0 });
+          tries.push({ tag: 'rot90', x: 0, y: by0, w: nw, h: bhh, f: 2, rot: 90 });
+          tries.push({ tag: 'rot180', x: 0, y: by0, w: nw, h: bhh, f: 2, rot: 180 });
+          for (const t2 of tries) {
+            let cvB = cropCanvas(im, t2.x, t2.y, t2.w, t2.h, t2.f);
+            if (t2.rot) {
+              const rc = document.createElement('canvas');
+              const rot = t2.rot;
+              rc.width = rot === 180 ? cvB.width : cvB.height;
+              rc.height = rot === 180 ? cvB.height : cvB.width;
+              const cx2 = rc.getContext('2d');
+              cx2.translate(rc.width / 2, rc.height / 2);
+              cx2.rotate((rot * Math.PI) / 180);
+              cx2.drawImage(cvB, -cvB.width / 2, -cvB.height / 2);
+              cvB = rc;
+            }
+            let got2 = [];
+            try { got2 = await Scanner.decodeFast(cvB, cvB.width, cvB.height, 0); } catch (e) { got2 = []; }
+            if (got2 && got2.length) {
+              codes = got2;
+              dlog('bc_hard', { tag: t2.tag, factor: t2.f, rot: t2.rot, n: got2.length });
+              break;
+            }
+          }
+          if (!(codes && codes.length)) dlog('bc_hard', { tag: 'none', tries: tries.length });
+        }
+      } catch (e) { try { dlog('bc_hard', { err: String(e).slice(0, 80) }); } catch (e2) {} }
       if (codes && codes.length) { handleCodes(codes); }
       /* v10.511: الباركود مرساة الملصق المطبوع — بنقص شريط واسع حواليه من الصورة الأصلية،
          نكبّره، ونقراه لوحده قبل أي نص من الصورة الكاملة. السعة واللون والكود من هنا. */
@@ -9706,10 +9747,108 @@
               if (pA.name && !state.draft.name) setDraftField('name', pA.name);
             }
             dlog('label_anchor_ocr', { crop: [cvA.width, cvA.height], y: y0, factor: +fA.toFixed(2), textLen: tA.length,
+              label_text: String(tA).slice(0, 300),
+              band: { yFrac: +(y0 / nh).toFixed(3), hFrac: +(hh / nh).toFixed(3) },
               got: { storage: (pA && pA.storage) || '', ram: (pA && pA.ram) || '', colour: (pA && pA.colour) || '', model: (pA && pA.model) || '' } });
           }
         }
       } catch (e) { try { dlog('label_anchor_ocr', { err: String(e).slice(0, 80) }); } catch (e2) {} }
+      /* v10.514: بادج السعة عنصر لوحده — مربّع صغير أعلى يمين الملصق المطبوع جنب كود الموديل.
+         OCR للبادج لوحده بتكبير ٣×، وتنضيف للحروف المسموحة (أرقام + G B h)، وبعدين
+         حلّ الغموض 0↔6↔8 على قايمة السعة المسموحة. «0GBH8» تبقى 64GB. */
+      try {
+        if ((!state.draft.storage || !state.draft.ram) && codes && codes.length && window.OCR) {
+          const RAM_OK = [2, 3, 4, 6, 8, 12, 16, 24];
+          const STO_OK = [32, 64, 128, 256, 512, 1024];
+          /* قايمة الموديل من الكتالوج بتضيّق الغموض (نفس الموديل ليه سعات معروفة) */
+          let catSto = [], catRam = [];
+          try {
+            const cm = catalogFind(state.draft.name || '') || (state.draft.code ? (catalog && catalog.models || []).find(m => String(m.code || '').toUpperCase() === String(state.draft.code).toUpperCase()) : null);
+            if (cm) {
+              catSto = (cm.storages || []).map(x => String(x).replace(/GB/i, '')).filter(Boolean);
+              catRam = (cm.rams || []).map(x => String(x).replace(/GB/i, '')).filter(Boolean);
+            }
+          } catch (e) {}
+          const subs = { '0': ['6', '8', '9'], '6': ['0', '8', '5'], '8': ['0', '6', '3'], '1': ['7', '4'], '7': ['1'], '3': ['8'], '5': ['6'], '9': ['0'], '2': ['7'], '4': ['1'] };
+          const okSto = (v) => { const n = String(v); if (!n) return false; if (catSto.length) return catSto.indexOf(n) >= 0; return STO_OK.indexOf(Number(n)) >= 0; };
+          const okRam = (v) => { const n = String(v); if (!n) return false; if (catRam.length) return catRam.indexOf(n) >= 0; return RAM_OK.indexOf(Number(n)) >= 0; };
+          const fixOne = (str, ok) => {
+            if (ok(str)) return str;
+            for (let i = 0; i < str.length; i++) {
+              for (const r of (subs[str[i]] || [])) { const c = str.slice(0, i) + r + str.slice(i + 1); if (ok(c)) return c; }
+            }
+            return '';
+          };
+          const clean = (raw) => {
+            let t = String(raw || '').toUpperCase();
+            t = t.replace(/[OQD]/g, '0').replace(/[IL|]/g, '1').replace(/S/g, '5').replace(/Z/g, '2').replace(/A/g, '4');
+            return t.replace(/[^0-9GBH+\s]/g, ' ');
+          };
+          const readCap = (txt) => {
+            const t = clean(txt);
+            const stoT = [], ramT = [];
+            let m;
+            const reG = /(\d{1,4})\s*G\s*B?/g;
+            while ((m = reG.exec(t))) stoT.push(m[1]);
+            const reP = /(\d{1,4})\s*\+\s*(\d{1,2})/g;
+            while ((m = reP.exec(t))) { stoT.push(m[1]); ramT.push(m[2]); }
+            const reB = /(?:^|\s)(\d{1,2})\s*B(?:\s|$)/g;
+            while ((m = reB.exec(t))) ramT.push(m[1]);
+            let sto = '', ram = '';
+            /* ١) مطابقة تامة */
+            for (const c of stoT) { if (okSto(c)) { sto = String(c); break; } }
+            for (const c of ramT) { if (okRam(c)) { ram = String(c); break; } }
+            /* ٢) تصحيح حرف واحد (0↔6↔8 …) */
+            if (!sto) for (const c of stoT) { const f = fixOne(c, okSto); if (f) { sto = f; break; } }
+            if (!ram) for (const c of ramT) { const f = fixOne(c, okRam); if (f) { ram = f; break; } }
+            /* ٣) رقم واحد ناقص: الكتالوج بيقول السعة الوحيدة اللي تبدأ بالرقم ده */
+            if (!sto && catSto.length) {
+              /* تمديد الكتالوج للتوكن المكوّن من رقم واحد بس، وبالتباس قوي معروف (0↔6↔8، 3↔8، 5↔6، 1↔7) —
+                 مش أي التباس: «4GB» على علبة 64 جيجا غلط، لازم تفضل فاضية. */
+              const STRONG = { '0': ['6', '8'], '6': ['0', '8'], '8': ['0', '6'], '3': ['8'], '5': ['6'], '9': ['0'], '1': ['7'], '7': ['1'], '2': ['7'] };
+              for (const c of stoT) {
+                if (String(c).length !== 1) continue;
+                const d0 = String(c).charAt(0);
+                const heads = [d0].concat(STRONG[d0] || []);
+                let cand = [];
+                for (const h of heads) cand = cand.concat(catSto.filter(x => String(x).charAt(0) === h));
+                cand = cand.filter((v, i2, a) => a.indexOf(v) === i2);
+                if (cand.length === 1) { sto = cand[0]; break; }
+              }
+            }
+            if (ram && sto && Number(ram) >= Number(sto)) ram = '';
+            return { sto: sto, ram: ram };
+          };
+          const pos0 = (Scanner.lastPositions && Scanner.lastPositions()) || [];
+          const cyB = pos0.length ? Number(pos0[0].cy || 0) : Math.round(nh * 0.62);
+          const bhB = Math.round(nh * 0.28);
+          const byB = Math.max(0, Math.round(cyB - bhB * 0.65));
+          const topB = Math.max(0, Math.round(byB - bhB * 1.0));
+          const botB = Math.min(nh, Math.round(byB + bhB * 0.35));
+          const regions = [
+            { tag: 'badge_tr', x: Math.round(nw * 0.45), y: topB, w: nw - Math.round(nw * 0.45), h: botB - topB },
+            { tag: 'badge_top', x: 0, y: topB, w: nw, h: botB - topB }
+          ];
+          let chosen = null, rawShown = '';
+          for (const rg of regions) {
+            const cvD = cropCanvas(im, rg.x, rg.y, Math.max(8, rg.w), Math.max(8, rg.h), 3);
+            let oD = null;
+            try { oD = await window.OCR.recognize(cvD, null, { rotations: false, confirm: false, target: Math.min(2000, Math.max(1400, cvD.width)) }); } catch (e) { oD = null; }
+            const tD = (oD && oD.text) || '';
+            if (!tD) continue;
+            const got = readCap(tD);
+            if (!rawShown) rawShown = tD.replace(/\s+/g, ' ').trim().slice(0, 120);
+            if (got.sto || got.ram) { chosen = { tag: rg.tag, got: got, box: [Math.round(rg.x / nw * 1000) / 1000, Math.round(rg.y / nh * 1000) / 1000, Math.round(rg.w / nw * 1000) / 1000, Math.round(rg.h / nh * 1000) / 1000] }; break; }
+          }
+          if (chosen) {
+            if (chosen.got.sto && !state.draft.storage) setDraftField('storage', String(chosen.got.sto));
+            if (chosen.got.ram && !state.draft.ram) setDraftField('ram', String(chosen.got.ram));
+          }
+          dlog('badge_ocr', { region: chosen ? chosen.tag : 'none', box: chosen ? chosen.box : null,
+            raw: rawShown, got: chosen ? chosen.got : null,
+            applied: { storage: state.draft.storage || '', ram: state.draft.ram || '' } });
+        }
+      } catch (e) { try { dlog('badge_ocr', { err: String(e).slice(0, 80) }); } catch (e2) {} }
       /* v10.295: تأكيد المواصفات (الرام بتضيع في مسار «من الصور») */
       try {
         const ff = (res && res.fields) || {};

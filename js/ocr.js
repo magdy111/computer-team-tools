@@ -627,8 +627,14 @@
     }
     const SIZES = [8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096];
     storage = String(storage || '').replace(/TB$/i, '');
-    if (storage && SIZES.indexOf(Number(storage)) < 0) storage = '';
-    if (ram && (Number(ram) < 1 || Number(ram) > 24)) ram = '';
+    /* v10.512: قايمة مسموحة صريحة — رقم غلط بيتسجل كحقيقة أسوأ من خانة فاضية.
+       الرام: 2/3/4/6/8/12/16/24 · التخزين: 32/64/128/256/512/1024. أي حاجة تانية = مراجعة. */
+    const RAM_OK = [2, 3, 4, 6, 8, 12, 16, 24];
+    const STO_OK = [32, 64, 128, 256, 512, 1024];
+    if (storage && STO_OK.indexOf(Number(storage)) < 0) { out.storageReview = String(storage); storage = ''; }
+    if (ram && RAM_OK.indexOf(Number(ram)) < 0) { out.ramReview = String(ram); ram = ''; }
+    if (ram && storage && Number(ram) >= Number(storage)) { out.ramReview = String(ram); ram = ''; }
+    if (!storage && SIZES.indexOf(Number(storage)) < 0) storage = '';
     if (ram && storage && Number(ram) >= Number(storage)) { ram = ''; }
     if (storage) out.storage = storage;
     if (ram) out.ram = ram;
