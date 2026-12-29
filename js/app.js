@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.571';
+  const APP_VERSION = 'v10.572';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -1780,6 +1780,21 @@
 
   /* البحث في الكتالوج بثلاث طرق: الاسم زي ما هو، الاسم مع الماركة، والاسم من غير الماركة.
      الكتالوج بيكتب اسم الماركة في خانة لوحدها، فبعض الموديلات اسمها من غير الماركة. */
+  /* v10.572 (بلاغ ٨:٢٤): كود الموديل بيتطابق مع الكاتالوج بالكود نفسه
+     (`model_codes` / `code`)، مش بالاسم. ده اللي بيخلي X6895B يكسب على PON19. */
+  function codeInCatalog(v) {
+    try {
+      const q = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (q.length < 4 || !catalog || !catalog.models) return null;
+      for (const m of catalog.models) {
+        const codes = [].concat(m.code || [], m.model_codes || []);
+        for (const c of codes) {
+          if (String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '') === q) return m;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
   function catalogFind(name) {
     if (!catalog) return null;
     const n = normName(name);
@@ -5063,13 +5078,14 @@
            توكن مطابق للكاتالوج بيكسب دايمًا، والتوكن الحر يستنى وميتكتبش لوحده. */
         const __norm = normalizeModelCode(c.v, d.name);
         let __known = false;
-        try { __known = !!(catalogFind(__norm) || catalogFind(c.v) || specFor(__norm) || specFor(c.v)); } catch (e) {}
+        try { __known = !!(codeInCatalog(__norm) || codeInCatalog(c.v)); } catch (e) {}
         if (__known) {
           if (!d.code || !d.codeKnown) { setDraftField('code', __norm); flash('#fCode'); try { d.codeKnown = true; } catch (e) {} }
-        } else if (!d.code && !d.codeKnown) {
-          state.codePending = __norm;
-          try { dlog('code_pending', { v: String(__norm).slice(0, 24) }); } catch (e) {}
-        } else if (!d.serial) { setDraftField('serial', c.v); flash('#fSerial'); }
+        } else {
+          /* v10.572 (قاعدة مجدي): يا يطابق الكاتالوج يا «مش مقروءة» — مفيش توكن حر */
+          try { dlog('code_rejected', { v: String(__norm).slice(0, 24) }); } catch (e) {}
+          if (!d.code && !d.serial && !looksLikeModel(c.v)) { setDraftField('serial', c.v); flash('#fSerial'); }
+        }
       } else if (!d.serial) {
         setDraftField('serial', c.v); flash('#fSerial');
       }
@@ -11374,7 +11390,10 @@
       img: c.img ? (c.img[0] + 'x' + c.img[1]) : '',   /* أبعاد الصورة */
       box: c.box ? (c.box[0] + 'x' + c.box[1]) : '',   /* أبعاد المنطقة */
       attempt: c.attempt || 1,
-      ms: (c.ms === undefined || c.ms === null) ? 0 : c.ms,
+      /* v10.572 (بلاغ ٨:٢٤): كان بيكتب ms:0 لما الزمن مش معروف، فالتقرير بيقول
+         ok:false · ms:0 على قراية نجحت. الصفر كان كذبة — بقى null مع علامة. */
+      ms: (c.ms === undefined || c.ms === null) ? null : c.ms,
+      ms_known: !(c.ms === undefined || c.ms === null),
       engine: ocrReady(),
       err: c.err || '',
       path: c.path || '',
