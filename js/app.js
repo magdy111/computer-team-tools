@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.602';
+  const APP_VERSION = 'v10.603';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -5220,6 +5220,19 @@
         const __norm = normalizeModelCode(c.v, d.name);
         let __known = false;
         try { __known = !!(codeInCatalog(__norm) || codeInCatalog(c.v)); } catch (e) {}
+        /* v10.603 (قافلة ٩:٤١): `B` بتتقرا `8` — نجرب التصحيح مرة واحدة على مطابقة الكاتالوج
+           بس (مش تخمين حر): SM-A5768/DS → SM-A576B/DS. لو مفيش مطابقة، الحقل يفضل فاضي. */
+        if (!__known) {
+          const __fix8b = String(__norm).replace(/8/g, 'B');
+          const __fixb8 = String(__norm).replace(/B/g, '8');
+          let __hit = null;
+          try { __hit = codeInCatalog(__fix8b) ? __fix8b : (codeInCatalog(__fixb8) ? __fixb8 : null); } catch (e) {}
+          if (__hit) {
+            __known = true;
+            try { dlog('code_corrected', { from: String(__norm).slice(0, 24), to: String(__hit).slice(0, 24) }); } catch (e) {}
+            c.v = __hit;
+          }
+        }
         if (__known) {
           if (!d.code || !d.codeKnown) { setDraftField('code', __norm); flash('#fCode'); try { d.codeKnown = true; } catch (e) {} }
         } else {
@@ -11696,7 +11709,13 @@
             /* ٤) سعة صريحة لوحدها — رام مش من رقم سايب */
             /* v10.547: الـOCR بيقرا B كـR — «64GR» سعة صحيحة. G[BR] مقبول. */
             const gbs = t.match(/\d{1,4}\s*(?:G[BR]|TB)\b/g) || [];
-            if (gbs.length === 1) return { sto: (gbs[0].match(/\d{1,4}/) || [''])[0], ram: '', shape: 'gb' };
+            if (gbs.length === 1) {
+              const __v = Number((gbs[0].match(/\d{1,4}/) || [''])[0]);
+              /* v10.603 (قافلة ٩:٤٢): رقم واحد صغير (٤ أو ٦) هو **رام** مش سعة —
+                 كان بيتحسب سعة، والسعة ٤ مش في الوايت-ليست فالقيمة تتشال كلها. */
+              if (__v && __v < 32 && RAM_OK.indexOf(__v) >= 0) return { sto: '', ram: String(__v), shape: 'gb-ram' };
+              return { sto: String(__v || ''), ram: '', shape: 'gb' };
+            }
             if (gbs.length >= 2) return { sto: '', ram: '', shape: 'ambiguous' };
             return { sto: '', ram: '', shape: '' };
           };
