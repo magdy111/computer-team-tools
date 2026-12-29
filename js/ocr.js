@@ -249,6 +249,29 @@
   }
 
   /* أرقام الـIMEI والسيريال من نص الملصق: بنعتمد على الكلمة اللي قبل الرقم (IMEI / IMEI2 / Serial) */
+  /* v10.508: تصحيح الحروف اللي الـOCR بيقراها كأرقام — جوه سياق رقمي بس.
+     A→4 · O→0 · I/l→1 · S→5 · B→8 · Z→2 · G→6 (والوحدات: AGB→4GB، O4G→4GB). */
+  const DIGIT_LIKE = { A: '4', O: '0', o: '0', I: '1', l: '1', S: '5', s: '5', B: '8', Z: '2', z: '2', G: '6', g: '6' };
+  function fixNumericToken(tok) {
+    const t = String(tok || '');
+    if (!t) return t;
+    const hasDigit = /\d/.test(t);
+    const letters = t.replace(/[^A-Za-z]/g, '');
+    const allDigitLike = letters.length >= 2 && letters.split('').every((ch) => DIGIT_LIKE[ch]);
+    if (!hasDigit && !allDigitLike) return t;              /* كلمة عادية — متلمسهاش */
+    return t.replace(/[A-Za-z]/g, (ch) => (DIGIT_LIKE[ch] !== undefined ? DIGIT_LIKE[ch] : ch));
+  }
+  /* الوحدات اللي بتطلع مشوّهة: AGB / AGBR / O4G / 4G → GB أو 4GB */
+  function fixUnits(s) {
+    return String(s || '')
+      .replace(/\b(?:AGB|A6B|4GB|AGBR)\b/gi, '4GB')
+      .replace(/\bO4G\b/gi, '4GB')
+      .replace(/\b4G\b/g, '4GB')
+      .replace(/\bGB\b/g, 'GB');
+  }
+  function normNumericText(s) {
+    return fixUnits(String(s || '').split(/(\s+)/).map(fixNumericToken).join(''));
+  }
   function extractIds(lines) {
     const out = { imei1: '', imei2: '', serial: '', labeled: false };
     const joined = lines.join('\n');
@@ -259,6 +282,9 @@
     // علامات غريبة جوه الرقم (زي 88954706884<4): بنحوّلها لرقم بدل ما نشيلها
     flat = flat.replace(/(\d)[<‹«≤](?=\d)/g, '$14').replace(/(\d)[>›»](?=\d)/g, '$17');
     flat = flat.replace(/(\d)[|Il](?=\d)/g, '$11');
+    /* v10.508: تطبيع الحروف الشبيهة بالأرقام جوه التوكنات الرقمية قبل فحص Luhn —
+       نفس تشويش الـOCR بيضرب الـIMEI والسيريال كمان */
+    flat = flat.split(/\s+/).map(fixNumericToken).join(' ');
     // أرقام اتقسمت بمسافة جوه نفس الرقم (35039680455957 6) — بنلزقها لو الناتج ١٥ رقم
     // v10.265: اللزق جوه السطر الواحد بس — الرقم اللي في السطر اللي بعده رقم تاني مش تكملة
     flat = flat.split('\n').map((line) => line.replace(/(\d)[ ]{1,3}(?=\d)/g, (mm, d, off, all) => {
@@ -482,7 +508,9 @@
     if (ids.orderUnsure) out.orderUnsure = true;
 
     const spaced = lines.join('  ');
-    const up = spaced.toUpperCase();
+    /* v10.508: النص الرقمي بيتطبّع قبل أي مطابقة (AGB → 4GB، O4G → 4GB، S→5 ...) */
+    const upRaw = spaced.toUpperCase();
+    const up = normNumericText(upRaw);
     let ram = '', storage = '';
     const num = (x) => String(x || '').replace(/[^\d]/g, '');
     // RAM مكتوب صريح
@@ -1071,6 +1099,7 @@
     preprocess: preprocess,
     words: words,
     warm: () => getWorker(),
-    isLoaded: () => !!worker
+    isLoaded: () => !!worker,
+    normNumericText: normNumericText
   };
 })();

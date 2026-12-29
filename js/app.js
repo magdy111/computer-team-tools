@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.507';
+  const APP_VERSION = 'v10.509';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -7052,10 +7052,18 @@
       const __rowBrand = brandOfName(d.name || '') || brandOfName(f.name || '');
       if (!codeKnown(pickCode)) {
         const near = nearestCode(pickCode) || nearestCode(String(pickCode).replace(/\/.*$/, ''));
+        /* v10.508: ممنوع نبدّل الكود بصمت — لو فيه كود قريب بنفس الماركة بنعرضه كاقتراح
+           («هل تقصد؟») والخانة تتعلّم مش متأكد، بدل ما نكتب كود مش هو اللي اتقرا */
         if (near && codeKnown(near)) {
           const nb = brandOfCode(near);
-          if (!__rowBrand || !nb || String(nb).toLowerCase() === String(__rowBrand).toLowerCase()) pickCode = near;
-          else { dlog('code_brand_mismatch', { read: pickCode, near: near, rowBrand: __rowBrand, nearBrand: nb }); pickCode = ''; }
+          if (!__rowBrand || !nb || String(nb).toLowerCase() === String(__rowBrand).toLowerCase()) {
+            state.suggestCode = near;
+            state.unsure = state.unsure || {};
+            state.unsure.code = true;
+            dlog('code_suggest', { read: pickCode, suggest: near, rowBrand: __rowBrand || '' });
+          } else {
+            dlog('code_brand_mismatch', { read: pickCode, near: near, rowBrand: __rowBrand, nearBrand: nb });
+          }
         }
       }
       if (pickCode && __rowBrand) {
@@ -8602,8 +8610,56 @@
           __snips.push(__rt.slice(Math.max(0, m2.index - 24), Math.min(__rt.length, m2.index + 26)).replace(/\s+/g, ' '));
         }
       } catch (e) {}
+      let __snipsNorm = [];
+      try {
+        const __n = (window.OCR && window.OCR.normNumericText) ? window.OCR.normNumericText(__rt) : __rt;
+        const re2 = /(GB|TB)/gi; let m3;
+        while ((m3 = re2.exec(__n)) && __snipsNorm.length < 4) {
+          __snipsNorm.push(__n.slice(Math.max(0, m3.index - 24), Math.min(__n.length, m3.index + 26)).replace(/\s+/g, ' '));
+        }
+      } catch (e) {}
       dlog('capacity_raw', { fired: true, needStorage: !out.fields.storage, needRam: !out.fields.ram,
-        textLen: __rt.length, gbSnips: __snips, hasGb: /GB|TB/i.test(__rt) });
+        textLen: __rt.length, gbSnips: __snips, gbSnipsNorm: __snipsNorm, hasGb: /GB|TB/i.test(__rt) });
+      /* v10.509: قراءة تانية مستهدفة للسطر اللي فيه السعة — قص المنطقة وتكبيرها ٢–٣×
+         وقراءتها لوحدها. أرخص بكتير من إعادة قراءة الصورة كلها، وبتستعيد الرقم اللي ضاع. */
+      try {
+        if ((!out.fields.storage || !out.fields.ram) && out.label) {
+          const L = out.label;
+          const f2 = Math.min(3, Math.max(2, 900 / Math.max(1, L.vw || 1)));
+          const cv2 = cropCanvas(still.src || still, Math.max(0, L.vx), Math.max(0, L.vy), Math.max(8, L.vw), Math.max(8, L.vh), f2);
+          const oR = await ocrT(cv2, { rotations: false, confirm: false, target: Math.min(1600, Math.max(1000, cv2.width)) });
+          const tR = (oR && oR.text) || '';
+          let stR = '', rmR = '';
+          if (tR && window.OCR && window.OCR.parse) { const pR = window.OCR.parse(tR); stR = pR.storage || ''; rmR = pR.ram || ''; }
+          if (stR && !out.fields.storage) out.fields.storage = stR;
+          if (rmR && !out.fields.ram) out.fields.ram = rmR;
+          dlog('capacity_retry', { crop: [cv2.width, cv2.height], factor: +f2.toFixed(2), textLen: tR.length, got: { storage: stR, ram: rmR }, ok: !!(stR || rmR) });
+        }
+      } catch (e) { try { dlog('capacity_retry', { err: String(e).slice(0, 80) }); } catch (e2) {} }
+      /* v10.509: نفس الفكرة للـIMEI — لو رقم اتقرا وفشل في Luhn بعد التطبيع،
+         نقرا نفس المنطقة مكبّرة ونعيد الفحص. الرقم اللي بيعدّي Luhn بعد التطبيع دليل قوي. */
+      try {
+        const __bad = (v) => { const d = String(v || '').replace(/\D/g, ''); return d.length === 15 && !luhn(d); };
+        if ((__bad(out.fields.imei1) || __bad(out.fields.imei2)) && out.label) {
+          const L2 = out.label;
+          const f3 = Math.min(3, Math.max(2, 900 / Math.max(1, L2.vw || 1)));
+          const cv3 = cropCanvas(still.src || still, Math.max(0, L2.vx), Math.max(0, L2.vy), Math.max(8, L2.vw), Math.max(8, L2.vh), f3);
+          const oI = await ocrT(cv3, { rotations: false, confirm: false, target: Math.min(1600, Math.max(1000, cv3.width)) });
+          const ids2 = (oI && oI.text && window.OCR.extractIds) ? window.OCR.extractIds(String(oI.text).split(/\n+/)) : null;
+          let fixed = '';
+          if (ids2) {
+            [ids2.imei1, ids2.imei2].forEach((v) => {
+              const d = String(v || '').replace(/\D/g, '');
+              if (d.length === 15 && luhn(d) && !fixed) fixed = d;
+            });
+          }
+          if (fixed) {
+            if (__bad(out.fields.imei1) && fixed !== out.fields.imei2) out.fields.imei1 = fixed;
+            else if (__bad(out.fields.imei2) && fixed !== out.fields.imei1) out.fields.imei2 = fixed;
+          }
+          dlog('imei_retry', { crop: [cv3.width, cv3.height], factor: +f3.toFixed(2), got: fixed ? 'valid' : 'none', ok: !!fixed });
+        }
+      } catch (e) { try { dlog('imei_retry', { err: String(e).slice(0, 80) }); } catch (e2) {} }
       if ((!out.fields.storage || !out.fields.ram) && __rt) {
         const pr = window.OCR && window.OCR.parse ? window.OCR.parse(__rt) : null;
         if (pr) {
