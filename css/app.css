@@ -2885,3 +2885,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   .field .fhint{display:none !important}
   .field > input::placeholder{color:rgb(108,128,145) !important;opacity:1}
 }
+
+/* v10.601: زرّين «صوّر» في الصف — نسيب واحد بس (الأيقونة) */
+@media (max-width:430px){ .field .fshoot{display:none !important} }
