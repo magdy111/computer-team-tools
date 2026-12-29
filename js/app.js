@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.552';
+  const APP_VERSION = 'v10.554';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -5547,6 +5547,16 @@
       } catch (e) {}
       return;
     }
+    /* v10.554: مفيش قراية للصورة الحالية = مفيش حفظ. الحقول اللي على الشاشة ممكن تكون
+       من جهاز سابق، والحفظ بيها معناه سجل غلط تحت صورة تانية. */
+    try {
+      if (state.imgRead !== true) {
+        try { dlog('save_refused', { why: 'no_read', fields: Object.keys(state.draft || {}).filter((k) => String(state.draft[k] == null ? '' : state.draft[k]).trim()).length, imgRead: false }); } catch (e) {}
+        toast(T('saveNoRead'), true);
+        try { actOp('btnSave', false, 'مفيش قراية للصورة الحالية'); } catch (e) {}
+        return;
+      }
+    } catch (e) {}
     /* v10.549 (شرط القبول ٢٩/١٢): ممنوع «حفظ ناجح بصفر حقول». السجل الفاضي مش سجل،
        وإحنا كنا بنحفظه وبنكتب ok. لو مفيش ولا قيمة، الحفظ يرفض ويقول السبب،
        وبيسجّل حالة المحرك في نفس اللحظة عشان السبب يبقى مقيس. */
@@ -7285,7 +7295,21 @@
   async function openCrop(file) {
     if (!file) return;
     /* v10.530e: صورة جديدة = جهاز جديد — الحالة بتتفضّى قبل أي قراية */
+    /* v10.554 (بلوكر مجدي ٧:٢٦): الشاشة كانت بتفتح على بيانات الجهاز اللي قبله وصورة
+       الجهاز الجديد تحتها، والحفظ شغال — يعني بيانات بتتسجل تحت صورة تانية.
+       من هنا: صورة جديدة **بتفضّي الحقول دايمًا**، حتى لو كنا في وضع تعديل سجل قديم
+       (صورة جديدة = جهاز جديد، ومفيش ربط بسجل قديم)، والحفظ مقفول لحد ما القراية تخلص. */
+    try {
+      const __carried = {};
+      Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); const v = el ? String(el.value || '').trim() : ''; if (v) __carried[k] = v.slice(0, 24); });
+      const __n = Object.keys(__carried).length;
+      const __edit = String(state.editId || '');
+      if (__edit) { try { state.editId = ''; } catch (e) {} }
+      dlog('crop_open_values', { carried: __n > 0, n: __n, keys: Object.keys(__carried), editIdWas: __edit || '', why: 'pick' });
+    } catch (e) {}
+    try { state.imgRead = false; } catch (e) {}
     try { beginNewRead('pick'); } catch (e) {}
+    try { actOp('btnSave', false, 'صورة جديدة — الحفظ مقفول لحد القراية'); } catch (e) {}
     /* v10.523u: مسار الصور مالوش أي علاقة بالكاميرا — لا إذن ولا تشغيل */
     try { state.camAllowed = false; } catch (e) {}
     /* v10.523t: أي دخول لشاشة القص يوقف بث الكاميرا — مفيش كاميرا شغالة ورى صورة من المعرض */
@@ -11657,6 +11681,7 @@
         if (ff.storage && !state.draft.storage) setDraftField('storage', String(ff.storage));
         if (ff.ram && !state.draft.ram && !iph3) setDraftField('ram', String(ff.ram));
         /* REG-200: rot/rotWin = القراية اللي الدوران كسبها (النص المستقيم بيتبدل) — storageReview/ramReview = القيمة اللي parse رفضها من الوايت-ليست */
+        try { state.imgRead = true; } catch (e) {}
         dlog('whole_fields', { ram: ff.ram || '', storage: ff.storage || '', imei1: !!ff.imei1, imei2: !!ff.imei2, serial: !!ff.serial, rot: (res && res.rot) || 0, rotWin: (res && res.rotWin) || [], storageReview: ff.storageReview || '', ramReview: ff.ramReview || '' });
       /* v10.502: تفكيك زمن القراءة بالمراحل */
       try { dlog('whole_stages', { total: Date.now() - __t0, timedOut: timedOut, lastStep: __lastStep, stages: (res && res.stages) || null, partialFields: Object.keys(__partial || {}).filter((k) => __partial[k]), codes: (codes || []).length }); } catch (e) {}
