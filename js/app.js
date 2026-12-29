@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.611';
+  const APP_VERSION = 'v10.612';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -18005,12 +18005,55 @@
     }).catch(() => {});
   }
 
+  /* v10.612 (REG-63): ممنوع مسح صامت لسجلات لسه ما اترفعتش.
+     بنعدّ سجلات المخزن المحلي قبل المسح، ولو فيه سجلات بنوقف ونسأل.
+     مفيش رد = منمسحش. والمسح نفسه بيتسجل في اللوج بعدد قبل وبعد. */
+  function askYesNoAsync(text, yesLabel, timeoutMs) {
+    return new Promise((resolve) => {
+      let done = false;
+      const fin = (v) => {
+        if (done) return; done = true;
+        try { const ov = document.getElementById('askOv'); if (ov) ov.hidden = true; } catch (e) {}
+        resolve(v);
+      };
+      try {
+        askYesNo(text, yesLabel, () => fin(true));
+        const c = document.querySelector('#askOv #askC');
+        if (c) {
+          const prev = c.onclick;
+          c.onclick = (ev) => { try { if (prev) prev(ev); } catch (e) {} fin(false); };
+        }
+      } catch (e) { fin(false); }
+      setTimeout(() => fin(false), timeoutMs || 45000);
+    });
+  }
+
+  /* v10.612: مدخل اختبار للرقابة — إعادة الضبط بتتنادى بس بـ?__resetTest=1 */
+  function __exposeResetForQA() {
+    try { if (location.search.indexOf('__resetTest=1') >= 0) window.__autoResetLocal = autoResetLocal; } catch (e) {}
+  }
   async function autoResetLocal() {
+    let total = 0;
+    try { const rows = await DB.all(); total = (rows || []).length; } catch (e) {}
+    try { dlog('clear.site_check', { records: total, store: 'imei-log/devices' }); } catch (e) {}
+    if (total > 0) {
+      try { dlog('clear.site_warn', { records: total }); } catch (e) {}
+      const go = await askYesNoAsync(T('clearSiteAsk', { n: num(total) }), T('clearSiteGo'), 45000);
+      if (!go) {
+        try { dlog('clear.site_abort', { records: total, why: 'no_answer_or_cancel' }); } catch (e) {}
+        try { toast(T('clearSiteKept'), false); } catch (e) {}
+        return;
+      }
+    }
     try { sessionStorage.setItem('dl.notice', 'codeChanged'); } catch (e) {}
     try {
       await DB.clearAll();
       await DB.clearProfiles();
     } catch (e) {}
+    /* v10.612: اللوج نفسه في localStorage وبيتمسح مع المسح — بنحفظ الحدث في
+       sessionStorage (مش بيتأثر بالمسح) وبنكتبه في اللوج أول ما التطبيق يقوم تاني. */
+    try { sessionStorage.setItem('dl.clearSite', JSON.stringify({ before: total, after: 0, at: Date.now() })); } catch (e) {}
+    try { dlog('clear.site', { before: total, after: 0, store: 'imei-log/devices' }); } catch (e) {}
     try { localStorage.clear(); } catch (e) {}
     try {
       if (window.caches) {
@@ -18026,6 +18069,20 @@
     } catch (e) {}
     location.reload();
   }
+  try { __exposeResetForQA(); } catch (e) {}
+  /* v10.612: كتابة حدث المسح في اللوج بعد ما التطبيق يقوم من إعادة الضبط */
+  try {
+    setTimeout(() => {
+      try {
+        const raw = sessionStorage.getItem('dl.clearSite');
+        if (!raw) return;
+        const p = JSON.parse(raw) || {};
+        sessionStorage.removeItem('dl.clearSite');
+        dlog('clear.site', { before: p.before || 0, after: 0, restored: true });
+      } catch (e) {}
+    }, 2500);
+  } catch (e) {}
+
 
   /* ارتفاع الهيدر والتاب بار الحقيقي (فيهم الـ safe-area) — الشاشة بتتحسب عليه بدل أرقام ثابتة */
   function syncShellVars() {
