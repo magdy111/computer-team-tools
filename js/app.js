@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.525';
+  const APP_VERSION = 'v10.526';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -68,10 +68,14 @@
 
   /* ---------------- helpers ---------------- */
   function luhn(digits) {
-    if (!/^\d{15}$/.test(digits)) return false;
+    /* v10.526a (P0): الرقم اللي بيتقرا بيتكتب في الخانة بمسافات (356789 012345 672)
+       — والفحص كان بيرفضه لأنه مش ١٥ رقم متصلين، فزرار الحفظ بيقفل على قراءة سليمة.
+       الفحص بقى بيتعامل مع الأرقام بعد شيل أي فاصل. */
+    const digitsOnly = String(digits == null ? '' : digits).replace(/\D/g, '');
+    if (!/^\d{15}$/.test(digitsOnly)) return false;
     let sum = 0;
     for (let i = 0; i < 15; i++) {
-      let n = +digits[i];
+      let n = +digitsOnly[i];
       if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; }
       sum += n;
     }
@@ -4071,7 +4075,10 @@
   function serialAmbiguous(v) {
     const t = String(v || '').toUpperCase();
     if (!t) return false;
-    return /[IOJ]/.test(t) || /[A-Z][0-9]{2,}|[0-9]{2,}[A-Z]/.test(t);
+    /* v10.526b: النمط القديم كان بيعلّم أي سيريال فيه حرف + رقمين كـ«ملتبس»
+       (R58N12345AB سيريال سليم واتقال عليه ملتبس). الالتباس الحقيقي هو I/O/J
+       اللي بتتشابه مع 1/0 — بس. */
+    return /[IOJ]/.test(t);
   }
 
   function setDraftField(k, v) {
