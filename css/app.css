@@ -2643,3 +2643,35 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   .field label{max-width:34%}
   .field input{font-size:12px}
 }
+
+/* v10.582 (أمر ٨:٥٠): تحت ٤٠٠px الصف سطرين بالتصميم — الليبل+القيمة فوق،
+   والأزرار جنب بعض تحت. مفيش لفّ، مفيش قص لحرف، والعدّاد برّه الكارت. */
+@media (max-width:400px){
+  #fieldsCard .cardhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  #fieldsCard #progBadge{position:static;display:inline-block;margin:0 0 4px;order:-1;flex:0 0 auto}
+  #fieldsCard{padding-top:6px}
+  .field{display:grid !important;grid-template-columns:auto minmax(140px,1fr);
+    grid-auto-rows:min-content;column-gap:8px;row-gap:6px;min-height:96px;align-content:center;
+    align-items:center}
+  .field > label{grid-column:1;grid-row:1;max-width:none !important;white-space:nowrap;overflow:visible}
+  .field > input{grid-column:2;grid-row:1;min-width:140px;width:100%;text-overflow:ellipsis}
+  .field .fab{grid-column:1;grid-row:2;justify-self:start;white-space:nowrap;flex-shrink:0;min-height:44px}
+  .field .fshoot{grid-column:2;grid-row:2;justify-self:start;white-space:nowrap;flex-shrink:0;min-height:44px}
+  .field .fhint,.field .ok,.field .pickbtn{grid-row:1}
+  .field .fhint{grid-column:1 / -1;grid-row:3}
+  #sheetBody{max-height:none !important;overflow:visible !important}
+  .rvbody,.sheetbody{padding-bottom:96px}
+}
+@media (max-width:400px){
+  html,body{font-size:14px}
+  .card-title,.cardhead-t{font-size:16px}
+  h2,.rvTitle{font-size:18px}
+}
+
+/* v10.582b: الصفحة تسكرول لحد آخر الكارت — الكارت كان بيتقطع عند التاب بار */
+@media (max-width:400px){
+  html,body{height:auto !important;min-height:100% !important;overflow-y:auto !important;overflow-x:hidden}
+  body{display:block}
+  #app,main,#scanScreen,#screen-scan{height:auto !important;min-height:0 !important;overflow:visible !important}
+  #scanForm,#fieldsCard{margin-bottom:110px}
+}
