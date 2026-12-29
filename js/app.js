@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.563';
+  const APP_VERSION = 'v10.564';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -12220,6 +12220,7 @@
     let fetchErr = '';
     try {
       const r = await withTimeout(fetch('app-version.json?t=' + Date.now() + '&r=' + Math.random(), { cache: 'no-store' }), 8000, null);
+      try { const __j = await r.clone().json(); if (__j && __j.build) { window.__webBuild = String(__j.build); localStorage.setItem('dl.webBuild', String(__j.build)); } } catch (e) {}
       if (r && r.ok) {
         const d = await withTimeout(r.json(), 4000, null);
         remote = String((d && d.version) || '');
@@ -12652,6 +12653,13 @@
        قبل كده الهيدر كان بيتبعت بس لو التطبيق "فاكر" إنه متوافق، فجهاز مش متأكد من حالته
        كان بيبعت طلب من غير هوية → 403 not_approved واللوج بيضيع. الهوية تتبعت دايماً. */
     const h = {};
+    /* v10.564 (طلب السيرفر ٨:٠٣): كل نداء بيعلن بناء الصفحة اللي شغالة، والسيرفر
+       بيرد match:true/false من /build-check — عشان يبان إن النسخة اللي على السايت
+       هي اللي فيها الإصلاح. البناء بيتقري من app-version.json وقت التشغيل. */
+    try {
+      const wb = String(window.__webBuild || localStorage.getItem('dl.webBuild') || '');
+      if (wb) h['x-web-build'] = wb;
+    } catch (e) {}
     try { const did = deviceId(); if (did) h['x-device-id'] = did; } catch (e) {}
     const t = deviceToken();
     if (t) h['x-member-token'] = t;
