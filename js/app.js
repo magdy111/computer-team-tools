@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.516';
+  const APP_VERSION = 'v10.517';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -9779,10 +9779,12 @@
             got: { storage: (bd && bd.pA && bd.pA.storage) || '', ram: (bd && bd.pA && bd.pA.ram) || '', colour: (bd && bd.pA && bd.pA.colour) || '', model: (bd && bd.pA && bd.pA.model) || '' } });
         }
       } catch (e) { try { dlog('label_anchor_ocr', { err: String(e).slice(0, 80) }); } catch (e2) {} }
-      /* v10.516: بادج السعة عنصر مستقل — مش مربوط بنجاح الباركود.
-         قواعد صارمة: لازم توكن سعة صريح في نص البادج نفسه (أرقام + G/GB/T/TB/B).
-         مفيش وراثة من الكتالوج، ومفيش رقم سايب: مفيش توكن = الخانة فاضية + بند مراجعة في اللوج.
-         ونص فيه IMEI أو كود الموديل معناه إن القص وقع على الشريط كله مش على المربّع → رفض. */
+      /* v10.516/517: بادج السعة عنصر مستقل — مش مربوط بنجاح الباركود.
+         قواعد صارمة: توكن سعة صريح بس (أرقام + G/GB/T/TB/B)، مفيش وراثة من الكتالوج،
+         ومفيش قيمة جزئية: لو أي توكن في النص مش اتقرا نضيف، الاتنين (سعة ورام) بيفضلوا فاضيين.
+         ونص فيه IMEI أو كود الموديل = القص وقع على الشريط كله → رفض.
+         v10.517: الموضع مش ثابت — نافذة يمين ثابتة الأول، ولو فاضية نلاقي الملصق نفسه
+         ونفتّش شريطه العلوي. */
       try {
         if ((!state.draft.storage || !state.draft.ram) && window.OCR) {
           const budgetLeft = () => (Date.now() - __t0) < 9000;
@@ -9801,61 +9803,104 @@
             t = t.replace(/[OQD]/g, '0').replace(/[IL|]/g, '1').replace(/S/g, '5').replace(/Z/g, '2');
             return t.replace(/[^0-9GBTH+\s]/g, ' ');
           };
-          /* توكنات صريحة بس: 64GB / 128G / 4B / 64+4 — مفيش رقم لوحده */
+          /* v10.517: جرامر البادج من العلب: «64+4 Bh» · «128+6 B» · «256+8 B» —
+             سعة، زائد، رام، وحرف اختياري. الشكل ده هو الأساس.
+             بدونه بنقبل سعة صريحة بـGB/TB لوحدها (علب مش إنفينكس)، وممنوع رام من رقم سايب. */
           const tokensOf = (t) => {
-            const out = { sto: [], ram: [] };
+            const out = { sto: [], ram: [], shape: '' };
             let m;
-            const reG = /(\d{1,4})\s*(?:GB|G|TB|T)\b/g;
-            while ((m = reG.exec(t))) out.sto.push(m[1]);
-            const reP = /(\d{1,4})\s*\+\s*(\d{1,2})\s*B?\b/g;
-            while ((m = reP.exec(t))) { out.sto.push(m[1]); out.ram.push(m[2]); }
-            const reB = /(?:^|\s|\+)(\d{1,2})\s*B(?:\s|$)/g;
-            while ((m = reB.exec(t))) out.ram.push(m[1]);
+            const reP = /(\d{1,4})\s*\+\s*(\d{1,2})\s*[A-Z]?[a-z]?/g;
+            while ((m = reP.exec(t))) { out.sto.push(m[1]); out.ram.push(m[2]); out.shape = 'plus'; }
+            if (!out.shape) {
+              const reG = /(\d{2,4})\s*(?:GB|TB)\b/g;
+              while ((m = reG.exec(t))) { out.sto.push(m[1]); out.shape = 'gb'; }
+            }
             return out;
           };
-          const pos0 = (Scanner.lastPositions && Scanner.lastPositions()) || [];
-          const cyB = pos0.length ? Number(pos0[0].cy || 0) : Math.round(nh * 0.62);
-          const bhB = Math.round(nh * 0.28);
-          const byB = Math.max(0, Math.round(cyB - bhB * 0.65));
-          /* مربّع البادج: تلت اليمين من الشريط اللي فوق الباركود، ارتفاعه أقصر من الشريط كله */
-          const regions = [
-            { tag: 'badge_tr', x: Math.round(nw * 0.60), y: Math.max(0, Math.round(byB - bhB * 0.95)), w: Math.max(8, Math.round(nw * 0.40)), h: Math.max(8, Math.round(bhB * 0.55)) },
-            { tag: 'badge_tr2', x: Math.round(nw * 0.50), y: Math.max(0, Math.round(byB - bhB * 1.15)), w: Math.max(8, Math.round(nw * 0.50)), h: Math.max(8, Math.round(bhB * 0.80)) }
-          ];
-          let applied = null, reject = '', rawShown = '', tokenSeen = '';
           const myCode = String(state.draft.code || '').toUpperCase();
-          for (const rg of regions) {
-            if (!budgetLeft()) { reject = reject || 'budget'; break; }
+          let rawShown = '', tokenSeen = '', reject = '';
+          /* قصّ منطقة واحدة واقرأها — بيرجّع {sto, ram} أو {reject} */
+          const rot180 = (cv) => {
+            try {
+              const rc = document.createElement('canvas');
+              rc.width = cv.width; rc.height = cv.height;
+              const cx2 = rc.getContext('2d');
+              cx2.translate(rc.width / 2, rc.height / 2);
+              cx2.rotate(Math.PI);
+              cx2.drawImage(cv, -cv.width / 2, -cv.height / 2);
+              return rc;
+            } catch (e) { return cv; }
+          };
+          const readRegion = async (rg) => {
+            if (!budgetLeft()) return { reject: 'budget' };
             const cvD = cropCanvas(im, rg.x, rg.y, rg.w, rg.h, 3);
             let oD = null;
             try { oD = await window.OCR.recognize(cvD, null, { rotations: false, confirm: false, target: Math.min(1100, Math.max(700, cvD.width)) }); } catch (e) { oD = null; }
-            const flat = String((oD && oD.text) || '').replace(/\s+/g, ' ').trim();
-            if (!flat) continue;
+            let flat = String((oD && oD.text) || '').replace(/\s+/g, ' ').trim();
+            /* v10.517: بادج مقلوب ١٨٠° (علبة 017) — نجرب المقصوص المقلوب لو الأول مفيهوش توكن */
+            if (!tokensOf(clean(flat)).shape && budgetLeft()) {
+              let oD2 = null;
+              try { oD2 = await window.OCR.recognize(rot180(cvD), null, { rotations: false, confirm: false, target: Math.min(1100, Math.max(700, cvD.width)) }); } catch (e) { oD2 = null; }
+              const f2 = String((oD2 && oD2.text) || '').replace(/\s+/g, ' ').trim();
+              if (f2 && tokensOf(clean(f2)).shape) flat = f2;
+            }
+            if (!flat) return { reject: 'empty' };
             if (!rawShown) rawShown = flat.slice(0, 120);
-            if (/\d{15}/.test(flat.replace(/\s/g, ''))) { reject = 'imei'; continue; }
-            if (myCode && flat.toUpperCase().indexOf(myCode) >= 0) { reject = 'code'; continue; }
+            if (/\d{15}/.test(flat.replace(/\s/g, ''))) return { reject: 'imei' };
+            if (myCode && flat.toUpperCase().indexOf(myCode) >= 0) return { reject: 'code' };
             const tk = tokensOf(clean(flat));
-            if (!tk.sto.length && !tk.ram.length) { reject = reject || 'notoken'; continue; }
+            if (!tk.sto.length && !tk.ram.length) return { reject: 'notoken' };
             tokenSeen = tk.sto.join('/') + (tk.ram.length ? '+' + tk.ram.join('/') : '');
             let sto = '', ram = '';
             for (const c of tk.sto) { if (STO_OK.indexOf(Number(c)) >= 0) { sto = String(c); break; } }
             if (!sto) for (const c of tk.sto) { const f = fixOne(c, (v) => STO_OK.indexOf(Number(v)) >= 0); if (f) { sto = f; break; } }
             for (const c of tk.ram) { if (RAM_OK.indexOf(Number(c)) >= 0) { ram = String(c); break; } }
             if (!ram) for (const c of tk.ram) { const f = fixOne(c, (v) => RAM_OK.indexOf(Number(v)) >= 0); if (f) { ram = f; break; } }
-            if (ram && sto && Number(ram) >= Number(sto)) ram = '';
-            if (sto || ram) {
-              applied = { sto: sto, ram: ram, tag: rg.tag, box: [Math.round(rg.x / nw * 1000) / 1000, Math.round(rg.y / nh * 1000) / 1000, Math.round(rg.w / nw * 1000) / 1000, Math.round(rg.h / nh * 1000) / 1000] };
-              break;
-            }
-            reject = 'unresolved';
+            if (ram && sto && Number(ram) >= Number(sto)) return { reject: 'inconsistent' };
+            /* v10.517: مفيش قيمة جزئية — توكن مقروء النص ومش محلول = الخانتين فاضيين */
+            if ((tk.sto.length && !sto) || (tk.ram.length && !ram)) return { reject: 'unresolved' };
+            if (!sto && !ram) return { reject: 'unresolved' };
+            return { sto: sto, ram: ram };
+          };
+          const pos0 = (Scanner.lastPositions && Scanner.lastPositions()) || [];
+          const cyB = pos0.length ? Number(pos0[0].cy || 0) : Math.round(nh * 0.62);
+          const bhB = Math.round(nh * 0.28);
+          const byB = Math.max(0, Math.round(cyB - bhB * 0.65));
+          let applied = null;
+          const fixed = [
+            { tag: 'badge_tr', x: Math.round(nw * 0.60), y: Math.max(0, Math.round(byB - bhB * 0.95)), w: Math.max(8, Math.round(nw * 0.40)), h: Math.max(8, Math.round(bhB * 0.55)) },
+            { tag: 'badge_tr2', x: Math.round(nw * 0.50), y: Math.max(0, Math.round(byB - bhB * 1.15)), w: Math.max(8, Math.round(nw * 0.50)), h: Math.max(8, Math.round(bhB * 0.80)) }
+          ];
+          for (const rg of fixed) {
+            const got = await readRegion(rg);
+            if (got.sto || got.ram) { applied = { sto: got.sto, ram: got.ram, tag: rg.tag }; break; }
+            reject = got.reject || reject;
+          }
+          /* v10.517: الموضع مش ثابت — نلاقي الملصق المطبوع ونفتّش شريطه العلوي */
+          if (!applied && budgetLeft()) {
+            try {
+              const probe = { src: im, w: nw, h: nh, kind: 'canvas' };
+              const lb = textBandBox(probe);
+              if (lb && lb.vw > 20 && lb.vh > 10) {
+                const regs = [
+                  { tag: 'label_tr', x: Math.round(lb.vx + lb.vw * 0.50), y: Math.round(lb.vy), w: Math.max(8, Math.round(lb.vw * 0.50)), h: Math.max(8, Math.round(Math.min(lb.vh * 0.45, nh * 0.16))) },
+                  { tag: 'label_tr2', x: Math.round(lb.vx + lb.vw * 0.35), y: Math.round(lb.vy), w: Math.max(8, Math.round(lb.vw * 0.65)), h: Math.max(8, Math.round(Math.min(lb.vh * 0.35, nh * 0.12))) }
+                ];
+                for (const rg of regs) {
+                  const got = await readRegion(rg);
+                  if (got.sto || got.ram) { applied = { sto: got.sto, ram: got.ram, tag: rg.tag }; break; }
+                  reject = got.reject || reject;
+                }
+              }
+            } catch (e) { try { dlog('badge_label', { err: String(e).slice(0, 60) }); } catch (e2) {} }
           }
           if (applied) {
-            if (applied.sto && !state.draft.storage) setDraftField('storage', applied.sto);
-            if (applied.ram && !state.draft.ram) setDraftField('ram', applied.ram);
+            if (applied.sto && !state.draft.storage) setDraftField('storage', String(applied.sto));
+            if (applied.ram && !state.draft.ram) setDraftField('ram', String(applied.ram));
           }
-          dlog('badge_ocr', { region: applied ? applied.tag : 'none', box: applied ? applied.box : null,
-            raw: rawShown, token: tokenSeen, got: applied ? { sto: applied.sto, ram: applied.ram } : null,
-            reject: applied ? '' : reject, applied: { storage: state.draft.storage || '', ram: state.draft.ram || '' } });
+          dlog('badge_ocr', { region: applied ? applied.tag : 'none', raw: rawShown, token: tokenSeen,
+            got: applied ? { sto: applied.sto, ram: applied.ram } : null, reject: applied ? '' : reject,
+            applied: { storage: state.draft.storage || '', ram: state.draft.ram || '' } });
           if (!applied && tokenSeen) dlog('badge_review', { raw: rawShown, token: tokenSeen, why: reject || 'unresolved' });
         }
       } catch (e) { try { dlog('badge_ocr', { err: String(e).slice(0, 80) }); } catch (e2) {} }
@@ -11040,7 +11085,7 @@
     /* v10.515: الاتنين endpoints بشكلهم الحقيقي — join مصفوفة بلا نص، وmember أوبجكت فيه text وحالة */
     if (p.indexOf('/admin/join-requests') === 0) return [
       { requestId: 'demo-j1', requestedName: 'متقدم تجريبي ١', branchId: 'demo-branch', employeeCode: 'EMP-9001', deviceInfo: {}, createdAt: Date.now() - 1800000, inviteId: 'demo-inv-1', inviteToken: 'demo-tok-1', invitedMemberId: '' },
-      { requestId: 'demo-j2', requestedName: 'متقدم تجريبي ٢', branchId: 'demo-branch', employeeCode: '', deviceInfo: {}, createdAt: Date.now() - 7200000, inviteId: 'demo-inv-2', inviteToken: 'demo-tok-2', invitedMemberId: '' }
+      { requestId: 'demo-j2', requestedName: 'متقدم تجريبي ٢', branchId: 'demo-branch', employeeCode: '#EMP-9002', deviceInfo: {}, createdAt: Date.now() - 7200000, inviteId: 'demo-inv-2', inviteToken: 'demo-tok-2', invitedMemberId: '' }
     ];
     if (p.indexOf('/admin/requests') === 0) return { ok: true, count: 1, counts: { new: 1, seen: 0, done: 0 }, requests: [
       { id: 'demo-r1', type: 'edit', text: 'مطلوب تعديل اسم الجهاز المسجل في المخزن', ref: 'demo-dev-1', status: 'new', reply: '', replyAt: 0, repliedAt: 0, createdAt: Date.now() - 3600000, updatedAt: Date.now() - 3600000, memberId: 'demo-2', memberName: 'عضو تجريبي ٢', branchId: 'demo-branch', branchName: 'فرع تجريبي', branchNameAr: 'فرع تجريبي' }
@@ -15096,7 +15141,8 @@
   function reqMetaLine(r, kind) {
     const bits = [];
     if (kind === 'join') {
-      if (r.employeeCode) bits.push('#' + String(r.employeeCode));
+      const ec = String(r.employeeCode == null ? '' : r.employeeCode).trim().replace(/^#+/, '');
+      if (ec && ec !== '0') bits.push('#' + ec);
     } else {
       const br = reqIsAr() ? (r.branchNameAr || r.branchName) : (r.branchName || r.branchNameAr);
       if (br) bits.push(String(br));
