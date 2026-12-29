@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.532';
+  const APP_VERSION = 'v10.533';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -5473,10 +5473,12 @@
     }
     if (saveBusy) return;                 /* v10.71: قفل على مستوى الدالة — دوسة واحدة بس */
     saveBusy = true;
+    const __saveT0 = Date.now();
+    let __saveResult = 'fail';
     const saveBtn0 = $('#btnSave');
     if (saveBtn0) { saveBtn0.disabled = true; saveBtn0.classList.add('busy'); }
     /* v10.344: أي خطأ غير متوقع في الحفظ يبان للمستخدم — ممنوع الحفظ الصامت */
-    try { await saveDeviceInner(); }
+    try { await saveDeviceInner(); __saveResult = 'ok'; }
     catch (e) {
       try { dlog('save_throw', { m: String((e && e.message) || e).slice(0, 80) }); } catch (er) {}
       try { actOp('btnSave', false, 'خطأ: ' + String((e && e.message) || e).slice(0, 50)); } catch (er) {}
@@ -5484,6 +5486,11 @@
       try { const rb = $('#btnRetrySave'); if (rb) rb.hidden = false; } catch (er) {}
     }
     finally {
+      /* v10.534: save.action — deviceId · fields · result · ms */
+      try {
+        const __f = Object.keys(FIELD_IDS || {}).filter(k => String((state.draft || {})[k] || '').trim());
+        dlog('save.action', { deviceId: deviceId(), fields: __f.length, result: __saveResult, ms: Date.now() - __saveT0 });
+      } catch (e) {}
       saveBusy = false;
       if (saveBtn0) saveBtn0.classList.remove('busy');
       try { refreshFields(); } catch (e) {}
@@ -5990,6 +5997,8 @@
     updateGroupLabel();
 
     const rows = filtered();
+    /* v10.534 (علامات مجدي ٢٩/١٢): list.render — rows · counter · source */
+    try { dlog('list.render', { rows: rows.length, counter: (state.devices || []).length, source: recScopeNow() }); } catch (e) {}
     /* v10.76: القايمة بتترسم على دفعات — ٤٠ صف وبعدها «شوف المزيد» */
     const limit = Number(state.listLimit) || 40;
     const shown = rows.slice(0, limit);
@@ -6007,6 +6016,7 @@
       else if (!state.search.trim() && state.brand === '*' && !state.newOnly && !state.needsSet && state.reviewFilter !== true && state.devices.length) msg = T('listScopeHidden');
       /* v10.523g: حالة فاضية من غير مخرج = طريق مسدود. «للمراجعة» بياخد زر «اعرض الكل» —
          بيمسح الفلتر وبيسيب المستخدم مكانه، مش بيوديه شاشة تانية. */
+      try { dlog('list.empty', { rows: 0, counter: (state.devices || []).length, filter: (state.search.trim() ? 'search' : state.reviewFilter === true ? 'review' : state.newOnly ? 'new' : state.needsSet ? 'needsSet' : state.brand !== '*' ? 'brand' : (recScopeNow() === 'mine' ? 'scope' : 'none')) }); } catch (e) {}
       const act = (state.reviewFilter === true && state.devices.length)
         ? '<button type="button" class="btn ghost" id="emptyShowAll" style="margin-top:10px">' + esc(T('showAll')) + '</button>'
         : '';
@@ -11779,6 +11789,7 @@
     } catch (e) {}
     if (!remote) {
       try { cover('update_check', { cur: APP_VERSION, remote: '', branch: 'failed', err: fetchErr || 'no_data' }); } catch (e) {}
+      try { dlog('update.check', { from: APP_VERSION, to: null, result: 'failed' }); } catch (e) {}
       try { updReportFail(fetchErr || 'no_data'); } catch (e) {}
       return { newer: false, remote: '', error: true };
     }
@@ -11804,9 +11815,11 @@
         try { cover('update_announce', { v: remote }); } catch (e) {}
       }
       try { cover('update_check', { cur: APP_VERSION, remote: remote, branch: 'newer' }); } catch (e) {}
+      try { dlog('update.check', { from: APP_VERSION, to: remote, result: 'newer' }); } catch (e) {}
       return { newer: true, remote: remote };
     }
     try { cover('update_check', { cur: APP_VERSION, remote: remote, branch: 'same' }); } catch (e) {}
+    try { dlog('update.check', { from: APP_VERSION, to: remote, result: 'same' }); } catch (e) {}
     return { newer: false, remote: remote };
   }
 
@@ -14950,6 +14963,11 @@
   function renderAdmin() {
     const box = $('#adminBody');
     if (!box) return;
+    /* v10.534: admin.gate — gate · layout · role */
+    try {
+      const __m = myMember() || {};
+      dlog('admin.gate', { gate: (canAdmin() ? (needCodeNow() ? 'code' : 'open') : 'blocked'), layout: (window.innerWidth < 800 ? 'narrow' : 'wide'), role: String(__m.role || '') || null });
+    } catch (e) {}
     if (!canAdmin() || needCodeNow()) {
       state.admin.needCode = needCodeNow();
       box.innerHTML = adminBodyHtml(state.admin.needCode);
@@ -14963,6 +14981,8 @@
       wireMemberEditor();
       return;
     }
+    /* v10.534: admin.screen — screen · role · gate */
+    try { dlog('admin.screen', { screen: String(state.admin.view || 'overview'), role: String((myMember() || {}).role || '') || null, gate: (canAdmin() ? 'open' : 'blocked') }); } catch (e) {}
     if (state.admin.view === 'reqs') { renderAdminReqs(); return; }
     if (state.admin.view === 'activity') {
       box.innerHTML = activityHtml();
@@ -16848,6 +16868,8 @@
     const openMember = member.filter((r) => !r.status || r.status === 'new' || r.status === 'seen').length;
     const open = openMember + join.length;
     state.reqOpenMember = openMember;
+    /* v10.534: admin.reqs — reqId · count · decision */
+    try { dlog('admin.reqs', { reqId: null, count: open, decision: 'list' }); } catch (e) {}
     state.reqOpen = open;
     try { updateReqBadge(open); } catch (e) {}
     const rows = join.map((r) => ({ r: r, kind: 'join' })).concat(member.map((r) => ({ r: r, kind: 'member' })));
@@ -19035,6 +19057,13 @@
       const el = $('#settings');
       if (el && !el.hidden) { el.hidden = true; lockBody(false); }
     });
+    /* v10.534: boot.state — version · firstPaint · state · cssRules */
+    try {
+      const __fp = Math.round((performance && performance.now) ? performance.now() : 0);
+      let __css = 0;
+      try { for (const sh of document.styleSheets) { try { __css += (sh.cssRules || []).length; } catch (e) {} } } catch (e) {}
+      dlog('boot.state', { version: APP_VERSION, firstPaint: __fp, state: (myMember() && myMember().memberId ? 'linked' : 'unlinked'), cssRules: __css });
+    } catch (e) {}
   }
 
   /* ---------- لوج تشخيصي: من غير أي بيانات حساسة (IMEI مقصوص لآخر ٤ أرقام) ---------- */
@@ -20020,6 +20049,12 @@
     }
   }
   function retryPendingLog() {
+    /* v10.534: queue.action — queueId · state · retry */
+    try {
+      const __st = localStorage.getItem(LOG_PENDING) === '1' ? 'pending' : 'idle';
+      const __rt = Number(localStorage.getItem('dl.logRetry') || 0);
+      if (__st === 'pending') dlog('queue.action', { queueId: null, state: __st, retry: __rt });
+    } catch (e) {}
     if (localStorage.getItem(LOG_PENDING) !== '1') return;
     /* رفض دائم (جلسة/صلاحية) = مفيش إعادة تلقائية — العضو لازم يعمل حاجة */
     if (localStorage.getItem('dl.logPermFail') === '1') return;
