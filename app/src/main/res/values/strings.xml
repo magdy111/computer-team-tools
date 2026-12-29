@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DeviceLog</string>
+    <string name="channel_requests">طلبات الانضمام</string>
+    <string name="channel_requests_desc">إشعار عند وصول طلب انضمام جديد إلى الفريق</string>
+    <string name="notify_requests_title">%1$d طلب انضمام جديد</string>
+    <string name="notify_requests_body">اضغط لفتح قائمة الطلبات</string>
+</resources>

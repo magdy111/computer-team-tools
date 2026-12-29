@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- The camera writes the shot here, and the page reads it back through the chooser uri. -->
+    <cache-path name="camera" path="camera/" />
+    <!-- A downloaded update, handed to the phone's own installer. -->
+    <cache-path name="updates" path="updates/" />
+</paths>

@@ -1,0 +1,30 @@
+{
+ "version": "1.7.13",
+ "versionCode": 44,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13.apk",
+ "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13.apk",
+ "size": 7033560,
+ "sha256": "71909ec8b9bfa275055f4ad569fa23bde6108c7ff1a0da96e0205835da9f84dc",
+ "patchFrom": 30,
+ "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.9-to-1.7.13.patch",
+ "patchSize": 6914613,
+ "patchSha256": "c3b42cd4a1ffb3fb9917e387c279f74ffe0fde65e14431a6b80b9a9156e5be18",
+ "notes": "التطبيق بقى ينبّه لو فيه نسخة جديدة ويفتح رابط التنزيل في المتصفح — من غير صلاحية تثبيت.",
+ "notes_en": "The app now tells you when a newer build exists and opens the download in the browser, with no install permission.",
+ "published": "2026-12-27",
+ "patches": [
+  {
+   "from": "1.7.12",
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.12-to-1.7.13.patch",
+   "size": 1797433,
+   "sha256": "413e313224a710867bfdaed7a894801eef294fc57ca9cb55c1f0ac6c53780b43"
+  },
+  {
+   "from": "1.6.9",
+   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.9-to-1.7.13.patch",
+   "size": 6914613,
+   "sha256": "c3b42cd4a1ffb3fb9917e387c279f74ffe0fde65e14431a6b80b9a9156e5be18"
+  }
+ ]
+}
