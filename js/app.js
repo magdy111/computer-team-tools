@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.526';
+  const APP_VERSION = 'v10.527';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -5399,6 +5399,20 @@
       });
     } catch (e) {}
     const d = state.draft;
+    /* v10.527b: الرقم بيتخزن أرقام بس. المسافات كانت بتتحفظ معاه (356789 012345 672)
+       فمابيتطابقش مع نفس الرقم مكتوب من غير مسافات في البحث والمقارنة والتصدير. */
+    try {
+      ['imei1', 'imei2'].forEach((k) => {
+        const raw = String(d[k] || '');
+        const digits = raw.replace(/\D/g, '');
+        if (digits && digits !== raw) {
+          try { dlog('imei_digits_only', { f: k, n: digits.length }); } catch (e) {}
+          d[k] = digits;
+        }
+      });
+      const ser = String(d.serial || '');
+      if (/\s/.test(ser.trim())) d.serial = ser.trim().replace(/\s+/g, '');
+    } catch (e) {}
     const errEl = $('#scanErr');
     /* v10.261: IMEI 2 = IMEI 1 مش بيتسجل صامت — تحذير واضح ووقف الحفظ */
     try {
@@ -6660,6 +6674,14 @@
         return false;
       }
       const nw = box.vw / c.width, nh = box.vh / c.height;
+      /* v10.527a: صندوق صغير جدًا (شريط ٣٤٦×٤٨ ≈ ٠.٥٪ من الصورة) مش ملصق — ده اللي
+         بيخلّي القراءة تطلع صفر حقول على صور سليمة. أقل من ٨٪ = مش صندوق، نروح للاحتياطي. */
+      if (nw * nh < 0.08) {
+        try { dlog('ticket_too_small', { frac: +(nw * nh).toFixed(4), box: [Math.round(box.vw), Math.round(box.vh)] }); } catch (e) {}
+        try { cropState.sel = clampRect({ x: 0, y: 0, w: W, h: H }, img); renderSel(); } catch (e) {}
+        try { state.ticketBox = [0, 0, W, H]; state.ticketBoxSrc = 'full'; } catch (e) {}
+        return false;
+      }
       if (nw * nh < 0.03 || nw * nh > 0.98 || nw < 0.15 || nh < 0.05) return false;
       cropState.sel = clampRect({ x: (box.vx / c.width) * W, y: (box.vy / c.height) * H, w: nw * W, h: nh * H }, img);
       renderSel();
