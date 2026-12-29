@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.616';
+  const APP_VERSION = 'v10.617';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -3532,7 +3532,10 @@
       /* v10.523: «؟» لوحدها مش كفاية — الكلمة اللي في الماركب تتعرض: «مش متأكد»،
          وللخانة الفاضية سبب قصير + إجراء بدل السكوت. */
       const unsureTxt = (cls === 'unsure') ? '<span class="u">' + esc(T('unsure')) + '</span>' : '';
-      const why = !val ? '<span class="why">' + esc(fieldEmptyText(r.k)) + '</span>' : '';
+      /* v10.616: النص العام «مش موجود» بيتعرض في خانة الحقل بس — مفيش نسخة تانية
+         في الشريحة (كانت بتطلع ١٤ عنصر بدل ٨ في القياس). السبب الحقيقي بس هو اللي يظهر. */
+      const __whyTxt = !val ? fieldEmptyText(r.k) : '';
+      const why = (__whyTxt && __whyTxt !== SLOT_PH_TXT) ? '<span class="why">' + esc(__whyTxt) + '</span>' : '';
       return '<span class="cc ' + cls + '">' + mark + '<span class="l">' + esc(r.label) + '</span>' +
         (val ? '<span class="v">' + esc(val) + '</span>' + unsureTxt : why) + '</span>';
     }).join('');
@@ -4293,7 +4296,11 @@
         f.__wired = true;
         const ab = document.createElement('button');
         ab.type = 'button'; ab.className = 'fab'; ab.hidden = true;
-        ab.textContent = 'مش موجود';
+        /* v10.616 (قياس الرقابة ١١:٢٢): الزر المخفي ده كان شايل نص «مش موجود» كمان،
+           فالقياس لقى ١٤ عنصر بدل ٨ (٦ أزرار ٠×٠ بخط ١٢). النص بقى aria-label
+           والظاهر من CSS، فمفيش نص مكرر في الـDOM. */
+        ab.textContent = '';
+        ab.setAttribute('aria-label', 'مش موجود');
         ab.addEventListener('click', (ev) => {
           ev.preventDefault();
           markSrc(k, 'absent');

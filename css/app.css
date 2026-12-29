@@ -3126,3 +3126,7 @@ html:not(.app-ready) .dnav,html:not(.app-ready) #sheetBody{visibility:hidden !im
   .topbar .brand{max-width:118px !important}
   .topbar .topactions{gap:0 !important}
 }
+
+/* v10.616: نص زر «مش موجود» (المخفي على ٣٧٥) من CSS مش من الـDOM */
+.fab::after{content:'مش موجود'}
+.fab[hidden]::after{content:''}
