@@ -5851,16 +5851,33 @@
 
   /* v10.329: العقد v42 — نطاق السجلات حسب الصلاحيات
      مفيش viewTeam → سجلاتي · viewTeam بس → سجلات فرعي · viewTeamRecords → كل الفروع */
+  let __lastScope = '', __lastScopeFrom = '';
   function recScopeAllowed() {
     try {
       const u = youInfo() || {};
-      const p = u.permissions || {};
+      let p = u.permissions || null;
+      let from = 'you';
+      /* v10.547 (قرار ٢٩/١٢): dl.you بيتكتب من /pull بس — لو الجهاز ماعملش /pull بعد
+         الدخول (رفع مرفوض/سحب ماشتغلش) بيفضل ناقص والنطاق mine للأبد. فالاحتياطي
+         صلاحيات العضو نفسها (dl.member.permissions) اللي بتيجي من /team/status. */
+      if (!p || !Object.keys(p).length) {
+        const m = myMember();
+        p = (m && m.permissions) || {};
+        from = (m && m.permissions) ? 'member' : 'none';
+      }
       const owner = !!(u.ownerMember || p.admin);
       /* v10.384: «يشوف أجهزة التيم» = كل أجهزة التيم (مش الفرع) — زي ما مجدي حددها */
-      if (owner) return 'all';
       /* v10.429: سجلات التيم بصلاحية «يشوف سجلات وأجهزة التيم» بس —
          viewTeam لوحدها بقت مش كفاية (أحمد كان شايف سجلات المالك بسببها) */
-      if (p.viewTeamRecords) return 'all';
+      const vtr = !!p.viewTeamRecords;
+      const scope = (owner || vtr) ? 'all' : 'mine';
+      try {
+        if (scope !== __lastScope || from !== __lastScopeFrom) {
+          __lastScope = scope; __lastScopeFrom = from;
+          dlog('scope_inputs', { you: !!youInfo(), from: from, viewTeamRecords: vtr, admin: !!p.admin, memberPerms: !!(myMember() && myMember().permissions), scope: scope });
+        }
+      } catch (e) {}
+      return scope;
     } catch (e) {}
     return 'mine';
   }
