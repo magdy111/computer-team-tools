@@ -1,82 +1,89 @@
 {
- "version": "1.7.40",
- "versionCode": 71,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.40.apk",
- "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.40.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.40.apk",
- "size": 8968871,
- "sha256": "29e01f2b490dadfa5a02adad8d24fa79c45a0ce6c8b3e66b5c4017d5192ddad7",
+ "version": "1.7.41",
+ "versionCode": 72,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.41.apk",
+ "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.41.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.41.apk",
+ "size": 8972967,
+ "sha256": "b5907b86d641840ba93a51187772bbe00b30497ef88d5e825dcbe7bec3c5c89d",
  "minVersion": 62,
- "assetsVersion": "v10.531",
- "patchFrom": 70,
- "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.39-to-1.7.40.patch",
- "patchSize": 3223031,
- "patchSha256": "7853a1fd51f17ee8d604c7104d1af561e082132dd81d37eac9178fc7e9a392a8",
- "notes": "مدخل الدخول بكود الموظف بقى ظاهر وواضح في الإعدادات.\nكشف نوع الصورة بقى من محتوى الملف مش من اسمه — رسالة HEIC مابقتش تطلع على صور عادية.\nلو فك الصورة فشل، بتفتح عادي بدل ما ترمي خطأ.\nرقم النسخة بقى من مصدر واحد، فمابقتش تشوف رقمين مختلفين.\nالتطبيق بقى يقرا حالة الجهاز (التثبيت، الأذونات، الكاميرا، الإشعارات، المساحة) ويعرضها في التشخيص.\nشيلنا ملفات زايدة من الحزمة.\nلو نسختك أقدم من 1.7.31، هيتنزّل التطبيق كامل مرة واحدة (8.5 ميجا) وبعد كده التحديثات بقت صغيرة.",
+ "assetsVersion": "v10.533",
+ "patchFrom": 71,
+ "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.40-to-1.7.41.patch",
+ "patchSize": 3025746,
+ "patchSha256": "d5b1ffb6020221b3252605a0a27c81dde53cfc60904306fdd37f52d4f97e7e8a",
+ "notes": "سطور لوج الصفحة بقت توصل لسجل التطبيق — قبل كده كانت بتتبعت لاسم جسر مش موجود، فالنص اللي الصفحة بتسجله كان بيضيع.\nسطر «platform» في شاشة التشخيص بقى يقول إنك جوه تطبيق أندرويد، مش «web».\nكل إشعار بقى بيتسجل بسطر فيه رقمه ووقته، ولما حد يفتحه بيتسجل إنه اتقرأ.\nالتطبيق بقى يسجّل كل مرة يقرا فيها نسخة الحزمة: نسخة التطبيق ونسخة الويب وهل الاتنين متطابقين.\nكل إعادة ضبط بقت بتتسجل: إيه اللي اتشال والنتيجة.",
  "patches": [
   {
    "from": "1.7.31",
    "fromCode": 62,
-   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.31-to-1.7.40.patch",
-   "patchSize": 3861083,
-   "patchSha256": "edb1004d8ff4150b9df6dad4c4e541006553f231f4bba50452360c3fa8c4bdcd"
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.31-to-1.7.41.patch",
+   "patchSize": 3851561,
+   "patchSha256": "370006265f75bfca6b93d9385f527e6c0d5e33eaa8932436ddaea95374f7c604"
   },
   {
    "from": "1.7.32",
    "fromCode": 63,
-   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.32-to-1.7.40.patch",
-   "patchSize": 3861484,
-   "patchSha256": "97f64f2271856009605341ce78cef1ddbe19a4cb3ca92ec9a9c4a5440a575969"
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.32-to-1.7.41.patch",
+   "patchSize": 3851574,
+   "patchSha256": "66d9cfea6471c5117b8af7ed85fb1bed256f47825855022a9318ebcf86828a81"
   },
   {
    "from": "1.7.33",
    "fromCode": 64,
-   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.33-to-1.7.40.patch",
-   "patchSize": 3858551,
-   "patchSha256": "f1ad7641090e35a1db1d26dae12a39d4536efc52d40191e0c927a6de1ea7cc25"
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.33-to-1.7.41.patch",
+   "patchSize": 3849585,
+   "patchSha256": "310f9fa6688192a3c90f5855d4ffcd6a8510d2710cf116d01859530336712f19"
   },
   {
    "from": "1.7.34",
    "fromCode": 65,
-   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.34-to-1.7.40.patch",
-   "patchSize": 3847064,
-   "patchSha256": "44f82ee3bcde14947395fab6bcd1b767fb45f0a76d5ef63115dd3204c3509a68"
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.34-to-1.7.41.patch",
+   "patchSize": 3834849,
+   "patchSha256": "4d4b8584793d7a7353a5058e04f631f560663b793b7921e720254c5e56240571"
   },
   {
    "from": "1.7.35",
    "fromCode": 66,
-   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.35-to-1.7.40.patch",
-   "patchSize": 3834773,
-   "patchSha256": "d05bc4bf080f74af8676371904789305fb6d132f9b95ed4932de5b551ae2387d"
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.35-to-1.7.41.patch",
+   "patchSize": 3835171,
+   "patchSha256": "723fb5cced98e5f439ce96ef176945c85f3c92539e34d7b19e40f9d275ec2997"
   },
   {
    "from": "1.7.36",
    "fromCode": 67,
-   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.36-to-1.7.40.patch",
-   "patchSize": 3747946,
-   "patchSha256": "79548f6ac77d66fbad22312a63b59c7c084b178d45a224110e638dbfe382d5e8"
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.36-to-1.7.41.patch",
+   "patchSize": 3748823,
+   "patchSha256": "da690d4e820a303bf679da948cfe30cf1e37055f09ffff19038b690fe62aa6d9"
   },
   {
    "from": "1.7.37",
    "fromCode": 68,
-   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.37-to-1.7.40.patch",
-   "patchSize": 3747642,
-   "patchSha256": "1072fc926a3cf34d67358522535c8b844132919474961524e81dd43776d41b81"
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.37-to-1.7.41.patch",
+   "patchSize": 3747211,
+   "patchSha256": "868edce3617bae85d86dd1818a5d4643374e3efc36fffbbfe41b6f92951e4b0e"
   },
   {
    "from": "1.7.38",
    "fromCode": 69,
-   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.38-to-1.7.40.patch",
-   "patchSize": 3747470,
-   "patchSha256": "495f4b44781209010a610e7d2392de0a4f718653c9e0f28b13ea215f85dbaa71"
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.38-to-1.7.41.patch",
+   "patchSize": 3747149,
+   "patchSha256": "4e8df3cc713c9a5ec8c8d2ace3fda89a092787ccbb8ec91369c21837dd93fc3a"
   },
   {
    "from": "1.7.39",
    "fromCode": 70,
-   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.39-to-1.7.40.patch",
-   "patchSize": 3223031,
-   "patchSha256": "7853a1fd51f17ee8d604c7104d1af561e082132dd81d37eac9178fc7e9a392a8"
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.39-to-1.7.41.patch",
+   "patchSize": 3127393,
+   "patchSha256": "dbfb0b5975bc7bd169c1f7d805f65d5f31d1149261f6eab466f5d9a418f6339a"
+  },
+  {
+   "from": "1.7.40",
+   "fromCode": 71,
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.40-to-1.7.41.patch",
+   "patchSize": 3025746,
+   "patchSha256": "d5b1ffb6020221b3252605a0a27c81dde53cfc60904306fdd37f52d4f97e7e8a"
   }
  ],
- "published": "2026-12-29T13:34:00+02:00"
+ "published": "2026-12-29T14:21:00+02:00"
 }
