@@ -15,7 +15,7 @@ import androidx.core.app.NotificationManagerCompat
  */
 object Notifications {
 
-    private const val CHANNEL = "devicelog"
+    const val CHANNEL = "devicelog"
     private const val CHANNEL_NAME = "DeviceLog"
 
     fun ensureChannel(context: Context) {

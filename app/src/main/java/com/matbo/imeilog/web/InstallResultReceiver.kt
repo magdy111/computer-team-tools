@@ -10,6 +10,13 @@ class InstallResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         val message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE).orEmpty()
+        // The number, kept next to the sentence: a report can then say which code the phone gave
+        // instead of only how we worded it.
+        context.getSharedPreferences("update_gate", Context.MODE_PRIVATE).edit()
+            .putInt("install_status", status)
+            .putString("install_status_message", message.take(240))
+            .putLong("install_status_at", System.currentTimeMillis())
+            .apply()
         when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 EventLog.add(context, "self_update_confirm", "shell", "waiting for the user")

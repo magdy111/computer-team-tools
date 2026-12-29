@@ -14,6 +14,28 @@ import android.provider.Settings
 object Perms {
 
     private const val PREFS = "perm_asked"
+    private const val PREFS_OPENED = "perm_opened"
+
+    /**
+     * Which settings screen actually opened last. A member's report can then say where the phone
+     * really landed instead of us describing a screen we cannot see.
+     */
+    fun rememberOpened(context: Context, kind: String, detail: String) {
+        runCatching {
+            context.getSharedPreferences(PREFS_OPENED, Context.MODE_PRIVATE).edit()
+                .putString("kind", kind)
+                .putString("detail", detail.take(240))
+                .putLong("at", System.currentTimeMillis())
+                .apply()
+        }
+    }
+
+    fun lastOpened(context: Context): Triple<String, String, Long>? = runCatching {
+        val prefs = context.getSharedPreferences(PREFS_OPENED, Context.MODE_PRIVATE)
+        val kind = prefs.getString("kind", null)
+        if (kind == null) null
+        else Triple(kind, prefs.getString("detail", "").orEmpty(), prefs.getLong("at", 0L))
+    }.getOrNull()
 
     fun granted(context: Context, permission: String): Boolean =
         context.checkSelfPermission(permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -30,13 +52,17 @@ object Perms {
         !granted(context, permission) && !wasAsked(context, key)
 
     /** The phone's own page for this app, where every permission can be flipped. */
-    fun openAppSettings(context: Context): Boolean = runCatching {
-        context.startActivity(
-            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
-        true
-    }.getOrDefault(false)
+    fun openAppSettings(context: Context): Boolean {
+        val opened = runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+            true
+        }.getOrDefault(false)
+        if (opened) rememberOpened(context, "app-settings", "package:" + context.packageName)
+        return opened
+    }
 
     /** Battery optimisation list; on many Chinese ROMs the autostart list sits next to it. */
     fun openBatterySettings(context: Context): Boolean {
@@ -49,7 +75,10 @@ object Perms {
                     context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     true
                 }.getOrDefault(false)
-            ) return true
+            ) {
+                rememberOpened(context, "battery-settings", intent.action.orEmpty())
+                return true
+            }
         }
         return openAppSettings(context)
     }
@@ -90,9 +119,13 @@ object Perms {
                     context.startActivity(intent)
                     true
                 }.getOrDefault(false)
-            ) return true
+            ) {
+                rememberOpened(context, "autostart", component)
+                return true
+            }
         }
         // Nothing of the maker's own: the app page, then the battery list.
+        rememberOpened(context, "autostart-fallback", components.joinToString(","))
         return openAppSettings(context) || openBatterySettings(context)
     }
 }

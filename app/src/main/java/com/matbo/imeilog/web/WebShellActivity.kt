@@ -910,6 +910,115 @@ class WebShellActivity : ComponentActivity() {
             }.toString()
         }.getOrDefault("{}")
 
+        /**
+         * One call: everything the phone knows about itself that the page cannot read - the install
+         * permission, battery optimisation, which settings screen actually opened, the last answer
+         * the system gave an install, and whether a camera app can be reached. A field that cannot
+         * be read is null, never a guess, so the page can say "not readable" instead of inventing it.
+         */
+        @android.webkit.JavascriptInterface
+        fun deviceState(): String = runCatching {
+            val ctx = this@WebShellActivity
+            val gate = ctx.getSharedPreferences("update_gate", MODE_PRIVATE)
+
+            val install = org.json.JSONObject().apply {
+                put(
+                    "allowed",
+                    if (android.os.Build.VERSION.SDK_INT >= 26) UpdateGate.canInstall(ctx)
+                    else org.json.JSONObject.NULL
+                )
+                val code = gate.getInt("install_status", Int.MIN_VALUE)
+                put("lastCode", if (code == Int.MIN_VALUE) org.json.JSONObject.NULL else code)
+                put("lastName", if (code == Int.MIN_VALUE) org.json.JSONObject.NULL else installStatusName(code))
+                put("lastText", gate.getString("install_error", null) ?: org.json.JSONObject.NULL)
+                val at = gate.getLong("install_status_at", 0L)
+                put("lastAt", if (at > 0L) at else org.json.JSONObject.NULL)
+            }
+
+            val camera = org.json.JSONObject().apply {
+                put(
+                    "permission",
+                    if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+                        "granted" else "denied"
+                )
+                val hasCamera = ctx.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+                val resolves = runCatching {
+                    Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).resolveActivity(ctx.packageManager) != null
+                }.getOrDefault(false)
+                put("resolves", resolves)
+                // The manifest has no <queries> element, so on Android 11+ resolveActivity is
+                // filtered: false here cannot be read as "this phone has no camera app".
+                put(
+                    "note",
+                    when {
+                        !hasCamera -> "no-camera"
+                        resolves -> "resolves"
+                        android.os.Build.VERSION.SDK_INT >= 30 -> "filtered"
+                        else -> "missing"
+                    }
+                )
+            }
+
+            val notifications = org.json.JSONObject().apply {
+                val granted = android.os.Build.VERSION.SDK_INT < 33 ||
+                    ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                put("permission", if (granted) "granted" else "denied")
+                val manager = ctx.getSystemService(android.app.NotificationManager::class.java)
+                put("enabled", runCatching { manager?.areNotificationsEnabled() }.getOrNull() ?: org.json.JSONObject.NULL)
+                val channel = if (android.os.Build.VERSION.SDK_INT >= 26) {
+                    runCatching { manager?.getNotificationChannel(Notifications.CHANNEL) }.getOrNull()
+                } else null
+                put("channel", channel != null)
+                put("importance", channel?.importance ?: org.json.JSONObject.NULL)
+            }
+
+            val settings = Perms.lastOpened(ctx)?.let { (kind, detail, at) ->
+                org.json.JSONObject().apply {
+                    put("kind", kind)
+                    put("detail", detail)
+                    put("at", at)
+                }
+            } ?: org.json.JSONObject.NULL
+
+            val free = runCatching {
+                android.os.StatFs(ctx.cacheDir.absolutePath).availableBytes
+            }.getOrNull()
+
+            org.json.JSONObject().apply {
+                put("shell", true)
+                put("app", BuildConfig.VERSION_NAME)
+                put("code", BuildConfig.VERSION_CODE)
+                put("sdk", android.os.Build.VERSION.SDK_INT)
+                put("maker", (android.os.Build.MANUFACTURER + " " + android.os.Build.BRAND).lowercase())
+                put("model", android.os.Build.MODEL)
+                put("install", install)
+                put("battery", org.json.JSONObject().put("ignoring", batteryIgnoring(ctx)))
+                put("settings", settings)
+                put("camera", camera)
+                put("notifications", notifications)
+                put("storage", org.json.JSONObject().put("freeBytes", free ?: org.json.JSONObject.NULL))
+            }.toString()
+        }.getOrDefault("{\"shell\":true,\"ok\":false}")
+
+        private fun installStatusName(code: Int): String = when (code) {
+            android.content.pm.PackageInstaller.STATUS_SUCCESS -> "STATUS_SUCCESS"
+            android.content.pm.PackageInstaller.STATUS_PENDING_USER_ACTION -> "STATUS_PENDING_USER_ACTION"
+            android.content.pm.PackageInstaller.STATUS_FAILURE -> "STATUS_FAILURE"
+            android.content.pm.PackageInstaller.STATUS_FAILURE_ABORTED -> "STATUS_FAILURE_ABORTED"
+            android.content.pm.PackageInstaller.STATUS_FAILURE_BLOCKED -> "STATUS_FAILURE_BLOCKED"
+            android.content.pm.PackageInstaller.STATUS_FAILURE_CONFLICT -> "STATUS_FAILURE_CONFLICT"
+            android.content.pm.PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "STATUS_FAILURE_INCOMPATIBLE"
+            android.content.pm.PackageInstaller.STATUS_FAILURE_INVALID -> "STATUS_FAILURE_INVALID"
+            android.content.pm.PackageInstaller.STATUS_FAILURE_STORAGE -> "STATUS_FAILURE_STORAGE"
+            android.content.pm.PackageInstaller.STATUS_FAILURE_TIMEOUT -> "STATUS_FAILURE_TIMEOUT"
+            else -> "STATUS_" + code
+        }
+
+        private fun batteryIgnoring(context: android.content.Context): Any = runCatching {
+            context.getSystemService(android.os.PowerManager::class.java)
+                ?.isIgnoringBatteryOptimizations(context.packageName)
+        }.getOrNull() ?: org.json.JSONObject.NULL
+
         /** Opens the settings page that stands in the way on this maker's phone. */
         @android.webkit.JavascriptInterface
         fun openInstallSettings(kind: String): String {
