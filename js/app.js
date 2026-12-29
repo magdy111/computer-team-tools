@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.528';
+  const APP_VERSION = 'v10.529';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -5597,6 +5597,8 @@
     if (repeatOn()) applyLastChoices();
     state.camAutoDone = false;
     /* v10.267: الشيت يتقفل فورًا، وإعادة تشغيل الكاميرا ورفع اللوج بعد الحفظ والتوست */
+    /* v10.529a: علامة إن الحفظ نجح — بعدها أي فشل فك للصورة المحفوظة مايطلعش تنبيه كاذب */
+    try { state.justSavedAt = Date.now(); } catch (e) {}
     try { closeReviewSheet(); setCamCollapsed(!repeatOn()); } catch (e) {}
     haptic('save');
     /* v10.348: رسالة نجاح فيها اسم الجهاز + زرار «التالي» يفتح الكاميرا */
@@ -7130,6 +7132,13 @@
 
   /* v10.193: صورة مش قابلة للفك (HEIC) — رسالة حقيقية مش «مفيش نص» */
   function cropImgFail() {
+    /* v10.529a: بعد الحفظ الناجح التطبيق بيعيد فك الصورة المحفوظة، ولو فشلت (HEIC محوّل)
+       كان بيطلع تنبيه «المتصفح مش قادر يفتح الصورة» — رسالة غلط على صورة اتقرت واتحفظت.
+       بعد الحفظ مفيش رسالة: نصلّح بهدوء. */
+    if (state && state.justSavedAt && (Date.now() - state.justSavedAt) < 8000) {
+      try { dlog('img_decode_after_save', { type: cropState.fileType || '' }); } catch (e) {}
+      return;
+    }
     /* v10.423: كان بيتنفّذ ٢٨٨ مرة في ٢١٩ مللي وبيجمّد الواجهة — سقف ٣ محاولات وبعدها رسالة وبس */
     cropState.failCount = (Number(cropState.failCount) || 0) + 1;
     try { cover('img_decode_fail', { type: (cropState.fileType || ''), n: cropState.failCount }); } catch (e) {}

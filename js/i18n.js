@@ -1370,7 +1370,7 @@
 
     camIdle: 'Camera is off',
     camStart: 'Start camera',
-    scanHero: 'Scan the ticket',
+    scanHero: 'Scan the box',
     srWrong: 'Not a variant of this model — correct:',
     shotLbl: 'Take the ticket',
     cardFields: 'Device data',
