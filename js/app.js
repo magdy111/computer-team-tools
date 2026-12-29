@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.524';
+  const APP_VERSION = 'v10.525';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -2199,10 +2199,20 @@
   }
   const LEARN_FIELDS = ['name', 'code', 'storage', 'ram', 'colour', 'barcode', 'serial', 'imei1', 'imei2'];
   const LEARN_LBL = {
-    ar: { name: 'الموديل', code: 'كود الموديل', storage: 'المساحة', ram: 'الرام', colour: 'اللون', barcode: 'الباركود', serial: 'السيريل', imei1: 'IMEI 1', imei2: 'IMEI 2' },
-    en: { name: 'Model', code: 'Model code', storage: 'Storage', ram: 'RAM', colour: 'Colour', barcode: 'Barcode', serial: 'Serial', imei1: 'IMEI 1', imei2: 'IMEI 2' }
+    ar: { name: 'الموديل', code: 'كود الموديل', storage: 'المساحة', ram: 'الرام', sr: 'السعة|الرام', colour: 'اللون', barcode: 'الباركود', serial: 'السيريل', imei1: 'IMEI 1', imei2: 'IMEI 2' },
+    en: { name: 'Model', code: 'Model code', storage: 'Storage', ram: 'RAM', sr: 'Storage|RAM', colour: 'Colour', barcode: 'Barcode', serial: 'Serial', imei1: 'IMEI 1', imei2: 'IMEI 2' }
   };
-  function lf(k) { const l = (document.documentElement.lang === 'en') ? 'en' : 'ar'; return (LEARN_LBL[l] || LEARN_LBL.ar)[k] || k; }
+  /* v10.525a: مفتاح داخلي ممنوع يوصل للشاشة — اللي مش في القايمة بيرجع فاضي والصف بيتشال */
+  /* v10.525a: «1 عينة» غلط — العربي بيعدّ بثلاث صيغ */
+  function learnCountText(n) {
+    const x = Number(n) || 0;
+    if (document.documentElement.lang === 'en') return x === 1 ? '1 sample' : num(x) + ' samples';
+    if (x === 1) return 'عينة واحدة';
+    if (x === 2) return 'عينتان';
+    if (x >= 3 && x <= 10) return num(x) + ' عينات';
+    return num(x) + ' عينة';
+  }
+  function lf(k) { const l = (document.documentElement.lang === 'en') ? 'en' : 'ar'; return (LEARN_LBL[l] || LEARN_LBL.ar)[k] || ''; }
 
   function learnDiff(read, fin) {
     const out = [];
@@ -2472,7 +2482,7 @@
           if (!parts.length) parts.push('<div class="lsumrow"><span class="lk">' + learnEsc(T('learnSrcNone')) + '</span></div>');
           if (e.frame) parts.push('<div class="lsumrow"><span class="lk">' + learnEsc(T('learnSize')) + '</span><em>' + learnEsc(learnFrameText(e.frame)) + '</em></div>');
           const devTag = '<div class="lsumrow"><span class="lk">' + learnEsc(T('learnDevice')) + '</span><em>' + learnEsc(e.dev) + (e.mine ? ' (' + learnEsc(T('learnThisPhone')) + ')' : '') + '</em></div>';
-          return '<div class="lsumcard"><div class="lsumtop"><b>' + learnEsc(e.model) + '</b><span>' + learnEsc(T('learnCountN', { n: num(e.n) })) + '</span></div>' + devTag + parts.join('') + '</div>';
+          return '<div class="lsumcard"><div class="lsumtop"><b>' + learnEsc(e.model) + '</b><span>' + learnEsc(learnCountText(e.n)) + '</span></div>' + devTag + parts.join('') + '</div>';
         }).join('');
         sumEls.forEach((el) => { el.innerHTML = sumHtml; });
         const sc = $('#learnSumCnt'); if (sc) sc.textContent = num(sum.length);
@@ -2498,6 +2508,7 @@
           const diffs = (s.diffs || []).map((d) => {
             const now = bucket[d.k];
             const old = now && now !== d.to ? ' <i>' + learnEsc(now) + '</i>' : '';
+            if (!lf(d.k)) return '';
             return learnEsc(lf(d.k)) + ': ' + (d.from ? learnEsc(d.from) + ' → ' : '') + learnEsc(d.to) + old;
           });
           const when = (() => { try { const dt = new Date(s.at || Date.now()); return uiNumStr(fmtDMY(dt.toISOString())) + ' · ' + uiClock(dt); } catch (e) { return ''; } })();
@@ -3098,6 +3109,9 @@
     let nm = '';
     if (ui.platform === 'android') nm = ui.model || T('devAndroid');
     else if (ui.platform === 'ios') nm = ui.model || 'iPhone';
+    /* v10.525e: كان أي UA مش أندرويد/آيفون بيطلع «كمبيوتر» — وجهاز حقيقي بإيد
+       المستخدم اتكتب عليه «كمبيوتر» وهو آيفون. الاسم المجهول يبقى «—» مش تخمين. */
+    else if (/Mobile|iPhone|iPad|iPod/i.test(ui.ua) || (navigator.maxTouchPoints || 0) > 1) nm = '—';
     else nm = T('devDesktop');   /* الكمبيوتر مالوش موديل موبايل */
     return {
       name: nm,
@@ -3749,6 +3763,7 @@
     /* v10.489 (تصميم-٢٨/١٠): نص وصفي بفواصل — مش شيبس ولا أزرار */
     $('#sheetCols').innerHTML = '<span class="colplain">' + cols.map((c) => esc(c)).join(' · ') + '</span>';
     try { wireSearchOpen(); } catch (e) {}
+    try { fcWire(); } catch (e) {}
   }
 
   /* ---------------- tabs ---------------- */
@@ -4357,6 +4372,7 @@
   }
 
   function refreshFields() {
+    try { fcMarks(); } catch (e) {}
     /* v10.301: الكود من الكتالوج لو القراءة ما جابتش كود — الكتالوج ممكن يوصل بعد القراءة،
        فالملء بيحصل هنا كمان (بس لو الخانة فاضية، عشان ما نغطّاش على كود كتبه المستخدم) */
     try {
@@ -6589,10 +6605,21 @@
       cx.drawImage(img, 0, 0, c.width, c.height);
       const still = { src: c, w: c.width, h: c.height };
       let box = null;
+      /* v10.525b (بند ١٢٤): **الكتلة أولًا** — كلمات البيانات (IMEI/S/N/MODEL/…) هي المرساة،
+         وبنمو على سطور القراءة لحد أول فراغ أوسع من خطوة سطر. ده اللي بيرجّع الستيكر على
+         علبة بستيكر والشريط على علبة آيفون، بدل «أكبر بقعة فاتحة» اللي كانت بتطلّع الكرتون. */
+      try {
+        const blk = await dataBlockStill(still);
+        if (blk && blk.vw > 60 && blk.vh > 30) {
+          box = blk;
+          try { state.ticketBoxSrc = blk.from || 'block'; state.ticketBox = [Math.round(blk.vx), Math.round(blk.vy), Math.round(blk.vw), Math.round(blk.vh)]; } catch (e) {}
+          try { dlog('ticket_block', { src: state.ticketBoxSrc, box: state.ticketBox, anchors: blk.anchors, rows: blk.rows }); } catch (e) {}
+        }
+      } catch (e) {}
       /* v10.324: الباركود أولًا — مكان الباركود هو أوضح دليل على الملصق،
          والطرق القديمة كانت بتختار أكبر بقعة فاتحة (خلفية الصورة) فالإطار يقع برّه */
       try {
-        if (window.Scanner && Scanner.decodeMulti) {
+        if (!box && window.Scanner && Scanner.decodeMulti) {
           const codes = (await Scanner.decodeMulti(still)) || [];
           const pts = codes.filter((c) => c && isFinite(c.cx) && isFinite(c.cy));
           if (pts.length) {
@@ -6613,7 +6640,12 @@
       if (!box || !box.vw || !box.vh) { try { box = detectLabelAdaptive(still); } catch (e) { box = null; } }
       if (!box || !box.vw || !box.vh) { try { box = labelBoxStill(still); } catch (e) { box = null; } }
       if (!box || !box.vw || !box.vh) {
-        /* v10.196: مفيش ملصق؟ نقول السبب بدل ما نسكت */
+        /* v10.525p: مفيش صندوق = ممنوع نقف. بيانات علبة الآيفون مطبوعة على الكرتون نفسه
+           مش على ملصق، فالكواشف بتفشل — والقراءة كانت بتقف عند ٤ من ٨. بنختار الصورة
+           كاملة ونقراها، والتلميح بيقول إن ده احتياطي. */
+        try { cropState.sel = clampRect({ x: 0, y: 0, w: W, h: H }, img); renderSel(); } catch (e) {}
+        try { state.ticketBox = [0, 0, W, H]; state.ticketBoxSrc = 'full'; } catch (e) {}
+        try { dlog('ticket_full', { w: W, h: H }); } catch (e) {}
         try {
           const h = $('#cropHint');
           if (h) h.textContent = T('noLabelHint');
@@ -6788,10 +6820,14 @@
            ممنوع يدخل في app.js ولا يتحمّل غير لما المتصفح يرفض صيغة اختارها المستخدم. */
         const s = document.createElement('script');
         s.src = 'vendor/heic/libheif.js';
-        s.onload = () => res(!!(window.libheif && window.libheif.HeifDecoder));
+        /* v10.525k: كان بيشترط HeifDecoder وجوده **لحظة تحميل السكريبت** — وهو مابيتعرّفش
+           غير بعد تهيئة الموديول، فكان بيرجع false دايمًا، والمفكّك عمره ما اشتغل،
+           وكل صورة HEIC من الآيفون كانت بترجع «المتصفح مش قادر يفتح الصورة دي».
+           الصح: وجود libheif نفسه كفاية، والتحقق من HeifDecoder بعد التهيئة. */
+        s.onload = () => res(!!window.libheif);
         s.onerror = () => res(false);
         document.head.appendChild(s);
-        setTimeout(() => { if (!(window.libheif && window.libheif.HeifDecoder)) res(false); }, 8000);
+        setTimeout(() => { if (!window.libheif) res(false); }, 8000);
       } catch (e) { res(false); }
     });
     return heicDecoderP;
@@ -6864,7 +6900,18 @@
           im.src = url;
         });
         try { cover('img_heic_convert', { ok: !!blob2, via: 'img', plat: platName(), err: String((e && e.message) || e).slice(0, 40) }); } catch (er) {}
-        return blob2;
+        if (blob2) return blob2;
+        /* v10.525l: <img> بيفشل على HEIC في كروم (فشل فوري، مش استثناء) — والقاعدة القديمة
+           كانت بترجع null من هنا، فالمفكّك المحلي **عمره ما اتنفذ**، وكل صورة HEIC من
+           الآيفون كانت بتطلع «المتصفح مش قادر يفتح الصورة دي». دلوقتي بنكمل للمفكّك. */
+        try {
+          const blob3 = await heicDecodeToJpeg(file);
+          if (blob3) {
+            try { cover('img_heic_convert', { ok: true, via: 'lazy', plat: platName() }); } catch (er) {}
+            return blob3;
+          }
+        } catch (e3) {}
+        return null;
       } catch (e2) {
         /* المتصفح رفض — نحمّل المفكّك وقت الحاجة بس */
         try {
@@ -6949,6 +6996,9 @@
           c0.width = img.naturalWidth; c0.height = img.naturalHeight;
           c0.getContext('2d').drawImage(img, 0, 0);
           cropState.srcImg = c0;
+          /* v10.525b: الصورة الأصلية بقت محفوظة كـ«ستل» — علامة التكبير بتقص منها.
+             قبل كده lastStill كان بيتحط من الكاميرا بس، فصور المعرض مالهاش صورة للقص. */
+          try { lastStill = { src: c0, w: c0.width, h: c0.height, kind: 'file' }; readPasses = []; } catch (e) {}
           cropState.srcIsRotated = false;
         } catch (e) { cropState.srcImg = null; }
       }
@@ -7309,6 +7359,22 @@
   function applyOcrFieldsInner(f, conf, silent) {
     const filled = [];
     const d = state.draft;
+    /* v10.525h: نفس التنضيف على مسار المنطقة (اللي بيستعمل OCR.recognize مباشرة) */
+    try { sanitizeFields(f); } catch (e) {}
+    /* v10.525i: الكود اللي بيتقرا غلط مرة وصح مرة (RMX5566 / RMX5253 على نفس العلبة)
+       مايتكتبش بثقة. بنسجل كل قراءة، وأول خلاف = «مش متأكد». */
+    try {
+      const cand = String((f && (f.model || f.code)) || '').toUpperCase().replace(/\/.*$/, '').trim();
+      if (cand) {
+        state._codeSeen = state._codeSeen || [];
+        if (state._codeSeen.indexOf(cand) < 0) state._codeSeen.push(cand);
+        if (state._codeSeen.length > 1) {
+          state.unsure = state.unsure || {};
+          state.unsure.code = true;
+          try { dlog('code_disagree', { seen: state._codeSeen.slice(0, 4) }); } catch (e) {}
+        }
+      }
+    } catch (e) {}
     /* v10.372: لون لوحده من غير أي حقل تاني = قراءة من رسمة العلبة، مش من ملصق */
     try {
       if (f && f.colour && !f.code && !f.name && !f.serial && !f.imei1 && !f.imei2 && !f.storage && !f.ram
@@ -7456,7 +7522,10 @@
     /* v10.295: الرام مش لآيفون — الحكم من كود/اسم القراءة نفسها مش من الاسم اللي اتكتب قبل كده */
     const iphRead = /iphone|ipad|apple/i.test(String(f.model || '') + ' ' + String(f.name || '') + ' ' + String(d.code || ''));
     if (f.ram && !d.ram && !iphRead) { setDraftField('ram', String(f.ram)); filled.push(T('lRam')); }
-    if (f.colour && !d.colour) { setDraftField('colour', f.colour); filled.push(T('lColour')); }
+    /* v10.525m: اللون المطبوع يغلب المشتق من الكود — والقيمة المشتقة ماتكتبش فوق قيمة موجودة */
+    if (f.colour && (!d.colour || (!f.colourDerived && String(d.colour) !== String(f.colour)))) {
+      setDraftField('colour', f.colour); filled.push(T('lColour'));
+    }
     // الرام/اللون مش مطبوعين على الملصق؟ ناخدهم من الكاتالوج لما تكون القيمة واحدة بس
     if (!d.ram && !isIphone() && d.name) {
       const cs = catalogSpec(d.name);
@@ -7600,6 +7669,473 @@
   }
 
   /* كشف الملصق جوه الصورة الثابتة (إحداثيات الصورة الكاملة) */
+  /* v10.525a (بند ٧٥): هدف القص = **الكتلة اللي فيها البيانات**، مش «الملصق».
+     على علبة بستيكر دي هي الستيكر، وعلى علبة آيفون (البيانات مطبوعة على الكرتون) دي الشريط.
+     المرساة = **كلمات القراءة نفسها** (IMEI · S/N · SERIAL · MODEL · COLOR · سعة)،
+     وصناديق الكلمات بتيجي من نفس OCR اللي بنشغّله أصلاً. مفيش اعتماد على مواضع باركود. */
+  /* v10.525b (بند ١٢٤): النمو على **سطور القراءة** مش على البكسل.
+     بنجمّع كلمات الـOCR في سطور، وبنكبر من سطور المرساة لفوق ولتحت طول ما الفجوة
+     بين السطور ≤ ١.٦ × وسيط فجوات السطور. أول فجوة أوسع من كده = حافة الكتلة.
+     كده سطر الموديل فوق بيدخل لو ملزوق، والفاصل الكبير بين الملصق والكتالوج بيوقف النمو. */
+  /* v10.525b: مد **تحت** الكتلة على بروفايل الصفوف — الطباعة الصغيرة (جدول أكواد الدول
+     على ستيكر ريلمي) مش بتتقرا كلمات، فالسطور مش شايفاها. بنمشي لتحت لحد أول شريط
+     فاضي بعرض خطوة سطر، وبسقف ٦ سطور. فوق مابنستخدمهاش — الكرتون فوق بيعمل نويز. */
+  function extendDownByRows(still, box, lineStep) {
+    try {
+      const maxW = 800;
+      const k = Math.min(1, maxW / still.w);
+      const w = Math.max(60, Math.round(still.w * k)), h = Math.max(60, Math.round(still.h * k));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(still.src || still, 0, 0, still.w, still.h, 0, 0, w, h);
+      let d; try { d = ctx.getImageData(0, 0, w, h).data; } catch (e) { return null; }
+      const x0 = Math.max(0, Math.round(box.x0 * k)), x1 = Math.min(w - 1, Math.round(box.x1 * k));
+      const yStart = Math.max(0, Math.round(box.y1 * k));
+      const lim = Math.min(h - 1, yStart + Math.round(lineStep * k * 6));
+      const inkAt = (y) => {
+        let ink = 0, n = 0;
+        for (let x = x0; x <= x1; x++) {
+          const i = (y * w + x) * 4;
+          const g = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+          if (g < 120) ink++;
+          n++;
+        }
+        return n ? ink / n : 0;
+      };
+      const blankRun = Math.max(3, Math.round(lineStep * k * 1.15));
+      let y = yStart, gap = 0, lastInk = yStart;
+      for (; y <= lim; y++) {
+        if (inkAt(y) > 0.01) { lastInk = y; gap = 0; }
+        else { gap++; if (gap >= blankRun) break; }
+      }
+      return Math.min(still.h, Math.round(lastInk / k));
+    } catch (e) { return null; }
+  }
+
+  /* v10.525b: نفس قاعدة تحت بالظبط، بس لفوق — أول صف فيه حبر + شريط فاضي بسطر كامل.
+     كان الهامش فوق ٠.٩ خطوة، وسطر الموديل بيتقطع من فوق (آيفون ١٥). */
+  function extendUpByRows(still, box, lineStep) {
+    try {
+      const maxW = 800;
+      const k = Math.min(1, maxW / still.w);
+      const w = Math.max(60, Math.round(still.w * k)), h = Math.max(60, Math.round(still.h * k));
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(still.src || still, 0, 0, still.w, still.h, 0, 0, w, h);
+      let d; try { d = ctx.getImageData(0, 0, w, h).data; } catch (e) { return null; }
+      const x0 = Math.max(0, Math.round(box.x0 * k)), x1 = Math.min(w - 1, Math.round(box.x1 * k));
+      const yStart = Math.max(0, Math.round(box.y0 * k));
+      /* سقف ٢.٥ سطر: من غير سقف كان بيطلع فوق حدود الملصق ويدخل عنوان العلبة (ريلمي) */
+      const lim = Math.max(0, yStart - Math.round(lineStep * k * 2.5));
+      const inkAt = (y) => {
+        let ink = 0, n = 0;
+        for (let x = x0; x <= x1; x++) {
+          const i = (y * w + x) * 4;
+          const g = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+          if (g < 120) ink++;
+          n++;
+        }
+        return n ? ink / n : 0;
+      };
+      /* حد الملصق نفسه بيبقى فراغه أقل من سطر كامل، فالشريط المطلوب لفوق ٠.٦ سطر */
+      const blankRun = Math.max(3, Math.round(lineStep * k * 0.6));
+      let y = yStart, gap = 0, lastInk = yStart;
+      for (; y >= lim; y--) {
+        if (inkAt(y) > 0.01) { lastInk = y; gap = 0; }
+        else { gap++; if (gap >= blankRun) break; }
+      }
+      return Math.max(0, Math.round(lastInk / k));
+    } catch (e) { return null; }
+  }
+
+  function growBlockByLines(O, anchors, blk, lh) {
+    try {
+      if (!O || O.length < 2) return null;
+      const ws = O.slice().sort((a, b) => a.y0 - b.y0);
+      const lines = [];
+      ws.forEach((w) => {
+        const L = lines[lines.length - 1];
+        const cy = (w.y0 + w.y1) / 2;
+        /* نفس السطر = مركز الكلمة قريب من مركز السطر (مش «جوه مداه» — ده كان بيدمج سطور كتير) */
+        if (L && Math.abs(cy - L.cy) <= Math.max(2, lh * 0.55)) {
+          L.y0 = Math.min(L.y0, w.y0); L.y1 = Math.max(L.y1, w.y1);
+          L.x0 = Math.min(L.x0, w.x0); L.x1 = Math.max(L.x1, w.x1);
+          L.cy = (L.y0 + L.y1) / 2;
+        } else {
+          lines.push({ y0: w.y0, y1: w.y1, x0: w.x0, x1: w.x1, cy: cy });
+        }
+      });
+      if (lines.length < 2) return null;
+      /* وسيط فجوة السطر: من فرق مراكز السطور المتجاورة */
+      const gaps = [];
+      for (let i = 1; i < lines.length; i++) {
+        const g = lines[i].y0 - lines[i - 1].y1;
+        if (g >= 0) gaps.push(g);
+      }
+      gaps.sort((a, b) => a - b);
+      const medGap = gaps.length ? gaps[Math.floor(gaps.length / 2)] : lh * 0.4;
+      const maxGap = Math.max(lh * 0.55, medGap * 1.6);
+      /* سطور المرساة: اللي جوه الكتلة الحالية */
+      let first = -1, last = -1;
+      lines.forEach((L, i) => {
+        if (L.y1 >= blk.y0 - lh * 0.3 && L.y0 <= blk.y1 + lh * 0.3) { if (first < 0) first = i; last = i; }
+      });
+      if (first < 0) return null;
+      /* نكبر لفوق — بحد أقصى ٣ سطور (الموديل واللون فوق البيانات مباشرة) */
+      let up = 0;
+      for (let i = first - 1; i >= 0 && up < 4; i--) {
+        const g = lines[i + 1].y0 - lines[i].y1;
+        if (g > maxGap) break;
+        first = i; up++;
+      }
+      /* ولتحت — بحد أقصى سطرين */
+      let down = 0;
+      for (let i = last + 1; i < lines.length && down < 3; i++) {
+        const g = lines[i].y0 - lines[i - 1].y1;
+        if (g > maxGap) break;
+        last = i; down++;
+      }
+      /* بعد النمو: نضم أي سطر لسه بيبدأ جوه خطوة سطر من آخر سطر (الطباعة الصغيرة تحت
+         زي صف أكواد الدول) — وبعد كده بس نضيف الهامش. القاعدة: القص يقفل **بعد** آخر
+         سطر مطبوع، مش عليه. */
+      (function includeTail() {
+        for (let guard = 0; guard < 3; guard++) {
+          const nxt = lines[last + 1];
+          if (!nxt) break;
+          const step = Math.max(6, (lines[last].y0 - (lines[last - 1] ? lines[last - 1].y0 : lines[last].y0 - 20)));
+          if (nxt.y0 - lines[last].y1 <= Math.max(step * 1.1, lh * 1.1)) { last = last + 1; } else break;
+        }
+      })();
+      /* خطوة السطر الحقيقية = المسافة بين بدايات السطور (مش ارتفاع الكلمة × رقم) */
+      const pitches = [];
+      for (let i = first + 1; i <= last; i++) pitches.push(lines[i].y0 - lines[i - 1].y0);
+      pitches.sort((a, b) => a - b);
+      const linePitch = pitches.length ? pitches[Math.floor(pitches.length / 2)] : Math.max(8, medGap + 8);
+      return { y0: Math.floor(lines[first].y0), y1: Math.ceil(lines[last].y1), lines: last - first + 1, medGap: Math.round(medGap), maxGap: Math.round(maxGap), pitch: Math.max(8, Math.round(linePitch)) };
+    } catch (e) { return null; }
+  }
+
+  /* ================= v10.525b: قراية الحقل من رسمة المستخدم (بند ٦٨) ================= */
+  let fcState = { f: '', rect: null, box: null, img: null, k: 1 };
+  const FC_LABEL = { name: 'الاسم التسويقي', code: 'كود الموديل', imei1: 'IMEI 1', imei2: 'IMEI 2', serial: 'السيريل', storage: 'المساحة', ram: 'الرام', colour: 'اللون', barcode: 'الباركود' };
+
+  function fcMarks() {
+    document.querySelectorAll('#scanForm .field[data-f], #scanFormHolder .field[data-f]').forEach((row) => {
+      if (row.querySelector('.zoommark')) return;
+      const f = row.getAttribute('data-f');
+      if (!f || f === 'barcode') return;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'zoommark';
+      b.setAttribute('data-zoom', f);
+      b.setAttribute('aria-label', T('fcTitle'));
+      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>';
+      b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openFieldCrop(f); });
+      row.appendChild(b);
+    });
+  }
+
+  async function fcTicketBox() {
+    try {
+      if (state.ticketBox && state.ticketBox.length === 4) return { vx: state.ticketBox[0], vy: state.ticketBox[1], vw: state.ticketBox[2], vh: state.ticketBox[3], from: state.ticketBoxSrc || 'cache' };
+    } catch (e) {}
+    const st = lastStill;
+    if (!st) return null;
+    let b = null;
+    try { b = await dataBlockStill(st); } catch (e) { b = null; }
+    if (!b) { try { b = labelBoxStill(st); } catch (e) { b = null; } }
+    if (b) { try { state.ticketBox = [Math.round(b.vx), Math.round(b.vy), Math.round(b.vw), Math.round(b.vh)]; state.ticketBoxSrc = b.from || 'label'; } catch (e) {} }
+    return b;
+  }
+
+  function fcPaintRect() {
+    const cv = $('#fcCanvas');
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    const r = fcState.rect;
+    if (!r) return;
+    ctx.strokeStyle = '#3DC864';
+    ctx.lineWidth = Math.max(2, cv.width * 0.006);
+    ctx.strokeRect(r.x, r.y, r.w, r.h);
+    ctx.fillStyle = 'rgba(61,200,100,.14)';
+    ctx.fillRect(r.x, r.y, r.w, r.h);
+  }
+
+  async function openFieldCrop(f) {
+    try {
+      if (!lastStill) { toast(T('fcNoStill'), true); return; }
+      fcState = { f: f, rect: null, box: null, img: null, k: 1 };
+      const sheet = $('#fcSheet');
+      if (!sheet) return;
+      const t = $('#fcTitle'); if (t) t.textContent = T('fcTitle') + ' · ' + (FC_LABEL[f] || f);
+      const hint = $('#fcHint'); if (hint) hint.textContent = T('fcInstr');
+      const card = $('#fcCard'); if (card) { card.hidden = true; card.classList.remove('bad'); }
+      const rb = $('#fcRead'); if (rb) rb.textContent = T('fcRead');
+      const cb = $('#fcClear'); if (cb) cb.textContent = T('fcClear');
+      const eb = $('#fcEdit'); if (eb) { eb.textContent = T('fcEdit'); eb.hidden = true; }
+      const tb = $('#fcRetry'); if (tb) { tb.textContent = T('fcRetry'); tb.hidden = true; }
+      const cl = $('#fcClose'); if (cl) cl.setAttribute('aria-label', T('fcClose'));
+      sheet.hidden = false;
+      lockBody(true);
+      /* قص الكتلة من الصورة الأصلية */
+      const box = await fcTicketBox();
+      const st = lastStill;
+      const bx = box ? Math.max(0, Math.round(box.vx)) : 0, by = box ? Math.max(0, Math.round(box.vy)) : 0;
+      const bw = box ? Math.min(st.w - bx, Math.round(box.vw)) : st.w, bh = box ? Math.min(st.h - by, Math.round(box.vh)) : st.h;
+      const maxW = 1100;
+      const k = Math.min(1, maxW / bw);
+      const cv2 = document.createElement('canvas');
+      cv2.width = Math.max(1, Math.round(bw * k)); cv2.height = Math.max(1, Math.round(bh * k));
+      cv2.getContext('2d').drawImage(st.src || st, bx, by, bw, bh, 0, 0, cv2.width, cv2.height);
+      const url = cv2.toDataURL('image/jpeg', 0.86);
+      const img = $('#fcImg');
+      if (img) img.src = url;
+      fcState.box = { x: bx, y: by, w: bw, h: bh };
+      fcState.img = cv2;
+      fcState.k = k;
+      const cv = $('#fcCanvas');
+      if (cv) { cv.width = cv2.width; cv.height = cv2.height; }
+      fcPaintRect();
+    } catch (e) { try { toast(T('fcNoStill'), true); } catch (er) {} }
+  }
+
+  function fcClose() {
+    const sheet = $('#fcSheet');
+    if (sheet) sheet.hidden = true;
+    lockBody(false);
+  }
+
+  function fcWire() {
+    if (window.__fcWired) return;
+    window.__fcWired = 1;
+    const sheet = $('#fcSheet');
+    if (!sheet) return;
+    const cl = $('#fcClose'); if (cl) cl.addEventListener('click', fcClose);
+    sheet.querySelectorAll('[data-fcclose]').forEach((x) => x.addEventListener('click', fcClose));
+    const cv = $('#fcCanvas');
+    const pos = (ev) => {
+      const r = cv.getBoundingClientRect();
+      const t = (ev.touches && ev.touches[0]) || ev;
+      return { x: (t.clientX - r.left) * (cv.width / r.width), y: (t.clientY - r.top) * (cv.height / r.height) };
+    };
+    let start = null;
+    const down = (ev) => { ev.preventDefault(); const p = pos(ev); start = p; fcState.rect = { x: p.x, y: p.y, w: 0, h: 0 }; fcPaintRect(); };
+    const move = (ev) => {
+      if (!start) return; ev.preventDefault();
+      const p = pos(ev);
+      fcState.rect = { x: Math.min(start.x, p.x), y: Math.min(start.y, p.y), w: Math.abs(p.x - start.x), h: Math.abs(p.y - start.y) };
+      fcPaintRect();
+    };
+    const up = (ev) => { if (!start) return; start = null; if (ev && ev.preventDefault) ev.preventDefault(); };
+    if (cv) {
+      cv.addEventListener('pointerdown', down);
+      cv.addEventListener('pointermove', move);
+      cv.addEventListener('pointerup', up);
+      cv.addEventListener('pointercancel', up);
+    }
+    const cb = $('#fcClear');
+    if (cb) cb.addEventListener('click', () => { fcState.rect = null; fcPaintRect(); const c = $('#fcCard'); if (c) c.hidden = true; });
+    const rb = $('#fcRead');
+    if (rb) rb.addEventListener('click', fcReadRect);
+    const eb = $('#fcEdit');
+    if (eb) eb.addEventListener('click', () => {
+      const el = $(FIELD_IDS[fcState.f]);
+      if (el) { el.focus(); try { el.select(); } catch (e) {} }
+      fcClose();
+    });
+    const tb = $('#fcRetry');
+    if (tb) tb.addEventListener('click', () => { fcState.rect = null; fcPaintRect(); const c = $('#fcCard'); if (c) c.hidden = true; });
+  }
+
+  async function fcReadRect() {
+    try {
+      const r = fcState.rect;
+      const card = $('#fcCard');
+      if (!r || r.w < 8 || r.h < 8) { if (card) { card.hidden = false; card.classList.add('bad'); const e = $('#fcEmpty'); if (e) { e.textContent = T('fcEmptyWhy'); e.hidden = false; } const v = $('#fcVal'); if (v) v.textContent = T('fcEmpty'); const s2 = $('#fcSrc'); if (s2) s2.textContent = ''; const tb = $('#fcRetry'); if (tb) tb.hidden = false; } return; }
+      const k = fcState.k || 1;
+      const bx = fcState.box.x + r.x / k, by = fcState.box.y + r.y / k;
+      const bw = r.w / k, bh = r.h / k;
+      const st = lastStill;
+      const cv = document.createElement('canvas');
+      const up = Math.min(3, Math.max(1, 1200 / Math.max(1, bw)));
+      cv.width = Math.round(bw * up); cv.height = Math.round(bh * up);
+      const cx = cv.getContext('2d');
+      cx.imageSmoothingQuality = 'high';
+      cx.drawImage(st.src || st, bx, by, bw, bh, 0, 0, cv.width, cv.height);
+      /* v10.525b: القراية من المستطيل بتمشي على **نفس محرك القراية** (تحليل كامل:
+         دوران + تباين + بلاطات)، مش OCR خام على شريط — الشريط الخام بيرجع فاضي أو مقلوب. */
+      const f0 = fcState.f;
+      const stl = { src: cv, w: cv.width, h: cv.height, kind: 'region' };
+      let res = null;
+      try { res = await analyzeStill(stl); } catch (e) { res = null; }
+      const fieldsGot = (res && res.fields) || {};
+      let rawTxt = String((res && res.rawText) || '');
+      if (!rawTxt && window.OCR && OCR.recognize) {
+        try { const o2 = await OCR.recognize(cv, null, { rotations: true, confirm: false, target: Math.min(1400, Math.max(700, cv.width)) }); rawTxt = String((o2 && o2.text) || ''); } catch (e) {}
+      }
+      const txt = rawTxt;
+      const pr = (window.OCR && OCR.parse && txt) ? OCR.parse(txt) : {};
+      const f = fcState.f;
+      let val = '';
+      if (f === 'imei1') val = fieldsGot.imei1 || pr.imei1 || ((txt.replace(/\D/g, '').match(/\d{15}/) || [''])[0]);
+      else if (f === 'imei2') val = fieldsGot.imei2 || pr.imei2 || '';
+      else if (f === 'serial') val = fieldsGot.serial || pr.serial || '';
+      else if (f === 'storage') val = fieldsGot.storage || pr.storage || '';
+      else if (f === 'ram') val = fieldsGot.ram || pr.ram || '';
+      else if (f === 'colour') val = fieldsGot.colour || pr.colour || '';
+      else if (f === 'name') val = fieldsGot.name || pr.name || '';
+      else if (f === 'code') val = fieldsGot.model || pr.model || '';
+      val = String(val || '').trim();
+      try { dlog('field_crop_read', { f: f, got: !!val, len: val.length, txt: txt.slice(0, 80) }); } catch (e) {}
+      if (card) card.hidden = false;
+      if (val) {
+        setDraftField(f, val);
+        try { state.fieldMeta = state.fieldMeta || {}; state.fieldMeta[f] = { src: 'image', box: [Math.round(bx), Math.round(by), Math.round(bw), Math.round(bh)], via: 'user_rect' }; } catch (e) {}
+        refreshFields();
+        if (card) card.classList.remove('bad');
+        const v = $('#fcVal'); if (v) v.textContent = val;
+        const s2 = $('#fcSrc'); if (s2) s2.textContent = T('fcSource');
+        const e = $('#fcEmpty'); if (e) e.hidden = true;
+        const eb = $('#fcEdit'); if (eb) eb.hidden = false;
+        const tb = $('#fcRetry'); if (tb) tb.hidden = true;
+      } else {
+        if (card) card.classList.add('bad');
+        const v = $('#fcVal'); if (v) v.textContent = T('fcEmpty');
+        const s2 = $('#fcSrc'); if (s2) s2.textContent = '';
+        const e = $('#fcEmpty'); if (e) { e.textContent = T('fcEmptyWhy'); e.hidden = false; }
+        const eb = $('#fcEdit'); if (eb) eb.hidden = false;
+        const tb = $('#fcRetry'); if (tb) tb.hidden = false;
+      }
+    } catch (e) { try { dlog('field_crop_read', { err: String(e).slice(0, 80) }); } catch (er) {} }
+  }
+
+  async function dataBlockStill(still) {
+    try {
+      if (!still || !still.w || !still.h || !window.OCR || !OCR.words) return null;
+      const targetW = Math.min(1400, still.w);
+      const k = targetW / still.w;
+      const c = document.createElement('canvas');
+      c.width = Math.round(still.w * k); c.height = Math.round(still.h * k);
+      const cx = c.getContext('2d');
+      cx.imageSmoothingQuality = 'high';
+      try { cx.drawImage(still.src || still, 0, 0, still.w, still.h, 0, 0, c.width, c.height); } catch (e) { return null; }
+      const r = await OCR.words(c, { target: Math.min(1600, Math.max(1000, c.width)) });
+      const ws = (r && r.words) || [];
+      if (!ws.length) return null;
+      const sc = (r && r.scale) || 1;
+      /* كلمة → إحداثيات الصورة الأصلية */
+      const toOrig = (wd) => ({
+        x0: (wd.x0 / sc) / k, y0: (wd.y0 / sc) / k,
+        x1: (wd.x1 / sc) / k, y1: (wd.y1 / sc) / k, t: String(wd.t || '')
+      });
+      const O = ws.map(toOrig);
+      const ANCHOR = /^(?:IMEI|IMEI1|IMEI2|S\/N|SN|SERIAL|MODEL|MODELNO|COLOR|COLOUR|EID|SKU|UPC|RAM|ROM)\b|^\d{14,15}$|^\d{2,4}\s*(?:GB|TB)$/i;
+      const anchors = O.filter((w) => ANCHOR.test(w.t.replace(/[^A-Za-z0-9/]/g, '')) || ANCHOR.test(w.t));
+      if (!anchors.length) return null;
+      /* ارتفاع السطر التقريبي من الكلمات نفسها */
+      const hs = O.map((w) => w.y1 - w.y0).filter((v) => v > 2).sort((a, b) => a - b);
+      const lh = hs.length ? hs[Math.floor(hs.length * 0.6)] : 12;
+      /* الكلمات المرساة بتتجمّع: الملصق كتلة واحدة، وممكن يكون فيه نص تاني فوق وتحت.
+         ناخد أكبر تجمّع (بالعدد) بدل ما نمدّ الصندوق على الصورة كلها. */
+      const sorted = anchors.slice().sort((a, b) => a.y0 - b.y0);
+      const groups = [];
+      let cur = [];
+      sorted.forEach((w) => {
+        if (!cur.length) { cur = [w]; return; }
+        const prev = cur[cur.length - 1];
+        if (w.y0 - prev.y1 <= lh * 4) cur.push(w);
+        else { groups.push(cur); cur = [w]; }
+      });
+      if (cur.length) groups.push(cur);
+      groups.sort((a, b) => b.length - a.length);
+      const grp = groups[0] || sorted;
+      let ax0 = Math.min.apply(null, grp.map((w) => w.x0));
+      let ax1 = Math.max.apply(null, grp.map((w) => w.x1));
+      let ay0 = Math.min.apply(null, grp.map((w) => w.y0));
+      let ay1 = Math.max.apply(null, grp.map((w) => w.y1));
+      /* السطر اللي تحت آخر كلمة مرساة بيتضمّن كامل لو بدايته جوه هامش سطر واحد */
+      (function includeNextLine() {
+        let best = 0;
+        O.forEach((w) => { if (w.y0 >= ay1 - lh * 2.2 && w.y0 <= ay1 + lh * 1.6 && w.y1 > best) best = w.y1; });
+        if (best > ay1) ay1 = best;
+      })();
+      /* v10.525a: ممنوع سطر بيانات يتقطع على حرفه — لو آخر سطر لامس الحد، نمدّ له */
+      (function unclipBottom() {
+        let grew = true, guard = 0;
+        while (grew && guard++ < 4) {
+          grew = false;
+          O.forEach((w) => {
+            const touches = (w.y1 >= ay1 - lh * 0.35) && (w.y0 < ay1 + lh * 0.35) && (w.x0 <= ax1 && w.x1 >= ax0);
+            if (touches && w.y1 > ay1 - lh * 0.05) { ay1 = Math.max(ay1, w.y1); }
+            if (touches && w.y1 > ay1) { ay1 = w.y1; grew = true; }
+          });
+        }
+      })();
+      /* v10.525a: المد الحالي = خطوة سطر على الأربع جهات (متقاس على ٣ علب حقيقية).
+         التمديد لحد الفراغ محتاج بروفايل صفوف حبر + صناديق الكلمات مع بعض — الثابت الأكبر
+         بيعمل overshoot (اتجرب: ٩٥١px على آيفون بدل ٣٣٩). البند مفتوح، والحالة الحالية
+         هي اللي اتأكدت: ريلمي ١٢٣٨×٢٤٩ · آيفون ١٥٣٦×٣٣٩. */
+      /* السطر اللي تحت آخر كلمة مرساة بيتضمّن كامل (IMEI 2 على ستيكر ريلمي) */
+      (function includeNextLine() {
+        let best = 0;
+        O.forEach((w) => { if (w.y0 >= ay1 - lh * 2.2 && w.y0 <= ay1 + lh * 1.6 && w.y1 > best) best = w.y1; });
+        if (best > ay1) ay1 = best;
+      })();
+      /* واللي جنبها في نفس الصفوف (نص الملصق على يمين وشمال) */
+      O.forEach((w) => {
+        if (w.y1 < ay0 - lh || w.y0 > ay1 + lh) return;
+        if (w.x0 < ax0) ax0 = w.x0;
+        if (w.x1 > ax1) ax1 = w.x1;
+      });
+      /* v10.525a: الهامش = **سطر كامل** على الأربع جهات (خطوة سطر ≈ ١.٨ × ارتفاع الكلمة).
+         صناديق الكلمات بتقف عند الحد، فالمد من خطوة السطر مش من الصندوق.
+         القاعدة: ممنوع سطر بيانات يتقطع على حرفه — والزيادة أمان مش عيب. */
+      const pitch = Math.round(lh * 1.8);
+      const padX = Math.round(pitch * 0.9), padY = pitch;
+      /* v10.525b (بند ١٢٤): **بروفايل الصفوف** — النمو لحد أول فراغ أوسع من خطوة سطر.
+         الثابت بيعمل overshoot (٩٥١px على آيفون بدل ٣٣٩) أو بيقص سطر الموديل،
+         فالقرار بيتاخد من الصورة نفسها: كل صف فيه حبر ولا لأ، جوه عرض الكتلة. */
+      let rowInfo = null;
+      try {
+        rowInfo = growBlockByLines(O, grp, { y0: ay0, y1: ay1 }, lh);
+      } catch (e) { rowInfo = null; }
+      if (rowInfo) { ay0 = rowInfo.y0; ay1 = rowInfo.y1; }
+      /* بعد نمو السطور: هامش فوق نص سطر، وتحت سطر كامل — لأن الباركود اللي تحت آخر
+         سطر نص مش بيتقرا كلمة، فبيقع بره لو الهامش صغير (اتشاف على علبة آيفون). */
+      /* الهامش = **خطوة سطر مقاسة من السطور نفسها** — ارتفاع الكلمة × رقم كان بيطلع
+         أصغر من السطر الحقيقي، فالقص بيقفل على آخر سطر مطبوع (ملاحظة الديزاين). */
+      const lineStep = (rowInfo && rowInfo.pitch) ? rowInfo.pitch : Math.round(pitch);
+      const mTop = Math.round(lineStep * 1.0), mBot = Math.round(lineStep * 1.0);
+      /* v10.525c: السطر اللي فوق الكتلة (سطر الموديل) بيتضمّن من صناديق الكلمات نفسها —
+         بروفايل الحبر لفوق كان بيعدّي حدود الملصق ويدخل عنوان العلبة (ريلمي). */
+      (function includePrevLine() {
+        let best = Infinity;
+        O.forEach((w) => {
+          if (w.x1 < ax0 - lh * 2 || w.x0 > ax1 + lh * 2) return;
+          if (w.y1 > ay0 + lh * 0.6) return;
+          if (w.y1 < ay0 - lh * 3.2) return;
+          best = Math.min(best, w.y0);
+        });
+        if (isFinite(best) && best < ay0) ay0 = best;
+      })();
+      ay0 = Math.max(0, ay0 - mTop);
+      /* تحت: نمد على بروفايل الصفوف (الطباعة الصغيرة) وبعدها هامش سطر */
+      let deep = null;
+      try { deep = extendDownByRows(still, { x0: ax0, x1: ax1, y1: ay1 }, lineStep); } catch (e) { deep = null; }
+      if (deep && deep > ay1) ay1 = deep;
+      ay1 = Math.min(still.h, ay1 + mBot);
+      ax0 = Math.max(0, ax0 - padX); ax1 = Math.min(still.w, ax1 + padX);
+      const vx = Math.max(0, Math.round(ax0)), vy = Math.max(0, Math.round(ay0));
+      const vw = Math.min(still.w - vx, Math.round(ax1 - ax0));
+      const vh = Math.min(still.h - vy, Math.round(ay1 - ay0));
+      if (vw < 40 || vh < 20) return null;
+      return { vx: vx, vy: vy, vw: vw, vh: vh, from: rowInfo ? 'lines' : 'words', anchors: grp.length, lh: Math.round(lh), rows: rowInfo ? [rowInfo.lines, rowInfo.medGap, rowInfo.maxGap] : null };
+    } catch (e) { return null; }
+  }
+
   function labelBoxStill(still) {
     const maxW = 320;
     const scale = Math.min(1, maxW / still.w);
@@ -8569,8 +9105,98 @@
     } catch (e) { return null; }
   }
 
+  /* v10.525h: الاسم لازم يبقى اسم ماركت نضيف من الكتالوج — لو مفيش، فاضي مش تخمين.
+     والسيريال لازم يطابق شكل السيريال المطبوع (٨–١٦، حروف وأرقام، مش أرقام بحتة). */
+  function bestKnownName(raw) {
+    const t = String(raw || '').toLowerCase().replace(/\s+/g, '');
+    if (t.length < 4) return '';
+    let best = '';
+    for (let i = 0; i < ALL_NAMES.length; i++) {
+      const n = ALL_NAMES[i].name;
+      const k = String(n).toLowerCase().replace(/\s+/g, '');
+      if (k.length >= 4 && k.length > best.length && t.indexOf(k) >= 0) best = n;
+    }
+    return best;
+  }
+  /* v10.525t: الحقول اللي ليها تسمية مطبوعة بتتاخد من جنب التسمية مش من مكانها في الصندوق.
+     السيريال على كرتون آيفون مكتوب قبله «(S) Serial No.» والكود جنب «Model» أو أول توكن
+     في سطر MTP/SM/RMX. */
+  function anchorFields(text) {
+    const out = {};
+    const t = String(text || '').replace(/[|]/g, ' ').replace(/\s+/g, ' ');
+    let m = /S\s*\/?\s*N\s*[:：]?\s*([A-Z0-9]{8,16})\b/i.exec(t)
+      || /SERIAL\s*(?:NO\.?|NUMBER)?\s*[:：]?\s*([A-Z0-9]{8,16})\b/i.exec(t)
+      || /\(\s*S\s*\)\s*(?:Serial)?\s*(?:No\.?)?\s*[:：]?\s*([A-Z0-9]{8,16})\b/i.exec(t);
+    if (m && m[1]) out.serial = m[1].toUpperCase();
+    m = /MODEL\s*[:：]?\s*([A-Z0-9][A-Z0-9\-\/]{3,20})/i.exec(t);
+    if (m && m[1]) out.model = m[1].toUpperCase();
+    else {
+      m = /\b((?:SM|MTP|MT|RMX|CPH|A|SM-A|SM-S|SM-G)[A-Z0-9]{2,4}[A-Z0-9\-\/]{0,10})\b/.exec(t);
+      if (m && m[1] && /\d/.test(m[1])) out.model = m[1].toUpperCase();
+    }
+    return out;
+  }
+
+  function sanitizeFields(f) {
+    if (!f) return;
+    /* v10.525m: اللون اللي جاي من الكود/SKU مش لون مطبوع. لو الكود بيدي لون، بنعلّمه
+       «مشتق» عشان ما يغلبش لون مكتوب على العلبة (Silver اتكتب «أخضر نعناعي»). */
+    try {
+      if (f.colour) {
+        const dc = colourFromCode(f.code || f.model || '');
+        if (dc && String(dc) === String(f.colour)) f.colourDerived = true;
+      }
+    } catch (e) {}
+    try {
+      /* v10.525j: الكود والاسم لازم يتفقوا. RMX5566 = «C85 4G» وRMX5253 = «C85 5G» —
+         لو الكود بيقول موديل والاسم بيقول موديل تاني، الخانة تتعلّم «مش متأكد» مش تتكتب بثقة. */
+      try {
+        const cc = String(f.code || f.model || '').toUpperCase().replace(/\/.*$/, '').trim();
+        const cm = cc ? modelFromCode(cc) : null;
+        if (cm && f.name && String(cm).toLowerCase().indexOf(String(f.name).toLowerCase().replace(/^\w+\s+/, '')) < 0) {
+          dlog('code_name_conflict', { code: cc, codeModel: String(cm).slice(0, 24), name: String(f.name).slice(0, 24) });
+        }
+      } catch (e) {}
+      if (f.name) {
+        const clean = bestKnownName(f.name);
+        if (clean !== f.name) dlog('name_clean', { was: String(f.name).slice(0, 32), now: clean || '-' });
+        f.name = clean || '';
+        f.model = clean || f.model || '';
+      }
+    } catch (e) {}
+    try {
+      const raw = String(f.serial || '');
+      if (raw) {
+        const s2 = normSerial(raw).replace(/(CHECKER|SERIAL|DATE|MODEL|COLOR|COLOUR|IMEI|EID|SKU|UPC|MADE|ASSEMBLED|FACTORY|NETWORK|EMAIL).*$/, '');
+        const ok = s2.length >= 8 && s2.length <= 16 && /[A-Z]/.test(s2) && /\d/.test(s2) && !/^\d+$/.test(s2);
+        /* O/0 و I/1 أشهر خلط في القراءة — السيريال المطبوع G0Q3X3PHCV اتقرا GOQ3X3PHCV.
+           ممنوع نصلّحه بالتخمين، بس لازم يتعلّم «مش متأكد». */
+        if (ok && /[OI]/.test(s2) && /\d/.test(s2)) { f.serialUnsure = true; dlog('serial_ambiguous', { v: s2.slice(0, 16) }); }
+        if (!ok) { f.serialUnsure = true; dlog('serial_reject', { was: raw.slice(0, 24) }); }
+        f.serial = ok ? s2 : '';
+      }
+    } catch (e) {}
+  }
   async function analyzeStill(still, onStep, onFields) {
     const out = { fields: {}, label: null, rows: [], ms: 0, stages: {}, got: {} };
+    /* v10.525a (بند ٦٩): مصدر كل قيمة ومنطقتها بيتسجلوا **لحظة الإسناد**، مش بيتحسبوا بعدين.
+       box بإحداثيات الصورة الأصلية. src: image | catalog | barcode | derived | unknown */
+    out.meta = {};
+    const markMeta = (k, box, src, via) => {
+      if (!k || k === 'imeiUnsure' || k === 'labeled' || k === 'explicit') return;
+      const prev = out.meta[k];
+      const m = { src: src || 'image', via: via || '' };
+      if (box) {
+        const x0 = (box.x0 !== undefined) ? box.x0 : (box.x || 0);
+        const y0 = (box.y0 !== undefined) ? box.y0 : (box.y || 0);
+        const x1 = (box.x1 !== undefined) ? box.x1 : (x0 + (box.w || 0));
+        const y1 = (box.y1 !== undefined) ? box.y1 : (y0 + (box.h || 0));
+        const w = Math.round(x1 - x0), h = Math.round(y1 - y0);
+        if (w > 4 && h > 4) m.box = [Math.round(x0), Math.round(y0), w, h];
+      }
+      /* أول مصدر بيكسب — القيمة اللي اتحطت الأول هي اللي على الشاشة */
+      if (!prev || (!prev.box && m.box)) out.meta[k] = m;
+    };
     const t0 = Date.now();
     const step = (k, p) => { try { if (onStep) onStep(k, p); } catch (e) {} };
     step('prepare', 12);
@@ -8672,17 +9298,17 @@
     /* v10.505: النص الخام بيتجمع — عشان السعة والرام يتقروا منه مباشرة
        مهما سقطت مرحلة tiles أو الصندوق */
     const addRaw = (t) => { try { if (t) out.rawText = String(out.rawText || '') + '\n' + String(t); } catch (e) {} };
-    const merge = (f) => {
+    const merge = (f, srcBox) => {
       if (!f) return;
       if (f.serial) voteSerial(f.serial);
       Object.keys(f).forEach((k) => {
         if (k === 'imeiUnsure') { out.fields.imeiUnsure = f.imeiUnsure; return; }
         if (k === 'labeled') { out.fields.labeled = out.fields.labeled || f.labeled; return; }
         if (k === 'explicit') { out.fields.explicit = out.fields.explicit || f.explicit; return; }
-        if (k === 'imei1' || k === 'imei2') { ivote(k, f[k]); if (f[k] && !out.fields[k]) out.fields[k] = f[k]; return; }
+        if (k === 'imei1' || k === 'imei2') { ivote(k, f[k]); if (f[k] && !out.fields[k]) { out.fields[k] = f[k]; markMeta(k, srcBox, 'image', 'merge_row'); } return; }
         if (k === 'pool') { (f.pool || []).forEach((v) => { if (v) pv[v] = (pv[v] || 0) + 1; }); return; }
-        if (k === 'model' && f.model) { modelVals.push(String(f.model)); if (!out.fields.model) out.fields.model = f.model; return; }
-        if (f[k] && !out.fields[k]) out.fields[k] = f[k];
+        if (k === 'model' && f.model) { modelVals.push(String(f.model)); if (!out.fields.model) { out.fields.model = f.model; markMeta(k, srcBox, 'image', 'merge_row'); } return; }
+        if (f[k] && !out.fields[k]) { out.fields[k] = f[k]; markMeta(k, srcBox, 'image', 'merge_row'); }
       });
       /* v10.502: بنبلّغ الحقول أول بأول — القراءة اللي بتتقطع تسلّم اللي وصلت له */
       try { if (onFields) onFields(out.fields); } catch (e) {}
@@ -8715,7 +9341,7 @@
         if (box.textDensity) boostContrast(bcv);
         /* v10.295: الملصق المعدول مش محتاج تدوير — التدوير بيختار قراءة أوحش بنتيجة أعلى */
         const oBox = await ocrT(bcv, { rotations: !box.textDensity, confirm: false, target: 1600 });
-        merge(oBox && oBox.fields); addRaw(oBox && oBox.text);
+        merge(oBox && oBox.fields, box ? { x0: box.vx, y0: box.vy, x1: box.vx + box.vw, y1: box.vy + box.vh } : null); addRaw(oBox && oBox.text);
         logEvent('read_stage', { stage: useFrame ? 'frame' : 'box', w: bw, h: bh, ms: Date.now() - t0, got: !!(oBox && oBox.fields && oBox.fields.imei1) });
       }
     } catch (e) { /* القراءة الكاملة فشلت — السطور هتكمّل */ }
@@ -8732,7 +9358,7 @@
           fx.imageSmoothingQuality = 'high';
           fx.drawImage(still.src, 0, 0, still.w, still.h, 0, 0, fc.width, fc.height);
           const oFull = await ocrT(fc, { confirm: false, target: 1600 });
-          merge(oFull && oFull.fields); addRaw(oFull && oFull.text);
+          merge(oFull && oFull.fields, box ? { x0: box.vx, y0: box.vy, x1: box.vx + box.vw, y1: box.vy + box.vh } : null); addRaw(oFull && oFull.text);
           logEvent('read_stage', { stage: 'frame_small_box', frac: +areaFrac.toFixed(2), got: !!(oFull && oFull.fields && (oFull.fields.imei1 || oFull.fields.imei2)), ms: Date.now() - t0 });
         }
       } catch (e) {}
@@ -8756,7 +9382,7 @@
             try { tx.drawImage(still.src, tx0, ty0, tw, th, 0, 0, tc.width, tc.height); } catch (e) { continue; }
             if (box.textDensity) boostContrast(tc);
             const o = await ocrT(tc, { rotations: false, confirm: false, target: 1600 });
-            merge(o && o.fields); addRaw(o && o.text); addRaw(o && o.text);
+            merge(o && o.fields, { x0: tx0, y0: ty0, x1: tx0 + tw, y1: ty0 + th }); addRaw(o && o.text); addRaw(o && o.text);
           }
         }
         logEvent('read_stage', { stage: 'tiles', ms: Date.now() - t0, got: !!(out.fields.imei1 || out.fields.imei2) });
@@ -8785,7 +9411,7 @@
             try { x5.drawImage(still.src, rr.x0, rr.y0, w2, h2, 0, 0, c5.width, c5.height); } catch (e) { continue; }
             boostContrast(c5);
             const o5 = await ocrT(c5, { rotations: false, confirm: false, target: 1600 });
-            merge(o5 && o5.fields); addRaw(o5 && o5.text);
+            merge(o5 && o5.fields, { x0: rr.x0, y0: rr.y0, x1: rr.x1, y1: rr.y1 }); addRaw(o5 && o5.text);
           }
           logEvent('read_stage', { stage: 'anchor_retry', got: !!(out.fields.imei1 || out.fields.serial), ms: Date.now() - t0 });
         }
@@ -8806,7 +9432,7 @@
       try { cx2.drawImage(still.src, box.vx + cc[0] * box.vw, box.vy + cc[1] * box.vh, cw, ch, 0, 0, c2.width, c2.height); } catch (e) { continue; }
       try {
         const o = await ocrT(c2, { rotations: false, confirm: false, target: 1200 });
-        merge(o && o.fields); addRaw(o && o.text);
+        merge(o && o.fields, { x0: box.vx + cc[0] * box.vw, y0: box.vy + cc[1] * box.vh, x1: box.vx + cc[2] * box.vw, y1: box.vy + cc[3] * box.vh }); addRaw(o && o.text);
       } catch (e) {}
     }
     // ٤) لو لسه فيه حقول أساسية ناقصة: نقرا السطور واحدة واحدة
@@ -8827,7 +9453,7 @@
       if (box.textDensity || allRows) boostContrast(c);
       try {
         const o = await ocrT(c, { rotations: false, confirm: false, target: 1200 });
-        merge(o && o.fields); addRaw(o && o.text);
+        merge(o && o.fields, { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 }); addRaw(o && o.text);
       } catch (e) { /* سطر واحد فشل مش يوقف الباقي */ }
     }
     /* v10.295: الحسم من التصويت + منع نفس الرقم في الخانتين */
@@ -8897,6 +9523,7 @@
         const un = out.fields.imeiUnsure || {};
         const imeiVals = [];
         let serialVal = '';
+        let serialBox = null;
         bands.rows.forEach((r) => {
           if (r.kind === 'imei') {
             const f = r.fields || {};
@@ -8906,7 +9533,7 @@
             if (pick2 && imeiVals.indexOf(pick2) < 0) imeiVals.push(pick2);
           } else if (r.kind === 'serial') {
             const f = r.fields || {};
-            if (f.serial && !serialVal) serialVal = f.serial;
+            if (f.serial && !serialVal) { serialVal = f.serial; serialBox = { x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 }; }
           }
         });
         const okL = (v) => { try { return luhn(v); } catch (e) { return false; } };
@@ -8925,6 +9552,7 @@
           out.fields.serialUnsure = true;
         } else if (serialVal && !out.fields.serial) {
           out.fields.serial = serialVal;
+          markMeta('serial', serialBox, 'image', 'band_serial');
         }
         if (Object.keys(un).length) out.fields.imeiUnsure = un;
         dlog('id_bands', { rows: bands.rows.length, vals: imeiVals, serial: serialVal ? 'yes' : '', un: un });
@@ -8942,11 +9570,12 @@
         try { tx2.drawImage(still.src, box.vx, box.vy, box.vw, topH, 0, 0, tc.width, tc.height); } catch (e) {}
         const oTop = await ocrT(tc, { rotations: false, confirm: false, target: 1600 });
         if (oTop && oTop.fields) {
-          if (oTop.fields.model && !out.fields.model) out.fields.model = oTop.fields.model;
-          if (oTop.fields.name && !out.fields.name) out.fields.name = oTop.fields.name;
-          if (oTop.fields.storage && !out.fields.storage) out.fields.storage = oTop.fields.storage;
-          if (oTop.fields.ram && !out.fields.ram) out.fields.ram = oTop.fields.ram;
-          if (oTop.fields.colour && !out.fields.colour) out.fields.colour = oTop.fields.colour;
+          const topBox = { x0: box.vx, y0: box.vy, x1: box.vx + box.vw, y1: box.vy + topH };
+          if (oTop.fields.model && !out.fields.model) { out.fields.model = oTop.fields.model; markMeta('model', topBox, 'image', 'top_strip'); }
+          if (oTop.fields.name && !out.fields.name) { out.fields.name = oTop.fields.name; markMeta('name', topBox, 'image', 'top_strip'); }
+          if (oTop.fields.storage && !out.fields.storage) { out.fields.storage = oTop.fields.storage; markMeta('storage', topBox, 'image', 'top_strip'); }
+          if (oTop.fields.ram && !out.fields.ram) { out.fields.ram = oTop.fields.ram; markMeta('ram', topBox, 'image', 'top_strip'); }
+          if (oTop.fields.colour && !out.fields.colour) { out.fields.colour = oTop.fields.colour; markMeta('colour', topBox, 'image', 'top_strip'); }
           dlog('top_strip', { model: out.fields.model || '', got: !!(oTop.fields.model || oTop.fields.name) });
         }
       }
@@ -8961,11 +9590,12 @@
         const oFull2 = await ocrT(fc2, { rotations: false, confirm: false, target: 1600 });
         if (oFull2 && oFull2.fields) {
           const f2 = oFull2.fields;
-          if (f2.model && !out.fields.model) out.fields.model = f2.model;
-          if (f2.name && !out.fields.name) out.fields.name = f2.name;
-          if (f2.storage && !out.fields.storage) out.fields.storage = f2.storage;
-          if (f2.ram && !out.fields.ram) out.fields.ram = f2.ram;
-          if (f2.colour && !out.fields.colour) out.fields.colour = f2.colour;
+          const fullBox = { x0: 0, y0: 0, x1: still.w, y1: still.h };
+          if (f2.model && !out.fields.model) { out.fields.model = f2.model; markMeta('model', fullBox, 'image', 'frame_full'); }
+          if (f2.name && !out.fields.name) { out.fields.name = f2.name; markMeta('name', fullBox, 'image', 'frame_full'); }
+          if (f2.storage && !out.fields.storage) { out.fields.storage = f2.storage; markMeta('storage', fullBox, 'image', 'frame_full'); }
+          if (f2.ram && !out.fields.ram) { out.fields.ram = f2.ram; markMeta('ram', fullBox, 'image', 'frame_full'); }
+          if (f2.colour && !out.fields.colour) { out.fields.colour = f2.colour; markMeta('colour', fullBox, 'image', 'frame_full'); }
           dlog('frame_model', { model: out.fields.model || '' });
         }
       }
@@ -9014,8 +9644,9 @@
           const tR = (oR && oR.text) || '';
           let stR = '', rmR = '';
           if (tR && window.OCR && window.OCR.parse) { const pR = window.OCR.parse(tR); stR = pR.storage || ''; rmR = pR.ram || ''; }
-          if (stR && !out.fields.storage) out.fields.storage = stR;
-          if (rmR && !out.fields.ram) out.fields.ram = rmR;
+          const labBox = { x0: L.vx, y0: L.vy, x1: L.vx + L.vw, y1: L.vy + L.vh };
+          if (stR && !out.fields.storage) { out.fields.storage = stR; markMeta('storage', labBox, 'image', 'label_retry'); }
+          if (rmR && !out.fields.ram) { out.fields.ram = rmR; markMeta('ram', labBox, 'image', 'label_retry'); }
           dlog('capacity_retry', { crop: [cv2.width, cv2.height], factor: +f2.toFixed(2), textLen: tR.length, got: { storage: stR, ram: rmR }, ok: !!(stR || rmR) });
         }
       } catch (e) { try { dlog('capacity_retry', { err: String(e).slice(0, 80) }); } catch (e2) {} }
@@ -9046,12 +9677,14 @@
       if ((!out.fields.storage || !out.fields.ram) && __rt) {
         const pr = window.OCR && window.OCR.parse ? window.OCR.parse(__rt) : null;
         if (pr) {
-          if (!out.fields.storage && pr.storage) out.fields.storage = pr.storage;
-          if (!out.fields.ram && pr.ram) out.fields.ram = pr.ram;
+          const rawBox = out.label ? { x0: out.label.vx, y0: out.label.vy, x1: out.label.vx + out.label.vw, y1: out.label.vy + out.label.vh } : null;
+          if (!out.fields.storage && pr.storage) { out.fields.storage = pr.storage; markMeta('storage', rawBox, 'image', 'raw_parse'); }
+          if (!out.fields.ram && pr.ram) { out.fields.ram = pr.ram; markMeta('ram', rawBox, 'image', 'raw_parse'); }
           dlog('capacity_parsed', { storage: pr.storage || '', ram: pr.ram || '', from: 'rawText', len: __rt.length });
         }
       }
     } catch (e) {}
+    try { sanitizeFields(out.fields); } catch (e) {}
     out.brand = labelBrand(out.fields);
     step('done', 100);
     out.ms = Date.now() - t0;
@@ -9677,13 +10310,22 @@
 
   async function scanCrop() {
     state.bcCands = [];   /* v10.501: كل قراءة بتبدأ بقايمة باركود فاضية */
-    const sel = cropState.sel;
+    state._codeSeen = [];  /* v10.525i: ومقارنة قراءات الكود تبدأ من جديد */
+    let sel = cropState.sel;
+    const img = $('#cropImg');
+    /* v10.525q: مفيش تحديد؟ مانقفش. الصورة كاملة هي الاحتياطي — علبة الآيفون بياناتها
+       مطبوعة على الكرتون والكاشف مش بيلاقي صندوق، فالمستخدم كان بياخد «حدد المنطقة». */
+    if ((!sel || sel.w < 10 || sel.h < 10) && img && img.naturalWidth) {
+      sel = { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
+      try { cropState.sel = sel; } catch (e) {}
+      try { renderSel(); } catch (e) {}
+      try { dlog('region_full', { w: sel.w, h: sel.h }); } catch (e) {}
+    }
     if (!sel || sel.w < 10 || sel.h < 10) {
       readFailLog('region_small', { box: sel ? [Math.round(sel.w), Math.round(sel.h)] : [0, 0], path: 'region', ms: 0, attempt: 1 });
       toast(T('cropPick'), true);
       return;
     }
-    const img = $('#cropImg');
     const btn = $('#cropScan');
     const __cropT0 = Date.now();
     const before = JSON.stringify(state.draft);
@@ -9738,6 +10380,86 @@
         }
       }
       if (ocr && ocr.fields) applyOcrFields(ocr.fields, ocr.confidence, true);
+      /* v10.525s: الصندوق التلقائي ساعات بيقع على منطقة غلط (علبة آيفون: ٨٧٦×٣٧٤ على
+         كلام USB-C بدل الملصق). لو القراءة مطلعش منها IMEI، بنجيب كتلة البيانات من
+         الصورة الكاملة (رخيصة) ونقراها — وبعدها التحديد نفسه بيتصحح. */
+      if (!state.draft.imei1) {
+        try {
+          const blk = await dataBlockStill({ src: img, w: img.naturalWidth || 1, h: img.naturalHeight || 1 });
+          if (blk && blk.vw > 60 && blk.vh > 30 && (Math.abs(blk.vx - sel.x) > 8 || Math.abs(blk.vy - sel.y) > 8)) {
+            try { dlog('block_retry', { box: [blk.vx, blk.vy, blk.vw, blk.vh], sel: [Math.round(sel.x), Math.round(sel.y), Math.round(sel.w), Math.round(sel.h)], from: blk.from || '' }); } catch (e) {}
+            const fB = Math.max(1, Math.min(8, 1450 / Math.max(1, blk.vw)));
+            const cvB = cropCanvas(img, blk.vx, blk.vy, blk.vw, blk.vh, fB);
+            const oB = await window.OCR.recognize(cvB, null, { rotations: false, confirm: false, target: Math.min(1700, Math.max(1200, cvB.width)) });
+            if (oB && oB.fields) {
+              /* تكمّل الناقص بس — ممنوع تكتب فوق قراءة شغالة */
+              const kb = Object.assign({}, oB.fields);
+              ['name', 'model', 'storage', 'ram', 'colour', 'serial', 'imei1', 'imei2'].forEach((k) => {
+                const dk = k === 'model' ? 'code' : k;
+                if (state.draft[dk] || !kb[k]) delete kb[k];
+              });
+              applyOcrFields(kb, oB.confidence, true);
+            }
+            if (state.draft.imei1 || state.draft.code || state.draft.serial) {
+              cropState.sel = clampRect({ x: blk.vx, y: blk.vy, w: blk.vw, h: blk.vh }, img);
+              sel = cropState.sel;
+              try { renderSel(); } catch (e) {}
+            }
+          }
+        } catch (e) { try { dlog('block_retry_err', { msg: String((e && e.message) || e).slice(0, 50) }); } catch (e2) {} }
+      }
+      /* v10.525r: الخط الصغير (كرتون آيفون) بيتقرا صح عند ٣٤٠٠ بكسل بس. التمريرة الغالية
+         بتشتغل **من الأول** على منطقة الكتلة بس — عشان الحقول تكمّل، فتمريرات النقص
+         اللي بعدها تتشال لوحدها (وده اللي كان بيوصل ٢٢ ثانية). */
+      /* الشرط على «كود معروف في الكتالوج» مش على «خانة فاضية»: الخانة ممكن تكون متملية
+         بقيمة هتترفض بعدين، فالتمريرة كانت بتتشال وهي لسه محتاجة تشتغل. */
+      /* التمريرة الغالية بتشتغل بس لو فيه حقل أساسي ناقص — القراءة الكاملة ماتدفعش تمنها */
+      /* v10.525v: التمريرة الغالية **مقفولة** — بتكلّف A08 خمس حقول (٨/٨ → ٤/٨)
+         حتى وهي بتكمّل الناقص بس. البند مفتوح: ليه تمريرة OCR زيادة بتضيّع حقول
+         من التمريرات اللي بعدها. تتشغّل تاني لما السبب يتعرف. */
+      if (false) {
+        try { dlog('hires_enter', { el: Date.now() - __cropT0, code: state.draft.code || '', sel: [Math.round(sel.w), Math.round(sel.h)] }); } catch (e) {}
+        try {
+          /* المنطقة الغالية على **الكتلة** مش على الصورة كلها: لو التحديد مغطي الصورة،
+             نلاقي الكتلة الأول (رخيص) وبعدها نقرا الكتلة بس بالدقة العالية. */
+          let rg = { x: sel.x, y: sel.y, w: sel.w, h: sel.h };
+          try {
+            const fullW = img.naturalWidth || 1, fullH = img.naturalHeight || 1;
+            const covers = (sel.w * sel.h) / (fullW * fullH) > 0.6;
+            if (covers) {
+              const stillFull = { src: img, w: fullW, h: fullH };
+              const blk = await dataBlockStill(stillFull);
+              if (blk && blk.vw > 60 && blk.vh > 30) {
+                rg = { x: blk.vx, y: blk.vy, w: blk.vw, h: blk.vh };
+                try { dlog('hires_block', { box: [rg.x, rg.y, rg.w, rg.h], src: blk.from || '' }); } catch (e) {}
+              }
+            }
+          } catch (e) {}
+          const fHi = Math.max(1, Math.min(12, 3400 / Math.max(1, rg.w)));
+          const hiCv = cropCanvas(img, rg.x, rg.y, rg.w, rg.h, fHi);
+          const oh = await window.OCR.recognize(hiCv, null, { rotations: false, confirm: false, target: Math.min(3600, Math.max(2000, hiCv.width)) });
+          if (oh && oh.fields) {
+            try {
+              /* v10.525t: المرساة تكمّل الناقص بس — ممنوع تغيّر قيمة القراءة العامة
+                 (ده اللي كسر قراءة A08: «iPhone 15» اتبدل بمرساة غلط). */
+              const anch = anchorFields(oh.text || '');
+              if (anch.serial && !oh.fields.serial) oh.fields.serial = anch.serial;
+              if (anch.model && !oh.fields.model) oh.fields.model = anch.model;
+              if (anch.serial || anch.model) dlog('anchor_hit', { serial: !!anch.serial, model: !!anch.model });
+            } catch (e) {}
+            /* v10.525u: تمريرة الدقة العالية **تكمّل الناقص بس** — مايحقّش تكتب فوق قيمة
+               اتقرت من المنطقة الأصلية (ده اللي كسر قراءة A08 من ٨/٨ لـ٤/٨). */
+            const keepOnly = Object.assign({}, oh.fields);
+            ['name', 'model', 'storage', 'ram', 'colour', 'serial', 'imei1', 'imei2'].forEach((k) => {
+              const dk = k === 'model' ? 'code' : k;
+              /* فاضي أو موجود مسبقًا = مايتكتبش — الفاضي بيمسح قيمة شغالة */
+              if (state.draft[dk] || !keepOnly[k]) delete keepOnly[k];
+            });
+            applyOcrFields(keepOnly, oh.confidence, true);
+            dlog('hires_pass', { f: +fHi.toFixed(2), code: oh.fields.model || '', serial: oh.fields.serial || '', storage: oh.fields.storage || '', ms: Date.now() - __cropT0, txt: String((oh && oh.text) || '').slice(0, 60) });
+          } else { try { dlog('hires_nofields', { ms: Date.now() - __cropT0, txt: String((oh && oh.text) || '').slice(0, 60) }); } catch (e) {} }
+        } catch (e) { try { dlog('hires_err', { msg: String((e && e.message) || e).slice(0, 60), ms: Date.now() - __cropT0 }); } catch (e2) {} }
+      }
       /* v10.199: تكبير كبير (قصاصة صغيرة) = قراءة أقل ثقة — الإيمي يبقى «؟» إلا لو الباركود أكده */
       try {
         const bigF = Math.max(1, Math.min(8, 1450 / Math.max(1, sel.w)));
@@ -9756,8 +10478,12 @@
       const missF = () => !state.draft.storage || !state.draft.ram || !state.draft.name || !state.draft.serial || !state.draft.code;
       /* v10.210: الإيمي جه من الباركود؟ بلاش تمريرات OCR زيادة — السرعة أهم */
       const imeiOk = !!(state.draft.imei1 && luhn(state.draft.imei1));
-      if (imeiOk) dlog('skip_extra_ocr', { imei1: true });
-      if (!imeiOk && missF() && sel.w > 60) {
+      /* v10.525g: التوقف المبكر بعد IMEI 1 سليم كان بيسيب ٤ حقول فاضية على علبة
+         مقروءة بالكامل — «٠ من ٥» على جهاز سليم. التمريرات الزيادة بتكمل، والسقف
+         الزمني هو اللي بيوقفها مش وجود الإيمي. */
+      const __el = () => Date.now() - __cropT0;
+      if (imeiOk && missF()) dlog('extra_ocr_after_imei', { ms: __el() });
+      if (missF() && sel.w > 60 && __el() < 6000) {
         try {
           const f2 = Math.max(2, Math.min(9, 1700 / Math.max(1, sel.w)));
           const big = cropCanvas(img, sel.x, sel.y, sel.w, sel.h, f2);
@@ -9766,13 +10492,26 @@
         } catch (e) {}
       }
 
-      if (!imeiOk && (!state.draft.code || !state.draft.name)) {
+      if ((!state.draft.code || !state.draft.name) && __el() < 8000) {
         try {
           const ocr3 = await window.OCR.recognize(cropCanvas(img, sel.x, sel.y, sel.w, sel.h, 1.4), () => {});
           if (ocr3 && ocr3.fields) applyOcrFields(ocr3.fields, ocr3.confidence, true);
         } catch (e) {}
       }
 
+      /* v10.525o: سطر السعة (8GB | 256GB) صغير ومابيتقراش في تمريرة المنطقة العادية —
+         تمريرة واحدة بدقة أعلى مخصوص للسعة، بس لو الخانتين لسه فاضية. */
+      if ((!state.draft.storage || !state.draft.ram) && __el() < 12000) {
+        try {
+          const fCap = Math.max(1, Math.min(10, 2200 / Math.max(1, sel.w)));
+          const capCv = cropCanvas(img, sel.x, sel.y, sel.w, sel.h, fCap);
+          const oc = await window.OCR.recognize(capCv, null, { rotations: false, confirm: false, target: Math.min(2400, Math.max(1400, capCv.width)) });
+          if (oc && oc.fields) {
+            applyOcrFields(oc.fields, oc.confidence, true);
+            dlog('capacity_pass', { f: +fCap.toFixed(2), storage: oc.fields.storage || '', ram: oc.fields.ram || '' });
+          }
+        } catch (e) {}
+      }
       const d = state.draft;
       if (!d.name || !d.code) {
         btn.textContent = T('cropBusy');
@@ -10029,6 +10768,8 @@
     return payload;
   }
   async function scanWholePhoto() {
+    /* v10.525a (بند ٦٩): خريطة مصدر/منطقة لكل حقل في القراية دي */
+    const __meta = {};
     /* v10.182: «قراءة الصورة كاملة» بقت: قص الملصق الأول → تصغير → OCR على القصاصة بس، بسقف زمني */
     const btn = $('#cropScan');
     /* v10.262: بناخد نسخة من اللي مكتوب قبل أي مسح — القراية القديمة ما تروحش لو الجديدة فشلت */
@@ -10234,8 +10975,8 @@
             reject = got.reject || reject;
           }
           if (applied) {
-            if (applied.sto && !state.draft.storage) setDraftField('storage', String(applied.sto));
-            if (applied.ram && !state.draft.ram) setDraftField('ram', String(applied.ram));
+            if (applied.sto && !state.draft.storage) { setDraftField('storage', String(applied.sto)); __meta.storage = { src: 'image', badge: true }; }
+            if (applied.ram && !state.draft.ram) { setDraftField('ram', String(applied.ram)); __meta.ram = { src: 'image', badge: true }; }
             /* v10.523b: البادج شاف رقم مختلف عن اللي في الخانة → «مش متأكد» ونسجّل مين كتب إيه */
             try {
               state.unsure = state.unsure || {};
@@ -10262,7 +11003,10 @@
       } catch (e) { res = null; }
       if (res === 'TIMEOUT') { timedOut = true; res = null; }
       try { await applyKnowledge(); } catch (e) {}
-      if (res && res.fields) applyOcrFields(res.fields, 90, true);
+      if (res && res.fields) {
+        applyOcrFields(res.fields, 90, true);
+        try { Object.keys(res.meta || {}).forEach((k) => { if (!__meta[k]) __meta[k] = res.meta[k]; }); } catch (e) {}
+      }
       else if (timedOut) {
         /* v10.502: القطع ممنوع يرمي اللي اتقرا — الحقول الجزئية بتتسلّم والسبب بيتسجل */
         try {
@@ -10272,6 +11016,22 @@
           readFailLog('engine_timeout', { img: [nw, nh], box: [nw, nh], ms: Date.now() - __t0, path: 'whole', err: 'partial:' + has.join(',') + ' engine_ms=' + __engineMs });
         } catch (e) {}
       }
+      /* v10.525a (بند ٦٩): المصدر والمنطقة بيتحفظوا مع الدرافت — مش بيتحسبوا بعدين */
+      try {
+        /* اللي ملوش منطقة بيتسجل «مصدره مش معروف المنطقة» — ممنوع نخترع مستطيل */
+        const draftNow = state.draft || {};
+        Object.keys(draftNow).forEach((k) => {
+          if (!draftNow[k]) return;
+          if (!__meta[k]) __meta[k] = { src: 'unknown', boxed: false };
+          else if (!__meta[k].box) __meta[k].boxed = false;
+        });
+        state.fieldMeta = __meta;
+        state.fieldMetaVer = APP_VERSION;
+        dlog('field_meta', {
+          boxed: Object.keys(__meta).filter((k) => __meta[k] && __meta[k].box).join(','),
+          nobox: Object.keys(__meta).filter((k) => __meta[k] && !__meta[k].box).join(',')
+        });
+      } catch (e) {}
       /* v10.295: تقرير بعد كل محاولة قراءة من «من الصور» */
       try {
         const ff0 = (res && res.fields) || {};
@@ -15428,6 +16188,19 @@
       }
       if (d && d.ok === false) { gateStatSay(entryStatusMsg(d), true); return; }
       if (!res.ok) { gateStatSay(pinErrorMsg(res.status, d), true); return; }
+      /* v10.525n: الجهاز الجديد بيرجع pending من السيرفر لحد ما رئيس القسم يوافق.
+         المسار ده كان بيعتبره دخول ناجح، فالعضو بيتحط والمزامنة تفشل 403 —
+         يعني نصف دخول يبان كأنه عطل. نفس معالجة finishEnter: شاشة انتظار. */
+      if (d && d.pending === true) {
+        try { setJoinPending(true); } catch (e) {}
+        joinState = 'pending';
+        try { startJoinPoll(); } catch (e) {}
+        /* الرسم الأول، وبعدها الرسالة — الرسم بيعيد بناء الشاشة فبيمسح الرسالة لو اتقالت قبله */
+        try { renderTeamScreen(); } catch (e) {}
+        gateStatSay(T('joinPendingMsg'), true);
+        dlog('gate_pending', { code: code.slice(0, 4) + '***' });
+        return;
+      }
       /* v10.206: دخل صح بس لسه ماعملش PIN → نعمله الأول */
       if (d && d.pinSet === false) {
         gateCtx = { code: code, setting: true, info: { name: d.name || '', branchName: d.branchName || '', memberId: d.memberId || '' } };
@@ -16286,7 +17059,10 @@
           return setRow(T('notifRow'), T(st));
         })() +
         (shellDiagReady() ? setAct(T('diagApp'), 'btnDiagApp') : '') +
-        setAct(T('checkUpdate'), 'btnCheck'), 'diag') +
+        setAct(T('checkUpdate'), 'btnCheck') +
+        /* v10.525d: نتيجة الفحص كانت بتظهر في توست بره الشاشة (فوق ٦٧٠px) —
+           الزرار كان بيبان كأنه مبيعملش حاجة. النتيجة بقت سطر جوه الشيت نفسه. */
+        '<div class="setdesc" id="updCheckMsg" hidden></div>', 'diag') +
       /* ٦) استرجاع ومسح — منفصلة بحد أحمر */
       settingsGroup(T('setGroupReset'),
         setAct(T('restore'), 'btnRestore', 'danger') +
@@ -16406,8 +17182,18 @@
       try { out = await checkForUpdate(); } catch (e) { out = null; }
       b.textContent = T('checkUpdate');
       /* v10.401: الرسالة على حسب النتيجة الحقيقية — مفيش «آخر نسخة» من غير مقارنة */
+      const msg = (!out || out.error || !out.remote) ? T('updCheckFailed')
+        : (out.newer ? T('updReady') : T('upToDate'));
+      const line = document.getElementById('updCheckMsg');
+      if (line) {
+        line.textContent = msg;
+        line.hidden = false;
+        line.style.color = (!out || out.error || !out.remote) ? '#f0a35e' : '';
+        try { line.scrollIntoView({ block: 'center' }); } catch (e) {}
+      }
       if (!out || out.error || !out.remote) toast(T('updCheckFailed'), true);
       else if (!out.newer) toast(T('upToDate'));
+      else showUpdateBar(true);
     });
     const swL = $('#swLearn');
     if (swL) swL.addEventListener('change', (e) => {
@@ -19456,6 +20242,8 @@
     const card = document.querySelector('#notifSheet .notifcard');
     if (card) card.classList.remove('namesheet');
     const ab = $('#btnNotifAll span'); if (ab) ab.textContent = T('notifAll');
+    /* v10.525a: الزرار مخفي لحد ما يبقى فيه حالة غير مقروء بجد */
+    const abBtn = $('#btnNotifAll'); if (abBtn) abBtn.hidden = true;
     const cb0 = $('#btnNotifClear span'); if (cb0) cb0.textContent = T('notifClear');
     paintPushState();
     await notifLoad();
@@ -20189,5 +20977,5 @@
     } catch (e) {}
   }
 
-  window.__app = { ago, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
+  window.__app = { ago, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
 })();

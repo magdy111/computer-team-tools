@@ -457,7 +457,9 @@
     <h3 id="notifTitle">التنبيهات</h3>
     <div class="notifacts">
       <button class="btn ghost" id="btnPushOn" type="button"><span id="btnPushOnLbl">شغّل الإشعارات</span></button>
-      <button class="btn ghost" id="btnNotifAll" type="button"><span id="btnNotifAllLbl">تحديد الكل كمقروء</span></button>
+      <!-- v10.525a: «تحديد الكل كمقروء» اتشال — زرار معطّل دايمًا (مفيش حالة غير مقروء) = زرار بيكدب.
+           يرجع بس لو الحالة دي بقى لها معنى. -->
+      <button class="btn ghost" id="btnNotifAll" type="button" hidden><span id="btnNotifAllLbl">تحديد الكل كمقروء</span></button>
       <button class="btn ghost danger" id="btnNotifClear" type="button"><span id="btnNotifClearLbl">مسح الكل</span></button>
     </div>
     <div class="notifstate" id="notifState" hidden></div>
@@ -494,7 +496,7 @@
   <div class="sheet-backdrop" data-close></div>
   <div class="detail-card brcard">
     <div class="nsgrip" aria-hidden="true"></div>
-    <h3 id="brRenameTitle">تعديل الفرع</h3>
+    <h3 id="brRenameTitle">إعادة تسمية الفرع</h3>
     <div class="mfield"><label id="brRenameLbl">اسم الفرع</label><input id="brRenameIn" type="text" autocomplete="off"></div>
     <div class="admstat" id="brRenameStat" hidden></div>
     <button class="btn primary" id="brRenameOk" type="button"><span id="brRenameOkLbl">حفظ</span></button>
@@ -606,17 +608,38 @@
       </div>
 </div>
 
+<!-- v10.525b: شيت قراية الحقل من رسمة المستخدم (إطار ٢) -->
+<div class="fcsheet" id="fcSheet" hidden>
+  <div class="fcbd" data-fcclose></div>
+  <div class="fccard">
+    <div class="fchead"><b id="fcTitle">قراءة الأرقام</b><button type="button" class="fcx" id="fcClose" aria-label="إغلاق">&times;</button></div>
+    <div class="fcimgwrap" id="fcImgWrap">
+      <img id="fcImg" alt="">
+      <canvas id="fcCanvas"></canvas>
+    </div>
+    <div class="fchint" id="fcHint">ارسم على الجزء اللي فيه الرقم — القراية تبدأ من المستطيل.</div>
+    <div class="fcbtns">
+      <button type="button" class="btn ghost" id="fcClear">امسح المنطقة</button>
+      <button type="button" class="btn primary" id="fcRead">تمام، اقرأ من هنا</button>
+    </div>
+    <div class="fccard2" id="fcCard" hidden>
+      <div class="fccardtop"><span class="fcval" id="fcVal"></span><span class="fcsrc" id="fcSrc"></span></div>
+      <div class="fcempty" id="fcEmpty" hidden></div>
+      <div class="fcbtns2"><button type="button" class="btn ghost" id="fcRetry" hidden>حاول تاني</button><button type="button" class="btn ghost" id="fcEdit" hidden>عدّل الرقم</button></div>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/i18n.js?v=524"></script>
-<script src="js/db.js?v=524"></script>
-<script src="js/label.js?v=524"></script>
-<script src="js/xlsx.js?v=524"></script>
-<script src="js/scan.js?v=524"></script>
-<script src="vendor/bwip-qr.min.js?v=524"></script>
-<script src="vendor/qr.min.js?v=524"></script>
-<script src="js/brands.js?v=524"></script>
-<script src="js/ocr.js?v=524"></script>
-<script src="js/app.js?v=524"></script>
+<script src="js/i18n.js?v=525"></script>
+<script src="js/db.js?v=525"></script>
+<script src="js/label.js?v=525"></script>
+<script src="js/xlsx.js?v=525"></script>
+<script src="js/scan.js?v=525"></script>
+<script src="vendor/bwip-qr.min.js?v=525"></script>
+<script src="vendor/qr.min.js?v=525"></script>
+<script src="js/brands.js?v=525"></script>
+<script src="js/ocr.js?v=525"></script>
+<script src="js/app.js?v=525"></script>
 </body>
 </html>
