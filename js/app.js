@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.510';
+  const APP_VERSION = 'v10.511';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -8605,8 +8605,8 @@
       const __rt = String(out.rawText || '');
       const __snips = [];
       try {
-        const re = /(GB|TB)/gi; let m2;
-        while ((m2 = re.exec(__rt)) && __snips.length < 4) {
+        const re = /(\d{2,4}\s*[+tGgBb%]|GB|TB)/g; let m2;
+        while ((m2 = re.exec(__rt)) && __snips.length < 6) {
           __snips.push(__rt.slice(Math.max(0, m2.index - 24), Math.min(__rt.length, m2.index + 26)).replace(/\s+/g, ' '));
         }
       } catch (e) {}
@@ -9679,6 +9679,37 @@
       let codes = [];
       try { codes = await __bcP; } catch (e) { codes = []; }
       if (codes && codes.length) { handleCodes(codes); }
+      /* v10.511: الباركود مرساة الملصق المطبوع — بنقص شريط واسع حواليه من الصورة الأصلية،
+         نكبّره، ونقراه لوحده قبل أي نص من الصورة الكاملة. السعة واللون والكود من هنا. */
+      try {
+        const __pos = (Scanner.lastPositions && Scanner.lastPositions()) || [];
+        if (codes && codes.length && __pos.length && window.OCR) {
+          const cy = Number(__pos[0].cy || 0);
+          const bandH = Math.round(nh * 0.28);
+          const y0 = Math.max(0, Math.round(cy - bandH * 0.65));
+          const hh = Math.min(nh - y0, bandH);
+          const fA = Math.min(3, Math.max(1.5, 1600 / Math.max(1, nw)));
+          const cvA = cropCanvas(im, 0, y0, nw, hh, fA);
+          const oA = await window.OCR.recognize(cvA, null, { rotations: false, confirm: false, target: Math.min(1800, Math.max(1200, cvA.width)) });
+          const tA = (oA && oA.text) || '';
+          if (tA) {
+            const pA = window.OCR.parse ? window.OCR.parse(tA) : null;
+            if (pA) {
+              const setIf = (k, v) => { if (v && !state.draft[k]) setDraftField(k, String(v)); };
+              setIf('storage', pA.storage);
+              setIf('ram', pA.ram);
+              if (pA.colour && !state.draft.colour) setDraftField('colour', pA.colour);
+              if (pA.model && !state.draft.code && codeKnown(pA.model)) setDraftField('code', pA.model);
+              if (pA.imei1 && !state.draft.imei1) setDraftField('imei1', pA.imei1);
+              if (pA.imei2 && !state.draft.imei2) setDraftField('imei2', pA.imei2);
+              if (pA.serial && !state.draft.serial) setDraftField('serial', pA.serial);
+              if (pA.name && !state.draft.name) setDraftField('name', pA.name);
+            }
+            dlog('label_anchor_ocr', { crop: [cvA.width, cvA.height], y: y0, factor: +fA.toFixed(2), textLen: tA.length,
+              got: { storage: (pA && pA.storage) || '', ram: (pA && pA.ram) || '', colour: (pA && pA.colour) || '', model: (pA && pA.model) || '' } });
+          }
+        }
+      } catch (e) { try { dlog('label_anchor_ocr', { err: String(e).slice(0, 80) }); } catch (e2) {} }
       /* v10.295: تأكيد المواصفات (الرام بتضيع في مسار «من الصور») */
       try {
         const ff = (res && res.fields) || {};
