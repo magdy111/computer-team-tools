@@ -75,6 +75,14 @@
       return guard((async () => {
         const st = await tx('readonly');
         const rows = await wrap(st.getAll());
+        /* v10.613 (REG-287): صيغة IMEI واحدة في كل مكان — أي رقم قديم متخزن
+           بمسافات أو شرطات بيتقرا أرقام لاتينية متصلة. القراية بس، التخزين مايتغيرش. */
+        const clean = (v) => String(v == null ? '' : v).replace(/[^0-9]/g, '');
+        (rows || []).forEach((r) => {
+          if (!r) return;
+          if (r.imei1 != null && r.imei1 !== '') r.imei1 = clean(r.imei1);
+          if (r.imei2 != null && r.imei2 !== '') r.imei2 = clean(r.imei2);
+        });
         return (rows || []).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
       })(), 'idb_all_timeout');
     },
