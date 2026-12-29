@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.576';
+  const APP_VERSION = 'v10.577';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4436,6 +4436,21 @@
   function updateCounts() {
     try { wireFieldTools(); } catch (e) {}
     /* v10.575: «صحّح» يظهر بس لما فيه لون، وخانة اللون قراية/شيبس مش كتابة */
+    /* v10.577 (قرار ٨:٣٦): قبل الدخول مفيش بنود إدارة خالص، وبعد الدخول تظهر
+       لصاحب الصلاحية بس. الشريط بيوري التابات بس، والعنوان بيتغير حسب الدور.
+       الحماية الحقيقية على السيرفر — الواجهة متعرضش اللي مالوش صلاحية بيه. */
+    try {
+      let __m = null;
+      try { __m = (typeof myMember === 'function') ? myMember() : null; } catch (e) {}
+      const __isOwner = !!(__m && (__m.ownerMember === true || __m.isOwner === true));
+      const __role = String((__m && (__m.role || '')) || '');
+      const __adminOk = !!__m && (__isOwner || __role === 'owner' || __role === 'admin');
+      document.querySelectorAll('#dnav .dnav-i').forEach((el) => { el.style.display = __adminOk ? '' : 'none'; });
+      const __sub = $('#dnavSub');
+      if (__sub) {
+        __sub.textContent = !__m ? 'التنقل' : (__isOwner ? 'لوحة الإدارة' : (__role === 'admin' ? 'إدارة' : 'عضو'));
+      }
+    } catch (e) {}
     try {
       const __c = String((state.draft || {}).colour || '').trim();
       const __fb = $('#btnFixColour');
