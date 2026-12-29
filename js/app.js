@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.534';
+  const APP_VERSION = 'v10.535';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -5771,6 +5771,9 @@
     catch (e) { try { toast(T('btnSaved')); } catch (e2) {} }
     renderList();
     renderSend();
+    /* v10.535: السجل بيترفع بعد الحفظ بثانية ونص بدل ما يستنى دورة الـ٦٠ ثانية —
+       عشان لو التطبيق اتمسح أو الاختصار اتشال، اللي اتحفظ يبقى على السيرفر مش على الجهاز بس. */
+    try { if (deviceLinked()) setTimeout(() => { try { syncNow(null, null, true); } catch (e) {} }, 1500); } catch (e) {}
     /* v10.530t: بعد الحفظ ممنوع تسعة خانات فاضية قدام العضو. اللي اتحفظ بيفضل معروض،
        وزرار الحفظ بيتقفل ويقول «اتحفظ ✓»، والقراية الجديدة هي اللي بتفضّي الشاشة.
        (كاميرا شغالة = نرجع للكاميرا زي الأول، لأن ده مسار التصوير المتتابع.) */
@@ -5823,10 +5826,35 @@
   }
   /* v10.382: «سجلاتي» بتتعرف بأكتر من علامة — بعد تسجيل الخروج/إعادة التثبيت
      الـdeviceId بيتغير، فالسجلات القديمة كانت بتختفي من صاحبها */
+  /* v10.535 (طلب مجدي ٢٩/١٢: محدش يخسر داتا): بعد مسح التطبيق/الاختصار وإعادة التنصيب
+     الـdeviceId بيبقى جديد، فسجلات الأجهزة القديمة كانت بتخرج من «سجلاتي» وتفضل موجودة
+     على السيرفر ومش ظاهرة لصاحبها. أجهزة العضو بتيجي مع كل /pull في out.devices
+     (deviceId + memberId + owner)، فبنعتبر أي جهاز مربوط بعضويتي جهازي. */
+  let myDevCache = { key: '', set: null };
+  function myDeviceIds() {
+    const m = myMember() || {};
+    let key = '';
+    try { key = String(m.memberId || '') + '|' + String(deviceId()) + '|' + String((localStorage.getItem('dl.members') || '').length); } catch (e) { key = ''; }
+    if (myDevCache.set && myDevCache.key === key) return myDevCache.set;
+    const set = new Set();
+    try { const dev = deviceId(); if (dev) set.add(String(dev)); } catch (e) {}
+    try {
+      const mid = String(m.memberId || '');
+      const names = [m.name, m.owner, m.nameEn].filter(Boolean).map(String);
+      (membersCache() || []).forEach((x) => {
+        if (!x || !x.deviceId) return;
+        const sameMember = !!mid && String(x.memberId || '') === mid;
+        const sameName = names.length > 0 && names.indexOf(String(x.owner || x.name || '')) >= 0;
+        if (sameMember || sameName) set.add(String(x.deviceId));
+      });
+    } catch (e) {}
+    myDevCache = { key: key, set: set };
+    return set;
+  }
   function isMyRecord(d) {
     if (!d) return false;
-    const dev = deviceId();
-    if (!d.deviceId || (dev && d.deviceId === dev)) return true;
+    if (!d.deviceId) return true;
+    try { if (myDeviceIds().has(String(d.deviceId))) return true; } catch (e) {}
     try {
       const m = myMember() || {};
       const ids = [m.memberId, m.name, m.owner, m.nameEn].filter(Boolean).map(String);
@@ -6461,9 +6489,10 @@
     /* v10.472: عمودان للعضو اللي سجّل الجهاز بعد التاريخ (قرار مجدي) */
     /* v10.523: الشيت زي ما مجدي عرّفه بالظبط — ١٠ أعمدة. باركود ستيكر المحل مش هنا،
        مكانه سجل الجهاز وتفاصيله؛ لو طلبه في الشيت بعدين يبقى سطر شغل واحد. */
-    /* v10.534 (قرار مجدي ٢٩/١٢): الهيدرات عربي — «كود الموظف» مش «Member Code».
-       اسم الملف يفضل إنجليزي (قرار قديم ثابت). */
-    return ['الموديل', 'المساحة/الرام', 'اللون', 'IMEI 1', 'IMEI 2', 'السيريال', 'الباركود', 'التاريخ', 'العضو', 'كود الموظف'];
+    /* v10.535 (قرار مجدي ٢٩/١٢ — بعد قرار معاكس في نفس اليوم): الشيت **كله إنجليزي**
+       مهما كانت لغة الواجهة، وعمود كود الموظف اسمه Employee Code مش Member Code.
+       اسم الملف إنجليزي برضه. */
+    return ['Model', 'Storage/RAM', 'Color', 'IMEI 1', 'IMEI 2', 'Serial', 'Barcode', 'Date', 'Member', 'Employee Code'];
   }
   /* كود العضو اللي سجّل السجل — لو مش معروف يفضل فاضي (ممنوع تخمين) */
   function memberCodeOf(d) {
@@ -12326,6 +12355,7 @@
       createdAt: r.createdAt ? new Date(Number(r.createdAt)).toISOString() : new Date(Number(r.updatedAt) || Date.now()).toISOString(),
       updatedAt: Number(r.updatedAt) || 0,
       savedBy: r.savedBy || '',
+      memberId: r.memberId || '',
       deviceId: r.deviceId || '',
       modelStatus: r.modelStatus || '',
       deleted: false,
@@ -12834,6 +12864,7 @@
     let __scopeBefore = 'mine';
     try { __scopeBefore = recScopeAllowed(); } catch (e) {}
     try { setTimeout(() => { try { paintBell(); notifUnread().catch(() => {}); } catch (e) {} }, 60); } catch (e) {} localStorage.setItem('dl.member', JSON.stringify(m || null));
+    try { myDevCache = { key: '', set: null }; } catch (e) {}
     try { syncSessionClass(); } catch (e) {}
     try {
       if (recScopeAllowed() !== __scopeBefore) {
@@ -13233,9 +13264,17 @@
     if (statusEl) statusEl.textContent = T('syncWorking');
     try {
       const hadState = !!pullCursor() || Number(cfg.since) > 0;
+      /* v10.535: لو العضو اللي داخل غير آخر عضو على الجهاز (جهاز مشترك أو حساب اتغيّر)
+         الكيرسور بيبقى واقف في نص الشريط، فسجلاته القديمة ما بتنزلش. أول دخول لعضو
+         جديد = سحب كامل من الأول. */
+      let meId = '';
+      try { meId = String((myMember() || {}).memberId || ''); } catch (e) {}
+      let prevMeId = '';
+      try { prevMeId = localStorage.getItem('dl.lastMemberId') || ''; } catch (e) {}
+      const identityChanged = !!meId && meId !== prevMeId;
       /* v10.396: السحب الأول وبعده الدفع — التصحيح اللي اتعمل على السيرفر لازم يوصل قبل
          أي دفع، وإلا النسخة المحلية القديمة بتغطّيه */
-      const out = await pullAll(code);
+      const out = await pullAll(code, identityChanged ? { full: true } : undefined);
       const pulled = await applyPulled(out.records, hadState);
       const pushed = await pushDirty(code, cfg);
       if (Array.isArray(out.devices)) setMembersCache(out.devices);
@@ -13247,6 +13286,7 @@
       if (out.you && !out.you.memberId && !myMember()) setJoinPending(true);
       const stamp = new Date().toISOString();
       localStorage.setItem('dl.lastSync', stamp);
+      try { if (meId) localStorage.setItem('dl.lastMemberId', meId); } catch (e) {}
       /* v10.385: المزامنة نجحت — أي خطأ في رسم الواجهة بعد كده ميفشّلش المزامنة */
       try { if (statusEl) statusEl.textContent = T('syncDone', { p: num(pulled), u: num(pushed), t: stamp.slice(11, 16) }); } catch (e) {}
       try { syncStateSet('ok'); } catch (e) {}
@@ -13343,7 +13383,7 @@
   function membersCache() {
     try { return JSON.parse(localStorage.getItem('dl.members') || '[]') || []; } catch (e) { return []; }
   }
-  function setMembersCache(list) { localStorage.setItem('dl.members', JSON.stringify((list || []).slice(0, 20))); }
+  function setMembersCache(list) { localStorage.setItem('dl.members', JSON.stringify((list || []).slice(0, 20))); try { myDevCache = { key: '', set: null }; } catch (e) {} }
 
   /* v10.491 (تصميم-٣١): صياغة عربية سليمة — «قبل يوم» مش «قبل 1 يوم» */
   function agoAr(n, one, two, few, many) {
@@ -14460,7 +14500,9 @@
     barcode_map_delete: 'admActMapDel', error_log_delete: 'admActErrDel', corrections_delete: 'admActCorrDel',
     /* v10.226: أحداث الطلبات والأجهزة والإشعارات */
     member_request_create: 'admActReqCreate', member_request_update: 'admActReqUpdate',
-    member_request_seen: 'admActReqSeen', device_bind: 'admActDeviceBind', notifications_delete: 'admActNotifDel'
+    member_request_seen: 'admActReqSeen', device_bind: 'admActDeviceBind', notifications_delete: 'admActNotifDel',
+    /* v10.535: أحداث السيرفر الجديدة كانت بتطلع بنص خام في شاشة النشاط */
+    test_admin_code_use: 'admActTestCodeUse', test_admin_code_generate: 'admActTestCodeGen'
   };
   /* أي مفتاح جديد مالوش ترجمة يتعرض بنص مفهوم، مش خام */
   function actLabel(k) {
@@ -16427,10 +16469,19 @@
   /* تاب الفريق مقفول ورا كود الموظف لحد ما الجهاز يدخل */
   function teamGateNeeded() { return !myMember(); }
 
+  /* v10.535: أي سجل على الجهاز قبل الدخول بحساب = على الجهاز بس. لازم يتقال صريح. */
+  function localOnlyNote() {
+    let n = 0;
+    try { n = (state.devices || []).filter(d => !d.deleted).length; } catch (e) { n = 0; }
+    if (!n) return '';
+    return '<div class="soon" id="gateLocal" style="color:#f0b429">' + esc(T('gateLocalOnly', { n: num(n) })) + '</div>';
+  }
   function teamGateHtml() {
     return '<div class="card" id="teamGate"><div class="card-title">' + esc(T('gateTitle')) + '</div>' +
       '<div class="soon">' + esc(T('gateNote')) + '</div>' +
       '<div class="mfield" style="margin-top:10px"><label>' + esc(T('joinEmpShort')) + '</label><input id="gateCode" type="text" autocomplete="off" dir="ltr" placeholder="EMP-0000"></div>' +
+      '<div class="soon" id="gateSafe">' + esc(T('gateDataSafe')) + '</div>' +
+      localOnlyNote() +
       '<div class="admstat" id="gateStat" hidden></div>' +
       '<button class="btn primary" id="gateGo" type="button"><span>' + esc(T('gateGo')) + '</span></button>' +
       '</div>';

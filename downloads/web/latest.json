@@ -1,18 +1,18 @@
 {
- "version": "v10.534",
- "sha256": "707f5d09c84663ae15d87b9a18c95b183bc49e0474cf85ab9c21e9d7b241d933",
- "size": 6095548,
- "count": 72,
+ "version": "v10.535",
+ "sha256": "aab231440874719124ca33ac29e247c4b766f5b7064a6e82aa939836fa4fdfbc",
+ "size": 6460062,
+ "count": 74,
  "files": [
   {
    "path": "PERMANENT-ITEMS.md",
-   "size": 30615,
-   "sha256": "7da95f2221f7c7b536be5f6b8bb64318007b3e933baf2b10e3964d50065a5450"
+   "size": 31746,
+   "sha256": "e018877aba1a0629aedd7cc84612f5c05e951478ce87579fe2a22b94d4734a61"
   },
   {
    "path": "app-version.json",
    "size": 71,
-   "sha256": "522404efb1ce4c774a816611d25c270c51b577ef6d6bc0b9a46cf1e55dc70e6c"
+   "sha256": "30fea94d18a2302ffd3a03bbdb7833df0b3eeff1d7990b74f6b3e15b9bbad827"
   },
   {
    "path": "assets/patch.json",
@@ -202,12 +202,17 @@
   {
    "path": "index.html",
    "size": 44309,
-   "sha256": "3de4fef22ca087e4f96e5abe62a5bcda102f8ad58c9c7bdf6e632eef06c5ed7c"
+   "sha256": "e3b85ca529a54f226f80fd8682c17c6711fd6f241b4230763799b90b9a9a2d71"
   },
   {
    "path": "js/app.js",
-   "size": 1173438,
-   "sha256": "30366fc4e5dfca7598648f00e401f979e8d88682c51653adafa9d3b9d8316b92"
+   "size": 1177087,
+   "sha256": "247c07cc745385a147e56cfcc380c458ecaaadc6b9a1cc6aeff2a53faa60cd50"
+  },
+  {
+   "path": "js/app.js.orig",
+   "size": 1173692,
+   "sha256": "a596e7cb5f64645e7d9dd88fe3be5bc134de1c765249e091e71c01c96bf311a8"
   },
   {
    "path": "js/bcworker.js",
@@ -226,8 +231,13 @@
   },
   {
    "path": "js/i18n.js",
-   "size": 143860,
-   "sha256": "0a27eac07c1c707a795a5a3e57cf2dffb1b971093258fe7f3de0271b8154d6f3"
+   "size": 145242,
+   "sha256": "5487d183acdee44be5fd4401f77929e4cacb4818bd4d2b96ec7ef28887d1a210"
+  },
+  {
+   "path": "js/i18n.js.orig",
+   "size": 144091,
+   "sha256": "a34d104bc6675a68141d0579c9076c9c3d7d43525ffcd1166e085e3657c5453b"
   },
   {
    "path": "js/label.js",
@@ -262,7 +272,7 @@
   {
    "path": "sw.js",
    "size": 6982,
-   "sha256": "e880eaaceb6e3aa6e1d38925be83f9ef7559a7a4da83fcc7b2114ae6c579eb2a"
+   "sha256": "302d38e54d74ab82fc4711d773ea56aaddd50088218d67070a4bcf685d69487e"
   },
   {
    "path": "tac/apple.json",
@@ -407,10 +417,12 @@
   "icons/icon-maskable-512.png",
   "index.html",
   "js/app.js",
+  "js/app.js.orig",
   "js/bcworker.js",
   "js/brands.js",
   "js/db.js",
   "js/i18n.js",
+  "js/i18n.js.orig",
   "js/label.js",
   "js/ocr.js",
   "js/scan.js",
