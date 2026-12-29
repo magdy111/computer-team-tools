@@ -95,7 +95,7 @@ input:focus{outline:none}
 .vrow b{font-size:13px;font-weight:700;font-family:var(--mono);direction:ltr}
 
 /* ---------- layout ---------- */
-main{padding:0 var(--pad) calc(96px + var(--safe-b));max-width:560px;margin:0 auto}
+main{padding:0 var(--pad) calc(var(--tabH) + 16px + var(--safe-b));max-width:560px;margin:0 auto}
 .screen{display:flex;flex-direction:column;gap:var(--gap)}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 
@@ -390,20 +390,25 @@ main{padding:0 var(--pad) calc(96px + var(--safe-b));max-width:560px;margin:0 au
 /* v10.400: الشريط السفلي ممنوع يستقبل لمس وهو فيه شيت مفتوح */
 body.modal-open .tabbar{pointer-events:none}
 .setseg button{position:relative;z-index:1}
+/* v10.523 (بند التصميم ٤٨): الشريط السفلي واحد على كل الشاشات وكل العروض.
+   قاعدة واحدة للارتفاع والحشو والحد — مفيش استثناءات في أي media query. */
 .tabbar{
   position:fixed;bottom:0;inset-inline:0;z-index:30;
-  display:flex;justify-content:center;gap:6px;
-  padding:8px var(--pad) calc(8px + var(--safe-b));
-  background:linear-gradient(to top,rgba(10,14,18,.98),rgba(10,14,18,.88) 70%,rgba(10,14,18,0));
+  display:flex;justify-content:center;align-items:center;gap:6px;
+  height:calc(var(--tabH) + var(--safe-b));box-sizing:border-box;
+  padding:var(--tabPad) 16px calc(var(--tabPad) + var(--safe-b));
+  background:var(--bg);
+  border-top:1px solid var(--tabLine);
   backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
 }
 .tab{
-  flex:1 1 0;min-width:0;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:3px;
-  padding:8px 4px 6px;border-radius:14px;color:#6E8296;font-size:10.5px;font-weight:700;
+  flex:0 1 85px;width:85px;min-width:0;height:var(--tabTabH);box-sizing:border-box;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:5px 2px;border-radius:10px;color:var(--tabIdle);font-size:var(--tabLabel);font-weight:700;
   transition:color .15s,background .15s;
 }
 .tab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.tab.active{color:var(--accent);background:rgba(61,220,132,.10)}
+.tab.active{color:var(--tabActive);background:rgba(61,220,132,.12)}
 .tab.active svg{filter:drop-shadow(0 0 8px rgba(61,220,132,.5))}
 
 /* ---------- modals ---------- */
@@ -418,7 +423,7 @@ body.modal-open .tabbar{pointer-events:none}
 @keyframes sheetin{from{transform:translateY(14px);opacity:.88}to{transform:none;opacity:1}}
 .sheet-head{display:flex;align-items:center;justify-content:space-between}
 .sheet-head b{font-size:14.5px;font-weight:700}
-.xbtn{width:34px;height:34px;border-radius:11px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;color:var(--text-2)}
+.xbtn{width:44px;height:44px;min-width:44px;border-radius:12px;background:var(--surface);border:1px solid var(--line);display:grid;place-items:center;color:var(--text-2)}
 .sheet-scroll{overflow:auto;-webkit-overflow-scrolling:touch;border-radius:14px;border:1px solid var(--line);background:#0C1218}
 .sheet-foot{font-size:11px;color:var(--muted);font-weight:600;text-align:center}
 
@@ -508,8 +513,6 @@ table.sheet tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
 .toast.toast-inline{position:static;inset:auto;margin:8px auto 0;width:calc(100% - 24px);max-width:none;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 8px 22px -14px #000}
 
 @media (min-width:600px){
-  main{padding-bottom:calc(100px + var(--safe-b))}
-  .tabbar{border-top:1px solid rgba(34,48,61,.6)}
 }
 @media (prefers-reduced-motion:reduce){
   *{animation:none !important;transition:none !important}
@@ -627,7 +630,7 @@ html[dir="rtl"] .sw input:checked + i::after{transform:translateX(-17px)}
 /* ---------- شريط شيبس حالة الخانات ---------- */
 .fchips{display:flex;flex-wrap:nowrap;gap:5px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0;scroll-padding-inline:2px}
 .fchips::-webkit-scrollbar{display:none}
-.fchip{flex:none;font-size:10px;font-weight:700;padding:4px 8px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);white-space:nowrap}
+.fchip{flex:none;font-size:10px;font-weight:700;padding:4px 8px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);white-space:normal;max-width:100%;text-align:start}
 .fchip.ok{color:var(--accent);background:var(--accent-dim);border-color:rgba(61,220,132,.35)}
 .fchip.unsure{color:#FFD86B;background:rgba(255,196,0,.12);border-color:rgba(255,196,0,.42)}
 
@@ -794,13 +797,16 @@ html.sections-form .sectioncard .chips{padding:8px 0 4px}
 
 /* ===== شاشة السكان: كلها في قد الشاشة بمقاسات نسبية ===== */
 /* --topH و --tabH بيتقاسوا بالكود من ارتفاع الهيدر والتاب بار الحقيقي (شامل الـ safe-area) */
-:root{--topH:clamp(62px,9.9dvh,70px);--tabH:calc(clamp(50px,8.4dvh,62px) + var(--safe-b));
+:root{--topH:clamp(62px,9.9dvh,70px);--tabH:62px;
+  /* بند التصميم ٤٨: قياسات الشريط السفلي — مصدر واحد */
+  --tabPad:8px;--tabTabH:46px;--tabIcon:18px;--tabLabel:12px;
+  --tabLine:rgba(34,48,61,.6);--tabIdle:rgb(139,157,173);--tabActive:rgb(61,220,132);
   --actBtn:clamp(44px,6.4dvh,58px);--actPadT:clamp(6px,1dvh,12px);--actGap:8px;
   --actH:calc(var(--actBtn) + var(--actPadT) + var(--actGap) + 2px)}
 main:has(#screen-scan:not([hidden])){padding-bottom:0}
 #screen-scan:not([hidden]){
   position:relative;
-  height:calc(100dvh - var(--topH) - var(--tabH));
+  height:calc(100dvh - var(--topH) - var(--tabH) - var(--safe-b));
   min-height:0;
   display:flex;flex-direction:column;
   gap:clamp(8px,1.5dvh,14px);
@@ -871,7 +877,7 @@ main:has(#screen-scan:not([hidden])){padding-bottom:0}
 .camchips::-webkit-scrollbar{display:none}
 .crop-foot .camchips{padding:0 0 2px}
 .camchips .cc{flex:0 0 auto;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
-  font-size:clamp(10.5px,1.35dvh,12.5px);font-weight:700;letter-spacing:.1px;
+  font-size:clamp(12px,1.35dvh,12.5px);font-weight:700;letter-spacing:.1px;
   padding:clamp(4px,.8dvh,7px) clamp(8px,1.2dvh,11px);border-radius:999px;
   background:rgba(255,255,255,.04);border:1px solid var(--line);color:#7E92A2}
 .camchips .cc .mk{font-style:normal;display:inline-block;unicode-bidi:isolate;font-weight:800;line-height:1}
@@ -883,6 +889,9 @@ main:has(#screen-scan:not([hidden])){padding-bottom:0}
 .camchips .cc.empty{opacity:.72}
 .camchips .cc{transition:background .15s ease,border-color .15s ease,color .15s ease,opacity .15s ease}
 .camchips .cc .v.na{font-family:inherit;font-size:.92em;letter-spacing:0;color:#63788A;font-weight:600}
+/* v10.523: كلمة «مش متأكد» وسبب الفراغ جوه الشيبس */
+.camchips .cc .u{font-size:.9em;font-weight:700;opacity:.95}
+.camchips .cc .why{font-size:.88em;font-weight:600;opacity:.85;white-space:normal}
 .chipsnote{font-size:11px;font-weight:600;color:var(--muted);padding:3px 2px 0;line-height:1.5}
 .camfull .camctl .btn{height:clamp(44px,6.6dvh,60px);font-size:clamp(13px,1.7dvh,15px);border-radius:clamp(14px,1.8dvh,18px)}
 .camfull .camctl .pickbtn2{height:clamp(44px,6.6dvh,60px);border-radius:clamp(14px,1.8dvh,18px)}
@@ -892,16 +901,14 @@ body.camfull-open{overflow:hidden}
 .progress{flex:0 0 auto;gap:clamp(4px,.8dvh,9px);font-size:clamp(11px,1.45dvh,13.5px)}
 /* صف الأزرار: ملزوق في آخر الشاشة (فوق التابات بالظبط) وبينه وبين التابات مسافة جوه الصف */
 /* v10.65: الصف فوق التابات — التابات عمرها ما تختفي */
-.actrow{position:fixed;inset-inline:0;bottom:calc(var(--tabH) + 14px);padding:var(--actPadT) 14px calc(var(--actGap) + 2px);z-index:35}
+.actrow{position:fixed;inset-inline:0;bottom:calc(var(--tabH) + var(--safe-b) + 14px);padding:var(--actPadT) 14px calc(var(--actGap) + 2px);z-index:35}
 .actrow::before{height:100%;bottom:0;background:linear-gradient(to top,var(--bg) 0%,var(--bg) 64%,rgba(10,14,18,.55) 84%,rgba(10,14,18,0) 100%)}
 .actrow .btn{height:var(--actBtn);font-size:clamp(13px,1.6dvh,15px);border-radius:clamp(13px,1.7dvh,18px)}
 .actrow .btn.ghost{background:rgba(18,24,31,.95);border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 22px -14px #000,inset 0 1px 0 rgba(255,255,255,.05)}
 .actrow .btn.primary{border:1px solid rgba(61,220,132,.42);box-shadow:0 14px 26px -16px rgba(61,220,132,.9),inset 0 1px 0 rgba(255,255,255,.35)}
 .actrow .btn.primary:disabled{opacity:1;background:rgba(22,29,36,.95);color:#9BAAB8;border:1px solid rgba(255,255,255,.16);box-shadow:0 10px 22px -14px #000}
 .actrow .btn.primary:disabled svg{color:#9BAAB8}
-.tabbar{height:var(--tabH);box-sizing:border-box;align-items:center;padding:4px var(--pad) calc(3px + var(--safe-b))}
-.tab{font-size:clamp(9.5px,1.3dvh,12px);padding:clamp(5px,.9dvh,10px) 4px clamp(4px,.8dvh,8px)}
-.tab svg{width:clamp(19px,2.6dvh,26px);height:clamp(19px,2.6dvh,26px);filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}
+.tab svg{display:block;width:var(--tabIcon);height:var(--tabIcon);filter:drop-shadow(0 1px 0 rgba(0,0,0,.5))}
 .tab.active svg{filter:drop-shadow(0 0 8px rgba(61,220,132,.5)) drop-shadow(0 1px 0 rgba(0,0,0,.45))}
 
 .tab{position:relative}
@@ -939,7 +946,8 @@ body.camfull-open{overflow:hidden}
 .reqst{font-size:11px;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--text-3)}
 .reqst.answered,.reqst.done{background:rgba(61,200,100,.18);color:#3DC864}
 .reqst.closed,.reqst.rejected{background:rgba(255,120,120,.16);color:#FF8A8A}
-.reqtxt{margin-top:4px;color:var(--text-2);line-height:1.6;white-space:pre-wrap}
+.reqtxt{margin-top:4px;color:var(--text-2);line-height:1.6;white-space:pre-wrap;unicode-bidi:plaintext}
+.reqmeta{margin-top:2px;color:var(--text-3,var(--text-2));font-size:12px;opacity:.85;unicode-bidi:plaintext}
 .reqreply{margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(61,200,100,.10);color:var(--text-1)}
 .reqform2{margin-top:8px;display:block}
 .reqform2 textarea{width:100%;min-height:56px;margin-bottom:6px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-2);color:var(--text);font-family:inherit;font-size:14px;resize:vertical}
@@ -985,7 +993,7 @@ body.camfull-open{overflow:hidden}
 #teamGate .card-title{font-size:15px}
 .offbar{position:fixed;left:0;right:0;top:0;z-index:60;background:rgba(255,196,0,.16);color:#FFD79A;border-bottom:1px solid rgba(255,196,0,.35);font-size:12.5px;font-weight:700;text-align:center;padding:7px 12px;backdrop-filter:blur(6px)}
 body.offline{padding-top:32px}
-#teamScreenBody{padding-bottom:calc(var(--tabH) + 18px)}
+#teamScreenBody{padding-bottom:calc(var(--tabH) + var(--safe-b) + 18px)}
 #teamScreenBody .ttab-body{padding-bottom:8px}
 .oseg{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap;scrollbar-width:none;
   -webkit-mask-image:linear-gradient(to left,transparent 0,#000 18px,#000 calc(100% - 18px),transparent 100%);
@@ -1075,12 +1083,15 @@ body.modal-open .toast{top:calc(var(--topH,56px) + 12px);bottom:auto}
 .needrow.high .nicon{background:rgba(255,120,120,.14);color:#FF8A8A}
 
 /* v10.54: شريط وضع المعاينة */
+/* v10.530z (سبيك ١.١ §9.1): مصدر واحد لارتفاع شريط المعاينة.
+   مفيش أي رقم ثابت لتوب الهيدر أو بادنج الصفحة — الاتنين بياخدوا من المتغير. */
+:root{--preview-h:0px}
 #previewBar{position:fixed;top:0;left:0;right:0;z-index:9999;display:flex;align-items:center;gap:10px;justify-content:space-between;
   padding:8px 12px;background:rgba(255,196,0,.16);border-bottom:1px solid rgba(255,196,0,.35);color:#FFD79A;font-size:12px;font-weight:800;backdrop-filter:blur(6px)}
-#previewBar button{border:1px solid rgba(255,196,0,.5);background:transparent;color:#FFD79A;border-radius:10px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:800}
-body.pv-on{padding-top:52px}
-body.pv-on .topbar{top:52px}
-#previewBar{min-height:52px}
+#previewBar button{border:1px solid rgba(255,196,0,.5);background:transparent;color:#FFD79A;border-radius:10px;padding:5px 10px;font:inherit;font-size:11.5px;font-weight:800;height:32px;box-sizing:border-box}
+body.pv-on{padding-top:var(--preview-h)}
+body.pv-on .topbar{top:var(--preview-h)}
+#previewBar{height:56px;box-sizing:border-box;padding:11px 22px;overflow:hidden}
 .mdev{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:8px;font-size:10.5px;font-weight:800;font-style:normal;
   background:rgba(120,170,255,.18);color:#8FBEFF;border:1px solid rgba(120,170,255,.35)}
 
@@ -1136,7 +1147,7 @@ body.pv-on .topbar{top:52px}
 
 /* v10.94: بانر الوضع الوهمي — سطر واحد والزرار ثابت */
 #previewBar{gap:8px;padding:8px 12px}
-#previewBar .pvtxt{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;font-weight:800;color:#FFD79A;line-height:1.2}
+#previewBar .pvtxt{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-weight:800;color:#FFD79A;line-height:1.2}
 #previewBar button{flex:0 0 auto;white-space:nowrap;line-height:1.2}
 /* v10.96: «غير محدد» رمادي + شيب «محتاج تحديد» */
 .pill.unsetm{background:rgba(150,165,180,.16);border:1px solid rgba(150,165,180,.45);color:#C3CEDA;font-weight:700}
@@ -1203,11 +1214,13 @@ body.pv-on .topbar{top:52px}
 /* شيت المراجعة */
 .rvsheet{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;justify-content:flex-end}
 .rvsheet[hidden]{display:none}
-.rvbd{position:absolute;inset:0;background:rgba(4,7,10,.62);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+/* v10.523u: الشيت مايغطّيش الصورة — التعتيم كان ٦٢٪ على الشاشة كلها فالصورة تختفي.
+   بقى تدرّج: فوق شفاف تقريبًا (الصورة تبان)، وتحت غامق تحت الكارت. */
+.rvbd{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(4,7,10,.06) 0%,rgba(4,7,10,.18) 34%,rgba(4,7,10,.55) 62%,rgba(4,7,10,.72) 100%)}
 .rvcard{
   position:relative;z-index:1;background:var(--surface);border-top:1px solid var(--line-2);
   border-radius:22px 22px 0 0;box-shadow:0 -22px 44px rgba(0,0,0,.55);
-  max-height:84dvh;display:flex;flex-direction:column;
+  max-height:66dvh;display:flex;flex-direction:column;
   padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px);
   animation:rvUp .22s ease-out;
 }
@@ -1266,8 +1279,15 @@ body.pv-on .topbar{top:52px}
 .field.bad label::after{content:' ؟';color:#F5C542;font-weight:800}
 /* v10.99c: شرائح حالة الحقول في شاشة التصوير — مختصرة: اسم الحقل + علامة الحالة */
 .camfull .camchips{padding:2px 10px;gap:5px;justify-content:center}
-.camfull .camchips .cc{padding:4px 9px;font-size:10.5px;border-radius:999px}
-.camfull .camchips .cc .v{display:none}
+/* v10.523: القيمة ممنوع تتخفي في الكاميرا — الشيبس كانت بتوري «؟» بس والقيمة موجودة في الماركب.
+   والاسم الطويل بيلف سطر تاني بدل ما يتقص. */
+.camfull .camchips .cc{padding:5px 10px;font-size:12px;border-radius:12px;white-space:normal;max-width:min(46vw,220px)}
+/* v10.530b (بند ١٥٠): القيمة الطويلة بتتقصّ بـ«…» على سطر واحد — مش بتتكسر حرف ورا حرف.
+   الشريحة سقفها سطرين (٤٤px)، واللي جنبها نفس الارتفاع والنص من فوق. */
+.camchips .cc .v{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.camchips .cc{max-height:44px;align-items:flex-start}
+@media (max-width:430px){.camchips .cc{min-width:120px}}
+.camfull .camchips .cc .v{display:inline;white-space:normal;word-break:break-word;text-align:start}
 .camfull .camchips .cc.empty{opacity:.55}
 /* v10.99d: صف حالات الحقول يلف بدل ما يتقطع */
 .camfull .camchips{flex-wrap:wrap;overflow:visible;row-gap:4px;min-height:0}
@@ -1409,7 +1429,7 @@ html[dir=ltr] .lswitch input:checked + i::after{transform:translateX(18px)}
 .lsumrow em{font-style:normal;color:#9BE9B8;font-weight:700}
 .lsumrow .lk{color:var(--muted);font-weight:700;flex:none}
 /* v10.146: مصدر كل قيمة — يدوي / متعلَّم تلقائيًا / قراءة واحدة */
-.lsrc{font-style:normal;font-size:9.5px;font-weight:800;padding:1px 6px;border-radius:999px;border:1px solid var(--line);line-height:1.6;flex:none;white-space:nowrap}
+.lsrc{font-style:normal;font-size:11.5px;font-weight:800;padding:1px 6px;border-radius:999px;border:1px solid var(--line);line-height:1.6;flex:none;white-space:nowrap}
 .lsrc-manual{color:#3DC864;border-color:rgba(61,200,100,.45);background:rgba(61,200,100,.12)}
 .lsrc-auto{color:#8FD3FF;border-color:rgba(143,211,255,.4);background:rgba(143,211,255,.1)}
 .lsrc-single{color:var(--muted);border-color:var(--line);background:rgba(255,255,255,.03)}
@@ -1619,10 +1639,13 @@ body.learn-mode #screen-scan{padding-bottom:var(--s5) !important}
 .learnhint{border-radius:var(--r-md);font-size:var(--fs-s);padding:var(--s2) var(--s3)}
 
 /* ---------- ٤) الهيدر والتنقّل ---------- */
-.learnpill{display:none !important}
-.tab{padding:var(--s2) var(--s1);font-size:var(--fs-xs);gap:var(--s1)}
+/* v10.530z (قرار مجدي ٢٩/١٢): شارة التعلّم بتظهر دايمًا — الحالة المقفولة هي
+   اللي محتاجة تبان، مش المخفية. هادية لما تكون مقفولة، من غير لون تحذير. */
+.learnpill{display:flex !important}
+.learnpill.off{background:var(--surface-2);border-color:var(--line);color:var(--muted)}
+.learnpill.off .lpdot{background:var(--muted);box-shadow:none}
+.tab{padding:5px 2px;font-size:12px;gap:3px}
 .tab.active{background:rgba(61,220,132,.12)}
-.tabbar{padding:var(--s2) var(--pad) calc(var(--s2) + var(--safe-b))}
 
 /* ---------- ٥) الكاميرا ---------- */
 .camhead-btn{
@@ -1630,7 +1653,7 @@ body.learn-mode #screen-scan{padding-bottom:var(--s5) !important}
   font-size:var(--fs-s);font-weight:700;border-radius:var(--r-sm) !important;
 }
 .camctl .btn,.camctl .pickbtn2{height:var(--h-btn);border-radius:var(--r-md) !important;font-size:var(--fs-m)}
-.camchips .cc{height:var(--h-chip);padding:0 var(--s3);font-size:var(--fs-s);border-radius:var(--r-sm) !important}
+.camchips .cc{min-height:var(--h-chip);padding:0 var(--s3);font-size:max(12px,var(--fs-s));border-radius:var(--r-sm) !important}
 .chip{font-size:var(--fs-s);padding:var(--s1) var(--s3);border-radius:var(--r-sm) !important}
 
 /* ---------- ٦) حركة ناعمة وثابتة (١٨٠ms) ---------- */
@@ -1863,7 +1886,7 @@ body{line-height:var(--lh-ar);-webkit-font-smoothing:antialiased;text-rendering:
 /* v10.178: شيت إحصاءات القراءة */
 .stats-wrap{padding:4px 2px 10px}
 .stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
-.stat{background:rgba(255,255,255,.04);border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.stat{background:rgba(255,255,255,.04);border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;cursor:default;pointer-events:none;user-select:none}
 .stat b{font-size:18px;font-weight:700}
 .stat span{font-size:11.5px;color:#8B9CAC}
 .stat.ok b{color:#7BE39B}
@@ -2243,10 +2266,16 @@ input::placeholder,textarea::placeholder{color:#3f4b55 !important;opacity:.9;fon
 
 /* v10.358: شريط المعاينة فوق أي شاشة (الكاميرا/القص/الشيتات) */
 #previewBar{z-index:2147482000 !important}
+/* v10.525f: شريط المعاينة (وضع الديمو) كان بيقعد فوق كل حاجة ويغطي زرار «حفظ» في
+   شاشة القص — الدوسة كانت بتروح عليه والزرار بيبان ميت. بيتخبى لما يكون فيه شيت أو قص مفتوح،
+   ونصه نفسه مابيبلعش دوسات. */
+body:has(#crop:not([hidden])) #previewBar,
+body.modal-open #previewBar{display:none}
+#previewBar .pvtxt{pointer-events:none}
 
 /* v10.359: «تصدير وإرسال» مايتقاطعش مع شريط التابات */
-#screen-send{padding-bottom:calc(var(--tabH) + 120px)}
-#screen-send .actrow{bottom:calc(var(--tabH) + 16px)}
+#screen-send{padding-bottom:calc(var(--tabH) + var(--safe-b) + 120px)}
+#screen-send .actrow{bottom:calc(var(--tabH) + var(--safe-b) + 16px)}
 
 /* v10.360: عنوان الرقم السري + زرار الإظهار */
 .pintitle{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -2271,7 +2300,11 @@ input::placeholder,textarea::placeholder{color:#3f4b55 !important;opacity:.9;fon
 body.has-draft #screen-scan{padding-bottom:calc(var(--tabH) + 10px)}
 
 /* v10.414: الشيت فوق الشريط الجانبي على الديسكتوب — والشريط مايتلمسش وهو مفتوح */
-body:has(.sheet-modal:not([hidden])) .dnav,body:has(.detail-modal:not([hidden])) .dnav{pointer-events:none}
+/* v10.492 (تصميم-٣٧): الشريط الجانبي يختفي تحت الغطاء — مكانش باين إنه مقفول */
+body:has(.sheet-modal:not([hidden])) .dnav,body:has(.detail-modal:not([hidden])) .dnav,
+body:has(#settings:not([hidden])) .dnav,body:has(#notifSheet:not([hidden])) .dnav,
+body:has(#searchSheet:not([hidden])) .dnav,body:has(#learnConfirm:not([hidden])) .dnav,
+body:has(#askOv:not([hidden])) .dnav{pointer-events:none;visibility:hidden}
 body:has(.sheet-modal:not([hidden])) .tabbar{pointer-events:none}
 
 /* v10.416: شريط الحالة يبقى حبوب صغيرة (اسم الحقل · القيمة) — مش سبع خانات فاضية */
@@ -2313,9 +2346,10 @@ body:has(#reviewActions:not([hidden])) #screen-scan{padding-bottom:calc(var(--ta
 #colourChips button.cbtn.on{box-shadow:0 0 0 2px rgba(255,255,255,.55) inset,0 6px 16px -8px #000}
 
 /* v10.461: جرس الإشعارات يشتغل والشيت مفتوح — الشريط العلوي فوق الشيت، والكارت فوقه */
-body:has(.sheet-modal:not([hidden])) .topbar,body:has(.detail-modal:not([hidden])) .topbar{z-index:105}
+body:has(.sheet-modal:not([hidden])) .topbar,body:has(.detail-modal:not([hidden])) .topbar{z-index:90}
 body:has(.sheet-modal:not([hidden])) .topbar .topactions,body:has(.detail-modal:not([hidden])) .topbar .topactions{pointer-events:auto}
-.sheet-modal .detail-card, .sheet-modal .sheet-card, .sheet-modal .sheet-backdrop, .detail-modal .detail-card, .detail-modal .sheet-backdrop{position:relative}
+/* v10.523: الباك دروب كان position:relative فمساحته صفر → شاشة المسح كانت بتبان من ورا الشيت */
+.sheet-modal .detail-card, .sheet-modal .sheet-card, .detail-modal .detail-card, .detail-modal .sheet-card{position:relative}
 .sheet-modal .detail-card, .sheet-modal .sheet-card{z-index:106}
 
 /* ===== v10.467 (تصميم-٩): حد أدنى للمس ٤٤px، حد أدنى للخط ١٢px، تباين ٤.٥:١ ===== */
@@ -2323,7 +2357,7 @@ body:has(.sheet-modal:not([hidden])) .topbar .topactions,body:has(.detail-modal:
 .topbar button,.topbar label{min-width:44px;min-height:44px}
 .hlp{width:auto;height:auto;min-width:44px;min-height:44px;padding:0 7px;border-radius:14px}
 .camchips .cc{min-height:44px;align-items:center}
-.tabbar .tab,.tab{min-height:44px}
+.tabbar .tab,.tab{min-height:44px;height:var(--tabTabH)}
 /* ٢) الخطوط: ١٢px حد أدنى لكل نص مقروء */
 .tab{font-size:12px}
 .brand-text p,.updnotice-main span,.field label small,.chips.cols button,.chips.cols .colpill,
@@ -2371,3 +2405,200 @@ input::placeholder,textarea::placeholder{color:#8A9BAA !important;opacity:1 !imp
 .fixcol:active{background:rgba(61,220,132,.16);color:var(--accent);border-color:rgba(61,220,132,.4)}
 #colourChips.pickon{outline:2px solid rgba(61,220,132,.55);outline-offset:3px;border-radius:12px}
 /* v10.482: (تصليح بناء) لا تغيير بصري — النشرة دي لاختبار بناء Pages بعد إيقاف رفع الزيب */
+/* v10.488: سطر النسخة في القايمة — ظاهر على الموبايل كمان */
+.vermini{font-size:12px;color:var(--muted);text-align:center;padding:10px 0 calc(14px + var(--safe-b));opacity:.9;font-variant-numeric:tabular-nums}
+/* v10.489 (تصميم-٣٦): خانة بحث واحدة — زرار بيفتح البحث الموحّد */
+.searchopen{flex:1;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border-radius:14px;
+  background:var(--surface-2);border:1px solid var(--line);color:var(--muted);font-size:13px;font-family:inherit;text-align:start}
+.searchopen svg{flex:0 0 auto;color:var(--muted)}
+.searchopen:active{background:rgba(61,220,132,.12);color:var(--text)}
+/* v10.489 (تصميم-٢٨/١٠): أعمدة الشيت نص وصفي — مفيش أي إحساس بزر */
+.chips.cols{background:none;border:0;padding:0;gap:0}
+.chips.cols .colplain{font-size:12px;line-height:1.9;color:var(--muted);font-weight:600;letter-spacing:.1px}
+.chips.cols .colpill{background:none;border:0;border-radius:0;padding:0;min-height:0;min-width:0;font-size:12px;color:var(--muted);cursor:default}
+/* v10.491 (تصميم-٣٣): هيكل تحميل التنبيهات */
+.nskel{display:flex;flex-direction:column;gap:10px;padding:6px 2px}
+.nskel i{display:block;height:46px;border-radius:14px;background:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.11),rgba(255,255,255,.05));background-size:200% 100%;animation:nsk 1.1s linear infinite}
+@keyframes nsk{0%{background-position:200% 0}100%{background-position:-200% 0}}
+/* v10.491 (تصميم-٣٦): زرار البحث يبان زرار مش حقل */
+.searchopen{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 14px;
+  border-radius:14px;background:rgba(61,220,132,.14);border:1px solid rgba(61,220,132,.42);color:#9BE9B8;
+  font-size:13.5px;font-weight:800;font-family:inherit;text-align:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.searchopen svg{color:#9BE9B8}
+.searchopen:active{background:rgba(61,220,132,.22);color:#C6F7DC}
+/* v10.492 (تصميم-٢٩/٣٩): شيت الموديل بيكر أقصر + سكرول داخلي، وفي الوضع الأفقي مساحة معقولة */
+.namesheet{height:76dvh;max-height:76dvh}
+.namesheet .nslist,.namesheet #nsList{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+@media (max-height: 480px){
+  .namesheet{height:88dvh;max-height:88dvh}
+  .namesheet .nslist,.namesheet #nsList{min-height:120px}
+}
+/* تصميم-٣٠: زرار «تحديد الكل» وهو مقفول */
+#btnNotifAll.off{opacity:.45}
+
+/* ===== v10.523: الإعدادات — صفوف الأفعال والمجموعة الخطرة ===== */
+.setact{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
+  min-height:46px;padding:0 14px;border:0;border-bottom:1px solid var(--line);background:transparent;
+  color:var(--text-1);font-family:inherit;font-size:14px;font-weight:600;text-align:start;cursor:pointer}
+.setact:last-child{border-bottom:0}
+.setact:active{background:rgba(255,255,255,.04)}
+.setact.ghost{color:var(--text-2)}
+.setact.danger{color:#FF8A8A}
+.setact.mini{width:auto;min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font-size:12.5px;background:rgba(255,255,255,.04)}
+.setpair .setacts{display:flex;gap:8px;flex:none}
+.setgroup.danger-group .setcard{border-color:rgba(255,120,120,.35);box-shadow:inset 0 0 0 1px rgba(255,120,120,.08)}
+.setgroup.danger-group h3{color:#FF8A8A}
+/* الشرح سطر شرح مش إعداد: خط أصغر وباهت وبمسافة بادئة */
+.setdesc{font-size:11.5px;color:var(--muted);opacity:.85;padding:2px 14px 10px;border-top:0;text-align:start}
+/* v10.523: الصفوف الخام تحت «تفاصيل» مقفولة — مش ظاهرة افتراضيًا */
+#cropResults .rawdet{width:100%}
+#cropResults .rawdet summary{cursor:pointer;font-size:11px;font-weight:700;color:var(--muted);padding:6px 2px;list-style:none}
+#cropResults .rawdet summary::-webkit-details-marker{display:none}
+#cropResults .rawdet summary:before{content:'▸ ';font-size:10px}
+#cropResults .rawdet[open] summary:before{content:'▾ '}
+#cropResults .rawdet button{display:none}
+#cropResults .rawdet[open] button{display:inline-flex}
+/* v10.523: قيمة من القراءة الحية بس (الحقل لسه فاضي) — شكل مختلف عشان ما تتلخبطش مع قيمة الحقل */
+.camchips .cc.pvo{opacity:.9;border-style:dashed}
+.camchips .cc.pvo .v{font-style:italic}
+
+/* v10.523c: سطر أسباب «مش متأكد» — بيلف عادي تحت الشرائح، مش جوه شريحة سطر واحد */
+.whyline{display:block;width:100%;white-space:normal;
+ font-size:.82em;font-weight:600;line-height:1.4;opacity:.92;padding:4px 2px 2px}
+.whyline .wl{display:block;unicode-bidi:plaintext;margin:1px 0}
+
+/* v10.523e: صف الإشعار بقى div فيه زرار حذف ٤٤×٤٤ — كان button ومكانش فيه حذف */
+.notifrow{display:flex;align-items:flex-start;gap:8px;position:relative;padding-inline-end:44px}
+.notifrow .ndel{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);
+ width:44px;height:44px;min-width:44px;border-radius:12px;border:1px solid transparent;background:transparent;
+ color:#8CA0B0;font-size:20px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.notifrow .ndel:hover,.notifrow .ndel:active{background:rgba(255,90,90,.14);border-color:rgba(255,90,90,.35);color:#FF9A9A}
+.notifcard{padding-bottom:calc(12px + env(safe-area-inset-bottom, 0px))}
+
+/* v10.523f: سطر تفاصيل القراءة كان ٣٠px ومقصوص تحت — ٤٤ كحد أدنى، والشيبس بتتزحلق أفقي */
+.camchips{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.rawdetails>summary,.rawrow{min-height:44px;display:flex;align-items:center;gap:8px}
+.crop-foot,.crop-body{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+.crop-done{font-weight:800}
+
+/* v10.523g: «سجّله: غير معروف» كان بلون الفعل (أخضر) — الحالة المجهولة محايدة مش إيجابية */
+.pill.by{color:var(--text-2,#8CA0B0) !important;background:rgba(255,255,255,.05) !important;border-color:var(--line) !important;font-weight:600}
+.pill.by.unknown{color:#FFC46B !important;background:rgba(255,196,0,.10) !important;border-color:rgba(255,196,0,.35) !important}
+
+/* v10.523k: شيت البحث — عنوان · زر مسح من صنعنا · سبب المطابقة · ١٢px حد أدنى للنصوص */
+.shead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 8px}
+.shead h3{margin:0;font-size:16px}
+.sfield{position:relative}
+.sfield input{padding-inline-end:44px}
+.sclear{position:absolute;inset-inline-end:0;top:50%;transform:translateY(-50%);width:44px;height:44px;
+ border:0;background:transparent;color:#8CA0B0;font-size:20px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.srow .stxt span,.srow .mon{font-size:12px}
+.sgrph{font-size:12px}
+.searchcard{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+/* زر الإغلاق في كل الشيتات على نفس الحافة (النهاية) */
+.detail-card .xbtn{position:absolute;inset-inline-end:12px;top:12px}
+
+/* v10.523l: شاشة الإرسال — الرقم بنفس حجم الجملة، والنطاق اتجاهه ثابت، والزر الأساسي في مكان واحد */
+#sumCount{font-size:inherit !important;font-weight:800}
+.summary{display:flex;align-items:baseline;gap:5px;font-size:14px}
+.summary #sumLabel{font-size:14px}
+.daterange,.rangenote,[id*="range"]{unicode-bidi:isolate;direction:ltr;display:inline-block}
+.btn.primary,.btn.pri{order:1}
+
+/* v10.523n: زر إلغاء البحث الأصلي بيتشال — بقى عندنا زر من صنعنا بدله (كانوا اتنين ×) */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+
+/* v10.523o: عدّاد «مستني رفع» — سطر واحد، بيظهر لما فيه سجلات لسه موصلتش */
+.unsynced{font-size:12px;font-weight:700;padding:6px 10px;border-radius:10px;margin:6px 0 2px;display:inline-block}
+.unsynced.warn{color:#FFC46B;background:rgba(255,196,0,.12);border:1px solid rgba(255,196,0,.35)}
+
+/* v10.525b: شيت قراية الحقل — الصورة بعرض الشاشة، والرسم فوقها، والكارت تحتها */
+.fcsheet{position:fixed;inset:0;z-index:140;display:flex;flex-direction:column;justify-content:flex-end}
+.fcsheet[hidden]{display:none}
+.fcbd{position:absolute;inset:0;background:rgba(4,7,10,.78)}
+.fccard{position:relative;z-index:1;background:var(--surface);border-top:1px solid var(--line-2);
+  border-radius:20px 20px 0 0;max-height:94dvh;display:flex;flex-direction:column;gap:8px;
+  padding:8px 12px calc(env(safe-area-inset-bottom,0px) + 12px)}
+.fchead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fchead b{font-size:15px;font-weight:800}
+.fcx{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--line-2);color:var(--text);font-size:22px;line-height:1}
+.fcimgwrap{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#000;touch-action:none}
+.fcimgwrap img{display:block;width:100%;height:auto}
+.fcimgwrap canvas{position:absolute;inset:0;width:100%;height:100%}
+.fchint{font-size:12.5px;color:var(--text-2);text-align:center;line-height:1.5}
+.fcbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fcbtns .btn{height:46px;font-size:14px}
+.fccard2{border:1px solid var(--line-2);border-radius:14px;padding:10px;background:rgba(255,255,255,.03)}
+.fccard2.bad{border-color:#F5C542;background:rgba(245,197,66,.08)}
+.fccardtop{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.fcval{font-size:22px;font-weight:800;font-family:var(--mono,monospace);letter-spacing:.5px}
+.fcsrc{font-size:11.5px;color:var(--text-2)}
+.fcempty{font-size:13px;color:#F5C542;line-height:1.6;margin-top:6px}
+.fcbtns2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.fcbtns2 .btn{height:42px;font-size:13px}
+/* علامة التكبير جنب كل حقل */
+.zoommark{width:34px;height:34px;flex:none;border-radius:10px;background:rgba(61,200,100,.10);
+  border:1px solid rgba(61,200,100,.35);color:#3DC864;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.zoommark svg{width:16px;height:16px}
+.field{position:relative}
+
+/* v10.530b: «مش متأكد» سطر لوحده فوق سبب الكتالوج — نصّين للحقل الواحد */
+.chipsnote .muu{display:block;font-weight:800;color:#FFC94A;margin-bottom:2px}
+.chipsnote>div{display:block}
+
+/* v10.530d: السامبل لازم يبان سامبل — مايل وباهت، والقيمة الحقيقية عادية.
+   الفريق قرا «Galaxy A57» و«256|12» و«أزرق» كأنها بيانات في فورم فاضي. */
+.field input::placeholder,.field textarea::placeholder{font-style:italic !important;font-weight:400 !important;color:#6B7C8C !important;opacity:1 !important;letter-spacing:.2px}
+.field.filled input::placeholder{color:#3f4b55 !important}
+html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
+/* v10.530d: السامبل بتاع السعة «256|12» — الخط المايل كان بيخلي الشرايط «|» تبان «/»،
+   والسامبل لازم يوري الفاصل الحقيقي. الخانة دي بس بخط عادي. */
+.field input#fSR::placeholder,.field input#fStorage::placeholder,.field input#fRam::placeholder{font-style:normal !important}
+
+/* v10.530h (بلوكر التجميد): رقم IMEI الـ15 كان بيتقصّر بنقط («350782 283338…») — عضو
+   بيقارن الرقم بالعلبة مش قادر يشوف آخر ٣ أرقام. الخانات الرقمية بقت بلا نقاط:
+   خط أصغر ومسافات أضيق بدل القص، ولو لسه مش داخل بتلف على سطرين مش بتتقص. */
+.field input#fImei1,.field input#fImei2,.field input#fSerial,.field input#fBarcode{
+  text-overflow:clip !important;letter-spacing:0 !important;font-size:13.5px !important;font-weight:600
+}
+@media(max-width:390px){
+  .field input#fImei1,.field input#fImei2,.field input#fSerial,.field input#fBarcode{font-size:12.5px !important}
+}
+/* v10.530n (بلوكر بصري): شريحة الحقل المختارة في شاشة الكاميرا كانت بتاخد عمود واحد من
+   اتنين، فقيمة زي «لم يُقرأ بعد» كانت بتتكسّر حرف في كل سطر وتتقص من الجناب.
+   القاعدة: المختارة تاخد السطر كامل والقيمة سطر واحد بـ«…»، والباقي يفضل شبكة. */
+/* كل شريحة سطر واحد بـ«…» — ممنوع تكسير حرف في سطر */
+.fchips-top .fchip{min-width:0;max-width:100%;display:block;white-space:nowrap !important;overflow:hidden;text-overflow:ellipsis;text-align:start}
+/* الشريحة اللي فيها قيمة مقروءة (المختارة) تاخد السطر كامل.
+   الحاوية عندها عرضين (flex و grid) حسب الشاشة، فالقاعدة مكتوبة للاتنين. */
+.fchips-top .fchip.ok,.fchips-top .fchip.unsure,.fchips-top .fchip.soft{grid-column:1/-1 !important;flex:1 0 100% !important;width:100% !important;min-width:0}
+
+/* v10.530y (سبيك ١.١ §9.3): الخانة اللي بتتقري — خط سفلي 2px + ليبل 12px،
+   وباقي الشاشة زي ما هي. مفيش skeleton هنا؛ الskeleton للتحميل مش للقراية. */
+.field input.isreading,
+.field .isreading { border-bottom: 2px solid var(--accent) !important; }
+.field > .readlbl {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+/* v10.530z (سبيك ١.١ §9.1): على الكمبيوتر الهيدر 64 بالظبط (8 + 48 + 8)،
+   وبيبدأ من تحت شريط المعاينة بالمتغير مش برقم. */
+@media (min-width:1200px){
+  .topbar{
+    min-height:64px;
+    padding:8px 22px;
+    margin-bottom:0;
+  }
+  .topbar .logo{width:32px;height:32px;border-radius:9px}
+}
+
+/* v10.530z: مصدر الرقم مكتوب جنبه — رقم محلي ممنوع يبان كأنه رقم التيم */
+.ostat-src{display:block;margin-top:2px;font-size:11px;font-style:normal;color:var(--muted)}
+
+/* v10.530z: مدخل كود الموظف أول شاشة الفريق — ظاهر داكن مش جوه قسم مطوي */
+.br-enter-top{width:100%;margin:0 0 12px}

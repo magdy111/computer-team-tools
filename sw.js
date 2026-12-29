@@ -1,6 +1,9 @@
 /* أوفلاين: تخزين التطبيق كامل على الجهاز بعد أول فتح */
-const CACHE = 'imei-log-v644';
+const CACHE = 'imei-log-v691';
 const VER = CACHE.replace(/^imei-log-/, '');
+/* v10.523r: كاش محرك الـOCR منفصل وغير مُصدَّر — كان بيتشال مع كل تحديث نسخة،
+   فكل تحديث كان بيكلّف المستخدم ٨.٢ ميجا تانية على باقة محدودة. */
+const ENGINE_CACHE = 'imei-engine-v1';
 const ASSETS_RAW = [
   './',
   './index.html',
@@ -46,9 +49,9 @@ const ASSETS_RAW = [
   './vendor/zxingwasm/reader.js',
   './vendor/zxingwasm/zxing_reader.wasm',
   './vendor/tesseract/tesseract.min.js',
-  './vendor/tesseract/worker.min.js',
-  './vendor/tesseract/core.js',
-  './vendor/tesseract/eng.traineddata',
+  /* v10.523u: worker/core/traineddata (٨ ميجا) خارج قايمة التنزيل — ليهم كاش المحرك اللي بيفضل
+     بين التحديثات. كانوا بيتنزّلوا مع كل نسخة، وأثناء التنزيل ده طلبات المحرك كانت بتفشل
+     فـcreateWorker يعلّق والقراية تطلع engine_timeout. */
   './tac/tac.json',
   './catalog/phones.json',
   './catalog/version.json',
@@ -63,7 +66,8 @@ const ASSETS = ASSETS_RAW.map((u) => /\.(js|css)$/i.test(u) ? u + '?v=' + VER : 
 
 self.addEventListener('install', (e) => {
   e.waitUntil(
-    caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE).then(c => Promise.all(ASSETS.map((u) => c.add(u).catch(() => null))))
+      .then(() => self.skipWaiting())
   );
 });
 
@@ -73,7 +77,7 @@ self.addEventListener('message', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== ENGINE_CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -97,6 +101,17 @@ self.addEventListener('fetch', (e) => {
         caches.open(CACHE).then(c => c.put('./index.html', copy)).catch(() => {});
         return res;
       }).catch(() => caches.match('./index.html').then(r => r || caches.match('./')))
+    );
+    return;
+  }
+
+  /* محرك الـOCR: من كاش المحرك أولًا، ويتخزن فيه — يفضل بين التحديثات */
+  if (url.pathname.indexOf('/vendor/tesseract/') >= 0 || url.pathname.indexOf('/vendor/heic/') >= 0) {
+    e.respondWith(
+      caches.open(ENGINE_CACHE).then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
+        if (res && res.status === 200) { try { c.put(req, res.clone()); } catch (er) {} }
+        return res;
+      }).catch(() => hit || Response.error())))
     );
     return;
   }

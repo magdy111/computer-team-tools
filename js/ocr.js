@@ -24,7 +24,10 @@
     if (workerPromise) return workerPromise;
     workerPromise = (async () => {
       const T = await loadScript();
-      worker = await T.createWorker('eng', 1, {
+      /* v10.523u: createWorker كان بيعلّق للأبد لو الـworker/core/lang ماجوش (كاش بيتفضّى وقت
+         التحديث) — التقرير كان بيقول engine_timeout والمحرك مش موجود. دلوقتي مهلته ٢٠ ثانية
+         وبيرجع خطأ واضح، وبنعيد المحاولة مرة واحدة بمهل أطول. */
+      const mk = () => T.createWorker('eng', 1, {
         workerPath: 'vendor/tesseract/worker.min.js',
         corePath: 'vendor/tesseract/core.js',
         langPath: 'vendor/tesseract',
@@ -32,6 +35,17 @@
         logger: (m) => { if (onProgress && m && m.status) onProgress(m); },
         errorHandler: (e) => { console.warn('ocr error', e); }
       });
+      const withTimeout = (pr, ms, tag) => Promise.race([
+        pr,
+        new Promise((_, rej) => setTimeout(() => rej(new Error(tag)), ms))
+      ]);
+      let w = null;
+      try { w = await withTimeout(mk(), 20000, 'ocr-worker-timeout'); }
+      catch (e1) {
+        try { console.warn('ocr worker retry', String(e1 && e1.message || e1)); } catch (e) {}
+        w = await withTimeout(mk(), 30000, 'ocr-worker-timeout-2');
+      }
+      worker = w;
       await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
       return worker;
     })().catch((e) => { workerPromise = null; throw e; });
@@ -249,6 +263,38 @@
   }
 
   /* أرقام الـIMEI والسيريال من نص الملصق: بنعتمد على الكلمة اللي قبل الرقم (IMEI / IMEI2 / Serial) */
+  /* v10.508: تصحيح الحروف اللي الـOCR بيقراها كأرقام — جوه سياق رقمي بس.
+     A→4 · O→0 · I/l→1 · S→5 · B→8 · Z→2 · G→6 (والوحدات: AGB→4GB، O4G→4GB). */
+  const DIGIT_LIKE = { A: '4', O: '0', o: '0', I: '1', l: '1', S: '5', s: '5', B: '8', Z: '2', z: '2', G: '6', g: '6' };
+  function fixNumericToken(tok) {
+    const t = String(tok || '');
+    if (!t) return t;
+    /* v10.523b: توكن فيه وحدة سعة أو كلمة ذاكرة ممنوع يتطبّع — G→6 وB→8 كانوا بيحوّلوا
+       «6GB» لـ«668» و«12GB» لـ«1268»، فالرام تطلع ١٢ من العدم والسعة تختفي. */
+    if (/^(?:\d{1,4}\s*(?:GB|TB|G|T|G8|T8|GB8|B))$/i.test(t) || /(?:RAM|ROM)/i.test(t)) return t;
+    /* v10.523c: السيريال فيه حروف حقيقية — «BOSG1234A5Z» كان بيطلع «80561234A5Z».
+       التطبيع بقى للتوكن اللي بيبدأ برقم وحروفه أقل من نصفه (شكل IMEI)، مش لأي توكن فيه رقم. */
+    const lettersN = t.replace(/[^A-Za-z]/g, '').length;
+    if (!/^\d/.test(t) || lettersN > 4 || lettersN * 2 > t.length) return t;
+    const hasDigit = /\d/.test(t);
+    const letters = t.replace(/[^A-Za-z]/g, '');
+    const allDigitLike = letters.length >= 2 && letters.split('').every((ch) => DIGIT_LIKE[ch]);
+    if (!hasDigit && !allDigitLike) return t;              /* كلمة عادية — متلمسهاش */
+    return t.replace(/[A-Za-z]/g, (ch) => (DIGIT_LIKE[ch] !== undefined ? DIGIT_LIKE[ch] : ch));
+  }
+  /* الوحدات اللي بتطلع مشوّهة: AGB / AGBR / O4G / 4G → GB أو 4GB */
+  function fixUnits(s) {
+    return String(s || '')
+      .replace(/\b(?:AGB|A6B|4GB|AGBR)\b/gi, '4GB')
+      .replace(/\bO4G\b/gi, '4GB')
+      .replace(/\b4G\b/g, '4GB')
+      .replace(/(\d{2,4})\s*G8\b/g, '$1GB')
+      .replace(/(\d{2,4})\s*GB?\s*R4M\b/g, '$1GB RAM')
+      .replace(/\bGB\b/g, 'GB');
+  }
+  function normNumericText(s) {
+    return fixUnits(String(s || '').split(/(\s+)/).map(fixNumericToken).join(''));
+  }
   function extractIds(lines) {
     const out = { imei1: '', imei2: '', serial: '', labeled: false };
     const joined = lines.join('\n');
@@ -259,6 +305,9 @@
     // علامات غريبة جوه الرقم (زي 88954706884<4): بنحوّلها لرقم بدل ما نشيلها
     flat = flat.replace(/(\d)[<‹«≤](?=\d)/g, '$14').replace(/(\d)[>›»](?=\d)/g, '$17');
     flat = flat.replace(/(\d)[|Il](?=\d)/g, '$11');
+    /* v10.508: تطبيع الحروف الشبيهة بالأرقام جوه التوكنات الرقمية قبل فحص Luhn —
+       نفس تشويش الـOCR بيضرب الـIMEI والسيريال كمان */
+    flat = flat.split(/\s+/).map(fixNumericToken).join(' ');
     // أرقام اتقسمت بمسافة جوه نفس الرقم (35039680455957 6) — بنلزقها لو الناتج ١٥ رقم
     // v10.265: اللزق جوه السطر الواحد بس — الرقم اللي في السطر اللي بعده رقم تاني مش تكملة
     flat = flat.split('\n').map((line) => line.replace(/(\d)[ ]{1,3}(?=\d)/g, (mm, d, off, all) => {
@@ -410,7 +459,7 @@
       if (/^[A-Z0-9]{11,12}$/.test(val) && /[BOIQSZG]{2,}/.test(val)) {
         const D = { B: '8', O: '0', I: '1', Q: '0', S: '5', Z: '2', G: '6' };
         const fixed = val.replace(/[BOIQSZG]{2,}/g, (run) => run.replace(/./g, (ch) => D[ch] || ch));
-        if (/^[A-Z0-9]{11,12}$/.test(fixed) && /[0-9]/.test(fixed)) val = fixed;
+        if (/^[A-Z0-9]{11,12}$/.test(fixed) && /[0-9]/.test(fixed)) { val = fixed; out.serialUnsure = true; }
       }
       /* v10.281: سيريال أغلبه أرقام واتزقّت فيه حروف زيادة → ناخد أطول سلسلة أرقام */
       try {
@@ -479,10 +528,19 @@
       if (alt.length >= 10) ids.serial = alt;
     }
     out.imei1 = ids.imei1; out.imei2 = ids.imei2; out.serial = ids.serial; out.labeled = !!ids.labeled;
+    /* v10.523c: سيريال اتصلّح حروفه لأرقام = «مش متأكد» — التصليح بيدوس على سيريال حقيقي فيه حروف */
+    if (ids.serialUnsure) out.serialUnsure = true;
     if (ids.orderUnsure) out.orderUnsure = true;
 
     const spaced = lines.join('  ');
-    const up = spaced.toUpperCase();
+    /* v10.510: ستيكر المتجر الأبيض بيتقرا أوضح من الملصق المطبوع، فبياخد مكانه في المطابقة.
+       أي سطر فيه سعر بكسور، أو باركود متجر طويل، أو @/% = سطر ستيكر وميتقراش للسعة واللون. */
+    const STICKER_LINE = /(\d+[.,]\d{2})|(?:^|\s)\d{12,14}(?:\s|$)|@|%/;
+    const cleanLines = lines.filter((L) => !STICKER_LINE.test(String(L || '')));
+    const spacedClean = cleanLines.length ? cleanLines.join('  ') : spaced;
+    /* v10.508: النص الرقمي بيتطبّع قبل أي مطابقة (AGB → 4GB، O4G → 4GB، S→5 ...) */
+    const upRaw = spacedClean.toUpperCase();
+    const up = normNumericText(upRaw);
     let ram = '', storage = '';
     const num = (x) => String(x || '').replace(/[^\d]/g, '');
     // RAM مكتوب صريح
@@ -523,6 +581,28 @@
     if (!ram || !storage) {
       const ksum = /(\d{2,4})\s*\+\s*(\d{1,2})\s*K\b/i.exec(up);
       if (ksum) { storage = storage || num(ksum[1]); ram = ram || num(ksum[2]); }
+    }
+    /* v10.510: الشكل المطبوع الحقيقي على ملصق إنفينكس: «64+4» / «128+4» / «256+8» (+ «8h») */
+    if (!ram || !storage) {
+      const pl = /(\d{2,4})\s*[+t]\s*(\d{1,2})(?:\s*8h)?/i.exec(up);
+      if (pl) {
+        const st = Number(pl[1]), rm = Number(pl[2]);
+        if (st >= 32 && rm >= 1 && rm <= 24 && rm < st) { storage = storage || String(st); ram = ram || String(rm); }
+      }
+    }
+    /* v10.510: الرام لوحدها «8h» — بنسجّلها حتى لو التخزين مش موجود */
+    if (!ram) {
+      const rh = /\b(\d{1,2})\s*h\b/i.exec(up);
+      if (rh) { const rm = Number(rh[1]); if (rm >= 1 && rm <= 24) ram = String(rm); }
+    }
+    /* v10.501: شكل إنفينكس المطبوع على العلبة: «64GB 4B» / «128GB 4B» / «256GB 8B»
+       التخزين الأول وبعده الرام بحرف B — ده كان بيطلع صفر في كل علب إنفينكس */
+    if (!ram || !storage) {
+      const ib = /(\d{2,4})\s*GB\s*[+\s]\s*(\d{1,2})\s*B\b(?!\s*GB)/i.exec(up);
+      if (ib) {
+        const st = Number(ib[1]), rm = Number(ib[2]);
+        if (st >= 32 && rm >= 1 && rm <= 24 && rm < st) { storage = storage || String(st); ram = ram || String(rm); }
+      }
     }
     // 128|6 أو 128/6 (التخزين الأول وبعده الرام)
     if (!ram || !storage) {
@@ -572,8 +652,14 @@
     }
     const SIZES = [8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096];
     storage = String(storage || '').replace(/TB$/i, '');
-    if (storage && SIZES.indexOf(Number(storage)) < 0) storage = '';
-    if (ram && (Number(ram) < 1 || Number(ram) > 24)) ram = '';
+    /* v10.512: قايمة مسموحة صريحة — رقم غلط بيتسجل كحقيقة أسوأ من خانة فاضية.
+       الرام: 2/3/4/6/8/12/16/24 · التخزين: 32/64/128/256/512/1024. أي حاجة تانية = مراجعة. */
+    const RAM_OK = [2, 3, 4, 6, 8, 12, 16, 24];
+    const STO_OK = [32, 64, 128, 256, 512, 1024];
+    if (storage && STO_OK.indexOf(Number(storage)) < 0) { out.storageReview = String(storage); storage = ''; }
+    if (ram && RAM_OK.indexOf(Number(ram)) < 0) { out.ramReview = String(ram); ram = ''; }
+    if (ram && storage && Number(ram) >= Number(storage)) { out.ramReview = String(ram); ram = ''; }
+    if (!storage && SIZES.indexOf(Number(storage)) < 0) storage = '';
     if (ram && storage && Number(ram) >= Number(storage)) { ram = ''; }
     if (storage) out.storage = storage;
     if (ram) out.ram = ram;
@@ -669,12 +755,27 @@
       const m2 = /(?:MODEL|MODE1|M0DEL|الموديل)\s*[:：]?\s*(?:TECNO|INFINIX|ITEL|OPPO|VIVO|HONOR|HUAWEI|NOKIA|SAMSUNG|XIAOMI|REDMI|POCO|REALME|ONEPLUS)\s+([A-Z0-9][A-Z0-9\-\/\.]{1,24})/i.exec(all);
       if (m2) out.model = m2[1].replace(/[^\w\-\/\.]/g, '');
     }
+    /* v10.502: سطور العناوين ممنوعة تبقى مرشح كود.
+       «13-15» اللي طلع في box-005 هو رقم شارع الموزّع: «вул. Бонусувальна, 13-15, Київ 01014». */
+    const ADDRESS_RE = /(вул\.|вул\b|ул\.|ул\b|str\.|street|st\.\s|road|rd\.|ave\.|avenue|blvd|po box|p\.o\.|Київ|Киев|Україна|Украина|Ukraine|Ireland|Cork|Industrial Estate|Hollyhill|China|Китай|01014|\b\d{5}\b\s*,)/i;
+    const codeLines = lines.filter((L) => !ADDRESS_RE.test(String(L || '')));
+    const allNoAddr = codeLines.join('  ');
     if (!out.model) {
-      const codes = all.match(/\b(?:SM-[A-Z0-9]{3,}(?:\/[A-Z0-9]+)?|RMX\d{4,6}|CPH\d{4,5}|[A-Z0-9]{2,5}-[A-Z0-9]{2,5}(?:-\d{1,2})?|\d{4,5}[A-Z]{2,8}\d{0,2}[A-Z]{0,2}|[A-Z]{1,4}\d{1,5}[A-Z]?(?:\/[A-Z]{2,3})?|[A-Z]\d{4})\b/g);
+      const codes = allNoAddr.match(/\b(?:SM-[A-Z0-9]{3,}(?:\/[A-Z0-9]+)?|RMX\d{4,6}|CPH\d{4,5}|(?:[A-Z]{1,5}\d{0,4}-[A-Z0-9]{2,5}|[A-Z0-9]{2,5}-[A-Z]{1,5}\d{0,4})(?:-\d{1,2})?|\d{4,5}[A-Z]{2,8}\d{0,2}[A-Z]{0,2}|[A-Z]{1,4}\d{1,5}[A-Z]?(?:\/[A-Z]{2,3})?|[A-Z]\d{4})\b/g);
       if (codes && codes.length) out.model = codes.slice().sort((a, b) => b.length - a.length)[0];
+    }
+    /* سطر فيه كلمة Model أهم من أي مطابقة تانية */
+    if (!out.model) {
+      const ml = codeLines.find((L) => /\bmodel\b/i.test(String(L || '')));
+      if (ml) {
+        const mc = String(ml).match(/\b([A-Z0-9]{3,10}\/[A-Z]{1,3}|[A-Z]{1,5}-?\d{2,5}[A-Z0-9\/\-]{0,8})\b/i);
+        if (mc) out.model = mc[1].toUpperCase();
+      }
     }
     /* v10.265: E1588/CE1588 = علامة CE على الملصق، مش كود موديل */
     if (out.model && /^I?C?E\d{3,5}$/.test(out.model)) out.model = '';
+    /* v10.502: أي كود من غير حرف واحد = مش كود موديل (13-15، 01014، 2026) */
+    if (out.model && !/[A-Z]/i.test(String(out.model))) out.model = '';
 
     for (let i = 0; i < lines.length; i++) {
       const L = lines[i];
@@ -1047,6 +1148,7 @@
     preprocess: preprocess,
     words: words,
     warm: () => getWorker(),
-    isLoaded: () => !!worker
+    isLoaded: () => !!worker,
+    normNumericText: normNumericText
   };
 })();
