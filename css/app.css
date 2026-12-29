@@ -2955,3 +2955,48 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   #scanForm .field > .ok{display:none !important;visibility:hidden !important}
   #scanForm .field.has-value > .ok{display:inline-flex !important;visibility:visible !important}
 }
+
+/* ===== v10.609 (قرار ١٠:٣٣): توفير ٣٨٢px على ٣٧٥ ===== */
+@media (max-width:430px){
+  /* ١+٢) شرائح السعة/الرام/اللون جوّه صفوفها — مفيش صفوف شيبس منفصلة */
+  #storageChips,#ramChips,#colourChips{display:none !important}
+  /* ٣) بانر «تعديل جهاز محفوظ» توست ثابت مش بياخد مساحة */
+  .editbar{position:fixed !important;inset-inline:12px !important;top:64px !important;z-index:120 !important;
+    height:auto !important;max-height:64px !important;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  /* ٤) صف الأزرار ٤٨ */
+  .btn.hero-scan,#btnOpenCam{height:48px !important;min-height:48px !important;max-height:48px !important}
+  /* ٥) «تعلّم مقفول» جوّه الهيدر بالكامل */
+  .topbar{overflow:hidden !important}
+  .topbar .learnpill{max-width:132px !important;height:20px !important;min-height:20px !important;padding:0 !important}
+}
+
+/* ===== v10.609 ===== */
+.slotph{position:absolute;top:50%;transform:translateY(-50%);display:inline-block;min-height:20px;
+  line-height:20px;font-size:14px !important;font-weight:400 !important;font-style:normal !important;
+  color:rgb(108,128,145);pointer-events:none;white-space:nowrap;z-index:2}
+.slotph[hidden]{display:none !important}
+.field.has-value > .slotph{display:none !important}
+@media (max-width:430px){
+  .topbar{margin-bottom:0 !important}
+  #scanForm{margin-bottom:0 !important;padding-bottom:8px !important}
+  #fieldsCard{margin-bottom:0 !important}
+  #screen-scan{padding-bottom:70px !important}
+  .slotph{font-size:14px !important}
+}
+
+@media (max-width:430px){
+  #screen-scan{gap:4px !important;padding-bottom:0 !important}
+  #scanHero{margin-bottom:0 !important}
+  #scanHero .hero-scan,#btnOpenCam{height:48px !important;min-height:48px !important;max-height:48px !important}
+  #scanFormHolder{gap:4px !important;padding-bottom:0 !important}
+  #scanForm{gap:4px !important;padding-bottom:0 !important;margin-bottom:0 !important}
+  #fieldsCard{margin-bottom:0 !important}
+  #saveHint{margin-top:2px !important;padding:0 !important;font-size:12px !important;line-height:18px !important}
+}
+
+@media (max-width:430px){
+  #scanHero{height:48px !important;min-height:48px !important;max-height:48px !important;align-items:center !important}
+  #scanHero .hero-pick,#scanHero .hero-scan{height:48px !important;max-height:48px !important}
+  #screen-scan{gap:2px !important}
+  #saveHint{margin-top:0 !important}
+}

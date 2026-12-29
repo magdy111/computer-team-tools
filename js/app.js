@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.608';
+  const APP_VERSION = 'v10.609';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4309,6 +4309,7 @@
         f.appendChild(ab); f.appendChild(sg);
       });
       paintFieldTools();
+      try { paintSlotPh(); } catch (e) {}
     } catch (e) {}
   }
   function markSrc(k, why) {
@@ -4505,6 +4506,11 @@
   try {
     setTimeout(() => {
       try {
+        try {
+          const bar = document.querySelector('.topbar');
+          const lp = document.getElementById('learnPill');
+          if (bar && lp && !bar.contains(lp)) { bar.appendChild(lp); try { dlog('learnpill_moved', { into: 'topbar' }); } catch (e) {} }
+        } catch (e) {}
         const pb = document.getElementById('progBadge');
         const card = document.getElementById('fieldsCard');
         if (pb && card && card.contains(pb) && card.parentNode) {
@@ -22813,6 +22819,27 @@
      والخانات تحته كانوا بيقولوا حاجتين مختلفين في نفس اللحظة (شرطة فوق،
      «لم يُقرأ بعد» تحت). دلوقتي الاتنين بيقروا من الدالة دي بالحالة نفسها. */
   let emptyMode = 'idle';
+  /* v10.609: «مش موجود» عنصر حقيقي له أبعاد (كان الـplaceholder الأصلي ٠×٠ في القياس) */
+  const SLOT_PH_TXT = 'مش موجود';
+  function paintSlotPh() {
+    try {
+      Object.keys(EMPTY_IDS).forEach(function (k) {
+        const el = $(EMPTY_IDS[k]);
+        if (!el) return;
+        const f = el.closest ? el.closest('.field') : null;
+        if (!f) return;
+        const hasVal = !!String(el.value || '').trim();
+        try { el.setAttribute('placeholder', ''); } catch (e) {}
+        let sp = f.querySelector(':scope > .slotph');
+        if (!sp) { sp = document.createElement('span'); sp.className = 'slotph'; f.appendChild(sp); }
+        const txt = hasVal ? '' : fieldEmptyText(k);
+        if (sp.textContent !== txt) sp.textContent = txt;
+        sp.hidden = hasVal || !txt;
+        if (!hasVal && el.offsetWidth > 0) { try { sp.style.left = el.offsetLeft + 'px'; } catch (e) {} }
+        f.classList.toggle('has-value', hasVal);
+      });
+    } catch (e) {}
+  }
   function fieldEmptyText(k, mode) {
     mode = mode || emptyMode;
     /* v10.530y (سبيك ١.١ §9.3): القراية الجارية مش كلمة على الشاشة كلها.
@@ -22822,7 +22849,9 @@
     if (mode === 'done' && k !== 'sr') {
       try { const r = emptyReason(k); if (r) return r; } catch (e) {}
     }
-    return T(IDLE_PH[k] || 'fieldIdle');
+    /* v10.609 (بلاغ مجدي ١٠:٣٧): كان الخانة الفاضية بتوري «128|8» و«Titanium Black»
+       — داتا مش موجودة على الشاشة. الحالة الهادية بقت «مش موجود» بس. */
+    return SLOT_PH_TXT;
   }
   /* الخانات اللي بيتطبق عليها «بيقرا…» — لو القراية على خانة واحدة بس، دي هي */
   function markReadingFields(on, keys) {
@@ -22854,6 +22883,7 @@
         el.setAttribute('placeholder', fieldEmptyText(k, emptyMode));
       });
     } catch (e) {}
+    try { paintSlotPh(); } catch (e) {}
     /* الشريط بيعيد رسم نفسه بنفس الحالة — عشان الكلمتين يفضلوا واحدة */
     try { renderCamChips(); } catch (e) {}
   }
