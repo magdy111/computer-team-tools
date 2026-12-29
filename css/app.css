@@ -2678,3 +2678,7 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
 
 /* v10.583: شيبس اللون عناصر <button> مش .chip — الكهرماني بيتطبق على الاتنين */
 #colourChips button.picked{background:rgba(226,178,96,.18) !important;border-color:rgba(226,178,96,.55) !important;color:rgb(226,178,96) !important}
+
+/* v10.584: العدّاد برّه الكارت */
+.cnt-outside{display:flex;justify-content:flex-end;margin:2px 2px 8px}
+.cnt-outside .cnt-badge{position:static}

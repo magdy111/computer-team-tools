@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.583';
+  const APP_VERSION = 'v10.584';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4443,6 +4443,26 @@
     }, true);
   } catch (e) {}
   try { setTimeout(() => { try { renderChips(); } catch (e) {} }, 1200); } catch (e) {}
+  /* v10.584: العدّاد برّه كارت الحقول + placeholders نضيفة */
+  try {
+    setTimeout(() => {
+      try {
+        const pb = document.getElementById('progBadge');
+        const card = document.getElementById('fieldsCard');
+        if (pb && card && card.contains(pb) && card.parentNode) {
+          const wrap = document.createElement('div');
+          wrap.className = 'cnt-outside';
+          wrap.appendChild(pb);
+          card.parentNode.insertBefore(wrap, card);
+          try { dlog('counter_moved', { outside: true }); } catch (e) {}
+        }
+        ['fName', 'fImei1', 'fImei2', 'fSerial', 'fBarcode', 'fCode', 'fSR', 'fColour'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.setAttribute('placeholder', 'لم يتم التعرف');
+        });
+      } catch (e) {}
+    }, 900);
+  } catch (e) {}
   function updateCounts() {
     try { wireFieldTools(); } catch (e) {}
     /* v10.575: «صحّح» يظهر بس لما فيه لون، وخانة اللون قراية/شيبس مش كتابة */
@@ -7716,7 +7736,9 @@
       const hadBatch = !!(state.batch && state.batch.files && state.batch.files.length > 1);
       try { closeCrop(); } catch (e) {}
       try {
-        toast(T('imgUnsupported'), true, T('cropFailPick'), () => {
+        const __noData = !['name', 'code', 'imei1', 'imei2', 'serial', 'storage', 'ram', 'colour', 'barcode']
+          .some((k) => String((state.draft || {})[k] || '').trim());
+        toast(__noData ? T('saveNoFields') : T('imgUnsupported'), true, T('cropFailPick'), () => {
           try { const i = $('#fileInMain'); if (i) i.click(); } catch (e) {}
         });
       } catch (e) {}
