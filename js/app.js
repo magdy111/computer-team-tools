@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.550';
+  const APP_VERSION = 'v10.551';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -20320,10 +20320,33 @@
     if (!payload) { toast(T('logFail'), true); return; }
     if (btn) btn.disabled = true;
     try {
-      const res = await fetch(SYNC_BASE + '/log/upload', { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(payload) });
-      let d = null; try { d = await res.json(); } catch (e) {}
+      /* v10.551: ١٥ ثانية (أول طلب بعد خمول = ٤.٧ ثانية cold start للـWorker + D1)،
+         ومحاولة تانية واحدة بس لو الأول قطع أو رجع شبكة. مش أكتر من مرة. */
+      let res = null, d = null, __attempt = 0, __err = null;
+      while (__attempt < 2 && !res) {
+        __attempt++;
+        const __ctl = ('AbortController' in window) ? new AbortController() : null;
+        const __to = __ctl ? setTimeout(() => { try { __ctl.abort(); } catch (e) {} }, 15000) : null;
+        try {
+          res = await fetch(SYNC_BASE + '/log/upload', { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(payload), signal: __ctl ? __ctl.signal : undefined });
+        } catch (e) {
+          __err = e; res = null;
+        } finally { if (__to) clearTimeout(__to); }
+        if (!res && __attempt < 2) {
+          try { dlog('log_send', { ok: false, status: 0, attempt: __attempt, retry: true, err: String((__err && __err.name) || __err).slice(0, 30) }); } catch (e) {}
+          await new Promise((r) => setTimeout(r, 900));
+        }
+      }
+      if (!res) {
+        const __ab = !!(__err && __err.name === 'AbortError');
+        try { dlog('log_send', { ok: false, status: 0, ms: Date.now() - t0, bytes: JSON.stringify(payload).length, attempt: __attempt, timeout: __ab }); } catch (e) {}
+        toast(__ab ? T('logSendSlow') : T('logSendFail'), true);
+        if (btn) btn.disabled = false;
+        return;
+      }
+      try { d = await res.json(); } catch (e) {}
       const ms = Date.now() - t0;
-      try { dlog('log_send', { ok: !!res.ok, status: res.status, ms: ms, bytes: JSON.stringify(payload).length, id: (d && d.id) || null, received_at: (d && d.received_at) || null, truncated: !!(d && d.truncated) }); } catch (e) {}
+      try { dlog('log_send', { ok: !!res.ok, status: res.status, ms: ms, bytes: JSON.stringify(payload).length, attempt: __attempt, id: (d && d.id) || null, received_at: (d && d.received_at) || null, truncated: !!(d && d.truncated) }); } catch (e) {}
       if (!res.ok) {
         /* رسالة السيرفر هي المرجع لو موجودة (owner_only / not_approved) */
         let srv = '';
@@ -20341,8 +20364,9 @@
       toast(T('logSentAt', { t: String(dd.getHours()).padStart(2, '0') + ':' + String(dd.getMinutes()).padStart(2, '0') }));
       try { renderSettings(); } catch (e) {}
     } catch (e) {
-      try { dlog('log_send', { ok: false, status: 0, ms: Date.now() - t0, bytes: 0, err: String((e && e.name) || e).slice(0, 30) }); } catch (er) {}
-      toast(T('logSendFail'), true);
+      const __abort = !!(e && e.name === 'AbortError');
+      try { dlog('log_send', { ok: false, status: 0, ms: Date.now() - t0, bytes: 0, err: String((e && e.name) || e).slice(0, 30), timeout: __abort }); } catch (er) {}
+      toast(__abort ? T('logSendSlow') : T('logSendFail'), true);
       if (btn) btn.disabled = false;
     }
   }
