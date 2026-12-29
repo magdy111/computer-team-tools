@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.556';
+  const APP_VERSION = 'v10.560';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4227,6 +4227,16 @@
     if (srcOf(k) === 'pick' && String(v == null ? '' : v).trim()) {
       try { dlog('read_skipped', { field: k, why: 'pick' }); } catch (e) {}
       return;
+    }
+    /* v10.559 (قاعدة مجدي: الغلط في رقم أسوأ من خانة فاضية): أي IMEI ما يعدّيش Luhn
+       بيتحسب «مش مقروءة» ومش بيتحفظ، وميتصلحش بالتخمين. */
+    if ((k === 'imei1' || k === 'imei2') && String(v == null ? '' : v).trim()) {
+      const dv = String(v).replace(/\D/g, '');
+      if (dv.length < 14 || !luhn(dv)) {
+        try { dlog('imei_luhn_fail', { field: k, v: dv.slice(0, 20), len: dv.length }); } catch (e) {}
+        try { state.src = state.src || {}; state.src[k] = 'absent'; } catch (e) {}
+        return;
+      }
     }
     try { if (!state.src) state.src = {}; if (!state.src[k] && String(v == null ? '' : v).trim()) state.src[k] = 'read'; } catch (e) {}
     state.draft[k] = v;
@@ -11374,7 +11384,10 @@
         if (window.OCR && (!state.draft.storage || !state.draft.ram)) {
           /* v10.520: للبادج ميزانية محجوزة من أول الطابور — هو المصدر الوحيد للسعة */
           const __bT0 = Date.now();
+          /* v10.559: البادج ليه أولوية في الميزانية — مسموح له يكمل بعد الـ٨ ثواني
+             لحد ١٤ ثانية، وممنوع يتقفل بـreject:"budget" زي ما كان بيحصل. */
           const budgetLeft = () => (Date.now() - __bT0) < 8000;
+          const budgetLeftBadge = () => (Date.now() - __bT0) < 14000;
           const RAM_OK = [2, 3, 4, 6, 8, 12, 16, 24];
           const STO_OK = [32, 64, 128, 256, 512, 1024];
           const subs = { '0': ['6', '8', '9'], '6': ['0', '8', '5'], '8': ['0', '6', '3'], '1': ['7', '4'], '7': ['1'], '3': ['8'], '5': ['6'], '9': ['0'], '2': ['7'], '4': ['1'] };
@@ -11437,7 +11450,8 @@
             } catch (e) { return cv; }
           };
           const readRegion = async (rg) => {
-            if (!budgetLeft()) {
+            const __isBadge = /^(iso_|badge_)/.test(String(rg.tag || ''));
+            if (!(__isBadge ? budgetLeftBadge() : budgetLeft())) {
               try { dlog('badge_skip', { tag: rg.tag, elapsed: Date.now() - __t0, badgeMs: Date.now() - __bT0, left: Math.max(0, 8000 - (Date.now() - __bT0)) }); } catch (e) {}
               return { reject: 'budget' };
             }
@@ -11498,25 +11512,74 @@
           /* v10.522: الملصق المكتشف الأول — البادج قاعد جواه، والنافذة الثابتة بقت احتياطي.
              قبل كده محاولتين النافذة الثابتة كانوا بياكلوا الميزانية والمحاولة الصح بتتخطى. */
           const regs = [];
-          /* v10.555 (قياس المختبر ٧:٣٠): العزل هو الحل مش الحجم. البادج لو دخل جوه كادر
-             فيه نص تاني المحرك بيعدّيه، ولو اقص لوحده على ~١٠٠ بكسل بيتقرا صح
-             (٠١٨: 256+8 · ٠١٦: 64+4). النِسَب دي من قياس المختبر على أصل الملصق. */
-          const ISO = [
-            { tag: 'badge_iso_a', x: 0.5208, y: 0.4639, w: 0.0996, h: 0.0234, sent: 100 },
-            { tag: 'badge_iso_b', x: 0.3841, y: 0.4224, w: 0.1172, h: 0.0342, sent: 100 }
-          ];
-          ISO.forEach((z) => {
-            const w0 = Math.round(nw * z.w), h0 = Math.round(nh * z.h);
-            if (w0 < 12 || h0 < 6) return;
-            regs.push({ tag: z.tag, x: Math.round(nw * z.x), y: Math.round(nh * z.y), w: w0, h: h0, sent: z.sent });
-          });
+          /* v10.558 (بلوكر ٧:٤٥): الإحداثيات الثابتة كانت بتنجح على ٠١٨ و٠١٦ بس،
+             وأي علبة تانية الصندوق بيقع في مكان غلط (٠٠٣ رجّع region:"none").
+             من هنا: الصندوق بيتحدد من الصورة نفسها — شريط النص اللي `textBandBox`
+             بيلاقيه أصلًا، وبعده شبكة صغيرة على يمين الشريط، أول قص يقرا صح بيكسب.
+             الإحداثيات المحفوظة بقت آخر ملاذ بس لو الشريط ما اتلقاش. */
+          const __isoT0 = Date.now();
+          let __isoN = 0;
+          /* v10.558b: الصندوق بيتحدد من الصورة نفسها — بنلاقي توكن البادج (مثال 256+8)
+             في كلمات الـOCR على نسخة القراية، ونحوّل صندوقه لإحداثيات الأصل، ونقص منه.
+             ده كشف حقيقي لكل صورة، مش إحداثيات محفوظة. */
+          try {
+            const __w = await window.OCR.words(base);
+            const __ws = (__w && __w.words) || [];
+            const __sc2 = Number(__w && __w.scale) > 0 ? Number(__w.scale) : 1;
+            const __grp = [];
+            for (let i = 0; i < __ws.length; i++) {
+              const w1 = __ws[i];
+              if (!/^[0-9]{1,4}\+[0-9]{1,3}$/.test(String(w1.t || w1.text || '').replace(/\s/g, ''))) continue;
+              const box = { x0: w1.x0, x1: w1.x1, y0: w1.y0, y1: w1.y1 };
+              const nxt = __ws[i + 1];
+              if (nxt && /^(bd|bh|b\/d)$/i.test(String(nxt.t || nxt.text || '').trim())) { box.x1 = nxt.x1; box.y0 = Math.min(box.y0, nxt.y0); box.y1 = Math.max(box.y1, nxt.y1); }
+              __grp.push(box);
+            }
+            const inv = nw / Math.max(1, base.width);   /* إحداثيات النسخة → إحداثيات الأصل */
+            __grp.slice(0, 2).forEach((bx, ix) => {
+              const px = (bx.x1 - bx.x0) * 0.35, py = (bx.y1 - bx.y0) * 0.45;
+              const X0 = Math.max(0, (bx.x0 / __sc2 - px)) * inv, Y0 = Math.max(0, (bx.y0 / __sc2 - py)) * inv;
+              const X1 = Math.min(nw, (bx.x1 / __sc2 + px) * inv), Y1 = Math.min(nh, (bx.y1 / __sc2 + py) * inv);
+              if (X1 - X0 < 10 || Y1 - Y0 < 5) return;
+              __isoTry('iso_word_' + ix, X0, Y0, X1 - X0, Y1 - Y0);
+            });
+            try { dlog('badge_words', { n: __ws.length, hits: __grp.length, scale: __sc2 ? +__sc2.toFixed(3) : 1 }); } catch (e) {}
+          } catch (e) { try { dlog('badge_words', { err: String(e).slice(0, 50) }); } catch (e2) {} }
+          const __isoTry = (tag, x, y, w, h) => {
+            if (w < 12 || h < 6) return;
+            regs.push({ tag: tag, x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), sent: 100 });
+            __isoN++;
+          };
           try {
             const lb = textBandBox({ src: im, w: nw, h: nh, kind: 'canvas' });
             if (lb && lb.vw > 20 && lb.vh > 10) {
+              /* شبكة معزولة على يمين شريط النص: ٣ عروض × ٣ صفوف، كل واحدة تتبعت لوحدها
+                 على ١٠٠ بكسل. الترتيب: الأعرض الأول (البادج عادةً سطر واحد في الشريط العلوي) */
+              /* v10.558c: شبكة بحجم البادج نفسه (عرض ~٠٫١١ من الصورة، ارتفاع ~٠٫٠٣)
+                 بتتحرك على الشريط — كل نافذة تتبعت لوحدها على ١٠٠ بكسل، وأول قراية
+                 ناجحة بتحسم. كده الصندوق بيتحدد لكل صورة، مش إحداثيات محفوظة. */
+              const bw0 = Math.max(40, Math.round(nw * 0.11));
+              const bh0 = Math.max(18, Math.round(nh * 0.030));
+              const x0b = Math.max(0, Math.round(lb.vx + lb.vw * 0.25));
+              const x1b = Math.min(nw - bw0, Math.round(lb.vx + lb.vw - bw0 * 0.5));
+              const y0b = Math.max(0, Math.round(lb.vy - bh0 * 0.5));
+              const y1b = Math.min(nh - bh0, Math.round(lb.vy + lb.vh * 0.55));
+              const stepX = Math.max(12, Math.round(bw0 * 0.45));
+              const stepY = Math.max(8, Math.round(bh0 * 0.55));
+              for (let yy = y0b; yy <= y1b; yy += stepY) {
+                for (let xx = x0b; xx <= x1b; xx += stepX) {
+                  __isoTry('iso_g' + xx + '_' + yy, xx, yy, bw0, bh0);
+                }
+              }
               regs.push({ tag: 'label_tr', x: Math.round(lb.vx + lb.vw * 0.55), y: Math.round(lb.vy), w: Math.max(8, Math.round(lb.vw * 0.45)), h: Math.max(8, Math.round(Math.min(lb.vh * 0.45, nh * 0.16))) });
-              regs.push({ tag: 'label_tr2', x: Math.round(lb.vx + lb.vw * 0.40), y: Math.round(lb.vy), w: Math.max(8, Math.round(lb.vw * 0.60)), h: Math.max(8, Math.round(Math.min(lb.vh * 0.35, nh * 0.12))) });
             }
           } catch (e) { try { dlog('badge_label', { err: String(e).slice(0, 60) }); } catch (e2) {} }
+          if (!__isoN) {
+            /* ملاذ أخير: الشريط ما اتلقاش — نجرّب إحداثيات النسبة القديمة */
+            __isoTry('badge_iso_a', nw * 0.5208, nh * 0.4639, nw * 0.0996, nh * 0.0234);
+            __isoTry('badge_iso_b', nw * 0.3841, nh * 0.4224, nw * 0.1172, nh * 0.0342);
+          }
+          try { dlog('badge_search', { n: __isoN, band: !!(regs.length), ms: Date.now() - __isoT0 }); } catch (e) {}
           regs.push({ tag: 'badge_tr', x: Math.round(nw * 0.60), y: Math.max(0, Math.round(byB - bhB * 0.95)), w: Math.max(8, Math.round(nw * 0.40)), h: Math.max(8, Math.round(bhB * 0.55)) });
           regs.push({ tag: 'badge_tr2', x: Math.round(nw * 0.50), y: Math.max(0, Math.round(byB - bhB * 1.15)), w: Math.max(8, Math.round(nw * 0.50)), h: Math.max(8, Math.round(bhB * 0.80)) });
           for (const rg of regs) {

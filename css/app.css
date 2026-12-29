@@ -2121,9 +2121,11 @@ button.chip,button.pill,.tab{min-height:44px}
 
 /* ===== v10.267: الديسكتوب — السايدبار ومساحته بعد الدخول بس، والمحتوى متمركز على كامل العرض ===== */
 @media (min-width:1024px){
-  body:not(.has-session) .dnav{display:none !important}
-  body:not(.has-session){padding-inline-start:0 !important}
-  body.has-session .dnav{display:flex}
+  /* v10.557 (شرط قبول مجدي ٧:٤١): التنقل على ١٥٨٦ كان بيختفي قبل الدخول
+     (`body:not(.has-session)` كان بيخفيه)، فالشاشة بتفتح على مفيش تنقل خالص.
+     من هنا: الشريط ظاهر دايمًا على الشاشات الكبيرة، وبعده الدخول يكمّل. */
+  body:not(.has-session){padding-inline-start:250px !important}
+  .dnav{display:flex}
   main{max-width:1280px !important;margin-inline:auto !important}
   .topbar{max-width:1280px;margin-inline:auto}
 }
