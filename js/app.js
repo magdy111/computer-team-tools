@@ -12401,6 +12401,14 @@
     };
   }
 
+  /* v10.543 (توسيع REG-161): اسم اللي بيرفع. dl.savedBy هو اسم الجهاز وقت الإعداد،
+     ولو المتصفح نضيف والرقم السري هو اللي دخل، الاسم موجود عند العضو مش عند الجهاز. */
+  function pushOwner() {
+    try { const c = syncCfg(); if (c && String(c.name || '').trim()) return String(c.name).trim(); } catch (e) {}
+    try { const m = myMember(); if (m && String(m.name || '').trim()) return String(m.name).trim(); } catch (e) {}
+    return '';
+  }
+
   function toPushRec(d) {
     const sr = String(d.sr || '').split('|');
     return {
@@ -12649,7 +12657,7 @@
   }
 
   async function postPush(code, cfg, batch) {
-    const payload = JSON.stringify({ deviceId: cfg.deviceId, owner: cfg.name || '', records: batch });
+    const payload = JSON.stringify({ deviceId: cfg.deviceId, owner: pushOwner(), records: batch });
     const packed = await gzipBody(payload);
     let res = null;
     if (packed) {
@@ -12685,6 +12693,7 @@
        المقبول/المكرر بس. rejected/forbidden/skipped تفضل في الطابور. */
     const okIds = new Set();
     const badIds = new Set();
+    const reasons = {};
     let dupImei = false;
     const results = Array.isArray(out && out.results) ? out.results : null;
     if (results) {
@@ -12695,7 +12704,7 @@
         const why = String((r && (r.error || r.reason || r.code)) || '').toLowerCase();
         if (why.indexOf('duplicate_imei') >= 0) dupImei = true;
         if (st === 'accepted' || st === 'duplicate') okIds.add(rid);
-        else badIds.add(rid);
+        else { badIds.add(rid); reasons[rid] = why || st || 'rejected'; }
       });
       /* v10.493: رفض السيرفر بسبب IMEI مكرر — رسالة واضحة للمستخدم مش صمت */
       if (dupImei) { try { toast(T('imeiDupWarn'), true); } catch (e) {} try { cover('push_dup_imei', {}); } catch (e) {} }
@@ -12703,9 +12712,9 @@
       /* سيرفر قديم من غير results: نصدّق العدّاد بس لو غطّى الدفعة كلها */
       const acc = Number(out && out.accepted) || 0;
       if (acc >= batch.length) batch.forEach((r) => okIds.add(r.id));
-      else batch.forEach((r) => badIds.add(r.id));
+      else batch.forEach((r) => { badIds.add(r.id); reasons[r.id] = String((out && (out.error || out.reason)) || 'not_accepted'); });
     }
-    return { accepted: Number(out.accepted) || 0, okIds: okIds, badIds: badIds, ids: batch.map(r => r.id), dups: pushDups(out, batch) };
+    return { accepted: Number(out.accepted) || 0, okIds: okIds, badIds: badIds, ids: batch.map(r => r.id), dups: pushDups(out, batch), http: res.status, reasons: reasons, why: String((out && (out.error || out.status || out.reason)) || '') };
   }
 
   /* السيرفر ممكن يقول «مكرر» بأكتر من شكل — بنلمّهم كلهم في مكان واحد */
@@ -12728,6 +12737,20 @@
 
   async function pushDirty(code, cfg, opts) {
     const suppressDupNote = !!(opts && opts.silentDup);
+    /* v10.543 (توسيع REG-161): السجل اللي اتسجل قبل الدخول مالوش اسم. بنكمّله من العضو
+       الحالي **قبل** الرفع، ويتحفظ، عشان مايفضلش «سجّله: غير معروف» للأبد. */
+    try {
+      const __own = pushOwner();
+      const __mm = myMember();
+      for (const d of state.devices) {
+        if (!d.dirty) continue;
+        let __ch = false;
+        if (!String(d.savedBy || '').trim() && __own) { d.savedBy = __own; __ch = true; }
+        if (!d.memberId && __mm && __mm.memberId) { d.memberId = __mm.memberId; __ch = true; }
+        if (__ch) { try { await DB.update(d); } catch (e) {} }
+      }
+      try { dlog('push_owner', { owner: __own || null, member: (__mm && __mm.memberId) || null }); } catch (e) {}
+    } catch (e) {}
     const recs = state.devices.filter(d => d.dirty).map(toPushRec)
       .concat(tombs().filter(t => t.dirty).map(t => ({ id: t.id, updatedAt: Number(t.updatedAt) || Date.now(), deleted: true })));
     let accepted = 0, i = 0, dupTotal = 0;
@@ -12741,13 +12764,19 @@
         bytes += size;
         i++;
       }
-      const out = await postPush(code, cfg, batch);
+      /* v10.543: كل دفعة بتسيب علامة — قبل كده كان daily_report بس، وفشل الرفع مكانش بيتشخص */
+      let out = null;
+      try { out = await postPush(code, cfg, batch); }
+      catch (e) {
+        try { dlog('push_result', { n: batch.length, accepted: 0, rejected: batch.length, dup: 0, http: (e && e.status) || null, why: String((e && (e.code || e.message)) || 'error').slice(0, 60) }); } catch (er) {}
+        throw e;
+      }
       accepted += out.accepted;
       const ids = new Set(out.okIds || []);
       const badIds = out.badIds || new Set();
       const dups = out.dups || new Set();
       for (const d of state.devices) {
-        if (ids.has(d.id) && d.dirty) { d.dirty = false; await DB.update(d); }
+        if (ids.has(d.id) && d.dirty) { d.dirty = false; if (d.pushError) d.pushError = ''; await DB.update(d); }
       }
       /* v10.315: الـtombstone يتشال بس لما معرّفه يرجع accepted/duplicate */
       setTombs(tombs().filter(t => !ids.has(t.id)));
@@ -12758,18 +12787,26 @@
            + رسالة واضحة للمستخدم + علامة فيها السبب. */
         let __why = '';
         try {
+          const __reasons = out.reasons || {};
           for (const d of state.devices) {
             if (!badIds.has(d.id)) continue;
-            d.pushError = __why || 'rejected';
+            const __r = String(__reasons[d.id] || out.why || 'rejected');
+            if (!__why) __why = __r;
+            d.pushError = __r;
             try { await DB.update(d); } catch (e) {}
           }
         } catch (e) {}
         try { dlog('push_not_accepted', { n: badIds.size, why: __why || null }); } catch (e) {}
+        try { dlog('push_result', { n: batch.length, accepted: out.accepted || 0, rejected: badIds.size, dup: dups.size, http: out.http || null, why: __why || null }); } catch (e) {}
         try { toast(T('pushRejected'), true); } catch (e) {}
+      } else {
+        try { dlog('push_result', { n: batch.length, accepted: out.accepted || 0, rejected: 0, dup: dups.size, http: out.http || null, why: null }); } catch (e) {}
       }
       dupTotal += dups.size;
     }
     if (dupTotal && !suppressDupNote) { try { toast(T('dupAlready')); } catch (e) {} }
+    /* v10.543: حجم الطابور بعد الرفع — الرقم اللي بيقول إن فيه سجلات لسه مستنية */
+    try { dlog('queue_size', { dirty: (state.devices || []).filter(d => d.dirty).length, tombs: tombs().filter(t => t.dirty).length, pending: !!state.pushPending }); } catch (e) {}
     return accepted;
   }
 
