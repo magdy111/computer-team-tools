@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.506';
+  const APP_VERSION = 'v10.507';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -1025,6 +1025,15 @@
     } catch (e) { return ''; }
   }
 
+  /* v10.507: ماركة الكود من الكتالوج — عشان ممنوع كود ماركة يتحط على صف ماركة تانية */
+  function brandOfCode(code) {
+    try {
+      const hit = modelFromCode(String(code || '').replace(/\/.*$/, ''));
+      if (!hit) return '';
+      if (typeof hit === 'string') return brandOfName(hit);
+      return hit.brand || brandOfName(hit.name || hit.model || '');
+    } catch (e) { return ''; }
+  }
   function codeKnown(code) {
     const c = String(code || '').toUpperCase();
     if (!c) return false;
@@ -7038,11 +7047,26 @@
         }
       } catch (e) {}
       /* v10.295: مش في الكتالوج؟ أقرب كود صحيح */
+      /* v10.507: «أقرب كود» كان بيحط كود ماركة تانية على الصف (POCO أخد RMX5253،
+         وCPH2617 أخد CPH2719). دلوقتي: لو ماركة الكود مش ماركة الصف، الخانة تفضل فاضية. */
+      const __rowBrand = brandOfName(d.name || '') || brandOfName(f.name || '');
       if (!codeKnown(pickCode)) {
         const near = nearestCode(pickCode) || nearestCode(String(pickCode).replace(/\/.*$/, ''));
-        if (near && codeKnown(near)) pickCode = near;
+        if (near && codeKnown(near)) {
+          const nb = brandOfCode(near);
+          if (!__rowBrand || !nb || String(nb).toLowerCase() === String(__rowBrand).toLowerCase()) pickCode = near;
+          else { dlog('code_brand_mismatch', { read: pickCode, near: near, rowBrand: __rowBrand, nearBrand: nb }); pickCode = ''; }
+        }
       }
-      setDraftField('code', pickCode);
+      if (pickCode && __rowBrand) {
+        const cb = brandOfCode(pickCode);
+        if (cb && String(cb).toLowerCase() !== String(__rowBrand).toLowerCase()) {
+          dlog('code_brand_mismatch', { read: pickCode, rowBrand: __rowBrand, codeBrand: cb });
+          pickCode = '';
+        }
+      }
+      if (pickCode) setDraftField('code', pickCode);
+      else { state.unsure = state.unsure || {}; state.unsure.code = true; }
       filled.push(T('lCode'));
       state.unsure = state.unsure || {};
       state.unsure.code = !codeKnown(pickCode);
@@ -9563,7 +9587,9 @@
       let res = null;
       /* v10.502: الباركود بيمشي بالتوازي مع الـOCR بدل ما يستنى بعده —
          الباركود أسرع إشارة عندنا، وممنوع يضيع وقت القراءة الكبيرة */
-      const __bcP = (async () => { try { return await Scanner.decodeFast(base, base.width, base.height, 0); } catch (e) { return []; } })();
+      /* v10.507: الباركود بيتفك من الصورة بالدقة الكاملة مش من نسخة مصغّرة —
+         الباركود أول إشارة عندنا وكان أضعف حقل (4/16) لأننا كنا بنغذّيه 1400px مصغّرة */
+      const __bcP = (async () => { try { return await Scanner.decodeFast(im, nw, nh, 0); } catch (e) { return []; } })();
       const __partial = {};
       let __lastStep = '';
       try {
@@ -16769,11 +16795,29 @@
           const v = data[k];
           if (k === 'imei' || k === 'imei1' || k === 'imei2') row.d[k] = dlogMask(v);
           else if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean' || v === null) row.d[k] = v;
+          /* v10.507: المصفوفات والكائنات كانت بتتشال من اللوج بصمت —
+             كل تشخيص جواه قيمة مركّبة كان بيختفي. دلوقتي بتتحوّل لنص JSON. */
+          else if (typeof v === 'object') {
+            try { row.d[k] = JSON.stringify(v).slice(0, 800); } catch (e) { row.d[k] = '[obj]'; }
+          }
         });
       }
       dlogBuf.push(row);
+      /* v10.507: سقف على الحجم الكلي مش بس عدد السطور — بنحتفظ بالأحدث ونرمي الأقدم
+         عشان كائن كبير مايملاش اللوج ويبطّأ التطبيق */
       if (dlogBuf.length > 600) dlogBuf = dlogBuf.slice(-600);
-      try { localStorage.setItem(DLOG_KEY, JSON.stringify(dlogBuf)); } catch (e) {}
+      let __ser = '';
+      try { __ser = JSON.stringify(dlogBuf); } catch (e) { __ser = ''; }
+      const __MAX = 200000;
+      let __guard = 0;
+      while (__ser.length > __MAX && dlogBuf.length > 40 && __guard < 50) {
+        dlogBuf = dlogBuf.slice(-Math.max(40, Math.floor(dlogBuf.length * 0.75)));
+        try { __ser = JSON.stringify(dlogBuf); } catch (e) { break; }
+        __guard++;
+      }
+      try { localStorage.setItem(DLOG_KEY, __ser); } catch (e) {
+        try { dlogBuf = dlogBuf.slice(-120); localStorage.setItem(DLOG_KEY, JSON.stringify(dlogBuf)); } catch (e2) {}
+      }
     } catch (e) {}
   }
   /* ---------------- v10.218: عينات التعلّم المركزي ----------------
