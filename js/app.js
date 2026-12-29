@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.554';
+  const APP_VERSION = 'v10.555';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -11419,9 +11419,22 @@
               try { dlog('badge_skip', { tag: rg.tag, elapsed: Date.now() - __t0, badgeMs: Date.now() - __bT0, left: Math.max(0, 8000 - (Date.now() - __bT0)) }); } catch (e) {}
               return { reject: 'budget' };
             }
-            const cvD = cropCanvas(im, rg.x, rg.y, rg.w, rg.h, 3);
+            /* v10.555: منطقة معزولة (rg.sent) = قص بمقاس الأصل ثم تصغير لعرض ~١٠٠ بكسل
+               وإرسالها لوحدها للمحرك. غير كده السلوك القديم زي ما هو (×٣ و٩٠٠). */
+            const __rgT0 = Date.now();
+            let cvD = null, __sentW = 0;
+            if (rg.sent) {
+              const raw = cropCanvas(im, rg.x, rg.y, rg.w, rg.h, 1);
+              const k = Math.min(1, Number(rg.sent) / Math.max(1, raw.width));
+              cvD = k < 1 ? cropCanvas(raw, 0, 0, raw.width, raw.height, k) : raw;
+              __sentW = cvD.width;
+            } else {
+              cvD = cropCanvas(im, rg.x, rg.y, rg.w, rg.h, 3);
+              __sentW = Math.min(900, Math.max(600, cvD.width));
+            }
             let oD = null;
-            try { oD = await window.OCR.recognize(cvD, null, { rotations: false, confirm: false, target: Math.min(900, Math.max(600, cvD.width)) }); } catch (e) { oD = null; }
+            try { oD = await window.OCR.recognize(cvD, null, { rotations: false, confirm: false, target: rg.sent ? __sentW : Math.min(900, Math.max(600, cvD.width)) }); } catch (e) { oD = null; }
+            try { dlog('region_read', { tag: rg.tag, src_w: nw, src_h: nh, crop_w: Math.round(rg.w), crop_h: Math.round(rg.h), sent_w: cvD.width, target: rg.sent ? __sentW : Math.min(900, Math.max(600, cvD.width)), ms: Date.now() - __rgT0 }); } catch (e) {}
             let flat = String((oD && oD.text) || '').replace(/\s+/g, ' ').trim();
             /* v10.517: بادج مقلوب ١٨٠° (علبة 017) — نجرب المقصوص المقلوب لو الأول مفيهوش توكن */
             if (!parseBadge(clean(flat), words(flat)).shape && budgetLeft()) {
@@ -11463,6 +11476,18 @@
           /* v10.522: الملصق المكتشف الأول — البادج قاعد جواه، والنافذة الثابتة بقت احتياطي.
              قبل كده محاولتين النافذة الثابتة كانوا بياكلوا الميزانية والمحاولة الصح بتتخطى. */
           const regs = [];
+          /* v10.555 (قياس المختبر ٧:٣٠): العزل هو الحل مش الحجم. البادج لو دخل جوه كادر
+             فيه نص تاني المحرك بيعدّيه، ولو اقص لوحده على ~١٠٠ بكسل بيتقرا صح
+             (٠١٨: 256+8 · ٠١٦: 64+4). النِسَب دي من قياس المختبر على أصل الملصق. */
+          const ISO = [
+            { tag: 'badge_iso_a', x: 0.5208, y: 0.4639, w: 0.0996, h: 0.0234, sent: 100 },
+            { tag: 'badge_iso_b', x: 0.3841, y: 0.4224, w: 0.1172, h: 0.0342, sent: 100 }
+          ];
+          ISO.forEach((z) => {
+            const w0 = Math.round(nw * z.w), h0 = Math.round(nh * z.h);
+            if (w0 < 12 || h0 < 6) return;
+            regs.push({ tag: z.tag, x: Math.round(nw * z.x), y: Math.round(nh * z.y), w: w0, h: h0, sent: z.sent });
+          });
           try {
             const lb = textBandBox({ src: im, w: nw, h: nh, kind: 'canvas' });
             if (lb && lb.vw > 20 && lb.vh > 10) {
