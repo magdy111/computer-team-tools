@@ -19541,6 +19541,22 @@
       let __css = 0;
       try { for (const sh of document.styleSheets) { try { __css += (sh.cssRules || []).length; } catch (e) {} } } catch (e) {}
       dlog('boot.state', { version: APP_VERSION, firstPaint: __fp, state: (myMember() && myMember().memberId ? 'linked' : 'unlinked'), cssRules: __css });
+      /* v10.548 (لوج مجدي ٢٩/١٢): firstPaint = 44,842 مللي وده نهاية boot() — يعني الرقم
+         بيخلط «قبل DOMContentLoaded» (تحميل + تحليل + تنفيذ السكربتات) مع «شغل boot».
+         السطر ده بيفصلهم عشان السبب يتقال بالقياس مش بالتخمين. */
+      try {
+        const _n = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || null;
+        const _res = (performance.getEntriesByType ? performance.getEntriesByType('resource') : [])
+          .filter((r) => /\.js(\?|$)/.test(r.name))
+          .map((r) => ({ f: String(r.name).split('/').pop().split('?')[0], dur: Math.round(r.duration), size: r.transferSize || 0 }));
+        dlog('boot.timing', {
+          dcl: _n ? Math.round(_n.domContentLoadedEventStart) : null,
+          dclEnd: _n ? Math.round(_n.domContentLoadedEventEnd) : null,
+          loadEnd: _n ? Math.round(_n.loadEventEnd) : null,
+          bootEnd: __fp,
+          scripts: _res.slice(0, 12)
+        });
+      } catch (e) {}
     } catch (e) {}
   }
 
