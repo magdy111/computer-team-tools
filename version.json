@@ -1,30 +1,82 @@
 {
- "version": "1.7.13",
- "versionCode": 44,
- "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13.apk",
- "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13.apk",
- "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.13.apk",
- "size": 7033560,
- "sha256": "71909ec8b9bfa275055f4ad569fa23bde6108c7ff1a0da96e0205835da9f84dc",
- "patchFrom": 30,
- "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.9-to-1.7.13.patch",
- "patchSize": 6914613,
- "patchSha256": "c3b42cd4a1ffb3fb9917e387c279f74ffe0fde65e14431a6b80b9a9156e5be18",
- "notes": "التطبيق بقى ينبّه لو فيه نسخة جديدة ويفتح رابط التنزيل في المتصفح — من غير صلاحية تثبيت.",
- "notes_en": "The app now tells you when a newer build exists and opens the download in the browser, with no install permission.",
- "published": "2026-12-27",
+ "version": "1.7.40",
+ "versionCode": 71,
+ "apk": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.40.apk",
+ "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.40.apk",
+ "downloadUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.40.apk",
+ "size": 8968871,
+ "sha256": "29e01f2b490dadfa5a02adad8d24fa79c45a0ce6c8b3e66b5c4017d5192ddad7",
+ "minVersion": 62,
+ "assetsVersion": "v10.531",
+ "patchFrom": 70,
+ "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.39-to-1.7.40.patch",
+ "patchSize": 3223031,
+ "patchSha256": "7853a1fd51f17ee8d604c7104d1af561e082132dd81d37eac9178fc7e9a392a8",
+ "notes": "مدخل الدخول بكود الموظف بقى ظاهر وواضح في الإعدادات.\nكشف نوع الصورة بقى من محتوى الملف مش من اسمه — رسالة HEIC مابقتش تطلع على صور عادية.\nلو فك الصورة فشل، بتفتح عادي بدل ما ترمي خطأ.\nرقم النسخة بقى من مصدر واحد، فمابقتش تشوف رقمين مختلفين.\nالتطبيق بقى يقرا حالة الجهاز (التثبيت، الأذونات، الكاميرا، الإشعارات، المساحة) ويعرضها في التشخيص.\nشيلنا ملفات زايدة من الحزمة.\nلو نسختك أقدم من 1.7.31، هيتنزّل التطبيق كامل مرة واحدة (8.5 ميجا) وبعد كده التحديثات بقت صغيرة.",
  "patches": [
   {
-   "from": "1.7.12",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.12-to-1.7.13.patch",
-   "size": 1797433,
-   "sha256": "413e313224a710867bfdaed7a894801eef294fc57ca9cb55c1f0ac6c53780b43"
+   "from": "1.7.31",
+   "fromCode": 62,
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.31-to-1.7.40.patch",
+   "patchSize": 3861083,
+   "patchSha256": "edb1004d8ff4150b9df6dad4c4e541006553f231f4bba50452360c3fa8c4bdcd"
   },
   {
-   "from": "1.6.9",
-   "url": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.6.9-to-1.7.13.patch",
-   "size": 6914613,
-   "sha256": "c3b42cd4a1ffb3fb9917e387c279f74ffe0fde65e14431a6b80b9a9156e5be18"
+   "from": "1.7.32",
+   "fromCode": 63,
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.32-to-1.7.40.patch",
+   "patchSize": 3861484,
+   "patchSha256": "97f64f2271856009605341ce78cef1ddbe19a4cb3ca92ec9a9c4a5440a575969"
+  },
+  {
+   "from": "1.7.33",
+   "fromCode": 64,
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.33-to-1.7.40.patch",
+   "patchSize": 3858551,
+   "patchSha256": "f1ad7641090e35a1db1d26dae12a39d4536efc52d40191e0c927a6de1ea7cc25"
+  },
+  {
+   "from": "1.7.34",
+   "fromCode": 65,
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.34-to-1.7.40.patch",
+   "patchSize": 3847064,
+   "patchSha256": "44f82ee3bcde14947395fab6bcd1b767fb45f0a76d5ef63115dd3204c3509a68"
+  },
+  {
+   "from": "1.7.35",
+   "fromCode": 66,
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.35-to-1.7.40.patch",
+   "patchSize": 3834773,
+   "patchSha256": "d05bc4bf080f74af8676371904789305fb6d132f9b95ed4932de5b551ae2387d"
+  },
+  {
+   "from": "1.7.36",
+   "fromCode": 67,
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.36-to-1.7.40.patch",
+   "patchSize": 3747946,
+   "patchSha256": "79548f6ac77d66fbad22312a63b59c7c084b178d45a224110e638dbfe382d5e8"
+  },
+  {
+   "from": "1.7.37",
+   "fromCode": 68,
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.37-to-1.7.40.patch",
+   "patchSize": 3747642,
+   "patchSha256": "1072fc926a3cf34d67358522535c8b844132919474961524e81dd43776d41b81"
+  },
+  {
+   "from": "1.7.38",
+   "fromCode": 69,
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.38-to-1.7.40.patch",
+   "patchSize": 3747470,
+   "patchSha256": "495f4b44781209010a610e7d2392de0a4f718653c9e0f28b13ea215f85dbaa71"
+  },
+  {
+   "from": "1.7.39",
+   "fromCode": 70,
+   "patchUrl": "https://magdy111.github.io/computer-team-tools/downloads/DeviceLog-1.7.39-to-1.7.40.patch",
+   "patchSize": 3223031,
+   "patchSha256": "7853a1fd51f17ee8d604c7104d1af561e082132dd81d37eac9178fc7e9a392a8"
   }
- ]
+ ],
+ "published": "2026-12-29T13:34:00+02:00"
 }
