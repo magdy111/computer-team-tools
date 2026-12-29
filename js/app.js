@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.562';
+  const APP_VERSION = 'v10.563';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -20322,6 +20322,32 @@
         return run(true);
       };
     }
+  } catch (e) {}
+  /* v10.563 (طلب مجدي ٧:٥٧): اللوج مش بيسجل الزراير. كل دوسة بتتسجل:
+     ui_action {btn, at, screen, fields_read, disabled}. */
+  try {
+    const __screenOf = () => {
+      try {
+        const vis = (sel) => { const e = document.querySelector(sel); return e && !e.hidden && e.offsetParent !== null; };
+        if (vis('#cropScreen') || vis('#cropImg')) return 'crop';
+        if (vis('#sheetBody')) return 'review';
+        if (vis('#camScreen')) return 'cam';
+        if (vis('#setSheet')) return 'settings';
+        if (vis('#screen-team')) return 'team';
+        return 'main';
+      } catch (e) { return 'main'; }
+    };
+    document.addEventListener('click', (ev) => {
+      try {
+        const t = ev.target && ev.target.closest ? ev.target.closest('button,[role="button"],.chip,.tab,.dnav-i') : null;
+        if (!t) return;
+        const name = String(t.id || t.getAttribute('data-d') || (t.className || '').split(' ')[0] || t.tagName || '').slice(0, 40);
+        const d = state && state.draft ? state.draft : {};
+        const nRead = ['name', 'code', 'imei1', 'imei2', 'serial', 'storage', 'ram', 'colour', 'barcode']
+          .filter((k) => String(d[k] == null ? '' : d[k]).trim().length > 0).length;
+        logEvent('ui_action', { btn: name, at: Date.now(), screen: __screenOf(), fields_read: nRead, disabled: !!t.disabled });
+      } catch (e) {}
+    }, true);
   } catch (e) {}
   try {
     window.__logEvent = logEvent;
