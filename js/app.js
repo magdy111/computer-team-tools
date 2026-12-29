@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.574';
+  const APP_VERSION = 'v10.575';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4412,8 +4412,41 @@
     else t.appendChild(a);
     return true;
   }
+  function paintPickedChips() {
+    try {
+      const d = state.draft || {};
+      [['storageChips', 'storage'], ['ramChips', 'ram'], ['colourChips', 'colour']].forEach(([id, k]) => {
+        const val = String(d[k] || '');
+        document.querySelectorAll('#' + id + ' .chip').forEach((c) => {
+          const on = !!val && String(c.textContent || '').indexOf(val) >= 0;
+          c.classList.toggle('picked', on && srcOf(k) === 'pick');
+        });
+      });
+    } catch (e) {}
+  }
+  try {
+    document.addEventListener('click', (ev) => {
+      const c = ev.target && ev.target.closest ? ev.target.closest('#storageChips .chip,#ramChips .chip,#colourChips .chip') : null;
+      if (!c) return;
+      const host = c.parentElement ? c.parentElement.id : '';
+      const k = host === 'storageChips' ? 'storage' : host === 'ramChips' ? 'ram' : 'colour';
+      setTimeout(() => { try { markSrc(k, 'pick'); paintPickedChips(); } catch (e) {} }, 30);
+    }, true);
+  } catch (e) {}
   function updateCounts() {
     try { wireFieldTools(); } catch (e) {}
+    /* v10.575: «صحّح» يظهر بس لما فيه لون، وخانة اللون قراية/شيبس مش كتابة */
+    try {
+      const __c = String((state.draft || {}).colour || '').trim();
+      const __fb = $('#btnFixColour');
+      if (__fb) { __fb.hidden = !__c; __fb.style.display = __c ? '' : 'none'; }
+      const __fc = $('#fColour'); if (__fc) __fc.readOnly = true;
+      document.querySelectorAll('#dnavTabs .dnav-tab').forEach((t) => {
+        const k = t.getAttribute('data-mirror');
+        const real = document.querySelector('.tabbar .tab[data-tab="' + k + '"]');
+        t.classList.toggle('active', !!(real && real.classList.contains('active')));
+      });
+    } catch (e) {}
     /* العدّاد بيحسب الحقول اللي حالتها خضراء (متأكد) بس.
        الحقل البرتقالي «مش متأكد» مش محسوب — لسه محتاج تأكيد. */
     const d = state.draft;
@@ -18749,6 +18782,17 @@
       grip.addEventListener('pointercancel', endDrag);
     }
     /* v10.561: «تفاصيل» اتشال من الواجهة — الحقول كلها ظاهرة. */
+    /* v10.575: تابات ١٥٨٦ بتدوّر التابات الحقيقية بدل ما تكرر المنطق */
+    try {
+      document.querySelectorAll('#dnavTabs .dnav-tab').forEach((t) => {
+        t.addEventListener('click', () => {
+          const k = t.getAttribute('data-mirror');
+          const real = document.querySelector('.tabbar .tab[data-tab="' + k + '"]');
+          if (real) real.click();
+          document.querySelectorAll('#dnavTabs .dnav-tab').forEach((x) => x.classList.toggle('active', x === t));
+        });
+      });
+    } catch (e) {}
 
     const openBtn = $('#btnOpenCam');
     if (openBtn) openBtn.addEventListener('click', () => { camAllowedSet(true); openCamScreen(); });

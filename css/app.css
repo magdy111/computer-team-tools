@@ -2619,3 +2619,14 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   /* v10.561: شرط ٣٩٠ — السكرول يقف عند ٧٢٤ والتاب بار ٧٨٢ */
   #sheetBody{max-height:724px!important;overflow-y:auto}
 }
+
+/* v10.575: تابات ١٥٨٦ جوه الشريط — بند ٢٢٥×٤٨ · radius 12 · 14.5px · فرق 3 · النشِط rgba(61,220,132,.14) */
+.dnav-tabs{display:none}
+@media (min-width:1024px){
+  .dnav-tabs{display:flex;flex-direction:column;gap:3px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+  .dnav-tab{display:flex;align-items:center;width:225px;height:48px;border-radius:12px;padding:0 12px;
+    font-size:14.5px;color:var(--text-2);background:transparent;border:0;text-align:start;cursor:pointer}
+  .dnav-tab b{font-weight:500}
+  .dnav-tab.active{background:rgba(61,220,132,0.14);color:var(--accent)}
+  .dnav-tab.active b{font-weight:700}
+}
