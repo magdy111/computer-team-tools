@@ -508,8 +508,13 @@
     if (ids.orderUnsure) out.orderUnsure = true;
 
     const spaced = lines.join('  ');
+    /* v10.510: ستيكر المتجر الأبيض بيتقرا أوضح من الملصق المطبوع، فبياخد مكانه في المطابقة.
+       أي سطر فيه سعر بكسور، أو باركود متجر طويل، أو @/% = سطر ستيكر وميتقراش للسعة واللون. */
+    const STICKER_LINE = /(\d+[.,]\d{2})|(?:^|\s)\d{12,14}(?:\s|$)|@|%/;
+    const cleanLines = lines.filter((L) => !STICKER_LINE.test(String(L || '')));
+    const spacedClean = cleanLines.length ? cleanLines.join('  ') : spaced;
     /* v10.508: النص الرقمي بيتطبّع قبل أي مطابقة (AGB → 4GB، O4G → 4GB، S→5 ...) */
-    const upRaw = spaced.toUpperCase();
+    const upRaw = spacedClean.toUpperCase();
     const up = normNumericText(upRaw);
     let ram = '', storage = '';
     const num = (x) => String(x || '').replace(/[^\d]/g, '');
@@ -551,6 +556,19 @@
     if (!ram || !storage) {
       const ksum = /(\d{2,4})\s*\+\s*(\d{1,2})\s*K\b/i.exec(up);
       if (ksum) { storage = storage || num(ksum[1]); ram = ram || num(ksum[2]); }
+    }
+    /* v10.510: الشكل المطبوع الحقيقي على ملصق إنفينكس: «64+4» / «128+4» / «256+8» (+ «8h») */
+    if (!ram || !storage) {
+      const pl = /(\d{2,4})\s*[+t]\s*(\d{1,2})(?:\s*8h)?/i.exec(up);
+      if (pl) {
+        const st = Number(pl[1]), rm = Number(pl[2]);
+        if (st >= 32 && rm >= 1 && rm <= 24 && rm < st) { storage = storage || String(st); ram = ram || String(rm); }
+      }
+    }
+    /* v10.510: الرام لوحدها «8h» — بنسجّلها حتى لو التخزين مش موجود */
+    if (!ram) {
+      const rh = /\b(\d{1,2})\s*h\b/i.exec(up);
+      if (rh) { const rm = Number(rh[1]); if (rm >= 1 && rm <= 24) ram = String(rm); }
     }
     /* v10.501: شكل إنفينكس المطبوع على العلبة: «64GB 4B» / «128GB 4B» / «256GB 8B»
        التخزين الأول وبعده الرام بحرف B — ده كان بيطلع صفر في كل علب إنفينكس */
