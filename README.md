@@ -8,13 +8,17 @@ Web tools for the computer team. Currently included: **IMEI Log**.
 
 ## نسخة الويب — Web version
 
-**سجل الأجهزة** متاح كنسخة ويب تشتغل من المتصفح على الآيفون أو الأندرويد، من غير تثبيت من أي متجر. افتح الرابط من المتصفح وابدأ:
+**سجل الأجهزة** متاح كنسخة ويب تشتغل من المتصفح على الآيفون أو الأندرويد، ومن متصفح الكمبيوتر كمان بنفس الرابط، من غير تثبيت من أي متجر:
 
 **https://magdy111.github.io/computer-team-tools/**
 
-**Device Log** is available as a web version that runs in the browser on iPhone or Android, with nothing to install from a store. Open the link in the browser and start:
+على شاشة الكمبيوتر الواسعة بتظهر نفس الشاشات، ولوحة الإدارة بتبقى جنب الفورم بدل ما تفتح لوحدها، والقوايم والشيتات بتشتغل زي الموبايل.
+
+**Device Log** is available as a web version that runs in the browser on iPhone, on Android, and in a computer browser from the same link, with nothing to install from a store:
 
 **https://magdy111.github.io/computer-team-tools/**
+
+On a wide computer screen the same screens appear, with the admin panel beside the form instead of on its own, and the lists and sheets work the same way as on a phone.
 
 ## سجل الأجهزة — Device Log
 
