@@ -5383,7 +5383,10 @@
     const d = state.draft;
     /* v10.530q: السويتش لازم يحكم. كان «تعلّم» مقفول والتطبيق بيكمّل السعة/الرام/اللون
        من معرفة محفوظة — إعداد بيدّي وعد ومش بيعمل حاجة. مقفول = مفيش أي ملء من أي مصدر. */
-    if (state.learnMode !== true) { try { dlog('fill_blocked_learn_off', { code: String(d.code || '').slice(0, 16) }); } catch (e) {} return 0; }
+    /* v10.547 (قرار مجدي ٢٩/١٢، بيعتمد على v10.530q): الكاتالوج والبذرة بيملّوا **مهما كان**
+       سويتش التعلّم. السويتش بقى يحكم حفظ العيّنات/التعلّم بس. السبب: السعة وكود الموديل
+       كانوا فاضيين على التليفون والسويتش مقفول، والتطبيق كان رافض ياخدهم من الكاتالوج. */
+    if (state.learnMode !== true) { try { dlog('fill_learn_off', { code: String(d.code || '').slice(0, 16) }); } catch (e) {} }
     if (!d.code && !d.barcode) return 0;
     await loadLearned();
     const learned = learnedFor(d.code, d.barcode);
@@ -5392,8 +5395,9 @@
     let n = 0;
     if (src) {
       if (src.name && !d.name) { setDraftField('name', src.name); n++; }
-      if (src.storage && src.storage.length === 1 && !d.storage) { setDraftField('storage', String(src.storage[0])); n++; dlog('cap_src', { field: 'storage', v: String(src.storage[0]), from: learned ? 'learned' : 'seed' }); }
-      if (src.ram && src.ram.length === 1 && !d.ram && !isIphone()) { setDraftField('ram', String(src.ram[0])); n++; dlog('cap_src', { field: 'ram', v: String(src.ram[0]), from: learned ? 'learned' : 'seed' }); }
+      if (src.storage && src.storage.length === 1 && !d.storage) { setDraftField('storage', String(src.storage[0])); n++; dlog('cap_src', { field: 'storage', v: String(src.storage[0]), from: learned ? 'learned' : 'catalog' }); }
+      if (src.ram && src.ram.length === 1 && !d.ram && !isIphone()) { setDraftField('ram', String(src.ram[0])); n++; dlog('cap_src', { field: 'ram', v: String(src.ram[0]), from: learned ? 'learned' : 'catalog' }); }
+      if (src.name && d.name) { try { dlog('cap_src', { field: 'name', v: String(d.name).slice(0, 40), from: learned ? 'learned' : 'catalog' }); } catch (e) {} }
       if (src.colours && src.colours.length === 1 && !d.colour) { setDraftField('colour', src.colours[0]); n++; }
     }
     /* v10.146: المرجع المتعلَّم (يدوي بيغلب التلقائي) يكمّل اللي فاضي */
