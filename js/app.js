@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.538';
+  const APP_VERSION = 'v10.539';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -2688,7 +2688,7 @@
   /* v10.191: تنزيل التعلّم من السيرفر (GET /learning?since=) وتطبيقه محليًا */
   const LEARN_VER_KEY = 'dl.learnVer';
   async function learnPull(force) {
-    if (!memberLinkedNow()) return;
+    if (!memberLinkedNow('learning')) return;
     try {
       if (!navigator.onLine) return { ok: false, reason: 'offline' };
       const since = Number(localStorage.getItem(LEARN_VER_KEY) || 0) || 0;
@@ -3904,14 +3904,42 @@
   }
   /* v10.537: جهاز غير مربوط بعضو = مفيش بولينج. اللوج على جهاز غير مربوط كان بيعمل
      ٧٤ نداء 403 في جلسة واحدة (إشعارات ٤٤ · /log ١٧ · /models ١٠ · /learning ٣). */
-  function memberLinkedNow() {
-    try { const m = myMember() || {}; return !!(m && m.memberId); } catch (e) { return false; }
+  /* v10.539 (سؤال مجدي ٢٩/١٢): وضع الكمبيوتر بيتعرف من الجهاز نفسه مش من العرض بس.
+     لابتوب ١٠٢٤ = مكتبي · تابلت ١٠٢٤ = لمس. المعيار: مؤشر دقيق + hover + مفيش شاشة لمس. */
+  function deskPointer() {
+    try {
+      const fine = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+      const hover = window.matchMedia && window.matchMedia('(hover: hover)').matches;
+      const touch = (navigator.maxTouchPoints || 0) > 0;
+      return !!(fine && hover && !touch);
+    } catch (e) { return false; }
+  }
+  function applyDeviceMode() {
+    try {
+      const d = deskPointer();
+      document.documentElement.classList.toggle('desk', d);
+      document.documentElement.classList.toggle('touch', !d);
+      if (state.__modeLogged !== d) {
+        state.__modeLogged = d;
+        dlog('device.mode', { mode: (d ? 'desktop' : 'touch'), width: window.innerWidth, pointer: (window.matchMedia && window.matchMedia('(pointer: fine)').matches ? 'fine' : 'coarse'), touchPoints: (navigator.maxTouchPoints || 0) });
+      }
+      return d;
+    } catch (e) { return false; }
+  }
+  function memberLinkedNow(why) {
+    /* v10.539: كل مرة بولينج بيتوقف بيقول ليه — عشان اللوج يثبت التوقف مش بس يوصفه */
+    try {
+      const m = myMember() || {};
+      const ok = !!(m && m.memberId);
+      if (!ok && why) { try { dlog('poll_skipped', { why: String(why), linked: false }); } catch (e) {} }
+      return ok;
+    } catch (e) { return false; }
   }
   function setTab(name) {
     if (state.tab !== name) haptic('nav');
     state.tab = name;
     /* v10.534 (علامة ١٢): screen.open — screen · size · state */
-    try { dlog('screen.open', { screen: String(name || ''), size: (window.innerWidth < 800 ? 'narrow' : 'wide'), state: (document.visibilityState || null) }); } catch (e) {}
+    try { dlog('screen.open', { screen: String(name || ''), size: (deskPointer() ? 'desktop' : 'touch'), state: (document.visibilityState || null) }); } catch (e) {}
     /* v10.358: شريط المعاينة جزء من الهيكل الثابت — يترسم مع كل تنقل، مش على «الفريق» بس */
     try { paintPreviewBar(); } catch (e) {}
     $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
@@ -5051,7 +5079,7 @@
 
   let modelsCache = null;
   async function loadModels() {
-    if (!memberLinkedNow()) return;
+    if (!memberLinkedNow('models')) return;
     if (modelsCache) return modelsCache;
     try {
       const res = await fetch(SYNC_BASE + '/models', { headers: authHeaders() });
@@ -15092,7 +15120,7 @@
     /* v10.534: admin.gate — gate · layout · role */
     try {
       const __m = myMember() || {};
-      dlog('admin.gate', { gate: (canAdmin() ? (needCodeNow() ? 'code' : 'open') : 'blocked'), layout: (window.innerWidth < 800 ? 'narrow' : 'wide'), role: String(__m.role || '') || null });
+      dlog('admin.gate', { gate: (canAdmin() ? (needCodeNow() ? 'code' : 'open') : 'blocked'), layout: (deskPointer() ? 'desktop' : 'touch'), role: String(__m.role || '') || null });
     } catch (e) {}
     if (!canAdmin() || needCodeNow()) {
       state.admin.needCode = needCodeNow();
@@ -19184,11 +19212,12 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) { try { corrFlush(); } catch (e) {} } });
     syncCatalog();
     setInterval(syncCatalog, 24 * 60 * 60 * 1000);
-    setInterval(() => { if (!memberLinkedNow()) return; autoSync(); sendDailyLog().catch(() => {}); retryPendingLog(); }, 60000);
+    setInterval(() => { if (!memberLinkedNow('tick')) return; autoSync(); sendDailyLog().catch(() => {}); retryPendingLog(); }, 60000);
     setTimeout(() => { loadModels().then(() => { try { refreshFields(); } catch (e) {} }).catch(() => {}); }, 2500);
     window.addEventListener('online', () => { autoSync(); sendDailyLog(); retryPendingLog(); });
     setTimeout(() => sendDailyLog(), 8000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) autoSync(); });
+    try { applyDeviceMode(); window.addEventListener('resize', applyDeviceMode); if (window.matchMedia) { try { window.matchMedia('(pointer: fine)').addEventListener('change', applyDeviceMode); } catch (e) {} } } catch (e) {}
     window.addEventListener('popstate', () => {
       const el = $('#settings');
       if (el && !el.hidden) { el.hidden = true; lockBody(false); }
@@ -20869,7 +20898,7 @@
   function notifReady() { return !!(myMember() || deviceToken() || adminCode()); }
 
   async function notifUnread() {
-    if (!memberLinkedNow()) return;
+    if (!memberLinkedNow('notifications')) return;
     if (!notifReady()) { notifUnreadN = 0; notifServerUnread = 0; paintBell(); return 0; }
     if (navigator.onLine === false) { return notifUnreadN; }
     try {
