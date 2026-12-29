@@ -2,8 +2,8 @@
  "version": "v10.596",
  "cache": "imei-log-v700",
  "min": "v10.483",
- "build": "67db5d0",
+ "build": "a0be2431943cb7593a3fc25d94cb9059877cd3b5",
  "builtAt": "2026-12-29T19:54:36Z",
  "contentStamp": "67db5d0",
- "manifestCommit": "215d8dc60f91880ffd8f8ca39c7758d7d23842e7"
+ "manifestCommit": ""
 }
