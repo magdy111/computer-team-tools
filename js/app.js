@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.551';
+  const APP_VERSION = 'v10.552';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -18022,10 +18022,15 @@
         setAct(T('backup'), 'btnBackup') + setDesc(T('dscBackup')), 'backup') +
       /* ٤) الدعم — اللوج صف واحد بفعلين، «فيه مشكلة» زرار هادي مش أساسي */
       settingsGroup(T('setGroupSupport'),
-        setActPair({ label: T('logRow'), id: 'btnLogNow', txt: T('logSendShort') }, { label: '', id: 'btnDlog', txt: T('logDownloadShort') }) +
-        /* v10.550: زرار إرسال اللوج للسيرفر — **لصاحب الحساب بس**، ومش موجود في الـDOM
-           لغيره خالص (مش مخفي ولا مقفول). الأمان الحقيقي على السيرفر. */
-        (isOwnerNow() ? setActPair({ label: T('logOwnerRow'), id: 'btnLogUpload', txt: logUploadLabel() }, { label: '', id: 'btnDlog2', txt: T('logDownloadShort') }) : '') +
+        /* v10.552 (طلب مجدي ٧:١٣–٧:١٤): **زرار واحد** في المكان ده. القديم (يبعت/ينزّل)
+           اتشال خالص — مش مخفي ولا معطّل، مش موجود. والزرار ده لصاحب الحساب بس.
+           التنزيل مش تلقائي: بيظهر كاختيار صغير **بعد الفشل بس**، والباقي برمجي. */
+        (isOwnerNow()
+          ? '<div class="setrow"><span>' + esc(T('logOwnerRow')) + '</span><span class="setacts">' +
+            '<button class="setact" id="btnLogUpload" type="button"><span>' + esc(logUploadLabel()) + '</span></button>' +
+            (state.logDownloadOpt ? '<button class="setact mini" id="btnDlogOpt" type="button"><span>' + esc(T('logDownloadOpt')) + '</span></button>' : '') +
+            '</span></div>'
+          : '') +
         setDesc(T('logSendDesc')) +
         '<div class="setrow"><span>' + esc(T('recRow')) + '</span><button type="button" class="btn ghost" id="btnRec" style="min-width:auto;padding:0 14px"><span>' + esc(T('recStart')) + '</span></button></div>' +
         '<div class="note">' + esc(T('recHint')) + '</div>' +
@@ -18152,12 +18157,10 @@
     $('#btnCloseSettings').addEventListener('click', closeSettings);
     const pinBtn = $('#btnPinSet');
     if (pinBtn) pinBtn.addEventListener('click', () => openPinForm(pinBtn));
-    const lnBtn = $('#btnLogNow');
-    if (lnBtn) lnBtn.addEventListener('click', () => { sendLogNow(lnBtn); });
     const upBtn = $('#btnLogUpload');
     if (upBtn) upBtn.addEventListener('click', () => { logUploadNow(upBtn); });
-    const dl2 = $('#btnDlog2');
-    if (dl2) dl2.addEventListener('click', () => { const b0 = $('#btnDlog'); if (b0) b0.click(); });
+    const dlOpt = $('#btnDlogOpt');
+    if (dlOpt) dlOpt.addEventListener('click', () => { try { dlogExport(); } catch (e) {} });
     const seBtn = $('#btnSettingsEnter');
     if (seBtn) seBtn.addEventListener('click', () => { try { closeSettings(); } catch (e) {} try { openBrEnter(); } catch (e) {} });
     const dsBtn = $('#btnDevState');
@@ -20077,7 +20080,11 @@
         const path = mine ? url.replace(SYNC_BASE, '').split('?')[0] : '';
         const baseInit = (args.length > 1 && args[1]) ? args[1] : null;
         const key = String((baseInit && baseInit.method) || 'GET').toUpperCase() + ' ' + path;
-        let used = Number(coldTries[key] || 0);
+        /* v10.552: `/log/upload` عنده محاولته التانية بنفسه (١٥ث + واحدة بس). ريتري
+           الـcold start (٣٥ث + ١٠ث) كان بيتكدّس فوقه، فالفشل كان بياخد ٤٥ ثانية قبل
+           ما الزرار يقول «الإرسال فشل». هنا بنستثنيه — نفس القاعدة: محاولة واحدة. */
+        const noCold = mine && /^\/log\/upload$/.test(path);
+        let used = Number(noCold ? COLD_WAITS.length : Number(coldTries[key] || 0));
         /* v10.364: كل محاولة ليها مهلة (٢٠ث للمزامنة، ١٢ث لغيرها)، والريتري بيحتفظ
            بالـsignal بتاع صاحبه — قبل كده كان بيشيله فتضيع المهلة */
         const attempt = () => {
@@ -20340,8 +20347,10 @@
       if (!res) {
         const __ab = !!(__err && __err.name === 'AbortError');
         try { dlog('log_send', { ok: false, status: 0, ms: Date.now() - t0, bytes: JSON.stringify(payload).length, attempt: __attempt, timeout: __ab }); } catch (e) {}
+        state.logDownloadOpt = true;
         toast(__ab ? T('logSendSlow') : T('logSendFail'), true);
         if (btn) btn.disabled = false;
+        try { openSettings(); } catch (e) {}
         return;
       }
       try { d = await res.json(); } catch (e) {}
@@ -20351,8 +20360,10 @@
         /* رسالة السيرفر هي المرجع لو موجودة (owner_only / not_approved) */
         let srv = '';
         try { srv = (I18N && I18N.lang === 'en') ? String((d && (d.messageEn || d.messageAr)) || '') : String((d && (d.messageAr || d.messageEn)) || ''); } catch (e) {}
+        state.logDownloadOpt = true;
         toast(srv || T('logSendFail'), true);
         if (btn) btn.disabled = false;
+        try { openSettings(); } catch (e) {}
         return;
       }
       /* العقد الحقيقي (السيرفر ١٩:٠٢): {ok, id, received_at (ms), size, truncated} */
@@ -20362,7 +20373,8 @@
       try { localStorage.setItem(LOG_SENT_AT, String(at)); localStorage.setItem(LOG_SENT_MARK, String(Date.now())); } catch (e) {}
       const dd = new Date(at);
       toast(T('logSentAt', { t: String(dd.getHours()).padStart(2, '0') + ':' + String(dd.getMinutes()).padStart(2, '0') }));
-      try { renderSettings(); } catch (e) {}
+      state.logDownloadOpt = false;
+      try { openSettings(); } catch (e) {}
     } catch (e) {
       const __abort = !!(e && e.name === 'AbortError');
       try { dlog('log_send', { ok: false, status: 0, ms: Date.now() - t0, bytes: 0, err: String((e && e.name) || e).slice(0, 30), timeout: __abort }); } catch (er) {}
