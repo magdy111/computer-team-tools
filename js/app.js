@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.549';
+  const APP_VERSION = 'v10.550';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -20320,7 +20320,14 @@
     if (!payload) { toast(T('logFail'), true); return; }
     if (btn) btn.disabled = true;
     try {
-      const res = await fetch(SYNC_BASE + '/log/upload', { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(payload) });
+      /* v10.550: مهلته ٨ ثواني — المستخدم مش هيقعد ٣٠ ثانية على زرار ومفيش حاجة بتحصل.
+         ولو فشل، اللوج بيفضل على الجهاز والتنزيل/الشير شغالين كخطة ب. */
+      const __ctl = ('AbortController' in window) ? new AbortController() : null;
+      const __to = __ctl ? setTimeout(() => { try { __ctl.abort(); } catch (e) {} }, 8000) : null;
+      let res = null;
+      try {
+        res = await fetch(SYNC_BASE + '/log/upload', { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(payload), signal: __ctl ? __ctl.signal : undefined });
+      } finally { if (__to) clearTimeout(__to); }
       let d = null; try { d = await res.json(); } catch (e) {}
       const ms = Date.now() - t0;
       try { dlog('log_send', { ok: !!res.ok, status: res.status, ms: ms, bytes: JSON.stringify(payload).length, id: (d && d.id) || null, received_at: (d && d.received_at) || null, truncated: !!(d && d.truncated) }); } catch (e) {}
@@ -20341,8 +20348,9 @@
       toast(T('logSentAt', { t: String(dd.getHours()).padStart(2, '0') + ':' + String(dd.getMinutes()).padStart(2, '0') }));
       try { renderSettings(); } catch (e) {}
     } catch (e) {
-      try { dlog('log_send', { ok: false, status: 0, ms: Date.now() - t0, bytes: 0, err: String((e && e.name) || e).slice(0, 30) }); } catch (er) {}
-      toast(T('logSendFail'), true);
+      const __abort = !!(e && e.name === 'AbortError');
+      try { dlog('log_send', { ok: false, status: 0, ms: Date.now() - t0, bytes: 0, err: String((e && e.name) || e).slice(0, 30), timeout: __abort }); } catch (er) {}
+      toast(__abort ? T('logSendSlow') : T('logSendFail'), true);
       if (btn) btn.disabled = false;
     }
   }
