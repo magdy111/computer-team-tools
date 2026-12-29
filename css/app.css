@@ -2143,7 +2143,10 @@ button.chip,button.pill,.tab{min-height:44px}
 }
 
 /* v10.270: مفيش «كود إدارة» ولا شاشته */
-#codeSheet, #btnChangeCode, #btnChangeCode2, #btnAdminFix, #gateCode {display:none !important}
+/* v10.534 (بلوكر ٢٩/١٢): #gateCode اتشال من السطر ده. هو **خانة كود الموظف** في شيت
+   الدخول، مش خانة كود الإدارة. وجوده هنا كان بيخفيه بـ!important (٠×٠)، فالشيت بيقول
+   «اكتب كود الموظف» ومفيش مكان تكتب فيه — يعني مفيش عضو جديد يقدر يدخل. */
+#codeSheet, #btnChangeCode, #btnChangeCode2, #btnAdminFix {display:none !important}
 
 /* v10.270: الديسكتوب — شريط الحقول سطر واحد مضغوط، ومفيش فراغ فوق المحتوى */
 @media (min-width:1024px){
