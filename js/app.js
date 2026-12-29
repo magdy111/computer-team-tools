@@ -12998,7 +12998,7 @@
       joinState = st.status || 'none';
       if (joinState === 'approved') {
         const hadLocal = (state.devices || []).length > 0;
-        setMember({ memberId: st.memberId, name: st.name || '', role: st.role || '', ownerMember: st.ownerMember === true || st.isOwner === true, branchId: st.branchId || '', permissions: st.permissions || null, at: Date.now() });
+        setMember({ memberId: st.memberId, empCode: st.employeeCode || (myMember() && myMember().empCode) || '', name: st.name || '', role: st.role || '', ownerMember: st.ownerMember === true || st.isOwner === true, branchId: st.branchId || '', permissions: st.permissions || null, at: Date.now() });
         await adoptLocalRecords(myMember());
         stopJoinPoll();
         closeJoinSheet();
@@ -13026,7 +13026,7 @@
         if (pinGateRequired(st)) { enforcePinGate(st); return; }
         if (st.status === 'approved') {
           const hadLocal = (state.devices || []).length > 0;
-          setMember({ memberId: st.memberId, name: st.name || '', role: st.role || '', ownerMember: st.ownerMember === true || st.isOwner === true, branchId: st.branchId || '', permissions: st.permissions || null, at: Date.now() });
+          setMember({ memberId: st.memberId, empCode: st.employeeCode || (myMember() && myMember().empCode) || '', name: st.name || '', role: st.role || '', ownerMember: st.ownerMember === true || st.isOwner === true, branchId: st.branchId || '', permissions: st.permissions || null, at: Date.now() });
           await adoptLocalRecords(myMember());
           stopJoinPoll();
           closeJoinSheet();
@@ -13179,7 +13179,7 @@
         const st = await teamStatus();
         if (st.status === 'approved') {
           const prevM = myMember() || {};
-          setMember({ memberId: st.memberId, name: st.name || '', nameEn: st.nameEn || '', role: st.role || prevM.role || '', branchName: st.branchName || prevM.branchName || '', ownerMember: st.ownerMember === true || st.isOwner === true, branchId: st.branchId || prevM.branchId || '', canEnterAdminCode: st.canEnterAdminCode === true, permissions: st.permissions || prevM.permissions || null, at: Date.now() });
+          setMember({ memberId: st.memberId, empCode: st.employeeCode || prevM.empCode || '', name: st.name || '', nameEn: st.nameEn || '', role: st.role || prevM.role || '', branchName: st.branchName || prevM.branchName || '', ownerMember: st.ownerMember === true || st.isOwner === true, branchId: st.branchId || prevM.branchId || '', canEnterAdminCode: st.canEnterAdminCode === true, permissions: st.permissions || prevM.permissions || null, at: Date.now() });
           setJoinPending(false);
           await adoptLocalRecords(myMember());
         } else if (adminCode()) {
@@ -16563,7 +16563,7 @@
         renderTeamScreen();
         return;
       }
-      setMember({ memberId: d.memberId, name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', ownerMember: d.ownerMember === true || d.isOwner === true, branchId: d.branchId || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
+      setMember({ memberId: d.memberId, empCode: d.employeeCode || '', name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', ownerMember: d.ownerMember === true || d.isOwner === true, branchId: d.branchId || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
       setJoinPending(false);
       gateCtx = null;
       state.teamTab = isHeadMember(myMember()) ? 'admin' : 'team';
