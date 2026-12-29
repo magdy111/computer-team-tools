@@ -2833,3 +2833,24 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   .field > label{flex:0 0 auto !important;max-width:45% !important}
   .field > label,.field > input,.field .fshoot,.field .ok{height:32px !important;line-height:32px !important}
 }
+
+/* ===== v10.597: رجوع لتخطيط ٥٨٩ المقبول (٩٦px صف، محتوى جوّه) — إصلاح الكسر على التليفون ===== */
+@media (max-width:430px){
+  #fieldsCard{width:auto !important;max-width:calc(100vw - 32px) !important}
+  .field{display:grid !important;grid-template-columns:auto minmax(0,1fr) auto !important;
+    height:96px !important;min-height:96px !important;max-height:96px !important;
+    grid-template-rows:min-content min-content !important;row-gap:6px !important;column-gap:8px !important;
+    align-items:center !important;padding:8px 12px !important;overflow:hidden !important}
+  .field > label{grid-column:1 !important;grid-row:1 !important;font-size:12px !important;max-width:50% !important;
+    white-space:normal !important;overflow:visible !important;text-overflow:clip !important;line-height:1.2 !important;height:auto !important}
+  .field > input{grid-column:2 !important;grid-row:1 !important;font-size:16px !important;min-width:0 !important;
+    width:100% !important;height:auto !important;line-height:1.2 !important}
+  .field .ok{grid-column:3 !important;grid-row:1 !important;position:static !important}
+  .field .pickbtn{grid-column:3 !important;grid-row:1 !important;position:static !important;display:block !important}
+  .field .fab{display:inline-flex !important;grid-column:1 !important;grid-row:2 !important;justify-self:start !important;
+    font-size:12px !important;min-height:32px !important;height:32px !important;line-height:32px !important}
+  .field .fshoot{grid-column:2 / 4 !important;grid-row:2 !important;justify-self:start !important;
+    font-size:12px !important;min-height:32px !important;height:32px !important;line-height:32px !important}
+}
+
+@media (max-width:430px){ .field .pickbtn{display:none !important} }
