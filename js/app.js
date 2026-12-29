@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.515';
+  const APP_VERSION = 'v10.516';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -9645,7 +9645,11 @@
          الباركود أسرع إشارة عندنا، وممنوع يضيع وقت القراءة الكبيرة */
       /* v10.507: الباركود بيتفك من الصورة بالدقة الكاملة مش من نسخة مصغّرة —
          الباركود أول إشارة عندنا وكان أضعف حقل (4/16) لأننا كنا بنغذّيه 1400px مصغّرة */
-      const __bcP = (async () => { try { return await Scanner.decodeFast(im, nw, nh, 0); } catch (e) { return []; } })();
+      /* v10.516: الباركود الكامل بقى بعد مرحلة الـOCR مش بالتوازي معاها.
+         decodeFast على الدقة الكاملة بيقعد على نفس الـthread وبيزاحم الـOCR،
+         وده اللي كان بيخلّي المسار كله يعدّي الـ١٢ ثانية. */
+      let __bcP = null;
+      const __bcRun = () => (__bcP || (__bcP = (async () => { try { return await Scanner.decodeFast(im, nw, nh, 0); } catch (e) { return []; } })()));
       const __partial = {};
       let __lastStep = '';
       try {
@@ -9677,7 +9681,7 @@
       /* ٣) الباركود بعد القراءة (اختياري) — فك الباركود بيشغل نفس الـworker
          فلو اشتغل الأول بيخلي قراءة الـOCR تتأخر وتفشل */
       let codes = [];
-      try { codes = await __bcP; } catch (e) { codes = []; }
+      try { codes = await __bcRun(); } catch (e) { codes = []; }
       /* v10.513: فك باركود عنيد — تكبير ٢× و٣×، ونص الملصق الأيسر/الأيمن، ودوران ٩٠/١٨٠.
          الصور الصغيرة محتاجة بكسل أكتر، والستيكر نادرًا بيغطي الباركود كله. */
       try {
@@ -9696,6 +9700,7 @@
           tries.push({ tag: 'rot90', x: 0, y: by0, w: nw, h: bhh, f: 2, rot: 90 });
           tries.push({ tag: 'rot180', x: 0, y: by0, w: nw, h: bhh, f: 2, rot: 180 });
           for (const t2 of tries) {
+            if ((Date.now() - __t0) > 9500) { try { dlog('bc_hard', { tag: 'budget', tries: tries.length }); } catch (e) {} break; }
             let cvB = cropCanvas(im, t2.x, t2.y, t2.w, t2.h, t2.f);
             if (t2.rot) {
               const rc = document.createElement('canvas');
@@ -9721,57 +9726,69 @@
       } catch (e) { try { dlog('bc_hard', { err: String(e).slice(0, 80) }); } catch (e2) {} }
       if (codes && codes.length) { handleCodes(codes); }
       /* v10.511: الباركود مرساة الملصق المطبوع — بنقص شريط واسع حواليه من الصورة الأصلية،
-         نكبّره، ونقراه لوحده قبل أي نص من الصورة الكاملة. السعة واللون والكود من هنا. */
+         نكبّره، ونقراه لوحده قبل أي نص من الصورة الكاملة. السعة واللون والكود من هنا.
+         v10.516: أكتر من شريط مرشّح، والشريط اللي نصه طويل (٧٨٥ حرف رموز = ملمس مش سطر)
+         بيترفض ونروح لللي بعده؛ والاختيار للنص القصير اللي فيه حقول. */
       try {
         const __pos = (Scanner.lastPositions && Scanner.lastPositions()) || [];
         if (codes && codes.length && __pos.length && window.OCR) {
           const cy = Number(__pos[0].cy || 0);
           const bandH = Math.round(nh * 0.28);
-          const y0 = Math.max(0, Math.round(cy - bandH * 0.65));
-          const hh = Math.min(nh - y0, bandH);
+          const bands = [
+            { tag: 'mid', y0: Math.max(0, Math.round(cy - bandH * 0.65)), h: bandH },
+            { tag: 'up', y0: Math.max(0, Math.round(cy - bandH * 1.15)), h: Math.round(bandH * 0.75) },
+            { tag: 'low', y0: Math.max(0, Math.round(cy + bandH * 0.20)), h: Math.round(bandH * 0.70) }
+          ];
           const fA = Math.min(3, Math.max(1.5, 1600 / Math.max(1, nw)));
-          const cvA = cropCanvas(im, 0, y0, nw, hh, fA);
-          const oA = await window.OCR.recognize(cvA, null, { rotations: false, confirm: false, target: Math.min(1800, Math.max(1200, cvA.width)) });
-          const tA = (oA && oA.text) || '';
-          if (tA) {
-            const pA = window.OCR.parse ? window.OCR.parse(tA) : null;
-            if (pA) {
-              const setIf = (k, v) => { if (v && !state.draft[k]) setDraftField(k, String(v)); };
-              setIf('storage', pA.storage);
-              setIf('ram', pA.ram);
-              if (pA.colour && !state.draft.colour) setDraftField('colour', pA.colour);
-              if (pA.model && !state.draft.code && codeKnown(pA.model)) setDraftField('code', pA.model);
-              if (pA.imei1 && !state.draft.imei1) setDraftField('imei1', pA.imei1);
-              if (pA.imei2 && !state.draft.imei2) setDraftField('imei2', pA.imei2);
-              if (pA.serial && !state.draft.serial) setDraftField('serial', pA.serial);
-              if (pA.name && !state.draft.name) setDraftField('name', pA.name);
-            }
-            dlog('label_anchor_ocr', { crop: [cvA.width, cvA.height], y: y0, factor: +fA.toFixed(2), textLen: tA.length,
-              label_text: String(tA).slice(0, 300),
-              band: { yFrac: +(y0 / nh).toFixed(3), hFrac: +(hh / nh).toFixed(3) },
-              got: { storage: (pA && pA.storage) || '', ram: (pA && pA.ram) || '', colour: (pA && pA.colour) || '', model: (pA && pA.model) || '' } });
+          let best = null, attempts = [];
+          for (const bd of bands) {
+            if ((Date.now() - __t0) > 9000) { attempts.push({ tag: bd.tag, skip: 'budget' }); break; }
+            const hh = Math.min(nh - bd.y0, bd.h);
+            if (hh < 12) continue;
+            const cvA = cropCanvas(im, 0, bd.y0, nw, hh, fA);
+            let oA = null;
+            try { oA = await window.OCR.recognize(cvA, null, { rotations: false, confirm: false, target: Math.min(1800, Math.max(1200, cvA.width)) }); } catch (e) { oA = null; }
+            const tA = String((oA && oA.text) || '');
+            const lines = tA.split(/\n+/).filter((x) => x.trim()).length;
+            const long = tA.length > 240;
+            const pA = (!long && window.OCR.parse) ? window.OCR.parse(tA) : null;
+            const nf = pA ? ['storage', 'ram', 'colour', 'model', 'imei1', 'imei2', 'serial', 'name'].filter((k) => pA[k]).length : 0;
+            attempts.push({ tag: bd.tag, len: tA.length, lines: lines, fields: nf, long: long });
+            if (long || !tA) continue;
+            const score = nf * 10 + (lines <= 2 ? 3 : 0) - tA.length / 120;
+            if (!best || score > best.score) best = { score: score, tag: bd.tag, y0: bd.y0, hh: hh, tA: tA, pA: pA, nf: nf };
           }
+          if (best && best.pA) {
+            const pA = best.pA;
+            const setIf = (k, v) => { if (v && !state.draft[k]) setDraftField(k, String(v)); };
+            setIf('storage', pA.storage);
+            setIf('ram', pA.ram);
+            if (pA.colour && !state.draft.colour) setDraftField('colour', pA.colour);
+            if (pA.model && !state.draft.code && codeKnown(pA.model)) setDraftField('code', pA.model);
+            if (pA.imei1 && !state.draft.imei1) setDraftField('imei1', pA.imei1);
+            if (pA.imei2 && !state.draft.imei2) setDraftField('imei2', pA.imei2);
+            if (pA.serial && !state.draft.serial) setDraftField('serial', pA.serial);
+            if (pA.name && !state.draft.name) setDraftField('name', pA.name);
+          }
+          const bd = best || null;
+          dlog('label_anchor_ocr', { crop: bd ? [Math.round(nw * fA), Math.round(bd.hh * fA)] : null, band_tag: bd ? bd.tag : 'none',
+            y: bd ? bd.y0 : null, factor: +fA.toFixed(2), textLen: bd ? bd.tA.length : 0,
+            label_text: bd ? String(bd.tA).slice(0, 300) : '',
+            band: bd ? { yFrac: +(bd.y0 / nh).toFixed(3), hFrac: +(bd.hh / nh).toFixed(3) } : null,
+            attempts: attempts,
+            got: { storage: (bd && bd.pA && bd.pA.storage) || '', ram: (bd && bd.pA && bd.pA.ram) || '', colour: (bd && bd.pA && bd.pA.colour) || '', model: (bd && bd.pA && bd.pA.model) || '' } });
         }
       } catch (e) { try { dlog('label_anchor_ocr', { err: String(e).slice(0, 80) }); } catch (e2) {} }
-      /* v10.514: بادج السعة عنصر لوحده — مربّع صغير أعلى يمين الملصق المطبوع جنب كود الموديل.
-         OCR للبادج لوحده بتكبير ٣×، وتنضيف للحروف المسموحة (أرقام + G B h)، وبعدين
-         حلّ الغموض 0↔6↔8 على قايمة السعة المسموحة. «0GBH8» تبقى 64GB. */
+      /* v10.516: بادج السعة عنصر مستقل — مش مربوط بنجاح الباركود.
+         قواعد صارمة: لازم توكن سعة صريح في نص البادج نفسه (أرقام + G/GB/T/TB/B).
+         مفيش وراثة من الكتالوج، ومفيش رقم سايب: مفيش توكن = الخانة فاضية + بند مراجعة في اللوج.
+         ونص فيه IMEI أو كود الموديل معناه إن القص وقع على الشريط كله مش على المربّع → رفض. */
       try {
-        if ((!state.draft.storage || !state.draft.ram) && codes && codes.length && window.OCR) {
+        if ((!state.draft.storage || !state.draft.ram) && window.OCR) {
+          const budgetLeft = () => (Date.now() - __t0) < 9000;
           const RAM_OK = [2, 3, 4, 6, 8, 12, 16, 24];
           const STO_OK = [32, 64, 128, 256, 512, 1024];
-          /* قايمة الموديل من الكتالوج بتضيّق الغموض (نفس الموديل ليه سعات معروفة) */
-          let catSto = [], catRam = [];
-          try {
-            const cm = catalogFind(state.draft.name || '') || (state.draft.code ? (catalog && catalog.models || []).find(m => String(m.code || '').toUpperCase() === String(state.draft.code).toUpperCase()) : null);
-            if (cm) {
-              catSto = (cm.storages || []).map(x => String(x).replace(/GB/i, '')).filter(Boolean);
-              catRam = (cm.rams || []).map(x => String(x).replace(/GB/i, '')).filter(Boolean);
-            }
-          } catch (e) {}
           const subs = { '0': ['6', '8', '9'], '6': ['0', '8', '5'], '8': ['0', '6', '3'], '1': ['7', '4'], '7': ['1'], '3': ['8'], '5': ['6'], '9': ['0'], '2': ['7'], '4': ['1'] };
-          const okSto = (v) => { const n = String(v); if (!n) return false; if (catSto.length) return catSto.indexOf(n) >= 0; return STO_OK.indexOf(Number(n)) >= 0; };
-          const okRam = (v) => { const n = String(v); if (!n) return false; if (catRam.length) return catRam.indexOf(n) >= 0; return RAM_OK.indexOf(Number(n)) >= 0; };
           const fixOne = (str, ok) => {
             if (ok(str)) return str;
             for (let i = 0; i < str.length; i++) {
@@ -9781,72 +9798,65 @@
           };
           const clean = (raw) => {
             let t = String(raw || '').toUpperCase();
-            t = t.replace(/[OQD]/g, '0').replace(/[IL|]/g, '1').replace(/S/g, '5').replace(/Z/g, '2').replace(/A/g, '4');
-            return t.replace(/[^0-9GBH+\s]/g, ' ');
+            t = t.replace(/[OQD]/g, '0').replace(/[IL|]/g, '1').replace(/S/g, '5').replace(/Z/g, '2');
+            return t.replace(/[^0-9GBTH+\s]/g, ' ');
           };
-          const readCap = (txt) => {
-            const t = clean(txt);
-            const stoT = [], ramT = [];
+          /* توكنات صريحة بس: 64GB / 128G / 4B / 64+4 — مفيش رقم لوحده */
+          const tokensOf = (t) => {
+            const out = { sto: [], ram: [] };
             let m;
-            const reG = /(\d{1,4})\s*G\s*B?/g;
-            while ((m = reG.exec(t))) stoT.push(m[1]);
-            const reP = /(\d{1,4})\s*\+\s*(\d{1,2})/g;
-            while ((m = reP.exec(t))) { stoT.push(m[1]); ramT.push(m[2]); }
-            const reB = /(?:^|\s)(\d{1,2})\s*B(?:\s|$)/g;
-            while ((m = reB.exec(t))) ramT.push(m[1]);
-            let sto = '', ram = '';
-            /* ١) مطابقة تامة */
-            for (const c of stoT) { if (okSto(c)) { sto = String(c); break; } }
-            for (const c of ramT) { if (okRam(c)) { ram = String(c); break; } }
-            /* ٢) تصحيح حرف واحد (0↔6↔8 …) */
-            if (!sto) for (const c of stoT) { const f = fixOne(c, okSto); if (f) { sto = f; break; } }
-            if (!ram) for (const c of ramT) { const f = fixOne(c, okRam); if (f) { ram = f; break; } }
-            /* ٣) رقم واحد ناقص: الكتالوج بيقول السعة الوحيدة اللي تبدأ بالرقم ده */
-            if (!sto && catSto.length) {
-              /* تمديد الكتالوج للتوكن المكوّن من رقم واحد بس، وبالتباس قوي معروف (0↔6↔8، 3↔8، 5↔6، 1↔7) —
-                 مش أي التباس: «4GB» على علبة 64 جيجا غلط، لازم تفضل فاضية. */
-              const STRONG = { '0': ['6', '8'], '6': ['0', '8'], '8': ['0', '6'], '3': ['8'], '5': ['6'], '9': ['0'], '1': ['7'], '7': ['1'], '2': ['7'] };
-              for (const c of stoT) {
-                if (String(c).length !== 1) continue;
-                const d0 = String(c).charAt(0);
-                const heads = [d0].concat(STRONG[d0] || []);
-                let cand = [];
-                for (const h of heads) cand = cand.concat(catSto.filter(x => String(x).charAt(0) === h));
-                cand = cand.filter((v, i2, a) => a.indexOf(v) === i2);
-                if (cand.length === 1) { sto = cand[0]; break; }
-              }
-            }
-            if (ram && sto && Number(ram) >= Number(sto)) ram = '';
-            return { sto: sto, ram: ram };
+            const reG = /(\d{1,4})\s*(?:GB|G|TB|T)\b/g;
+            while ((m = reG.exec(t))) out.sto.push(m[1]);
+            const reP = /(\d{1,4})\s*\+\s*(\d{1,2})\s*B?\b/g;
+            while ((m = reP.exec(t))) { out.sto.push(m[1]); out.ram.push(m[2]); }
+            const reB = /(?:^|\s|\+)(\d{1,2})\s*B(?:\s|$)/g;
+            while ((m = reB.exec(t))) out.ram.push(m[1]);
+            return out;
           };
           const pos0 = (Scanner.lastPositions && Scanner.lastPositions()) || [];
           const cyB = pos0.length ? Number(pos0[0].cy || 0) : Math.round(nh * 0.62);
           const bhB = Math.round(nh * 0.28);
           const byB = Math.max(0, Math.round(cyB - bhB * 0.65));
-          const topB = Math.max(0, Math.round(byB - bhB * 1.0));
-          const botB = Math.min(nh, Math.round(byB + bhB * 0.35));
+          /* مربّع البادج: تلت اليمين من الشريط اللي فوق الباركود، ارتفاعه أقصر من الشريط كله */
           const regions = [
-            { tag: 'badge_tr', x: Math.round(nw * 0.45), y: topB, w: nw - Math.round(nw * 0.45), h: botB - topB },
-            { tag: 'badge_top', x: 0, y: topB, w: nw, h: botB - topB }
+            { tag: 'badge_tr', x: Math.round(nw * 0.60), y: Math.max(0, Math.round(byB - bhB * 0.95)), w: Math.max(8, Math.round(nw * 0.40)), h: Math.max(8, Math.round(bhB * 0.55)) },
+            { tag: 'badge_tr2', x: Math.round(nw * 0.50), y: Math.max(0, Math.round(byB - bhB * 1.15)), w: Math.max(8, Math.round(nw * 0.50)), h: Math.max(8, Math.round(bhB * 0.80)) }
           ];
-          let chosen = null, rawShown = '';
+          let applied = null, reject = '', rawShown = '', tokenSeen = '';
+          const myCode = String(state.draft.code || '').toUpperCase();
           for (const rg of regions) {
-            const cvD = cropCanvas(im, rg.x, rg.y, Math.max(8, rg.w), Math.max(8, rg.h), 3);
+            if (!budgetLeft()) { reject = reject || 'budget'; break; }
+            const cvD = cropCanvas(im, rg.x, rg.y, rg.w, rg.h, 3);
             let oD = null;
-            try { oD = await window.OCR.recognize(cvD, null, { rotations: false, confirm: false, target: Math.min(2000, Math.max(1400, cvD.width)) }); } catch (e) { oD = null; }
-            const tD = (oD && oD.text) || '';
-            if (!tD) continue;
-            const got = readCap(tD);
-            if (!rawShown) rawShown = tD.replace(/\s+/g, ' ').trim().slice(0, 120);
-            if (got.sto || got.ram) { chosen = { tag: rg.tag, got: got, box: [Math.round(rg.x / nw * 1000) / 1000, Math.round(rg.y / nh * 1000) / 1000, Math.round(rg.w / nw * 1000) / 1000, Math.round(rg.h / nh * 1000) / 1000] }; break; }
+            try { oD = await window.OCR.recognize(cvD, null, { rotations: false, confirm: false, target: Math.min(1100, Math.max(700, cvD.width)) }); } catch (e) { oD = null; }
+            const flat = String((oD && oD.text) || '').replace(/\s+/g, ' ').trim();
+            if (!flat) continue;
+            if (!rawShown) rawShown = flat.slice(0, 120);
+            if (/\d{15}/.test(flat.replace(/\s/g, ''))) { reject = 'imei'; continue; }
+            if (myCode && flat.toUpperCase().indexOf(myCode) >= 0) { reject = 'code'; continue; }
+            const tk = tokensOf(clean(flat));
+            if (!tk.sto.length && !tk.ram.length) { reject = reject || 'notoken'; continue; }
+            tokenSeen = tk.sto.join('/') + (tk.ram.length ? '+' + tk.ram.join('/') : '');
+            let sto = '', ram = '';
+            for (const c of tk.sto) { if (STO_OK.indexOf(Number(c)) >= 0) { sto = String(c); break; } }
+            if (!sto) for (const c of tk.sto) { const f = fixOne(c, (v) => STO_OK.indexOf(Number(v)) >= 0); if (f) { sto = f; break; } }
+            for (const c of tk.ram) { if (RAM_OK.indexOf(Number(c)) >= 0) { ram = String(c); break; } }
+            if (!ram) for (const c of tk.ram) { const f = fixOne(c, (v) => RAM_OK.indexOf(Number(v)) >= 0); if (f) { ram = f; break; } }
+            if (ram && sto && Number(ram) >= Number(sto)) ram = '';
+            if (sto || ram) {
+              applied = { sto: sto, ram: ram, tag: rg.tag, box: [Math.round(rg.x / nw * 1000) / 1000, Math.round(rg.y / nh * 1000) / 1000, Math.round(rg.w / nw * 1000) / 1000, Math.round(rg.h / nh * 1000) / 1000] };
+              break;
+            }
+            reject = 'unresolved';
           }
-          if (chosen) {
-            if (chosen.got.sto && !state.draft.storage) setDraftField('storage', String(chosen.got.sto));
-            if (chosen.got.ram && !state.draft.ram) setDraftField('ram', String(chosen.got.ram));
+          if (applied) {
+            if (applied.sto && !state.draft.storage) setDraftField('storage', applied.sto);
+            if (applied.ram && !state.draft.ram) setDraftField('ram', applied.ram);
           }
-          dlog('badge_ocr', { region: chosen ? chosen.tag : 'none', box: chosen ? chosen.box : null,
-            raw: rawShown, got: chosen ? chosen.got : null,
-            applied: { storage: state.draft.storage || '', ram: state.draft.ram || '' } });
+          dlog('badge_ocr', { region: applied ? applied.tag : 'none', box: applied ? applied.box : null,
+            raw: rawShown, token: tokenSeen, got: applied ? { sto: applied.sto, ram: applied.ram } : null,
+            reject: applied ? '' : reject, applied: { storage: state.draft.storage || '', ram: state.draft.ram || '' } });
+          if (!applied && tokenSeen) dlog('badge_review', { raw: rawShown, token: tokenSeen, why: reject || 'unresolved' });
         }
       } catch (e) { try { dlog('badge_ocr', { err: String(e).slice(0, 80) }); } catch (e2) {} }
       /* v10.295: تأكيد المواصفات (الرام بتضيع في مسار «من الصور») */
@@ -13643,7 +13653,7 @@
       state.admin.requests = Array.isArray(data) ? data : ((data && (data.requests || data.items)) || []);
     } catch (e) { state.admin.requests = []; }
     const n = (state.admin.requests || []).length;
-    updateReqBadge(n);
+    try { refreshReqCounts(); } catch (e) { updateReqBadge(n); }
     if (n && !quiet) notifyNewRequests(n);
     if (canAdmin() && !state.admin.approving && !state.admin.current) renderAdmin();
     else if (!canAdmin() && canAddMembers()) {
@@ -13659,6 +13669,28 @@
         wireAddMembersBlock();
       }
     }
+  }
+
+  /* v10.516: رقم واحد للطلبات المفتوحة من الاتنين endpoints — الشارة والعنوان بيقروا منه.
+     قبل كده الشارة كانت بتعدّ طلبات الانضمام بس والعنوان بيعدّ الاتنين، فكانوا بيتناقضوا. */
+  async function refreshReqCounts() {
+    const joinN = (state.admin.requests || []).length;
+    let mOpen = 0;
+    try {
+      const d = await reqCallAny(['/admin/requests?limit=1', '/requests']);
+      if (d && d.counts) {
+        mOpen = Number(d.counts.new || 0) + Number(d.counts.seen || 0);
+        state.reqCounts = d.counts;
+      } else if (Array.isArray(d)) {
+        mOpen = d.filter((r) => !r.status || r.status === 'new' || r.status === 'seen').length;
+      } else if (d && Array.isArray(d.requests)) {
+        mOpen = d.requests.filter((r) => !r.status || r.status === 'new' || r.status === 'seen').length;
+      }
+    } catch (e) { mOpen = Number(state.reqOpenMember || 0); }
+    state.reqOpenMember = mOpen;
+    state.reqOpen = joinN + mOpen;
+    updateReqBadge(state.reqOpen);
+    return state.reqOpen;
   }
 
   /* شارة عدد الطلبات على تاب الفريق + شارة أيقونة التطبيق */
@@ -15102,6 +15134,9 @@
     } catch (e) { join = []; }
     const openMember = member.filter((r) => !r.status || r.status === 'new' || r.status === 'seen').length;
     const open = openMember + join.length;
+    state.reqOpenMember = openMember;
+    state.reqOpen = open;
+    try { updateReqBadge(open); } catch (e) {}
     const rows = join.map((r) => ({ r: r, kind: 'join' })).concat(member.map((r) => ({ r: r, kind: 'member' })));
     box.innerHTML = backHtml + '<div class="card-title">' + esc(T('reqAdminTitle')) + (open ? '<span class="reqbadge">' + num(open) + '</span>' : '') + '</div>' +
       (rows.length ? rows.map((it) => {
