@@ -255,6 +255,13 @@
   function fixNumericToken(tok) {
     const t = String(tok || '');
     if (!t) return t;
+    /* v10.523b: توكن فيه وحدة سعة أو كلمة ذاكرة ممنوع يتطبّع — G→6 وB→8 كانوا بيحوّلوا
+       «6GB» لـ«668» و«12GB» لـ«1268»، فالرام تطلع ١٢ من العدم والسعة تختفي. */
+    if (/^(?:\d{1,4}\s*(?:GB|TB|G|T|G8|T8|GB8|B))$/i.test(t) || /(?:RAM|ROM)/i.test(t)) return t;
+    /* v10.523c: السيريال فيه حروف حقيقية — «BOSG1234A5Z» كان بيطلع «80561234A5Z».
+       التطبيع بقى للتوكن اللي بيبدأ برقم وحروفه أقل من نصفه (شكل IMEI)، مش لأي توكن فيه رقم. */
+    const lettersN = t.replace(/[^A-Za-z]/g, '').length;
+    if (!/^\d/.test(t) || lettersN > 4 || lettersN * 2 > t.length) return t;
     const hasDigit = /\d/.test(t);
     const letters = t.replace(/[^A-Za-z]/g, '');
     const allDigitLike = letters.length >= 2 && letters.split('').every((ch) => DIGIT_LIKE[ch]);
@@ -267,6 +274,8 @@
       .replace(/\b(?:AGB|A6B|4GB|AGBR)\b/gi, '4GB')
       .replace(/\bO4G\b/gi, '4GB')
       .replace(/\b4G\b/g, '4GB')
+      .replace(/(\d{2,4})\s*G8\b/g, '$1GB')
+      .replace(/(\d{2,4})\s*GB?\s*R4M\b/g, '$1GB RAM')
       .replace(/\bGB\b/g, 'GB');
   }
   function normNumericText(s) {
@@ -436,7 +445,7 @@
       if (/^[A-Z0-9]{11,12}$/.test(val) && /[BOIQSZG]{2,}/.test(val)) {
         const D = { B: '8', O: '0', I: '1', Q: '0', S: '5', Z: '2', G: '6' };
         const fixed = val.replace(/[BOIQSZG]{2,}/g, (run) => run.replace(/./g, (ch) => D[ch] || ch));
-        if (/^[A-Z0-9]{11,12}$/.test(fixed) && /[0-9]/.test(fixed)) val = fixed;
+        if (/^[A-Z0-9]{11,12}$/.test(fixed) && /[0-9]/.test(fixed)) { val = fixed; out.serialUnsure = true; }
       }
       /* v10.281: سيريال أغلبه أرقام واتزقّت فيه حروف زيادة → ناخد أطول سلسلة أرقام */
       try {
@@ -505,6 +514,8 @@
       if (alt.length >= 10) ids.serial = alt;
     }
     out.imei1 = ids.imei1; out.imei2 = ids.imei2; out.serial = ids.serial; out.labeled = !!ids.labeled;
+    /* v10.523c: سيريال اتصلّح حروفه لأرقام = «مش متأكد» — التصليح بيدوس على سيريال حقيقي فيه حروف */
+    if (ids.serialUnsure) out.serialUnsure = true;
     if (ids.orderUnsure) out.orderUnsure = true;
 
     const spaced = lines.join('  ');

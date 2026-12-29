@@ -10719,7 +10719,7 @@
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy A07",
+   "name": "Galaxy A07 5G",
    "network": "5G",
    "storage": [
     "128"
@@ -10729,7 +10729,7 @@
    ],
    "variant_flags": [],
    "announced": "Jan 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-a/",
    "colors": [
     "Black",
     "Light Violet"
@@ -10751,7 +10751,7 @@
     "SM-A076B/DS"
    ],
    "code": "SM-A076B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a07_5g-14409.php"
+   "spec_source": "https://www.samsung.com/in/smartphones/galaxy-a/galaxy-a07-5g-black-128gb-sm-a076bzkbins/"
   },
   {
    "brand": "Samsung",
@@ -10882,7 +10882,7 @@
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy A17",
+   "name": "Galaxy A17 5G",
    "network": "5G",
    "storage": [
     "256"
@@ -10892,7 +10892,7 @@
    ],
    "variant_flags": [],
    "announced": "Aug 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-a/",
    "colors": [
     "Black",
     "Gray",
@@ -10917,7 +10917,7 @@
     "SM-A176B/DS"
    ],
    "code": "SM-A176B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a17_5g-14041.php"
+   "spec_source": "https://www.samsung.com/uk/smartphones/galaxy-a/galaxy-a17-5g-black-128gb-sm-a176bzkaeub/"
   },
   {
    "brand": "Samsung",
@@ -11009,7 +11009,7 @@
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy A27",
+   "name": "Galaxy A27 5G",
    "network": "5G",
    "storage": [
     "256"
@@ -11019,7 +11019,7 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-a/",
    "colors": [
     "Black",
     "Blue",
@@ -11052,12 +11052,12 @@
     "SM-A276W"
    ],
    "code": "SM-A276E",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a27_5g-14606.php"
+   "spec_source": "https://www.samsung.com/uk/smartphones/galaxy-a/galaxy-a27-5g-black-128gb-sm-a276bzkbeub/"
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy A37",
+   "name": "Galaxy A37 5G",
    "network": "5G",
    "storage": [
     "256"
@@ -11067,7 +11067,7 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/eg/smartphones/galaxy-a/",
    "colors": [
     "Graygreen",
     "Charkoal",
@@ -11099,13 +11099,15 @@
     "SM-A376W",
     "SM-A3760"
    ],
-   "code": "SM-A376E",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a37_5g-14378.php"
+   "code": "SM-A376B/DS",
+   "spec_source": "https://www.samsung.com/eg/smartphones/galaxy-a/galaxy-a37-5g-awesome-graygreen-256gb-sm-a376bdgwmea/buy/",
+   "sales_code": "SM-A376BDGWMEA",
+   "market": "EG"
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy A57",
+   "name": "Galaxy A57 5G",
    "network": "5G",
    "storage": [
     "512"
@@ -11115,7 +11117,7 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-a/",
    "colors": [
     "Navy",
     "Gray",
@@ -11148,7 +11150,7 @@
     "SM-A5760"
    ],
    "code": "SM-A576B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a57_5g-14379.php"
+   "spec_source": "https://www.samsung.com/uk/smartphones/galaxy-a/galaxy-a57-5g-awesome-navy-512gb-sm-a576bdbheub/"
   },
   {
    "brand": "Samsung",
@@ -11163,7 +11165,7 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-f/",
    "colors": [
     "Green"
    ],
@@ -11181,12 +11183,12 @@
     "SM-E075F"
    ],
    "code": "SM-E075F/DS",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f07-14205.php"
+   "spec_source": "https://www.samsung.com/in/smartphones/galaxy-f/galaxy-f07-green-64gb-sm-e075fzgdins/"
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy F08",
+   "name": "Galaxy F08 LTE",
    "network": "4G",
    "storage": [
     "64"
@@ -11196,7 +11198,7 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-f/",
    "colors": [
     "Blue"
    ],
@@ -11214,12 +11216,12 @@
     "SM-E085F/DS"
    ],
    "code": "SM-E085F",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f08-14988.php"
+   "spec_source": "https://www.samsung.com/in/smartphones/galaxy-f/galaxy-f08-dark-blue-64gb-sm-e085fdbdins/"
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy F17",
+   "name": "Galaxy F17 5G",
    "network": "5G",
    "storage": [
     "128"
@@ -11229,7 +11231,7 @@
    ],
    "variant_flags": [],
    "announced": "Sep 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-f/",
    "colors": [
     "Black",
     "Violet"
@@ -11251,12 +11253,12 @@
     "SM-E176B/DS"
    ],
    "code": "SM-E176B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f17_5g-14107.php"
+   "spec_source": "https://www.samsung.com/in/smartphones/galaxy-f/galaxy-f17-5g-black-128gb-sm-e176bzkdins/"
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy F36",
+   "name": "Galaxy F36 5G",
    "network": "5G",
    "storage": [
     "256"
@@ -11266,7 +11268,7 @@
    ],
    "variant_flags": [],
    "announced": "Jul 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-f/",
    "colors": [
     "Luxe Violet",
     "Coral Red",
@@ -11290,12 +11292,12 @@
     "SM-E366B/DS"
    ],
    "code": "SM-E366B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f36_5g-14009.php"
+   "spec_source": "https://www.samsung.com/in/smartphones/galaxy-f/galaxy-f36-5g-black-128gb-sm-e366bzkdins/"
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy F56",
+   "name": "Galaxy F56 5G",
    "network": "5G",
    "storage": [
     "256"
@@ -11305,7 +11307,7 @@
    ],
    "variant_flags": [],
    "announced": "May 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-f/",
    "colors": [
     "Green",
     "Violet"
@@ -11326,12 +11328,12 @@
     "SM-E566B/DS"
    ],
    "code": "SM-E566B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f56_5g-13855.php"
+   "spec_source": "https://www.samsung.com/in/smartphones/galaxy-f/galaxy-f56-5g-green-256gb-sm-e566bzgbins/"
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy F70",
+   "name": "Galaxy F70 5G",
    "network": "5G",
    "storage": [
     "128"
@@ -11341,7 +11343,7 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-f/",
    "colors": [
     "Vivid Violet",
     "Bold Black"
@@ -11363,12 +11365,12 @@
     "SM-E176E/DS"
    ],
    "code": "SM-E176E",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f70_5g-15014.php"
+   "spec_source": "https://www.samsung.com/in/smartphones/galaxy-f/galaxy-f70-5g-bold-black-128gb-sm-e176ezkains/"
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy F70 Pro",
+   "name": "Galaxy F70 Pro 5G",
    "network": "5G",
    "storage": [
     "256"
@@ -11380,7 +11382,7 @@
     "Pro"
    ],
    "announced": "Aug 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-f/",
    "colors": [
     "Aurora Green",
     "Alpha Black"
@@ -11402,12 +11404,12 @@
     "SM-E476B/DS"
    ],
    "code": "SM-E476B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f70_pro_5g-14856.php"
+   "spec_source": "https://www.samsung.com/in/smartphones/galaxy-f/galaxy-f70-pro-5g-alpha-black-128gb-sm-e476bzkbins/"
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy F70e",
+   "name": "Galaxy F70e 5G",
    "network": "5G",
    "storage": [
     "128"
@@ -11417,7 +11419,7 @@
    ],
    "variant_flags": [],
    "announced": "Feb 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-f/",
    "colors": [
     "Limelight Green",
     "Spotlight Blue"
@@ -11438,7 +11440,7 @@
     "SM-E076B/DS"
    ],
    "code": "SM-E076B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f70e_5g-14459.php"
+   "spec_source": "https://www.samsung.com/in/smartphones/galaxy-f/galaxy-f70e-5g-limelight-green-128gb-sm-e076blgains/"
   },
   {
    "brand": "Samsung",
@@ -11453,7 +11455,7 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-m/",
    "colors": [
     "Black"
    ],
@@ -11471,12 +11473,12 @@
     "SM-M075F"
    ],
    "code": "SM-M075F/DS",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m07-14100.php"
+   "spec_source": "https://www.samsung.com/in/smartphones/galaxy-m/galaxy-m07-black-64gb-sm-m075fzkdins/"
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy M08",
+   "name": "Galaxy M08 LTE",
    "network": "4G",
    "storage": [
     "64"
@@ -11486,7 +11488,7 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-m/",
    "colors": [
     "Silver"
    ],
@@ -11504,12 +11506,12 @@
     "SM-M085F/DS"
    ],
    "code": "SM-M085F",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m08-14987.php"
+   "spec_source": "https://www.samsung.com/in/smartphones/galaxy-m/galaxy-m08-silver-64gb-sm-m085fzsdins/"
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy M17",
+   "name": "Galaxy M17 5G",
    "network": "5G",
    "storage": [
     "128"
@@ -11519,7 +11521,7 @@
    ],
    "variant_flags": [],
    "announced": "Oct 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-m/",
    "colors": [
     "Moonlight Silver",
     "Sapphire Black"
@@ -11541,13 +11543,13 @@
     "M-M176B/DS",
     "SM-M176B"
    ],
-   "code": "M-M176B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m17_5g-14221.php"
+   "code": "SM-M176B",
+   "spec_source": "https://www.samsung.com/in/smartphones/galaxy-m/galaxy-m17-5g-black-128gb-sm-m176bzkains/"
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy M17e",
+   "name": "Galaxy M17e 5G",
    "network": "5G",
    "storage": [
     "128"
@@ -11557,7 +11559,7 @@
    ],
    "variant_flags": [],
    "announced": "Mar 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-m/",
    "colors": [
     "Blitz Blue",
     "Vibe Violet"
@@ -11578,12 +11580,12 @@
     "SM-M076B/DS"
    ],
    "code": "SM-M076B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m17e_5g-14534.php"
+   "spec_source": "https://www.samsung.com/in/smartphones/galaxy-m/galaxy-m17e-5g-blitz-blue-128gb-sm-m076blbains/"
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy M36",
+   "name": "Galaxy M36 5G",
    "network": "5G",
    "storage": [
     "256"
@@ -11593,7 +11595,7 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-m/",
    "colors": [
     "Orange Haze",
     "Velvet Black",
@@ -11617,12 +11619,12 @@
     "SM-M366B/DS"
    ],
    "code": "SM-M366B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m36_5g-13967.php"
+   "spec_source": "https://www.samsung.com/in/smartphones/galaxy-m/galaxy-m36-5g-velvet-black-128gb-sm-m366bzkbins/"
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy M47",
+   "name": "Galaxy M47 5G",
    "network": "5G",
    "storage": [
     "256"
@@ -11632,7 +11634,7 @@
    ],
    "variant_flags": [],
    "announced": "Jun 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-m/",
    "colors": [
     "Blaze Blue",
     "Rogue Red"
@@ -11654,12 +11656,12 @@
     "SM-M476B"
    ],
    "code": "SM-M476B/DS",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m47_5g-14749.php"
+   "spec_source": "https://www.samsung.com/in/smartphones/galaxy-m/galaxy-m47-5g-rogue-red-128gb-sm-m476bzrdins/"
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy M56",
+   "name": "Galaxy M56 5G",
    "network": "5G",
    "storage": [
     "256"
@@ -11669,7 +11671,7 @@
    ],
    "variant_flags": [],
    "announced": "Apr 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "source": "https://www.samsung.com/in/smartphones/galaxy-m/",
    "colors": [
     "Black",
     "Light Green"
@@ -11690,7 +11692,7 @@
     "SM-M566B/DS"
    ],
    "code": "SM-M566B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m56_5g-13801.php"
+   "spec_source": "https://www.samsung.com/in/smartphones/galaxy-m/galaxy-m-black-256gb-sm-m566bzkbins/"
   },
   {
    "brand": "Samsung",
@@ -19788,12 +19790,12 @@
     "25128RN17A"
    ],
    "code": "25128RN17A",
-   "spec_source": ""
+   "spec_source": "https://www.mi.com/global/product/redmi-a7-pro/specs/"
   },
   {
    "brand": "OPPO",
    "sub_brand": "",
-   "name": "OPPO CPH2831",
+   "name": "OPPO A6 5G",
    "network": "",
    "storage": [
     "256"
@@ -19822,7 +19824,8 @@
     "CPH2831"
    ],
    "code": "CPH2831",
-   "spec_source": ""
+   "spec_source": "https://www.oppo.com/uk/smartphones/series-a/a6-5g/specs/",
+   "official_source": "https://www.oppo.com/uk/smartphones/series-a/a6-5g/specs/"
   },
   {
    "brand": "Apple",

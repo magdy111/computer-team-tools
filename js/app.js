@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.522';
+  const APP_VERSION = 'v10.523';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -54,7 +54,7 @@
     groupBy: 'day',
     range: { from: '', to: '' },
     detailId: null,
-    draft: { code: '', name: '', imei1: '', imei2: '', serial: '', storage: '', ram: '', sr: '', colour: '', barcode: '' },
+    draft: { code: '', name: '', imei1: '', imei2: '', serial: '', storage: '', ram: '', sr: '', colour: '', barcode: '', shopBarcode: '' },
     suggestName: '',
     brandSel: '',
     forceDup: false,
@@ -79,18 +79,39 @@
   }
 
   /* v10.295: تصحيح رقم واحد — 14 رقم ناقص رقم التحقق، أو 16 رقم فيه رقم زيادة */
-  function imeiRepair(v) {
+  /* v10.523c: التصليح بيقول إزاي صلّح. «رقم التحقق محسوب» = الرقم **مقروش**،
+     فالـLuhn بيمشي لأنه اتحسب مش لأن الرقم اتقرا — ده كان بيخلّي رقم غلط يعدّي الفحص. */
+  function imeiRepairInfo(v) {
     const d = String(v || '').replace(/\D/g, '');
-    if (!d) return '';
-    if (luhn(d)) return d;
+    if (!d) return { v: '', how: '' };
+    if (luhn(d)) return { v: d, how: '' };
     if (d.length === 14) {
-      for (let c = 0; c <= 9; c++) { const t = d + String(c); if (luhn(t)) return t; }
-      return '';
+      for (let c = 0; c <= 9; c++) { const t = d + String(c); if (luhn(t)) return { v: t, how: 'checkdigit' }; }
+      return { v: '', how: '' };
     }
     if (d.length === 16) {
-      for (let i = 0; i < 16; i++) { const t = d.slice(0, i) + d.slice(i + 1); if (luhn(t)) return t; }
+      for (let i = 0; i < 16; i++) { const t = d.slice(0, i) + d.slice(i + 1); if (luhn(t)) return { v: t, how: 'drop' }; }
     }
-    return '';
+    return { v: '', how: '' };
+  }
+  function imeiRepair(v) { return imeiRepairInfo(v).v; }
+
+  /* v10.523c: «؟» من غير سبب مش مفيدة — كل خانة مش متأكد بقت بتحمل سببها */
+  const UNSURE_WHY = {};
+  function markUnsure(k, why) {
+    try {
+      state.unsure = state.unsure || {};
+      state.unsure[k] = true;
+      if (why) UNSURE_WHY[k] = why;
+      try { dlog('unsure_why', { field: k, why: why || '' }); } catch (e) {}
+    } catch (e) {}
+  }
+  function unsureReason(k) {
+    const w = UNSURE_WHY[k];
+    if (!w) return T('unsure');
+    const key = 'why_' + w;
+    const txt = T(key);
+    return txt && txt !== key ? txt : T('unsure');
   }
 
   function pad(n) { return String(n).padStart(2, '0'); }
@@ -1013,8 +1034,17 @@
         }
       }
       if (!score.length) return '';
-      const same4 = score.filter((c) => c.slice(0, 4) === k.slice(0, 4));
-      const pick = same4.length === 1 ? same4[0] : (score.length === 1 ? score[0] : '');
+      /* v10.523c: الاقتراح ممنوع يعدّي عيلة — A37 وA57 موديلين مختلفين وفرق حرف واحد مش دليل.
+         العيلة = البادئة لحد تاني رقم (SM-A37 / CPH26)، والفرق لازم يكون بعدها. */
+      const fam = (c) => {
+        const m = /^(.*?\d{2})/.exec(c);
+        return m ? m[1] : c;
+      };
+      const famK = fam(k);
+      const sameFam = score.filter((c) => fam(c) === famK);
+      const crossed = score.filter((c) => fam(c) !== famK);
+      if (crossed.length) { try { dlog('code_family_block', { read: k, blocked: crossed.slice(0, 3) }); } catch (e) {} }
+      const pick = sameFam.length === 1 ? sameFam[0] : '';
       if (!pick) return '';
       /* نرجّع الكود بشكل مطبوع: SM-A376B + /DS */
       const name = (codeIndex || {})[pick] || '';
@@ -1980,7 +2010,13 @@
       let val = r.k === 'storage' ? (d.storage || d.ram) : d[r.k];
       /* نفس قواعد الكارت بالظبط: IMEI لازم Luhn، والسيريل الملتبس «مش متأكد»، وفئة غلط تبقى برتقالي */
       /* v10.295: رقم مش سليم مايتخبّاش — بيتعرض بعلامة «مش متأكد» عشان المستخدم يراجعه */
-      if (r.k === 'imei1' || r.k === 'imei2') { if (val && !luhn(val)) { const fx = imeiRepair(val); if (fx) val = fx; else unsure = true; } }
+      if (r.k === 'imei1' || r.k === 'imei2') {
+        if (val && !luhn(val)) {
+          const info = imeiRepairInfo(val);
+          if (info.v) { val = info.v; markUnsure(r.k, info.how === 'checkdigit' ? 'imei_checkdigit' : 'imei_dropped'); unsure = true; }
+          else { markUnsure(r.k, 'imei_checksum'); unsure = true; }
+        }
+      }
       if (r.k === 'serial' && val && serialAmbiguous(val)) unsure = true;
       if (r.k === 'storage' && val) { const chk = srCheck(d); if (chk && !chk.ok) unsure = true; }
       if (r.k === 'code' && val) { unsure = !codeKnown(val); }   /* كود مش في الكتالوج = مش متأكد */
@@ -1993,7 +2029,7 @@
         if (k === 'imei1' || k === 'imei2') { const dg = s.replace(/\D/g, ''); return dg.length >= 4 ? '…' + dg.slice(-4) : s; }
         if (k === 'serial') return s.length > 4 ? '…' + s.slice(-4) : s;
         if (k === 'storage') return s.replace(/\s*\|\s*/g, '/');
-        return s.length > 14 ? s.slice(0, 13) + '…' : s;
+        return s;   /* v10.523: ممنوع قص اسم الموديل — الشيبس بيلف سطر تاني */
       };
       const sv = shortVal(r.k, val);
       const txt = r.label + ' · ' + (sv || '—') + (unsure ? ' · ' + T('unsure') : '');
@@ -2889,7 +2925,20 @@
     if (v.storage) d.storage = String(v.storage);
     if (v.ram) d.ram = String(v.ram);
     if ((v.color || v.colour) && !v.conflict) d.colour = v.color || v.colour;
-    if (v.modelCode && !d.code) d.code = v.modelCode;
+    /* v10.523: كود من فئة الباركود ممنوع يدخل لو الكتالوج بيقول إنه بتاع موديل تاني.
+       (بج A37 اتاخد كود A57 — الكود الغلط بيدخل السجل ويبان صح.) */
+    if (v.modelCode && !d.code) {
+      let owner = '';
+      try { owner = modelFromCode(v.modelCode) || ''; } catch (e) {}
+      const want = String(model || '').trim();
+      if (owner && want && normName(owner) !== normName(want)) {
+        try { dlog('code_owner_mismatch', { code: v.modelCode, owner: owner, want: want }); } catch (e) {}
+        state.unsure = state.unsure || {};
+        state.unsure.code = true;
+      } else {
+        d.code = v.modelCode;
+      }
+    }
     if (v.brand && !d.name) d.name = v.brand + ' ' + model;
     d.barcode = code;
     state.fromBarcode = true;
@@ -3357,18 +3406,22 @@
     const els = [$('#camChips'), $('#cropChips')].filter(Boolean);
     if (!els.length) return;
     const pv = livePreview;
-    const d = pv ? Object.assign({}, state.draft, pv) : state.draft;
+    /* v10.523: الشريط بيقرا من نفس قيمة الحقل (state.draft) — مش من نسخة تانية.
+       قبل كده livePreview كان بيغطي الدرافت، فالشريط يقول …2407 والحقل …2207.
+       لو الحقل فاضي والقراءة الحية عندها قيمة، بتتعرض بعلامة «قراءة» وكلاس مختلف. */
+    const d = state.draft;
+    const pvOnly = (k) => (pv && String(pv[k] || '').trim() && !String(d[k] || '').trim()) ? String(pv[k]).trim() : '';
     const tail = (v) => { const t = String(v || '').trim(); return t.length > 6 ? '…' + t.slice(-4) : t; };
     const rows = [
-      { k: 'imei1', label: 'IMEI 1', val: tail(d.imei1) },
-      { k: 'imei2', label: 'IMEI 2', val: tail(d.imei2) },
-      { k: 'name', label: T('lName'), val: String(d.name || '').trim().slice(0, 16) },
-      { k: 'storage', label: T('lStorage'), val: d.storage },
-      { k: 'ram', label: T('lRam'), val: d.ram },
-      { k: 'colour', label: T('lColour'), val: d.colour },
-      { k: 'serial', label: T('lSerial'), val: tail(d.serial) },
-      { k: 'barcode', label: T('lBarcode'), val: tail(d.barcode) },
-      { k: 'code', label: T('lCode'), val: d.code }
+      { k: 'imei1', label: 'IMEI 1', val: tail(d.imei1) || tail(pvOnly('imei1')), pvo: !d.imei1 && !!pvOnly('imei1') },
+      { k: 'imei2', label: 'IMEI 2', val: tail(d.imei2) || tail(pvOnly('imei2')), pvo: !d.imei2 && !!pvOnly('imei2') },
+      { k: 'name', label: T('lName'), val: String(d.name || pvOnly('name') || '').trim().slice(0, 16), pvo: !d.name && !!pvOnly('name') },
+      { k: 'storage', label: T('lStorage'), val: d.storage || pvOnly('storage'), pvo: !d.storage && !!pvOnly('storage') },
+      { k: 'ram', label: T('lRam'), val: d.ram || pvOnly('ram'), pvo: !d.ram && !!pvOnly('ram') },
+      { k: 'colour', label: T('lColour'), val: d.colour || pvOnly('colour'), pvo: !d.colour && !!pvOnly('colour') },
+      { k: 'serial', label: T('lSerial'), val: tail(d.serial) || tail(pvOnly('serial')), pvo: !d.serial && !!pvOnly('serial') },
+      { k: 'barcode', label: T('lBarcode'), val: tail(d.barcode), pvo: false },
+      { k: 'code', label: T('lCode'), val: d.code || pvOnly('code'), pvo: !d.code && !!pvOnly('code') }
     ].filter(r => ['imei1', 'imei2', 'name', 'storage', 'colour', 'serial', 'code'].indexOf(r.k) >= 0);
     const conf = nameConfidence();
     const html = rows.map(r => {
@@ -3377,16 +3430,62 @@
       const unsure = pv ? !!liveUnsafe[r.k] : ((state.unsure && state.unsure[r.k]) || (r.k === 'name' && conf.level === 'conflict'));
       if (val && unsure) cls = 'unsure';
       if (val && (r.k === 'imei1' || r.k === 'imei2') && !luhn(d[r.k])) cls = 'unsure';
-      if (val && r.k === 'serial' && (serialAmbiguous(d.serial || val) || (state.unsure && state.unsure.serial))) cls = 'unsure';
+      if (val && r.k === 'serial' && (serialAmbiguous(d.serial || val) || (state.unsure && state.unsure.serial))) { cls = 'unsure'; if (serialAmbiguous(d.serial || val) && !UNSURE_WHY.serial) markUnsure('serial', 'serial_ambiguous'); }
       const mark = cls === 'ok' ? '<i class="mk">✓</i>' : (cls === 'unsure' ? '<i class="mk">؟</i>' : '');
+      if (r.pvo) cls += ' pvo';   /* قيمة من القراءة الحية والحقل لسه فاضي — معلّمة */
+      /* v10.523: «؟» لوحدها مش كفاية — الكلمة اللي في الماركب تتعرض: «مش متأكد»،
+         وللخانة الفاضية سبب قصير + إجراء بدل السكوت. */
+      const unsureTxt = (cls === 'unsure') ? '<span class="u">' + esc(T('unsure')) + '</span>' : '';
+      const why = !val ? '<span class="why">' + esc(emptyReason(r.k)) + '</span>' : '';
       return '<span class="cc ' + cls + '">' + mark + '<span class="l">' + esc(r.label) + '</span>' +
-        (val ? '<span class="v">' + esc(val) + '</span>' : '<span class="v na">' + esc(T('notCaught')) + '</span>') + '</span>';
+        (val ? '<span class="v">' + esc(val) + '</span>' + unsureTxt : (why || '<span class="v na">' + esc(T('notCaught')) + '</span>')) + '</span>';
     }).join('');
+    /* v10.523c: السبب مش جوه الشريحة (الشريحة سطر أفقي بيتزحلق) — سطر تحتها بيلف عادي */
+    /* v10.523: سطر الأسباب محجوز لحد ما يتشاف على الشاشة الحقيقية (قرار مجدي ٢٩/١٢) */
+    const WHYLINE_ON = false;
+    let whyHtml = '';
+    try {
+      if (!WHYLINE_ON) throw 0;
+      const whyRows = [];
+      ['imei1', 'imei2', 'code', 'serial', 'storage', 'ram', 'name'].forEach((k) => {
+        if (!state.unsure || !state.unsure[k]) return;
+        const lbl = T('l' + k.charAt(0).toUpperCase() + k.slice(1));
+        whyRows.push('<span class="wl"><b>' + esc(lbl) + ':</b> ' + esc(unsureReason(k)) + '</span>');
+      });
+      if (whyRows.length) whyHtml = '<div class="whyline">' + whyRows.join('') + '</div>';
+    } catch (e) {}
     const note = pv ? '<span class="pvnote">' + esc(T('livePreview')) + '</span>' : '';
     els.forEach(el => {
       el.innerHTML = html + (el.id === 'camChips' ? note : '');
+      /* v10.523c: سطر الأسباب شقيق للشرائح مش جواها — الشريحة ارتفاعها ثابت وسطر واحد،
+         فأي نص طويل جواها بيكسر التخطيط (اتشاف بعيني في الفحص البصري). */
+      try {
+        const par = el.parentNode;
+        if (par) {
+          let wl = par.querySelector(':scope > .whyline');
+          if (!whyHtml) { if (wl) wl.remove(); }
+          else {
+            if (!wl) { wl = document.createElement('div'); wl.className = 'whyline'; par.insertBefore(wl, el.nextSibling); }
+            wl.innerHTML = whyHtml.replace(/^<div class="whyline">/, '').replace(/<\/div>$/, '');
+          }
+        }
+      } catch (e) {}
       if (el.id === 'camChips') el.classList.toggle('preview', !!pv);
     });
+  }
+
+  /* v10.523: سبب فراغ الخانة — «مش مقروء» لوحدها مش سبب. الترتيب: ستيكر → دقة → مش في المنطقة. */
+  function emptyReason(k) {
+    try {
+      const st = lastStill || (cropState && cropState.previewStill) || null;
+      const w = st ? (st.w || (st.src && st.src.width) || 0) : 0;
+      const h = st ? (st.h || (st.src && st.src.height) || 0) : 0;
+      if (w && h && Math.max(w, h) < 1200) return T('whyLowRes');
+      if (st) {
+        try { const sk = detectSticker(st); if (sk && (sk.found || sk.ok || sk.frac > 0.12)) return T('whySticker'); } catch (e) {}
+      }
+      return T('whyNotRead');
+    } catch (e) { return T('whyNotRead'); }
   }
 
   function renderSizeChips() {
@@ -3509,7 +3608,25 @@
       const t = String(state.draft.name || '').trim();
       const known = !!t && !!(catalogSpec(t) || specFor(t) || exact);
       const code = String(state.draft.code || '').trim();
-      const codeBad = !!code && !codeKnown(code);
+      /* v10.523c: الكود موجود في الكتالوج مش معناه إنه الصح — علبة A37 اتقرا كودها حرف غلط
+         فطلع كود A57 الحقيقي، و«موجود في الكتالوج» خلّاه يعدّي. القاعدة: لو الاسم معروف
+         والكود مش من أكواد الموديل ده = «مش متأكد» مع سبب، والكود اللي اتقرا يفضل ظاهر. */
+      let codeFamilyBad = false;
+      try {
+        if (code && t && codeKnown(code)) {
+          const row = catalogFind(t) || catalogSpec(t) || specFor(t);
+          const rowCodes = row ? [].concat(row.model_codes || [], row.code ? [row.code] : []).map((x) => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '')) : [];
+          if (rowCodes.length) {
+            const base = String(code).toUpperCase().replace(/\/.*$/, '').replace(/[^A-Z0-9]/g, '');
+            if (rowCodes.indexOf(base) < 0) {
+              codeFamilyBad = true;
+              try { dlog('code_name_mismatch', { read: String(code), name: t, rowCodes: rowCodes.slice(0, 4) }); } catch (e) {}
+            }
+          }
+        }
+      } catch (e) {}
+      if (codeFamilyBad) { try { markUnsure('code', 'code_name'); } catch (e) {} }
+      const codeBad = !!code && (!codeKnown(code) || codeFamilyBad);
       /* v10.150: كود مش في الكتالوج = تحذير واضح، مش حفظ صامت */
       if (codeBad) {
         mu.hidden = false;
@@ -3534,6 +3651,7 @@
             try { renderChips(); } catch (e) {}
           });
         }
+        try { markUnsure('code', 'code_unknown'); } catch (e) {}
         try { const uh = $('#unsureHint'); if (uh) { uh.hidden = false; uh.textContent = T('unsureNote'); } } catch (e) {}
       }
       else { mu.hidden = !t || known; mu.textContent = T('modelUnknown'); }
@@ -4257,6 +4375,22 @@
         }
       }
     } catch (e) {}
+    /* v10.523c: الكود معروف والاسم فاضي → الاسم من الكتالوج. الكود هو المعرّف، والاسم مش تخمين
+       لكنه مش مقروء من العلبة — فبيتعلّم كمصدر «الكتالوج» وبيتسجل. */
+    try {
+      const dd2 = state.draft || {};
+      if (dd2.code && !dd2.name && codeKnown(dd2.code)) {
+        const hit = modelFromCode(dd2.code);
+        const nm = hit ? (typeof hit === 'string' ? hit : (hit.name || hit.model || '')) : '';
+        if (nm) {
+          state.draft.name = nm;
+          const elN = $('#fName'); if (elN && document.activeElement !== elN) elN.value = nm;
+          state.learnSrc = state.learnSrc || {};
+          state.learnSrc.name = 'catalogue';
+          try { dlog('name_from_code', { code: String(dd2.code), name: nm }); } catch (e) {}
+        }
+      }
+    } catch (e) {}
     fixAppleSerial();
     /* v10.193: مزامنة عرض الأرقام مع الحالة */
     try {
@@ -4560,9 +4694,58 @@
       /* مفيش باركود منتج صالح — منسيبش ستيكر سعر في الخانة */
       state.unsure = state.unsure || {};
       state.unsure.barcode = true;
-      try { dlog('barcode_reject', { all: list.slice(0, 6), scores: list.slice(0, 6).map(barcodeScore) }); } catch (e) {}
+      /* v10.523: باركود ستيكر المحل ممنوع يضيع — بيتحفظ في خانته الخاصة (مش خانة المنتج)
+         ويتعلم منه الموديل، عشان نفس الستيكر يتعرف عليه المرة الجاية. */
+      try {
+        const sb = captureShopBarcode(list);
+        if (sb) {
+          const hit = shopSuggest(sb);
+          /* اقتراح موديل من ستيكر متعلم — بيملا الاسم/الكود لو فاضيين بس، ومكتوب إنه اقتراح */
+          if (hit) {
+            const dd = state.draft;
+            if (hit.name && !dd.name) setDraftField('name', hit.name);
+            if (hit.code && !dd.code) setDraftField('code', hit.code);
+          }
+        }
+      } catch (e) {}
+      try { dlog('barcode_reject', { all: list.slice(0, 6), scores: list.slice(0, 6).map(barcodeScore), shop: (state.draft || {}).shopBarcode || '' }); } catch (e) {}
     }
   }
+  /* v10.523: باركود ستيكر المحل — خانة مستقلة، وممنوع يأثر على السعة أو الرام أو اللون */
+  const SHOPMAP_KEY = 'dl.shopMap';
+  function shopMap() { try { return JSON.parse(localStorage.getItem(SHOPMAP_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function shopMapPut(code, info) {
+    try {
+      const m = shopMap();
+      const k = String(code || '').replace(/\D/g, '');
+      if (!k || !info || !(info.name || info.code)) return;
+      m[k] = { name: info.name || '', code: info.code || '', at: Date.now() };
+      localStorage.setItem(SHOPMAP_KEY, JSON.stringify(m));
+    } catch (e) {}
+  }
+  function captureShopBarcode(list) {
+    const d = state.draft || {};
+    const cand = (list || []).filter((v) => {
+      const t = String(v || '').replace(/\D/g, '');
+      if (t.length < 8 || t.length > 14) return false;
+      return isInStoreEan(t) || eanCheckDigitOk(t);
+    });
+    if (!cand.length) return '';
+    const pick = cand.sort((a, b) => (isInStoreEan(b) ? 1 : 0) - (isInStoreEan(a) ? 1 : 0))[0];
+    if (String(d.barcode || '') === String(pick)) return '';   /* مش هنحط نفس الرقم في الخانتين */
+    if (!d.shopBarcode) { setDraftField('shopBarcode', String(pick)); flash('#fBarcode'); }
+    dlog('shop_barcode', { v: pick, inStore: isInStoreEan(pick) });
+    return String(pick);
+  }
+  /* اقتراح موديل من باركود ستيكر متعلم — بيقول مصدره ومحتاج تأكيد */
+  function shopSuggest(code) {
+    const m = shopMap();
+    const hit = m[String(code || '').replace(/\D/g, '')];
+    if (!hit || !(hit.name || hit.code)) return null;
+    try { toast(T('shopSuggest', { n: hit.name || hit.code }), false); } catch (e) {}
+    return hit;
+  }
+
   function handleCode(raw) {
     const c = classify(raw);
     if (c.kind === 'none') return;
@@ -4997,8 +5180,8 @@
     let n = 0;
     if (src) {
       if (src.name && !d.name) { setDraftField('name', src.name); n++; }
-      if (src.storage && src.storage.length === 1 && !d.storage) { setDraftField('storage', String(src.storage[0])); n++; }
-      if (src.ram && src.ram.length === 1 && !d.ram && !isIphone()) { setDraftField('ram', String(src.ram[0])); n++; }
+      if (src.storage && src.storage.length === 1 && !d.storage) { setDraftField('storage', String(src.storage[0])); n++; dlog('cap_src', { field: 'storage', v: String(src.storage[0]), from: learned ? 'learned' : 'seed' }); }
+      if (src.ram && src.ram.length === 1 && !d.ram && !isIphone()) { setDraftField('ram', String(src.ram[0])); n++; dlog('cap_src', { field: 'ram', v: String(src.ram[0]), from: learned ? 'learned' : 'seed' }); }
       if (src.colours && src.colours.length === 1 && !d.colour) { setDraftField('colour', src.colours[0]); n++; }
     }
     /* v10.146: المرجع المتعلَّم (يدوي بيغلب التلقائي) يكمّل اللي فاضي */
@@ -5058,14 +5241,21 @@
 
   async function doBackup() {
     await loadLearned();
-    const payload = { app: 'imei-log', version: APP_VERSION, exportedAt: new Date().toISOString(), devices: state.devices, profiles: learnedCache || [] };
+    /* v10.523: الباك أب من القاعدة مش من الذاكرة — قبل كده كان بيسجّل state.devices
+       فلو القايمة لسه ما اتحمّلتش (أو إحنا في المعاينة) الملف بيطلع فاضي والرسالة بتقول نجح. */
+    let devices = [];
+    try { devices = await DB.all(); } catch (e) { devices = state.devices || []; }
+    devices = (devices || []).filter((d) => d && !d.deleted);
+    if (!devices.length) { toast(T('backupEmpty'), true); return; }
+    const name = 'imei-backup-' + todayKey() + '.json';
+    const payload = { app: 'imei-log', version: APP_VERSION, exportedAt: new Date().toISOString(), devices: devices, profiles: learnedCache || [] };
     const blob = new Blob([JSON.stringify(payload, null, 1)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'imei-backup-' + todayKey() + '.json';
+    a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-    toast(T('backupDone'));
+    toast(T('backupDoneNamed', { n: num(devices.length), f: name }));
   }
 
   /* v10.361: خطأ صامت = مستخدم تايه. أي مسار بيقع بيقول سطر قصير + يتسجل */
@@ -5173,6 +5363,20 @@
     } catch (e) { return ''; }
   }
   async function saveDeviceInner() {
+    /* v10.523b: الحفظ كان بيقرا state.draft بس. أي انحراف بين الخانة الظاهرة والدرافت
+       (قراية فاشلة رجّعت درافت قديم، أو درافت محفوظ من جهاز تاني) معناه حفظ IMEI جهاز على جهاز.
+       القاعدة: اللي على الشاشة هو اللي بيتحفظ. */
+    try {
+      Object.keys(FIELD_IDS).forEach((k) => {
+        const el = $(FIELD_IDS[k]);
+        if (!el) return;
+        const v = toLatinDigits(String(el.value || '')).trim();
+        if (String(state.draft[k] || '') !== v) {
+          try { dlog('save_sync', { field: k, draft: String(state.draft[k] || '').slice(-4), screen: v.slice(-4) }); } catch (e) {}
+          state.draft[k] = v;
+        }
+      });
+    } catch (e) {}
     const d = state.draft;
     const errEl = $('#scanErr');
     /* v10.261: IMEI 2 = IMEI 1 مش بيتسجل صامت — تحذير واضح ووقف الحفظ */
@@ -5294,6 +5498,8 @@
     logBump('saves');
 
     const cfgSave = syncCfg();
+    /* v10.523: باركود ستيكر المحل بيتعلم الموديل عشان يتعرف عليه المرة الجاية */
+    try { if ((d.shopBarcode || '').trim()) shopMapPut(d.shopBarcode, { name: (d.name || '').trim(), code: (d.code || '').trim() }); } catch (e) {}
     const rec = {
       code: (d.code || '').trim(),
       name: (d.name || '').trim(),
@@ -5306,6 +5512,7 @@
       colourRead: (state.colourFixed && state.colourFixed.read) || '',
       colourUnsure: !!((state.unsure || {}).colour),
       barcode: (d.barcode || '').trim(),
+      shopBarcode: (d.shopBarcode || '').trim(),
       createdAt: new Date().toISOString(),
       updatedAt: Date.now(),
       deleted: false,
@@ -5882,6 +6089,8 @@
       [T('colSerial'), d.serial || T('dNone'), true],
       [T('dCode'), d.code || T('dNone'), true],
       [T('colBarcode'), d.barcode || T('dNone'), true],
+      /* v10.523: باركود ستيكر المحل في سطر لوحده — ممنوع يختلط بباركود المنتج */
+      [T('colShopBarcode'), d.shopBarcode || T('dNone'), true],
       [T('dAdded'), uiDate(d.createdAt) + ' · ' + uiClock(new Date(d.createdAt)), false]
     ];
     $('#detailCard').innerHTML =
@@ -5965,6 +6174,7 @@
     const from = state.range.from ? new Date(state.range.from + 'T00:00:00') : null;
     const to = state.range.to ? new Date(state.range.to + 'T23:59:59') : null;
     return state.devices.filter(d => {
+      if (d && d.deleted) return false;   /* v10.523: المحذوف مش في الشيت ولا في المعاينة */
       const t = new Date(d.createdAt);
       if (from && t < from) return false;
       if (to && t > to) return false;
@@ -5985,6 +6195,8 @@
   /* v10.333: تصدير الشيت إنجليزي دايمًا مهما كانت لغة الواجهة (طلب مجدي) */
   function sheetHeaders() {
     /* v10.472: عمودان للعضو اللي سجّل الجهاز بعد التاريخ (قرار مجدي) */
+    /* v10.523: الشيت زي ما مجدي عرّفه بالظبط — ١٠ أعمدة. باركود ستيكر المحل مش هنا،
+       مكانه سجل الجهاز وتفاصيله؛ لو طلبه في الشيت بعدين يبقى سطر شغل واحد. */
     return ['Model', 'Storage/RAM', 'Color', 'IMEI 1', 'IMEI 2', 'Serial', 'Barcode', 'Date', 'Member', 'Member Code'];
   }
   /* كود العضو اللي سجّل السجل — لو مش معروف يفضل فاضي (ممنوع تخمين) */
@@ -5996,17 +6208,40 @@
     const m = myMember() || {};
     return String(m.empCode || m.code || m.employeeCode || '').trim();
   }
+  /* v10.523: قرار مجدي — عمود اللون في الشيت إنجليزي دايمًا، مهما كانت لغة الواجهة.
+     لون مش في القايمة: لو اللاتيني بتاعه موجود نستخدمه، ولو عربي بس يفضل فاضي —
+     ممنوع عربي في عمود إنجليزي. */
   function colourEn(name) {
     if (!name) return '';
-    const n = String(name).trim().toLowerCase();
-    const hit = COLOURS.find(c => n === c.ar || n === c.en.toLowerCase() || n.indexOf(c.ar) >= 0 || n.indexOf(c.en.toLowerCase()) >= 0);
-    return hit ? hit.en : String(name);
+    const raw = String(name).trim();
+    const n = raw.toLowerCase();
+    const hit = COLOURS.find(c => n === String(c.ar || '').toLowerCase() || n === String(c.en || '').toLowerCase() || (c.ar && n.indexOf(String(c.ar).toLowerCase()) >= 0) || (c.en && n.indexOf(String(c.en).toLowerCase()) >= 0));
+    if (hit && hit.en) return hit.en;
+    if (/[\u0600-\u06FF]/.test(raw)) return '';
+    return raw;
+  }
+
+  /* v10.523: «64|4» لما الاتنين معروفين، والقيمة الوحيدة لوحدها لما واحدة بس معروفة —
+     كان بيطلع «64|» أو «|4» في الشيت (وآبل «256|» دايمًا). */
+  function srCell(d) {
+    const raw = String((d && d.sr) || '').trim();
+    let st = String((d && d.storage) || '').trim();
+    let rm = String((d && d.ram) || '').trim();
+    if (raw.indexOf('|') >= 0) {
+      const parts = raw.split('|');
+      st = st || String(parts[0] || '').trim();
+      rm = rm || String(parts[1] || '').trim();
+    } else if (raw && !st && !rm) {
+      st = raw;
+    }
+    if (st && rm) return st + '|' + rm;
+    return st || rm || '';
   }
 
   function sheetRows(rows) {
     return rows.map(d => [
       modelCell(d),
-      String(d.sr || '').trim(),
+      srCell(d),
       colourEn(d.colour) || '',
       d.imei1 || '',
       d.imei2 || '',
@@ -6122,20 +6357,22 @@
     let html = '<table class="sheet"><thead><tr class="letters"><th></th>' +
       letters.map(l => '<th>' + l + '</th>').join('') + '</tr>' +
       '<tr><th class="rn">#</th>' + headers.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>';
+    /* v10.523: المعاينة كانت بترسم ٨ خانات بس من ١٠ أعمدة — عمودَي Member و Member Code
+       ما كانوش بيظهروا خالص، فالمعاينة ما كانتش مطابقة للملف المصدَّر ولا للسجل.
+       دلوقتي بترسم كل عمود من نفس مصفوفة التصدير، وعدد الأعمدة بيتحسب من الهيدر. */
+    const MONO = { 1: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 9: 1 };
     if (!rows.length) {
-      html += '<tr><td colspan="9" style="text-align:center;color:#8B9CAC;padding:22px">' + esc(T('emptyRange')) + '</td></tr>';
+      html += '<tr><td colspan="' + (headers.length + 1) + '" style="text-align:center;color:#8B9CAC;padding:22px">' + esc(T('emptyRange')) + '</td></tr>';
     } else {
-      rows.slice(0, 200).forEach((d, i) => {
+      const __cap = 200;
+      if (rows.length > __cap) {
+        html += '<tr><td colspan="' + (headers.length + 1) + '" style="text-align:center;color:#8B9CAC;padding:10px">' + esc(T('prevCapNote', { n: num(rows.length), c: num(__cap) })) + '</td></tr>';
+      }
+      rows.slice(0, __cap).forEach((d, i) => {
         const r = sheetRows([d])[0];
         html += '<tr><td class="rn">' + num(i + 1) + '</td>' +
-          '<td class="model">' + esc(r[0]) + '</td>' +
-          '<td class="mono">' + esc(r[1]) + '</td>' +
-          '<td>' + esc(r[2]) + '</td>' +
-          '<td class="mono">' + esc(r[3]) + '</td>' +
-          '<td class="mono">' + esc(r[4]) + '</td>' +
-          '<td class="mono">' + esc(r[5]) + '</td>' +
-          '<td class="mono">' + esc(r[6]) + '</td>' +
-          '<td class="mono">' + esc(r[7]) + '</td></tr>';
+          r.map((v, j) => '<td class="' + (j === 0 ? 'model' : (MONO[j] ? 'mono' : '')) + '">' + esc(v) + '</td>').join('') +
+          '</tr>';
       });
     }
     html += '</tbody></table>';
@@ -7016,7 +7253,7 @@
       if (f.imei1 && !d.imei1 && f.imei1 !== d.imei2) { setDraftField('imei1', f.imei1); filled.push('IMEI 1'); }
       if (f.imei2 && !d.imei2 && f.imei2 !== (d.imei1 || f.imei1)) { setDraftField('imei2', f.imei2); filled.push('IMEI 2'); }
     }
-    if (f.serialUnsure) { state.unsure = state.unsure || {}; state.unsure.serial = true; }
+    if (f.serialUnsure) { markUnsure('serial', 'serial_repaired'); }
     if (f.imeiUnsure) {
       state.unsure = state.unsure || {};
       state.unsure.imei1 = !!f.imeiUnsure.imei1;
@@ -8605,7 +8842,7 @@
       const __rt = String(out.rawText || '');
       const __snips = [];
       try {
-        const re = /(\d{2,4}\s*[+tGgBb%]|GB|TB)/g; let m2;
+        const re = /(\d{2,4}\s*[+tGgBb%]|GB|TB|\d{2,4}\s*\+\s*\d{1,2})/g; let m2;
         while ((m2 = re.exec(__rt)) && __snips.length < 6) {
           __snips.push(__rt.slice(Math.max(0, m2.index - 24), Math.min(__rt.length, m2.index + 26)).replace(/\s+/g, ' '));
         }
@@ -8613,7 +8850,8 @@
       let __snipsNorm = [];
       try {
         const __n = (window.OCR && window.OCR.normNumericText) ? window.OCR.normNumericText(__rt) : __rt;
-        const re2 = /(GB|TB)/gi; let m3;
+        /* v10.523b: شكل إنفينكس «128+4 Bi» مفيهوش GB خالص — المقتطفات كانت بترميه قبل الجرامر */
+        const re2 = /(GB|TB|\d{2,4}\s*\+\s*\d{1,2})/gi; let m3;
         while ((m3 = re2.exec(__n)) && __snipsNorm.length < 4) {
           __snipsNorm.push(__n.slice(Math.max(0, m3.index - 24), Math.min(__n.length, m3.index + 26)).replace(/\s+/g, ' '));
         }
@@ -9274,15 +9512,22 @@
     if (!box) return;
     box.innerHTML = '';
     try { if (cropState.multiSel) renderChoiceChips(cropState.multiSel); } catch (e) {}
-    /* أزرار الملصقات مكانها فوق (cropChips) */
+    /* v10.523 (بند ٤٣): الصفوف الخام كانت أزرار بأرقام مكررة للحقول — بقت تحت «تفاصيل» مقفولة */
     const d = state.draft;
     const items = [d.imei1, d.imei2, d.serial, d.barcode, d.code].filter(Boolean);
+    if (!items.length) return;
+    const det = document.createElement('details');
+    det.className = 'rawdet';
+    const sum = document.createElement('summary');
+    sum.textContent = T('rawDetails') + ' (' + num(items.length) + ')';
+    det.appendChild(sum);
     items.forEach(v => {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = v;
-      box.appendChild(b);
+      det.appendChild(b);
     });
+    box.appendChild(det);
   }
 
   async function scanCrop() {
@@ -9573,14 +9818,51 @@
         (e) => { if (!done) { done = true; clearTimeout(t); reject(e); } });
     });
   }
+  /* v10.523d: المرحلة اللي فشلت فيها القراية — التقرير يقول مكان الفشل مش «فشل» بس */
+  function readStageOf(reason) {
+    const r = String(reason || '');
+    if (r === 'no_still' || r === 'decode' || r === 'img_unsupported') return 'open';
+    if (r === 'region_small' || r === 'region') return 'region';
+    if (r === 'crop_nolabel' || r === 'band') return 'band';
+    if (r.indexOf('badge') === 0) return 'badge';
+    if (r === 'engine_timeout' || r === 'engine_not_started' || r === 'no_text') return 'parse';
+    return 'parse';
+  }
+  /* قراية نجحت: نفس الحقول ونفس مفردات «مش متأكد» — عشان اللوج والشاشة يقولوا نفس الكلام */
+  function readOkReport(ctx) {
+    try {
+      const c = ctx || {};
+      const whys = Object.keys(UNSURE_WHY).map((k) => k + ':' + UNSURE_WHY[k]);
+      const payload = {
+        reason: 'ok',
+        stage: 'done',
+        ver: APP_VERSION,
+        plat: (function () { try { return platName(); } catch (e) { return ''; } })(),
+        model: (function () { try { return myDevName(); } catch (e) { return ''; } })(),
+        ms: Number(c.ms) || 0,
+        path: c.path || '',
+        fields: c.fields || 0,
+        why: whys.join(',')
+      };
+      try { dlog('read_ok', payload); } catch (e) {}
+      return payload;
+    } catch (e) { return null; }
+  }
+
   function readFailLog(reason, ctx) {
     const c = ctx || {};
+    /* v10.523d: التقرير كان ناقص اللي بيتاخد عليه قرار — النسخة والمنصة والموديل والمرحلة.
+       الزمن بيتحسب لو مش موجود، وصفر بقى معناه «التايمر ماشتغلش» مش «مش عارفين». */
     const payload = {
       reason: reason,
+      stage: c.stage || readStageOf(reason),
+      ver: APP_VERSION,
+      plat: (function () { try { return platName(); } catch (e) { return ''; } })(),
+      model: (function () { try { return myDevName(); } catch (e) { return ''; } })(),
       img: c.img ? (c.img[0] + 'x' + c.img[1]) : '',   /* أبعاد الصورة */
       box: c.box ? (c.box[0] + 'x' + c.box[1]) : '',   /* أبعاد المنطقة */
       attempt: c.attempt || 1,
-      ms: c.ms || 0,
+      ms: (c.ms === undefined || c.ms === null) ? 0 : c.ms,
       engine: ocrReady(),
       err: c.err || '',
       path: c.path || ''
@@ -9655,6 +9937,159 @@
          وده اللي كان بيخلّي المسار كله يعدّي الـ١٢ ثانية. */
       let __bcP = null;
       const __bcRun = () => (__bcP || (__bcP = (async () => { try { return await Scanner.decodeFast(im, nw, nh, 0); } catch (e) { return []; } })()));
+      /* v10.523: البادج بيمشي قبل فك الباركود — الباركود والخريطة اختياريين، السعة لأ. */
+      /* v10.516/517: بادج السعة عنصر مستقل — مش مربوط بنجاح الباركود.
+         قواعد صارمة: توكن سعة صريح بس (أرقام + G/GB/T/TB/B)، مفيش وراثة من الكتالوج،
+         ومفيش قيمة جزئية: لو أي توكن في النص مش اتقرا نضيف، الاتنين (سعة ورام) بيفضلوا فاضيين.
+         ونص فيه IMEI أو كود الموديل = القص وقع على الشريط كله → رفض.
+         v10.517: الموضع مش ثابت — نافذة يمين ثابتة الأول، ولو فاضية نلاقي الملصق نفسه
+         ونفتّش شريطه العلوي. */
+      try {
+        /* v10.523b: البادج مش بيتخطى لما الخانتين مليانين — لو قيم جاهزة (كتالوج/متعلّم) كانت
+           بتخلي المرحلة متشتغلش خالص (علبتين في اللاب مالهمش أي حدث). القيمة الجاهزة بتتقارن مش بتسكّت. */
+        if (window.OCR) {
+          /* v10.520: للبادج ميزانية محجوزة من أول الطابور — هو المصدر الوحيد للسعة */
+          const __bT0 = Date.now();
+          const budgetLeft = () => (Date.now() - __bT0) < 8000;
+          const RAM_OK = [2, 3, 4, 6, 8, 12, 16, 24];
+          const STO_OK = [32, 64, 128, 256, 512, 1024];
+          const subs = { '0': ['6', '8', '9'], '6': ['0', '8', '5'], '8': ['0', '6', '3'], '1': ['7', '4'], '7': ['1'], '3': ['8'], '5': ['6'], '9': ['0'], '2': ['7'], '4': ['1'] };
+          const fixOne = (str, ok) => {
+            if (ok(str)) return str;
+            for (let i = 0; i < str.length; i++) {
+              for (const r of (subs[str[i]] || [])) { const c = str.slice(0, i) + r + str.slice(i + 1); if (ok(c)) return c; }
+            }
+            return '';
+          };
+          /* v10.523b: clean() كان بيمسح حروف RAM/ROM نفسها (A/R/M مش في القايمة) وO→0 كان بيحوّل ROM
+             لـR0M — يعني جرامر الكلمات كان ميت على أي نص حقيقي، وده سبب «12GB RAM 512GB ROM» ترجع فاضية.
+             دلوقتي النص الخام بيفضل للكلمات، والنص المنظّف للأرقام بس. */
+          const words = (raw) => String(raw || '').toUpperCase().replace(/\s+/g, ' ')
+            .replace(/(\d{1,4})\s*G8\b/g, '$1GB').replace(/(\d{1,4})\s*GB?\s*R4M/g, '$1GB RAM');
+          const clean = (raw) => {
+            let t = String(raw || '').toUpperCase();
+            t = t.replace(/[OQD]/g, '0').replace(/[IL|]/g, '1').replace(/S/g, '5').replace(/Z/g, '2');
+            return t.replace(/[^0-9GBTH+\s]/g, ' ');
+          };
+          /* v10.518: أربع جرامرات من ٢٨ علبة — القراءة بالكلمات مش بالترتيب:
+             إنفينكس «64+4 Bh» (سعة ثم رام) · شاومي «6GB RAM 128GB ROM» (بالكلمة)
+             أوبو/ريلمي «4GB | 128GB» (رام ثم سعة) · ڤيفو «RAM: 8GB / ROM: 256GB» (بالكلمة).
+             أي شكل مش واحد من دول = الخانتين فاضيين، وممنوع ناخد أول رقم كسعة. */
+          const parseBadge = (t, w) => {
+            let m;
+            const W = w || t;
+            /* ١) بالكلمة: RAM / ROM — الرقم اللي جنب الكلمة هو بتاعها */
+            const mRam = /(\d{1,4})\s*(?:GB|G)?\s*RAM\b/.exec(W) || /RAM\s*[:：]?\s*(\d{1,4})\s*(?:GB|G)?/.exec(W);
+            const mRom = /(\d{1,4})\s*(?:GB|G)?\s*ROM\b/.exec(W) || /ROM\s*[:：]?\s*(\d{1,4})\s*(?:GB|G)?/.exec(W);
+            if (mRam || mRom) return { sto: mRom ? mRom[1] : '', ram: mRam ? mRam[1] : '', shape: 'words' };
+            /* ٢) بار: 4GB | 128GB — الأول رام والتاني سعة */
+            m = /(\d{1,4})\s*(?:GB|G)\s*[|/]\s*(\d{1,4})\s*(?:GB|G)/.exec(t);
+            if (m) return { sto: m[2], ram: m[1], shape: 'bar' };
+            /* ٣) إنفينكس: 64+4 B — الأول سعة والتاني رام */
+            m = /(\d{1,4})\s*\+\s*(\d{1,2})\s*[A-Z]?[a-z]?/.exec(t);
+            if (m) return { sto: m[1], ram: m[2], shape: 'plus' };
+            /* ٤) سعة صريحة لوحدها — رام مش من رقم سايب */
+            const gbs = t.match(/\d{1,4}\s*(?:GB|TB)\b/g) || [];
+            if (gbs.length === 1) return { sto: (gbs[0].match(/\d{1,4}/) || [''])[0], ram: '', shape: 'gb' };
+            if (gbs.length >= 2) return { sto: '', ram: '', shape: 'ambiguous' };
+            return { sto: '', ram: '', shape: '' };
+          };
+          const myCode = String(state.draft.code || '').toUpperCase();
+          let rawShown = '', tokenSeen = '', reject = '';
+          /* قصّ منطقة واحدة واقرأها — بيرجّع {sto, ram} أو {reject} */
+          const rot180 = (cv) => {
+            try {
+              const rc = document.createElement('canvas');
+              rc.width = cv.width; rc.height = cv.height;
+              const cx2 = rc.getContext('2d');
+              cx2.translate(rc.width / 2, rc.height / 2);
+              cx2.rotate(Math.PI);
+              cx2.drawImage(cv, -cv.width / 2, -cv.height / 2);
+              return rc;
+            } catch (e) { return cv; }
+          };
+          const readRegion = async (rg) => {
+            if (!budgetLeft()) {
+              try { dlog('badge_skip', { tag: rg.tag, elapsed: Date.now() - __t0, badgeMs: Date.now() - __bT0, left: Math.max(0, 8000 - (Date.now() - __bT0)) }); } catch (e) {}
+              return { reject: 'budget' };
+            }
+            const cvD = cropCanvas(im, rg.x, rg.y, rg.w, rg.h, 3);
+            let oD = null;
+            try { oD = await window.OCR.recognize(cvD, null, { rotations: false, confirm: false, target: Math.min(900, Math.max(600, cvD.width)) }); } catch (e) { oD = null; }
+            let flat = String((oD && oD.text) || '').replace(/\s+/g, ' ').trim();
+            /* v10.517: بادج مقلوب ١٨٠° (علبة 017) — نجرب المقصوص المقلوب لو الأول مفيهوش توكن */
+            if (!parseBadge(clean(flat), words(flat)).shape && budgetLeft()) {
+              let oD2 = null;
+              try { oD2 = await window.OCR.recognize(rot180(cvD), null, { rotations: false, confirm: false, target: Math.min(900, Math.max(600, cvD.width)) }); } catch (e) { oD2 = null; }
+              const f2 = String((oD2 && oD2.text) || '').replace(/\s+/g, ' ').trim();
+              if (f2 && parseBadge(clean(f2), words(f2)).shape) flat = f2;
+            }
+            if (!flat) return { reject: 'empty' };
+            if (!rawShown) rawShown = flat.slice(0, 120);
+            if (/\d{15}/.test(flat.replace(/\s/g, ''))) return { reject: 'imei' };
+            /* v10.523: كود الموديل جنب البادج على علب إنفينكس — ممنوع يبقى سبب رفض.
+               الرفض بس لو النص فيه IMEI كامل (يعني القص وقع على الشريط كله). */
+            if (myCode && flat.toUpperCase().indexOf(myCode) >= 0) { try { dlog('badge_code_seen', { raw: flat.slice(0, 60) }); } catch (e) {} }
+            /* v10.518: ستيكر المحل فيه اسم الموديل («Smart10 64G 3GB») — مش بيانات المنتج */
+            try {
+              const myName = String(state.draft.name || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+              const flatName = flat.toUpperCase().replace(/[^A-Z0-9]/g, '');
+              if (myName && myName.length >= 4 && flatName.indexOf(myName) >= 0) return { reject: 'sticker' };
+            } catch (e) {}
+            const pg = parseBadge(clean(flat), words(flat));
+            if (!pg.shape) return { reject: 'notoken' };
+            if (pg.shape === 'ambiguous') return { reject: 'ambiguous' };
+            tokenSeen = pg.shape + ':' + (pg.sto || '-') + '/' + (pg.ram || '-');
+            let sto = '', ram = '';
+            if (pg.sto) { sto = STO_OK.indexOf(Number(pg.sto)) >= 0 ? String(pg.sto) : fixOne(String(pg.sto), (v) => STO_OK.indexOf(Number(v)) >= 0); }
+            if (pg.ram) { ram = RAM_OK.indexOf(Number(pg.ram)) >= 0 ? String(pg.ram) : fixOne(String(pg.ram), (v) => RAM_OK.indexOf(Number(v)) >= 0); }
+            if (pg.sto && !sto) return { reject: 'unresolved' };
+            if (pg.ram && !ram) return { reject: 'unresolved' };
+            if (sto && ram && Number(sto) <= Number(ram)) return { reject: 'order' };
+            if (!sto && !ram) return { reject: 'unresolved' };
+            return { sto: sto, ram: ram, shape: pg.shape };
+          };
+          const pos0 = (Scanner.lastPositions && Scanner.lastPositions()) || [];
+          const cyB = pos0.length ? Number(pos0[0].cy || 0) : Math.round(nh * 0.62);
+          const bhB = Math.round(nh * 0.28);
+          const byB = Math.max(0, Math.round(cyB - bhB * 0.65));
+          let applied = null;
+          /* v10.522: الملصق المكتشف الأول — البادج قاعد جواه، والنافذة الثابتة بقت احتياطي.
+             قبل كده محاولتين النافذة الثابتة كانوا بياكلوا الميزانية والمحاولة الصح بتتخطى. */
+          const regs = [];
+          try {
+            const lb = textBandBox({ src: im, w: nw, h: nh, kind: 'canvas' });
+            if (lb && lb.vw > 20 && lb.vh > 10) {
+              regs.push({ tag: 'label_tr', x: Math.round(lb.vx + lb.vw * 0.55), y: Math.round(lb.vy), w: Math.max(8, Math.round(lb.vw * 0.45)), h: Math.max(8, Math.round(Math.min(lb.vh * 0.45, nh * 0.16))) });
+              regs.push({ tag: 'label_tr2', x: Math.round(lb.vx + lb.vw * 0.40), y: Math.round(lb.vy), w: Math.max(8, Math.round(lb.vw * 0.60)), h: Math.max(8, Math.round(Math.min(lb.vh * 0.35, nh * 0.12))) });
+            }
+          } catch (e) { try { dlog('badge_label', { err: String(e).slice(0, 60) }); } catch (e2) {} }
+          regs.push({ tag: 'badge_tr', x: Math.round(nw * 0.60), y: Math.max(0, Math.round(byB - bhB * 0.95)), w: Math.max(8, Math.round(nw * 0.40)), h: Math.max(8, Math.round(bhB * 0.55)) });
+          regs.push({ tag: 'badge_tr2', x: Math.round(nw * 0.50), y: Math.max(0, Math.round(byB - bhB * 1.15)), w: Math.max(8, Math.round(nw * 0.50)), h: Math.max(8, Math.round(bhB * 0.80)) });
+          for (const rg of regs) {
+            const got = await readRegion(rg);
+            if (got.sto || got.ram) { applied = { sto: got.sto, ram: got.ram, tag: rg.tag, shape: got.shape }; break; }
+            reject = got.reject || reject;
+          }
+          if (applied) {
+            if (applied.sto && !state.draft.storage) setDraftField('storage', String(applied.sto));
+            if (applied.ram && !state.draft.ram) setDraftField('ram', String(applied.ram));
+            /* v10.523b: البادج شاف رقم مختلف عن اللي في الخانة → «مش متأكد» ونسجّل مين كتب إيه */
+            try {
+              state.unsure = state.unsure || {};
+              const dis = {};
+              if (applied.sto && state.draft.storage && String(applied.sto) !== String(state.draft.storage)) { markUnsure('storage', 'capacity'); dis.storage = [applied.sto, state.draft.storage]; }
+              if (applied.ram && state.draft.ram && String(applied.ram) !== String(state.draft.ram)) { markUnsure('ram', 'capacity'); dis.ram = [applied.ram, state.draft.ram]; }
+              if (Object.keys(dis).length) dlog('badge_disagree', dis);
+            } catch (e) {}
+          }
+          dlog('badge_ocr', { region: applied ? applied.tag : 'none', raw: rawShown, token: tokenSeen,
+            got: applied ? { sto: applied.sto, ram: applied.ram } : null, shape: applied ? applied.shape : '', reject: applied ? '' : reject,
+            applied: { storage: state.draft.storage || '', ram: state.draft.ram || '' } });
+          if (!applied && tokenSeen) dlog('badge_review', { raw: rawShown, token: tokenSeen, why: reject || 'unresolved' });
+        }
+      } catch (e) { try { dlog('badge_ocr', { err: String(e).slice(0, 80) }); } catch (e2) {} }
+
       const __partial = {};
       let __lastStep = '';
       try {
@@ -9731,136 +10166,6 @@
         }
       } catch (e) { try { dlog('bc_hard', { err: String(e).slice(0, 80) }); } catch (e2) {} }
       if (codes && codes.length) { handleCodes(codes); }
-      /* v10.516/517: بادج السعة عنصر مستقل — مش مربوط بنجاح الباركود.
-         قواعد صارمة: توكن سعة صريح بس (أرقام + G/GB/T/TB/B)، مفيش وراثة من الكتالوج،
-         ومفيش قيمة جزئية: لو أي توكن في النص مش اتقرا نضيف، الاتنين (سعة ورام) بيفضلوا فاضيين.
-         ونص فيه IMEI أو كود الموديل = القص وقع على الشريط كله → رفض.
-         v10.517: الموضع مش ثابت — نافذة يمين ثابتة الأول، ولو فاضية نلاقي الملصق نفسه
-         ونفتّش شريطه العلوي. */
-      try {
-        if ((!state.draft.storage || !state.draft.ram) && window.OCR) {
-          /* v10.520: للبادج ميزانية محجوزة من أول الطابور — هو المصدر الوحيد للسعة */
-          const __bT0 = Date.now();
-          const budgetLeft = () => (Date.now() - __bT0) < 8000;
-          const RAM_OK = [2, 3, 4, 6, 8, 12, 16, 24];
-          const STO_OK = [32, 64, 128, 256, 512, 1024];
-          const subs = { '0': ['6', '8', '9'], '6': ['0', '8', '5'], '8': ['0', '6', '3'], '1': ['7', '4'], '7': ['1'], '3': ['8'], '5': ['6'], '9': ['0'], '2': ['7'], '4': ['1'] };
-          const fixOne = (str, ok) => {
-            if (ok(str)) return str;
-            for (let i = 0; i < str.length; i++) {
-              for (const r of (subs[str[i]] || [])) { const c = str.slice(0, i) + r + str.slice(i + 1); if (ok(c)) return c; }
-            }
-            return '';
-          };
-          const clean = (raw) => {
-            let t = String(raw || '').toUpperCase();
-            t = t.replace(/[OQD]/g, '0').replace(/[IL|]/g, '1').replace(/S/g, '5').replace(/Z/g, '2');
-            return t.replace(/[^0-9GBTH+\s]/g, ' ');
-          };
-          /* v10.518: أربع جرامرات من ٢٨ علبة — القراءة بالكلمات مش بالترتيب:
-             إنفينكس «64+4 Bh» (سعة ثم رام) · شاومي «6GB RAM 128GB ROM» (بالكلمة)
-             أوبو/ريلمي «4GB | 128GB» (رام ثم سعة) · ڤيفو «RAM: 8GB / ROM: 256GB» (بالكلمة).
-             أي شكل مش واحد من دول = الخانتين فاضيين، وممنوع ناخد أول رقم كسعة. */
-          const parseBadge = (t) => {
-            let m;
-            /* ١) بالكلمة: RAM / ROM — الرقم اللي جنب الكلمة هو بتاعها */
-            const mRam = /(\d{1,4})\s*(?:GB|G)?\s*RAM\b/.exec(t) || /RAM\s*[:：]?\s*(\d{1,4})\s*(?:GB|G)?/.exec(t);
-            const mRom = /(\d{1,4})\s*(?:GB|G)?\s*ROM\b/.exec(t) || /ROM\s*[:：]?\s*(\d{1,4})\s*(?:GB|G)?/.exec(t);
-            if (mRam || mRom) return { sto: mRom ? mRom[1] : '', ram: mRam ? mRam[1] : '', shape: 'words' };
-            /* ٢) بار: 4GB | 128GB — الأول رام والتاني سعة */
-            m = /(\d{1,4})\s*(?:GB|G)\s*[|/]\s*(\d{1,4})\s*(?:GB|G)/.exec(t);
-            if (m) return { sto: m[2], ram: m[1], shape: 'bar' };
-            /* ٣) إنفينكس: 64+4 B — الأول سعة والتاني رام */
-            m = /(\d{1,4})\s*\+\s*(\d{1,2})\s*[A-Z]?[a-z]?/.exec(t);
-            if (m) return { sto: m[1], ram: m[2], shape: 'plus' };
-            /* ٤) سعة صريحة لوحدها — رام مش من رقم سايب */
-            const gbs = t.match(/\d{1,4}\s*(?:GB|TB)\b/g) || [];
-            if (gbs.length === 1) return { sto: (gbs[0].match(/\d{1,4}/) || [''])[0], ram: '', shape: 'gb' };
-            if (gbs.length >= 2) return { sto: '', ram: '', shape: 'ambiguous' };
-            return { sto: '', ram: '', shape: '' };
-          };
-          const myCode = String(state.draft.code || '').toUpperCase();
-          let rawShown = '', tokenSeen = '', reject = '';
-          /* قصّ منطقة واحدة واقرأها — بيرجّع {sto, ram} أو {reject} */
-          const rot180 = (cv) => {
-            try {
-              const rc = document.createElement('canvas');
-              rc.width = cv.width; rc.height = cv.height;
-              const cx2 = rc.getContext('2d');
-              cx2.translate(rc.width / 2, rc.height / 2);
-              cx2.rotate(Math.PI);
-              cx2.drawImage(cv, -cv.width / 2, -cv.height / 2);
-              return rc;
-            } catch (e) { return cv; }
-          };
-          const readRegion = async (rg) => {
-            if (!budgetLeft()) return { reject: 'budget' };
-            const cvD = cropCanvas(im, rg.x, rg.y, rg.w, rg.h, 3);
-            let oD = null;
-            try { oD = await window.OCR.recognize(cvD, null, { rotations: false, confirm: false, target: Math.min(900, Math.max(600, cvD.width)) }); } catch (e) { oD = null; }
-            let flat = String((oD && oD.text) || '').replace(/\s+/g, ' ').trim();
-            /* v10.517: بادج مقلوب ١٨٠° (علبة 017) — نجرب المقصوص المقلوب لو الأول مفيهوش توكن */
-            if (!parseBadge(clean(flat)).shape && budgetLeft()) {
-              let oD2 = null;
-              try { oD2 = await window.OCR.recognize(rot180(cvD), null, { rotations: false, confirm: false, target: Math.min(900, Math.max(600, cvD.width)) }); } catch (e) { oD2 = null; }
-              const f2 = String((oD2 && oD2.text) || '').replace(/\s+/g, ' ').trim();
-              if (f2 && parseBadge(clean(f2)).shape) flat = f2;
-            }
-            if (!flat) return { reject: 'empty' };
-            if (!rawShown) rawShown = flat.slice(0, 120);
-            if (/\d{15}/.test(flat.replace(/\s/g, ''))) return { reject: 'imei' };
-            if (myCode && flat.toUpperCase().indexOf(myCode) >= 0) return { reject: 'code' };
-            /* v10.518: ستيكر المحل فيه اسم الموديل («Smart10 64G 3GB») — مش بيانات المنتج */
-            try {
-              const myName = String(state.draft.name || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-              const flatName = flat.toUpperCase().replace(/[^A-Z0-9]/g, '');
-              if (myName && myName.length >= 4 && flatName.indexOf(myName) >= 0) return { reject: 'sticker' };
-            } catch (e) {}
-            const pg = parseBadge(clean(flat));
-            if (!pg.shape) return { reject: 'notoken' };
-            if (pg.shape === 'ambiguous') return { reject: 'ambiguous' };
-            tokenSeen = pg.shape + ':' + (pg.sto || '-') + '/' + (pg.ram || '-');
-            let sto = '', ram = '';
-            if (pg.sto) { sto = STO_OK.indexOf(Number(pg.sto)) >= 0 ? String(pg.sto) : fixOne(String(pg.sto), (v) => STO_OK.indexOf(Number(v)) >= 0); }
-            if (pg.ram) { ram = RAM_OK.indexOf(Number(pg.ram)) >= 0 ? String(pg.ram) : fixOne(String(pg.ram), (v) => RAM_OK.indexOf(Number(v)) >= 0); }
-            if (pg.sto && !sto) return { reject: 'unresolved' };
-            if (pg.ram && !ram) return { reject: 'unresolved' };
-            if (sto && ram && Number(sto) <= Number(ram)) return { reject: 'order' };
-            if (!sto && !ram) return { reject: 'unresolved' };
-            return { sto: sto, ram: ram, shape: pg.shape };
-          };
-          const pos0 = (Scanner.lastPositions && Scanner.lastPositions()) || [];
-          const cyB = pos0.length ? Number(pos0[0].cy || 0) : Math.round(nh * 0.62);
-          const bhB = Math.round(nh * 0.28);
-          const byB = Math.max(0, Math.round(cyB - bhB * 0.65));
-          let applied = null;
-          /* v10.522: الملصق المكتشف الأول — البادج قاعد جواه، والنافذة الثابتة بقت احتياطي.
-             قبل كده محاولتين النافذة الثابتة كانوا بياكلوا الميزانية والمحاولة الصح بتتخطى. */
-          const regs = [];
-          try {
-            const lb = textBandBox({ src: im, w: nw, h: nh, kind: 'canvas' });
-            if (lb && lb.vw > 20 && lb.vh > 10) {
-              regs.push({ tag: 'label_tr', x: Math.round(lb.vx + lb.vw * 0.55), y: Math.round(lb.vy), w: Math.max(8, Math.round(lb.vw * 0.45)), h: Math.max(8, Math.round(Math.min(lb.vh * 0.45, nh * 0.16))) });
-              regs.push({ tag: 'label_tr2', x: Math.round(lb.vx + lb.vw * 0.40), y: Math.round(lb.vy), w: Math.max(8, Math.round(lb.vw * 0.60)), h: Math.max(8, Math.round(Math.min(lb.vh * 0.35, nh * 0.12))) });
-            }
-          } catch (e) { try { dlog('badge_label', { err: String(e).slice(0, 60) }); } catch (e2) {} }
-          regs.push({ tag: 'badge_tr', x: Math.round(nw * 0.60), y: Math.max(0, Math.round(byB - bhB * 0.95)), w: Math.max(8, Math.round(nw * 0.40)), h: Math.max(8, Math.round(bhB * 0.55)) });
-          regs.push({ tag: 'badge_tr2', x: Math.round(nw * 0.50), y: Math.max(0, Math.round(byB - bhB * 1.15)), w: Math.max(8, Math.round(nw * 0.50)), h: Math.max(8, Math.round(bhB * 0.80)) });
-          for (const rg of regs) {
-            const got = await readRegion(rg);
-            if (got.sto || got.ram) { applied = { sto: got.sto, ram: got.ram, tag: rg.tag, shape: got.shape }; break; }
-            reject = got.reject || reject;
-          }
-          if (applied) {
-            if (applied.sto && !state.draft.storage) setDraftField('storage', String(applied.sto));
-            if (applied.ram && !state.draft.ram) setDraftField('ram', String(applied.ram));
-          }
-          dlog('badge_ocr', { region: applied ? applied.tag : 'none', raw: rawShown, token: tokenSeen,
-            got: applied ? { sto: applied.sto, ram: applied.ram } : null, shape: applied ? applied.shape : '', reject: applied ? '' : reject,
-            applied: { storage: state.draft.storage || '', ram: state.draft.ram || '' } });
-          if (!applied && tokenSeen) dlog('badge_review', { raw: rawShown, token: tokenSeen, why: reject || 'unresolved' });
-        }
-      } catch (e) { try { dlog('badge_ocr', { err: String(e).slice(0, 80) }); } catch (e2) {} }
       /* v10.511: الباركود مرساة الملصق المطبوع — بنقص شريط واسع حواليه من الصورة الأصلية،
          نكبّره، ونقراه لوحده قبل أي نص من الصورة الكاملة. السعة واللون والكود من هنا.
          v10.516: أكتر من شريط مرشّح، والشريط اللي نصه طويل (٧٨٥ حرف رموز = ملمس مش سطر)
@@ -9900,7 +10205,7 @@
           const fA = Math.min(2.5, Math.max(1.2, 1400 / Math.max(1, nw)));
           let best = null, attempts = [];
           for (const bd of bands) {
-            if ((Date.now() - __t0) > 14000) { attempts.push({ tag: bd.tag, skip: 'budget' }); break; }
+            if ((Date.now() - __t0) > 14000) { attempts.push({ tag: bd.tag, skip: 'budget', elapsed: Date.now() - __t0 }); break; }
             const hh = Math.min(nh - bd.y0, bd.h);
             if (hh < 12) continue;
             const cvA = cropCanvas(im, 0, bd.y0, nw, hh, fA);
@@ -9968,8 +10273,20 @@
           : !ocrReady() ? 'engine_not_started'
           : 'no_text';
         readFailLog(why, { img: [nw, nh], box: [nw, nh], ms: Date.now() - __t0, path: 'whole' });
+        /* v10.523b: فشل صامت = أسوأ من فشل صريح. صفر حقول وصفر باركود معناها لازم تظهر رسالة
+           بسببها، وزر إعادة، مهما كان السبب (وقت/محرك مش جاهز/مفيش نص). */
+        try {
+          if (!cropState.loadFailed) showCropFail(true, 'whole');
+          toast(why === 'engine_timeout' ? T('readFailedWhole') : T('cropNoReadWhole'), true);
+          const rb = $('#cropFailB');
+          if (rb) rb.hidden = false;
+        } catch (e) {}
       }
       showAppliedChips();
+      if (!noResult) try {
+        const nf2 = ['imei1', 'imei2', 'name', 'serial'].filter((k) => !!state.draft[k]).length;
+        readOkReport({ ms: Date.now() - __t0, path: 'whole', fields: nf2 });
+      } catch (e) {}
       if (!noResult) try {
         const was = JSON.parse(before || '{}');
         const now = {};
@@ -9992,6 +10309,10 @@
         try {
           const pd = JSON.parse(prevDraft || '{}');
           if (pd && Object.keys(pd).length) {
+            /* v10.523b: حقول الهوية (IMEI/سيريال/كود/باركود) ممنوع ترجع من درافت قديم —
+               ده كان ممكن يحفظ أرقام جهاز على جهاز تاني */
+            ['imei1', 'imei2', 'serial', 'code', 'barcode'].forEach((k) => { delete pd[k]; });
+            if (!Object.keys(pd).length) throw new Error('identity-only');
             state.draft = pd;
             Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); if (el) el.value = prevFields[k] || ''; });
             try { refreshFields(); } catch (e2) {}
@@ -10005,6 +10326,7 @@
       /* v10.262: استثناء وسط القراية ما يمسحش اللي كان مكتوب */
       try {
         const pd = JSON.parse(prevDraft || '{}');
+        ['imei1', 'imei2', 'serial', 'code', 'barcode'].forEach((k) => { delete pd[k]; });
         if (pd && Object.keys(pd).length) {
           state.draft = pd;
           Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); if (el) el.value = prevFields[k] || ''; });
@@ -15366,9 +15688,16 @@
         const hh = Math.round(h.getBoundingClientRect().height);
         if (hh > 0 && root.style.getPropertyValue('--topH') !== hh + 'px') root.style.setProperty('--topH', hh + 'px');
       }
+      /* v10.523 (بند التصميم ٤٨): --tabH ثابت ٦٢px وممنوع يتقاس من الشريط —
+         الشريط نفسه ارتفاعه calc(--tabH + --safe-b)، فالقياس كان بيرجّع ٦٢ + الآمن
+         وبيغذّي نفسه (حلقة ResizeObserver) وبيختلف من شاشة لشاشة. */
       if (t) {
         const th = Math.round(t.getBoundingClientRect().height);
-        if (th > 0 && root.style.getPropertyValue('--tabH') !== th + 'px') root.style.setProperty('--tabH', th + 'px');
+        const sb = Math.round(parseFloat(getComputedStyle(root).getPropertyValue('--safe-b')) || 0);
+        const content = Math.max(0, th - sb);
+        if (content > 0 && Math.abs(content - 62) > 6) {
+          try { dlog('tabbar_h', { measured: th, safe: sb, content: content }); } catch (e) {}
+        }
       }
     } catch (e) {}
   }
@@ -15466,8 +15795,8 @@
     if (history.state && history.state.dlSettings) { try { history.back(); } catch (e) {} }
   }
 
-  function settingsGroup(title, rows, helpKey) {
-    return '<div class="setgroup"><h3>' + esc(title) + (helpKey ? helpIcon(helpKey) : '') + '</h3><div class="setcard">' + rows + '</div></div>';
+  function settingsGroup(title, rows, helpKey, cls) {
+    return '<div class="setgroup' + (cls ? ' ' + cls : '') + '"><h3>' + esc(title) + (helpKey ? helpIcon(helpKey) : '') + '</h3><div class="setcard">' + rows + '</div></div>';
   }
 
   /* جسر غلاف الأندرويد: بيظهر صف «إعداد الجهاز / التوجيه» بس لو الجسر موجود.
@@ -15487,6 +15816,29 @@
   }
   /* v10.237: سطر شرح قصير تحت الأوبشن */
   function setDesc(txt) { return '<div class="setdesc">' + esc(txt) + '</div>'; }
+  /* v10.523: فعل في مكانه — زرار مش صف تنقّل، فمفيش سهم «‹» */
+  /* v10.523: سطر الجهاز بيتحسب وقت الرسم — ومينفعش يفضل مقاس قديم بعد تدوير الشاشة */
+  function deviceLine() {
+    let lab = devLabel() || '—';
+    try {
+      const ui2 = uaInfo();
+      const plat = platLabel(ui2.platform);
+      if (plat && lab.slice(-(plat.length + 3)) === ' · ' + plat) lab = lab.slice(0, -(plat.length + 3));
+      const osTxt = ui2.os || plat || '—';
+      return lab + ' · ' + osTxt;
+    } catch (e) { return lab; }
+  }
+
+  function setAct(label, id, cls, helpKey) {
+    return '<button class="setact' + (cls ? ' ' + cls : '') + '" id="' + id + '" type="button"><span>' + esc(label) + (helpKey ? helpIcon(helpKey) : '') + '</span></button>';
+  }
+  /* فعلان على نفس الحاجة (اللوج: يبعت أو ينزّل) في صف واحد */
+  function setActPair(a, b) {
+    return '<div class="setrow setpair"><span>' + esc(a.label) + '</span><span class="setacts">' +
+      '<button class="setact mini" id="' + a.id + '" type="button"><span>' + esc(a.txt) + '</span></button>' +
+      '<button class="setact mini" id="' + b.id + '" type="button"><span>' + esc(b.txt) + '</span></button>' +
+      '</span></div>';
+  }
 
   function openPinForm(btn) {
     const old = document.getElementById('pinFormBox');
@@ -15676,62 +16028,75 @@
     const n = state.devices.length;
     const cfg = syncCfg();
     const lang = I18N.lang;
+    /* v10.523 (مقترح الترتيب المعتمد): ٦ مجموعات بترتيب اللمس — قراءة وتعلّم ← حساب وأمان ←
+       بيانات ← دعم ← معلومات ← استرجاع ومسح (منفصلة بحد أحمر). نفس الـ٢٣ عنصر، مفيش إضافة ولا حذف. */
+    const pinState = (function () {
+      const m = myMember();
+      if (!m) return { txt: T('pinNoMember'), act: false };
+      const set = m.pinSet !== false;
+      const demo = String(m.memberId || m.id || '').indexOf('demo-') === 0;
+      return { txt: (set ? T('pinSetOk') : T('pinNotSet')) + (demo ? ' · ' + T('previewTag') : ''), act: true };
+    })();
+    const learnN = (learnedCache || []).filter((x) => x && /^[cb]:/.test(String(x.key || ''))).length;
+    const eanInfo = (function () {
+      const m = myMember() || {};
+      const isOwner = m.ownerMember === true || m.isOwner === true;
+      if (!isOwner) return '';
+      const e = eanLearnedCount();
+      return num(e.n) + (e.c ? ' · ' + T('eanConflict', { n: num(e.c) }) : '');
+    })();
     $('#settingsCard').innerHTML =
       '<div class="sethead plain"><h2>' + esc(T('settings')) + '</h2><button class="setx" id="btnCloseSettings" type="button" aria-label="' + esc(T('close')) + '">\u00d7</button></div>' +
-      /* v10.390: الإعدادات ٤ مجموعات — «؟» واحدة لكل مجموعة (موافقة مجدي على العيّنة) */
-      settingsGroup(T('setGroupAccount'), 
-        '<div class="setrow"><span>' + esc(T('language')) + '</span><span class="setseg"><button type="button" class="' + (lang === 'ar' ? 'on' : '') + '" data-lang="ar">AR</button><button type="button" class="' + (lang === 'en' ? 'on' : '') + '" data-lang="en">EN</button></span></div>' +
-        (myMember()
-          ? setRow(T('pinRow'), (myMember() && myMember().pinSet === false) ? T('pinNotSet') : T('pinSetOk')) + setBtn(T('pinChange'), 'btnPinSet')
-          : '<div class="setrow"><span>' + esc(T('pinRow')) + '</span><b class="setval" dir="auto">' + esc(T('pinNoMember')) + '</b></div>'), 'pin') +
-      settingsGroup(T('setGroupShoot'), 
+      /* ١) القراءة والتعلّم */
+      settingsGroup(T('setGroupRead'),
+        '<label class="setrow"><span>' + esc(T('torchAssist')) + '</span><span class="sw' + (torchAssistOn() ? ' on' : '') + '"><input type="checkbox" id="swTorch"' + (torchAssistOn() ? ' checked' : '') + '><i></i></span></label>' +
         '<label class="setrow"><span>' + esc(T('learnMode')) + '</span><span class="sw' + (state.learnMode ? ' on' : '') + '"><input type="checkbox" id="swLearn"' + (state.learnMode ? ' checked' : '') + '><i></i></span></label>' +
         setDesc(T('learnModeShort')) +
+        '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>' +
+        setDesc(T('repeatLastDesc')), 'learned') +
+      /* ٢) الحساب والأمان — الرقم السري صف واحد (حالة + تغيير) */
+      settingsGroup(T('setGroupAccount'),
+        '<div class="setrow"><span>' + esc(T('language')) + '</span><span class="setseg"><button type="button" class="' + (lang === 'ar' ? 'on' : '') + '" data-lang="ar">AR</button><button type="button" class="' + (lang === 'en' ? 'on' : '') + '" data-lang="en">EN</button></span></div>' +
+        (pinState.act ? setBtn(T('pinRow') + ' — ' + pinState.txt, 'btnPinSet') : setRow(T('pinRow'), pinState.txt)), 'pin') +
+      /* ٣) البيانات — التلات عدّادات في صف واحد، واللوج مش هنا */
+      settingsGroup(T('setGroupData'),
+        setRow(T('learnRow'), T('learnVal', { m: num(learnN), c: num(corrCount()), r: num(regionCount()) }) + (eanInfo ? ' · ' + T('eanKnown') + ' ' + eanInfo : ''), 'learned') +
+        setDesc(T('dscLearned')) +
+        '<div class="setrow"><span>' + esc(T('learnDataUp')) + '</span><b class="setval" id="mlUseVal" dir="auto">' + esc(mlUsageLabel()) + '</b></div>' +
+        setAct(T('statsRow'), 'btnReadStats') +
+        setAct(T('backup'), 'btnBackup') + setDesc(T('dscBackup')), 'backup') +
+      /* ٤) الدعم — اللوج صف واحد بفعلين، «فيه مشكلة» زرار هادي مش أساسي */
+      settingsGroup(T('setGroupSupport'),
+        setActPair({ label: T('logRow'), id: 'btnLogNow', txt: T('logSendShort') }, { label: '', id: 'btnDlog', txt: T('logDownloadShort') }) +
+        setDesc(T('logSendDesc')) +
         '<div class="setrow"><span>' + esc(T('recRow')) + '</span><button type="button" class="btn ghost" id="btnRec" style="min-width:auto;padding:0 14px"><span>' + esc(T('recStart')) + '</span></button></div>' +
         '<div class="note">' + esc(T('recHint')) + '</div>' +
-        '<button type="button" class="btn primary" id="btnProblem" style="margin:10px 14px 4px;display:flex;width:calc(100% - 28px);box-sizing:border-box">' + esc(T('problemBtn')) + '</button>' +
-        '<div class="note" id="problemNote">' + esc(T('problemNote')) + '</div>' +
-        '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>' +
-        setDesc(T('repeatLastDesc')) +
-        '<label class="setrow"><span>' + esc(T('torchAssist')) + '</span><span class="sw' + (torchAssistOn() ? ' on' : '') + '"><input type="checkbox" id="swTorch"' + (torchAssistOn() ? ' checked' : '') + '><i></i></span></label>', 'learned') +
-      settingsGroup(T('setGroupData'), 
-        setBtn(T('backup'), 'btnBackup') + setDesc(T('dscBackup')) +
-        setBtn(T('restore'), 'btnRestore') +
-        '<input type="file" id="restoreIn" accept="application/json,.json" hidden>' +
-        setBtn(T('trashRow', { n: num(trashList().length) }), 'btnTrash') +
-        '<div class="setdesc" id="trashBox" hidden></div>', 'backup') +
-      settingsGroup(T('setGroupInfo'), 
+        '<button type="button" class="setact ghost" id="btnProblem"><span>' + esc(T('problemBtn')) + '</span></button>' +
+        '<div class="note" id="problemNote">' + esc(T('problemNote')) + '</div>') +
+      /* ٥) معلومات — حقائق للقراءة + فعل واحد */
+      settingsGroup(T('setGroupInfo'),
         setRow(T('version'), APP_VERSION) +
+        '<div class="setrow" id="devRow"><span>' + esc(T('deviceOne')) + '</span><b class="setval" dir="auto">' + esc(deviceLine()) + '</b></div>' +
         (function () {
-          /* v10.467 (تصميم-٩): الدالة كانت من غير return فالسطر كان بيطبع «undefined» تحت النسخة */
-          /* v10.433: «iPhone · iOS» + «iOS 17.0» كان بيكرر النظام — بنعرضه مرة واحدة */
-          let lab = devLabel() || '—';
-          const ui2 = uaInfo();
-          const plat = platLabel(ui2.platform);
-          if (plat && lab.slice(-(plat.length + 3)) === ' · ' + plat) lab = lab.slice(0, -(plat.length + 3));
-          const osTxt = ui2.os || plat || '—';
-          return setRow(T('deviceOne'), lab + ' · ' + osTxt);
+          let st = 'notifOff';
+          try {
+            if (!('Notification' in window)) st = 'pushUnsupported';
+            else if (Notification.permission === 'granted') st = (pushState === 'pushOk' ? 'pushOk' : (pushState && pushState !== 'pushDenied' ? pushState : 'notifOn'));
+            else if (Notification.permission === 'denied') st = 'pushDenied';
+            else st = 'notifAsk';
+          } catch (e) { st = 'notifOff'; }
+          return setRow(T('notifRow'), T(st));
         })() +
-        setBtn(T('statsRow'), 'btnReadStats') +
-        '<div class="setrow"><span>' + esc(T('learnDataUp')) + '</span><b class="setval" id="mlUseVal" dir="auto">' + esc(mlUsageLabel()) + '</b></div>' +
-        setRow(T('learned'), num((learnedCache || []).length)) +
-        /* v10.477: عدّاد جدول الباركود للمالك بس — مفيش قايمة ولا تصفح، رقم واحد */
-        (function () {
-          const m = myMember() || {};
-          const isOwner = m.ownerMember === true || m.isOwner === true;
-          if (!isOwner) return '';
-          const e = eanLearnedCount();
-          return setRow(T('eanKnown'), num(e.n) + (e.c ? ' · ' + T('eanConflict', { n: num(e.c) }) : ''));
-        })() +
-        setRow(T('corrLearned'), num(corrCount())) +
-        setRow(T('regionsLearned'), num(regionCount())) +
-        setDesc(T('dscLearned')) +
-        (shellDiagReady() ? setBtn(T('diagApp'), 'btnDiagApp') : '') +
-        setBtn(T('logSend'), 'btnLogNow') + setDesc(T('logSendDesc')) +
-        setBtn(T('logDownload'), 'btnDlog') +
-        setBtn(T('checkUpdate'), 'btnCheck') +
-        setBtn(T('corrClear'), 'btnClearCorr', 'danger') +
-        setBtn(T('resetDefaults'), 'btnResetDefaults', 'danger'), 'diag') +
+        (shellDiagReady() ? setAct(T('diagApp'), 'btnDiagApp') : '') +
+        setAct(T('checkUpdate'), 'btnCheck'), 'diag') +
+      /* ٦) استرجاع ومسح — منفصلة بحد أحمر */
+      settingsGroup(T('setGroupReset'),
+        setAct(T('restore'), 'btnRestore', 'danger') +
+        '<input type="file" id="restoreIn" accept="application/json,.json" hidden>' +
+        setAct(T('trashRow', { n: num(trashList().length) }), 'btnTrash', 'danger') +
+        '<div class="setdesc" id="trashBox" hidden></div>' +
+        setAct(T('corrClear'), 'btnClearCorr', 'danger') +
+        setAct(T('resetDefaults'), 'btnResetDefaults', 'danger'), 'backup', 'danger-group') +
       (shellReady() ? settingsGroup(T('setGroupDevice'), setBtn(T('setupRow'), 'btnSetup')) : '') +
       '';
 
@@ -16773,6 +17138,12 @@
         const readState = (state.draft.imei1 && state.draft.imei2 && state.draft.name) ? 'readOk'
           : ((state.draft.imei1 || state.draft.serial || state.draft.name) ? 'readPartial' : 'readFail');
         logBump(readState);
+        try {
+          if (readState !== 'readFail') {
+            const nf = ['imei1', 'imei2', 'name', 'serial'].filter((k) => !!state.draft[k]).length;
+            readOkReport({ ms: res.ms || state.lastShotMs || 0, path: 'camera', fields: nf });
+          }
+        } catch (e) {}
         /* v10.178: إحصاء لكل موديل — إجمالي الأول وبعدين تفصيل لكل موديل */
         try {
           const o2 = logRead();
@@ -17810,12 +18181,14 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'DeviceLog-log-' + new Date().toISOString().slice(0, 10) + '.json';
+      const lname = 'DeviceLog-log-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.download = lname;
       document.body.appendChild(a);
       a.click();
       setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
-      dlog('log_export', { bytes: txt.length });
-      toast(T('logSaved'));
+      dlog('log_export', { bytes: txt.length, file: lname });
+      /* v10.523: الرسالة بتقول الملف اللي اتنزل، مش «تم» بس */
+      toast(T('logSavedNamed', { f: lname }));
     } catch (e) {
       toast(T('logFail'), true);
     }
@@ -19385,6 +19758,12 @@
           saves: o.saves || 0,
           avgMs: o.msN ? Math.round(o.msSum / o.msN) : 0,
           errors: logTop(o.errors),
+          device: (function () { try { return myDevName(); } catch (e) { return ''; } })(),
+          reasons: logTop(o.reasons),
+          reads: d.filter((x) => x && (x.ev === 'read_fail' || x.ev === 'read_ok')).slice(-20).map((x) => {
+            const q = x.d || {};
+            return { ev: x.ev, reason: q.reason || '', stage: q.stage || '', ms: Number(q.ms) || 0, model: q.model || '', ver: q.ver || '', plat: q.plat || '' };
+          }),
           slow: cnt('slow'),
           stall: cnt('stall'),
           netFail: cnt('net_fail'),
@@ -19453,7 +19832,8 @@
       '<button class="btn primary" type="button" id="hlpOk"><span>' + esc(T('helpOk')) + '</span></button></div>';
     document.body.appendChild(wrap);
     const close = () => wrap.remove();
-    wrap.addEventListener('click', (ev) => { if (ev.target === wrap || ev.target.id === 'hlpOk') close(); });
+    /* v10.523: «فهمت» كان مش بيقفل — الضغطة على النص جوه الزرار مش على الزرار نفسه */
+    wrap.addEventListener('click', (ev) => { const t = ev.target; if (t === wrap || (t && t.closest && t.closest('#hlpOk'))) close(); });
     dlog('help_open', { k: k });
   }
   try {

@@ -1,18 +1,18 @@
 {
- "version": "v10.522",
- "sha256": "edf001d087c0de739e37a0292b0b30c1227c81d9ba72352d21cce51fff0c39c2",
- "size": 5498721,
- "count": 69,
+ "version": "v10.523",
+ "sha256": "fe786c692a0c7fca529a944a7fd73041a5037bffc0c793eb47ef79517a03d55b",
+ "size": 5512375,
+ "count": 70,
  "files": [
   {
    "path": "PERMANENT-ITEMS.md",
-   "size": 18576,
-   "sha256": "0528d59e9b9113ab0c3b6b3cba5df38d6253529ba3087e311cef858d6b96a572"
+   "size": 24239,
+   "sha256": "a419a61fbcb4047eb135235f536e4549721931d2301594dbdb2a0c87e79fc3e9"
   },
   {
    "path": "app-version.json",
    "size": 75,
-   "sha256": "7ff5caf185ca95e7460212bdd7f5a1300efd9efe5e0ed5e10bb11431b78824f7"
+   "sha256": "89ca732891e1550fd43e7150b97bd331dcf2a2319b2baa12e65db1c2ec19f2f3"
   },
   {
    "path": "assets/patch.json",
@@ -115,19 +115,24 @@
    "sha256": "93c4f6912f28ec83750e75e071d613781b9d6f59aa6d56673bdf7f94be52e185"
   },
   {
+   "path": "catalog/MARKETS.md",
+   "size": 1351,
+   "sha256": "3559e4919718d047b9a4bc52b9b82ac5ee813fbb9db45c1325c059ed0edccb4c"
+  },
+  {
    "path": "catalog/phones.json",
-   "size": 338132,
-   "sha256": "3aba0316ab76a2241dd98d0115083dfbded928dddc2af92a066eee6b39b5eefe"
+   "size": 339213,
+   "sha256": "d52957882317002df55c73e31990d68bf974940afb74d84530466a2b51b825b3"
   },
   {
    "path": "catalog/version.json",
-   "size": 95,
-   "sha256": "8c0a5a8753f452dd3084bbacad116000b5aa1460e2bbe8693026a66a0fd42692"
+   "size": 94,
+   "sha256": "4a3c7d2fa7e3622f62cb4cc87346c656e7a4e0caca5e663f69a0a0f9b3b33ee7"
   },
   {
    "path": "css/app.css",
-   "size": 173033,
-   "sha256": "b24b05ab90025f2ff82c79c9ee00f845c85173a7d9b83e584536abd59f2bd9f1"
+   "size": 176573,
+   "sha256": "6939d6c10de3ce436c96f19344a8c3dcce686566f80b5f5427ca819899950efa"
   },
   {
    "path": "css/fonts.css",
@@ -196,13 +201,13 @@
   },
   {
    "path": "index.html",
-   "size": 41671,
-   "sha256": "7756e23dffdf65b02a95b33b36b57a9f6103271b1e89ed5246d2d1faf1c9ca4b"
+   "size": 41694,
+   "sha256": "baea481c4c39250f6022359233ee3cdd335446315f38fb0e962a5ce628715d3e"
   },
   {
    "path": "js/app.js",
-   "size": 1016848,
-   "sha256": "1c988502a825b9a959ab4a1b76986cc4c2e4e3d1389a1184f3a31c1a15a011bb"
+   "size": 1042512,
+   "sha256": "afd9146b57d5ecb5c79e8e14843b4ef2617f04e4016cb4bc21ee754e0a20af54"
   },
   {
    "path": "js/bcworker.js",
@@ -221,8 +226,8 @@
   },
   {
    "path": "js/i18n.js",
-   "size": 130917,
-   "sha256": "10e0861912436db93fef783e0cb22c7e11d8bf8d7b87417676ea5cb34afc9f3e"
+   "size": 134560,
+   "sha256": "edc2d31c201d9d25e001e12f9b86036db944eb6f4439c94e06916896476a541b"
   },
   {
    "path": "js/label.js",
@@ -231,8 +236,8 @@
   },
   {
    "path": "js/ocr.js",
-   "size": 60667,
-   "sha256": "9014eb9d5be988c3ef2d4aa3050d58a848e77ef0463e25c690c6d3a1959819f8"
+   "size": 61793,
+   "sha256": "660be925f171743ad03f4b63559f458b4a12c1e5e1f19607eb2dab31c61b195e"
   },
   {
    "path": "js/scan.js",
@@ -257,7 +262,7 @@
   {
    "path": "sw.js",
    "size": 5828,
-   "sha256": "d30df1d61273b145560a497c3c4e57752f98ed77f680dc1842dfc04d4422051e"
+   "sha256": "b250ae28b1bc1da2f22ea54997ff2ce3d55a9d480b256e868129e399e4e271ab"
   },
   {
    "path": "tac/apple.json",
@@ -373,6 +378,7 @@
   "brands/vivo.json",
   "brands/xiaomi.json",
   "catalog/COLOUR-SOURCES.md",
+  "catalog/MARKETS.md",
   "catalog/phones.json",
   "catalog/version.json",
   "css/app.css",
