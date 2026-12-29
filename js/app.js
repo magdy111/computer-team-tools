@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.530';
+  const APP_VERSION = 'v10.531';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -12268,6 +12268,9 @@
     if (m === '401' || code === 'bad_team_code') return T('codeChangedTeam');
     if (m === '429' || code === 'rate_limited') return T('syncBusy');
     if (code === 'not_approved') return T('syncNotApproved');
+    /* v10.531: السيرفر بقى يقول السبب بالظبط — كل واحد ليه كلمة على الشاشة */
+    if (code === 'member_not_linked') return T('brNotLinked');
+    if (code === 'not_member') return T('brNotMember');
     if (code === 'device_blocked') return T('syncBlocked');
     if (m === '426' || /version_unsupported|update_required|min_version|app_too_old|unsupported_version/i.test(code + ' ' + m)) {
       try { showUpdateBar(true); } catch (e2) {}
@@ -17107,6 +17110,27 @@
   /* v10.530z: حالة الجهاز في شاشة التشخيص. كل حاجة تتطبع بمصدرها: اللي الويب
      يعرفه يتطبع، واللي محتاج الغلاف الأندرويد بيتطبع «مش متاح من الويب» لحد ما
      الغلاف يوفّر DeviceLogNative.deviceState. مفيش تخمين ومفيش «متوقع». */
+  /* v10.530z: بصمة البناء ورقم النسخة من app-version.json المخدوم — مصدر واحد.
+     (الدالة دي اتشالت بالغلط في تعديل سابق وكان النداء ليها بيفشل بصمت.) */
+  async function loadBuildStamp() {
+    try {
+      const r = await fetchT('app-version.json?t=' + Date.now(), { cache: 'no-store' }, 8000);
+      if (!r || !r.ok) return;
+      const d = await r.json();
+      if (!d) return;
+      if (d.version) {
+        state.servedVersion = String(d.version);
+        try { const vEl = document.getElementById('dnavVer'); if (vEl) vEl.textContent = state.servedVersion; } catch (e) {}
+      }
+      const b = String(d.build || '').slice(0, 7);
+      if (!b) return;
+      let when = '';
+      try { const dt = new Date(String(d.builtAt || '')); when = isNaN(dt) ? '' : (pad(dt.getDate()) + '/' + pad(dt.getMonth() + 1) + ' ' + pad(dt.getHours()) + ':' + pad(dt.getMinutes())); } catch (e) {}
+      state.buildStamp = b + (when ? ' · ' + when : '');
+      try { dlog('build_stamp', { build: b, version: state.servedVersion || '' }); } catch (e) {}
+    } catch (e) {}
+  }
+
   async function devStateReport() {
     const out = document.getElementById('devStateOut');
     if (out) { out.hidden = false; out.textContent = T('devStateWorking'); }
@@ -17122,7 +17146,12 @@
     add('build', APP_VERSION + (state.buildStamp ? ' · ' + state.buildStamp : ''));
     add('forced_state', (function () { try { const f = forcedState(); return f ? f.id : 'none'; } catch (e) { return 'none'; } })());
     add('platform', (function () { try { return (window.DeviceLogNative ? 'android-shell' : 'web') + ' · ' + platLabel((deviceInfo() || {}).platform); } catch (e) { return 'web'; } })());
-    add('notification_permission', (function () { try { return (typeof Notification === 'undefined') ? 'unsupported' : Notification.permission; } catch (e) { return 'unknown'; } })());
+    /* v10.531: الحقيقة عن الإشعارات — WebView مابيدعمش Notification، والجسر
+       notify مفيش حاجة بتناديه، فالشاشة ممنوع تقول «تمام» وهي مش بتوصل حاجة. */
+    const inShell = (function () { try { return !!(window.DeviceLogShell || window.DeviceLogNative); } catch (e) { return false; } })();
+    const notifyBridged = (function () { try { return !!(window.DeviceLogShell && typeof window.DeviceLogShell.notify === 'function' && window.__notifyUsed === true); } catch (e) { return false; } })();
+    if (typeof Notification === 'undefined') add('notification_permission', 'not available in this webview - in-app notifications are not delivered right now');
+    else add('notification_permission', Notification.permission + (inShell && !notifyBridged ? ' · in-app notifications are not delivered right now (the shell notify bridge is never called)' : ''));
     add('camera_permission', await perm('camera'));
     add('geolocation_permission', await perm('geolocation'));
     add('notifications_permission_api', await perm('notifications'));
@@ -20333,15 +20362,43 @@
     if (!code) { brStat('#brEnterStat', T('brCodeRequired'), true); if (inp) inp.focus(); return; }
     brStat('#brEnterStat', T('admSaving'));
     try {
-      const res = await fetch(SYNC_BASE + '/team/enter', {
+      const res = await fetchT(SYNC_BASE + '/team/enter', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ employeeCode: code, deviceId: deviceId(), deviceToken: deviceToken(), deviceInfo: deviceInfo() })
-      });
+      }, 15000);
       let d = null;
       try { d = await res.json(); } catch (e) {}
-      if (!res.ok) { brStat('#brEnterStat', brErrMsg(res.status, d), true); return; }
-      setMember({ memberId: d.memberId, name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', ownerMember: d.ownerMember === true || d.isOwner === true, branchId: d.branchId || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
+      /* السيرفر بيرجّع 200 وجواه ok:false (زي pin_required) — لازم يتعامل كفشل،
+         وإلا الشاشة تقول «حصل خطأ» بدل ما تقول المطلوب بالظبط. */
+      if (!res.ok || (d && d.ok === false) || (d && d.error)) {
+        const isEn = (I18N && I18N.lang === 'en');
+        const msg = (d && (isEn ? (d.messageEn || d.message) : (d.messageAr || d.message))) || brErrMsg(res.status, d);
+        brStat('#brEnterStat', msg, true);
+        try { dlog('br_enter_refused', { err: String((d && d.error) || res.status).slice(0, 40) }); } catch (e) {}
+        /* محتاج رقم سري؟ الشاشة اللي بتعمله تفتح — مش رسالة وخلاص */
+        if (d && (d.pinRequired || d.error === 'pin_required')) {
+          try { brClose('#branchEnter'); openPinForm(); } catch (e) {}
+        }
+        return;
+      }
+      /* v10.531 (بلوكر ٢٩/١٢): ممنوع نقول «دخلت» من رد /team/enter لوحده.
+         الحقيقة هي حالة الجهاز عند السيرفر — بنسأله، ولو مش مربوط مفيش كتابة محلية. */
+      let st = null;
+      try {
+        const r2 = await fetchT(SYNC_BASE + '/team/status?deviceId=' + encodeURIComponent(deviceId()), { headers: notifHeaders() }, 12000);
+        if (r2 && r2.ok) st = await r2.json();
+      } catch (e) { st = null; }
+      const stMember = (st && (st.member || st.you)) || null;
+      const linkedNow = !!(st && (st.linked === true || st.memberId || (stMember && stMember.memberId)));
+      if (!linkedNow) {
+        try { dlog('br_enter_unconfirmed', { status: (st && (st.status || st.error)) || 'no_status', ok: !!d }); } catch (e) {}
+        brStat('#brEnterStat', brErrMsg(403, { error: (st && (st.error || st.status)) || 'member_not_linked' }), true);
+        return;
+      }
+      /* role والصلاحيات من السيرفر، مش من التخزين المحلي */
+      const src = Object.assign({}, d || {}, stMember || {});
+      setMember({ memberId: src.memberId, name: src.name || '', nameEn: src.nameEn || '', role: src.role || '', branchName: src.branchName || '', ownerMember: src.ownerMember === true || src.isOwner === true, branchId: src.branchId || '', canEnterAdminCode: src.canEnterAdminCode === true, permissions: (stMember && stMember.permissions) || src.permissions || null, at: Date.now() });
       setJoinPending(false);
       brClose('#branchEnter');
       toast(T('brWelcome', { n: d.name || '' }));
@@ -20350,7 +20407,10 @@
       renderTeamScreen();
       syncNow(null, null, true);
     } catch (e) {
-      brStat('#brEnterStat', T('admErrGeneric'), true);
+      /* مفيش انتظار بلا نهاية: المهلة بتطلع رسالة، مش «برفع…» للأبد */
+      const to = !!(e && e.timeout);
+      try { dlog('br_enter_fail', { timeout: to, err: String((e && e.message) || e).slice(0, 80) }); } catch (er) {}
+      brStat('#brEnterStat', to ? T('brEnterTimeout') : T('admErrGeneric'), true);
     }
   }
 
