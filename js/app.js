@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.502';
+  const APP_VERSION = 'v10.503';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -5467,6 +5467,13 @@
   }
 
   function renderSub() {
+    /* v10.503: لو رقم النسخة الظاهر مختلف عن ملف النسخة على السيرفر، ده معناه إن الصفحة
+       شغالة على سكريبت قديم من الكاش — بنسجّله بدل ما يبان كأنه «بيقرا من السيرفر» */
+    try {
+      if (state.remoteVersion && state.remoteVersion !== APP_VERSION) {
+        dlog('ver_mismatch', { running: APP_VERSION, remote: state.remoteVersion });
+      }
+    } catch (e) {}
     const n = state.devices.length;
     const key = n === 0 ? 'appSubZero' : n === 1 ? 'appSubOne' : n === 2 ? 'appSubTwo' : (n <= 10 ? 'appSubFew' : 'appSubMany');
     /* v10.489 (تصميم-٤٠): رقم النسخة تحت اسم التطبيق، وعدد الأجهزة انتقل لسطر تحت في القايمة */
@@ -8165,7 +8172,29 @@
     let anchor = null;
     if (!bandProbe) { try { anchor = await anchorRows(still); } catch (e) { anchor = null; } }
     if (anchor && anchor.box) dlog('label_anchor', { n: (anchor.rows || []).length, x: Math.round(anchor.box.vx), y: Math.round(anchor.box.vy), w: Math.round(anchor.box.vw), h: Math.round(anchor.box.vh) });
-    let box = (anchor && anchor.box) ? anchor.box : detectLabelAdaptive(still);
+    /* v10.503: كشف الصندوق على نسخة صغيرة (٦٠٠px) وبسقف زمن — كان بياخد ٣.٣ ثانية على الدقة الكاملة */
+    let box = null;
+    if (anchor && anchor.box) box = anchor.box;
+    else {
+      try {
+        const __tB = Date.now();
+        const __s = Math.min(1, 600 / Math.max(still.w, still.h));
+        let __probe = still;
+        if (__s < 1) {
+          const __c = document.createElement('canvas');
+          __c.width = Math.max(1, Math.round(still.w * __s));
+          __c.height = Math.max(1, Math.round(still.h * __s));
+          __c.getContext('2d').drawImage(still.src || still, 0, 0, __c.width, __c.height);
+          __probe = { src: __c, w: __c.width, h: __c.height, kind: 'canvas' };
+        }
+        const __b = detectLabelAdaptive(__probe);
+        if (__b) {
+          box = { vx: __b.vx / __s, vy: __b.vy / __s, vw: __b.vw / __s, vh: __b.vh / __s, count: __b.count, anchors: __b.anchors, lines: __b.lines };
+        }
+        out.stages.box = Date.now() - __tB;
+        dlog('box_probe', { ms: out.stages.box, scale: +__s.toFixed(3), got: !!box });
+      } catch (e) { box = null; }
+    }
     if (!box) {
       const b2 = labelBoxStill(still);
       if (b2 && b2.frac < 0.95) box = b2;
@@ -9488,7 +9517,19 @@
       const nw = im.naturalWidth || 1, nh = im.naturalHeight || 1;
       /* v10.295: القراءة على الصورة الأصلية بدقتها الكاملة — نفس مسار الكاميرا بالظبط
          (قص مصغّر كان بيضيّع الـIMEI والسيريال) */
-      const base = cropCanvas(im, 0, 0, nw, nh, 1);
+      /* v10.503: تجهيز الصورة مرة واحدة وبمقاس اللي الـOCR محتاجه فعلاً.
+         قبل كده كنا بنبني كانفس بالدقة الكاملة (1536×2048) في كل قراءة = ٤–٥ ثواني. */
+      const __key = String(im.currentSrc || im.src || '') + '|' + nw + 'x' + nh;
+      let base = null;
+      if (cropState.prepared && cropState.prepared.key === __key && cropState.prepared.canvas) {
+        base = cropState.prepared.canvas;
+        dlog('prep_reuse', { w: base.width, h: base.height });
+      } else {
+        const __scale = Math.min(1, 1400 / Math.max(nw, nh));
+        base = cropCanvas(im, 0, 0, nw, nh, __scale);
+        cropState.prepared = { key: __key, canvas: base };
+        dlog('prep_build', { from: [nw, nh], to: [base.width, base.height], scale: +__scale.toFixed(3) });
+      }
       const still = { src: base, w: base.width, h: base.height, kind: 'canvas' };
       dlog('whole_read', { img: [nw, nh], base: [still.w, still.h] });
       /* ٣) قراءة الحقول بنفس مسار الكاميرا */
