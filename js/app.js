@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.561';
+  const APP_VERSION = 'v10.562';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4285,7 +4285,7 @@
         return;
       }
     }
-    try { if (!state.src) state.src = {}; if (!state.src[k] && String(v == null ? '' : v).trim()) state.src[k] = 'read'; } catch (e) {}
+    try { if (!state.src) state.src = {}; if (!state.src[k] && String(v == null ? '' : v).trim()) { state.src[k] = 'read'; state.imgRead = true; } } catch (e) {}
     state.draft[k] = v;
     const el = $(FIELD_IDS[k]);
     /* v10.193: العرض عربي-هندي في الواجهة العربية، والقيمة المخزنة لاتينية */
@@ -7576,6 +7576,18 @@
     /* v10.529a: بعد الحفظ الناجح التطبيق بيعيد فك الصورة المحفوظة، ولو فشلت (HEIC محوّل)
        كان بيطلع تنبيه «المتصفح مش قادر يفتح الصورة» — رسالة غلط على صورة اتقرت واتحفظت.
        بعد الحفظ مفيش رسالة: نصلّح بهدوء. */
+    /* v10.562 (باج مجدي الحقيقي ١٧:٤٧): صورة فشل فكّها بعد قراية ناجحة كانت **بتقفل شاشة
+       القص** وتضيّع القراية، والحفظ يتقفل بـno_read. القراية اللي نجحت مبتتمسحش أبدًا
+       بسبب صورة مش قادرة تتحمل — بنسجل ونسيب البيانات. */
+    try {
+      const __d = state.draft || {};
+      const __has = ['name', 'code', 'imei1', 'imei2', 'serial', 'storage', 'ram', 'colour', 'barcode']
+        .some((k) => String(__d[k] == null ? '' : __d[k]).trim().length > 0);
+      if (state.imgRead === true || __has) {
+        try { dlog('img_decode_after_read', { type: cropState.fileType || '', n: cropState.failCount, kept: true }); } catch (e) {}
+        return;
+      }
+    } catch (e) {}
     if (state && state.justSavedAt && (Date.now() - state.justSavedAt) < 8000) {
       try { dlog('img_decode_after_save', { type: cropState.fileType || '' }); } catch (e) {}
       return;
@@ -7858,6 +7870,12 @@
          الإيمي والسيريال والباركود بيتقصوص لآخر ٤ زي باقي اللوج. */
       try {
         Object.keys(f || {}).forEach((k) => {
+          /* v10.562: imeiUnsure كان بيتسجل «[object Object]» — بقى نص مقروء */
+          if (k === 'imeiUnsure') {
+            try { dlog('read.result', { field: 'imeiUnsure', value: 'i1:' + (f[k] && f[k].imei1 ? 1 : 0) + ',i2:' + (f[k] && f[k].imei2 ? 1 : 0), confidence: null, cls: 'unsure', source: 'ocr' }); } catch (e) {}
+            return;
+          }
+          if (f[k] && typeof f[k] === 'object') return;
           const raw = String((f[k] === 0 ? '0' : f[k]) || '').trim();
           if (!raw) return;
           const field = (k === 'model' ? 'code' : k);
