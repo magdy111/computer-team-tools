@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.609';
+  const APP_VERSION = 'v10.610';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4304,7 +4304,7 @@
         });
         const sg = document.createElement('button');
         sg.type = 'button'; sg.className = 'fshoot'; sg.hidden = true;
-        sg.textContent = 'صوّر تاني';
+        sg.textContent = 'صوّر';
         sg.addEventListener('click', (ev) => { ev.preventDefault(); try { window.__pickSrc = 'fileInMain'; const i = $('#fileInMain'); if (i) i.click(); } catch (e) {} });
         f.appendChild(ab); f.appendChild(sg);
       });
@@ -4513,12 +4513,10 @@
         } catch (e) {}
         const pb = document.getElementById('progBadge');
         const card = document.getElementById('fieldsCard');
-        if (pb && card && card.contains(pb) && card.parentNode) {
-          const wrap = document.createElement('div');
-          wrap.className = 'cnt-outside';
-          wrap.appendChild(pb);
-          card.parentNode.insertBefore(wrap, card);
-          try { dlog('counter_moved', { outside: true }); } catch (e) {}
+        if (pb && card && card.contains(pb)) {
+          /* v10.610 (قرار التصميم ١٠:٤١): العدّاد جوّه الهيدر، مش سطر فوق الكارت */
+          const bar = document.querySelector('.topbar');
+          if (bar) { bar.appendChild(pb); try { dlog('counter_moved', { into: 'topbar' }); } catch (e) {} }
         }
         ['fName', 'fImei1', 'fImei2', 'fSerial', 'fBarcode', 'fCode', 'fSR', 'fColour'].forEach((id) => {
           const el = document.getElementById(id);
@@ -4932,9 +4930,12 @@
           if (miss.length) msg = T('needPrefix') + ' ' + miss.join(' · ');
           else if (!String(d.colour || '').trim()) msg = T('needColour');
         }
-        sh.hidden = !msg;
+        /* v10.610: الـsavehint مش مكانه على شاشة المسح — توست بس لما المستخدم يكتب
+           ويبقى ناقص حاجة. الفورم الفاضي مش محتاج رسالة. */
+        const _toast = !!msg && !!anyInput;
+        sh.hidden = !_toast;
         sh.textContent = msg;
-        sh.className = 'savehint' + (msg && anyInput && !canSave ? ' bad' : '');
+        sh.className = 'savehint' + (msg && anyInput && !canSave ? ' bad' : '') + (_toast ? ' is-toast' : '');
       }
     } catch (e) {}
     paintImei();
@@ -8598,7 +8599,8 @@
       b.className = 'zoommark';
       b.setAttribute('data-zoom', f);
       b.setAttribute('aria-label', T('fcTitle'));
-      b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>';
+      /* v10.610 (قرار التصميم ١٠:٤١): زر الصف ٤٨×٣٢ بكلمة «صوّر» بدل أيقونة ٣٤×٤٤ */
+      b.textContent = 'صوّر';
       b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openFieldCrop(f); });
       row.appendChild(b);
     });
