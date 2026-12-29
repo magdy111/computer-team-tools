@@ -6,6 +6,16 @@ Web tools for the computer team. Currently included: **IMEI Log**.
 
 ---
 
+## نسخة الويب — Web version
+
+**سجل الأجهزة** متاح كنسخة ويب تشتغل من المتصفح على الآيفون أو الأندرويد، من غير تثبيت من أي متجر. افتح الرابط من المتصفح وابدأ:
+
+**https://magdy111.github.io/computer-team-tools/**
+
+**Device Log** is available as a web version that runs in the browser on iPhone or Android, with nothing to install from a store. Open the link in the browser and start:
+
+**https://magdy111.github.io/computer-team-tools/**
+
 ## سجل الأجهزة — Device Log
 
 تطبيق ويب (PWA) يفتح من المتصفح على الآيفون أو الأندرويد وبيتثبّت على الشاشة الرئيسية، ويشتغل أوفلاين بعد أول تحميل.
