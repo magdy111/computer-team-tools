@@ -1,8 +1,8 @@
 {
- "version": "v10.577",
- "sha256": "433e815b2e6b45a077fb49bbdeff10593b09ff8a85d39e2d78ad854fe5a0a672",
- "size": 6493782,
+ "version": "v10.578",
+ "sha256": "ce539117304703c180fdba930e9ae7a764ebc138f68e70269ca4f9e80289a773",
+ "size": 6493835,
  "zip": "latest.zip",
- "build": "faadb4c",
- "builtAt": "2026-12-29T18:38:33Z"
+ "build": "c3cc60f",
+ "builtAt": "2026-12-29T18:42:27Z"
 }

@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.577';
+  const APP_VERSION = 'v10.578';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4474,7 +4474,8 @@
     ['name', 'imei1', 'imei2', 'serial', 'barcode', 'code', 'colour'].forEach((k) => { if (has(k)) done++; });
     if (has('storage') || has('ram')) done++;
     /* v10.350: LRM عشان الترتيب ميتقلبش في RTL («5 من 0») */
-    const txt = '\u200e' + num(done) + ' ' + T('rvOf') + ' ' + num(8);
+    /* v10.578 (بلاغ ٨:٤١): العدّاد بأرقام لاتينية على المقاسين — «0 من 8» */
+    const txt = '\u200e' + String(done) + ' ' + T('rvOf') + ' ' + '8';
     const b = $('#progBadge');
     if (b) { b.textContent = txt; b.classList.toggle('full', done === 8); }
     const rc = $('#rvCount');
