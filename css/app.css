@@ -2630,3 +2630,16 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   .dnav-tab.active{background:rgba(61,220,132,0.14);color:var(--accent)}
   .dnav-tab.active b{font-weight:700}
 }
+
+/* v10.581 (بلاغ ٨:٤٩ على مقاس تليفونه ٣٧٥×٦٦٧): القيم كانت بتتقص لحرف واحد.
+   الخانة تاخد العرض الباقي، والقيمة تتقص بثلاث نقط من الآخر مش حرف. */
+.field input{min-width:0;text-overflow:ellipsis}
+@media (max-width:430px){
+  .field{display:flex;align-items:center;gap:6px}
+  .field label{flex:0 1 auto;min-width:0;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .field input{flex:1 1 auto;min-width:0;font-size:12.5px;text-overflow:ellipsis}
+}
+@media (max-width:380px){
+  .field label{max-width:34%}
+  .field input{font-size:12px}
+}
