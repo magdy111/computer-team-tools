@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.548';
+  const APP_VERSION = 'v10.549';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -5547,6 +5547,22 @@
       } catch (e) {}
       return;
     }
+    /* v10.549 (شرط القبول ٢٩/١٢): ممنوع «حفظ ناجح بصفر حقول». السجل الفاضي مش سجل،
+       وإحنا كنا بنحفظه وبنكتب ok. لو مفيش ولا قيمة، الحفظ يرفض ويقول السبب،
+       وبيسجّل حالة المحرك في نفس اللحظة عشان السبب يبقى مقيس. */
+    try {
+      const __d = state.draft || {};
+      const __n = ['name', 'code', 'imei1', 'imei2', 'serial', 'storage', 'ram', 'colour', 'barcode']
+        .filter((k) => String(__d[k] == null ? '' : __d[k]).trim().length > 0).length;
+      if (!__n) {
+        let __rdy = null;
+        try { __rdy = (typeof ocrReady === 'function') ? !!ocrReady() : null; } catch (e) {}
+        try { dlog('save_refused', { why: 'no_fields', fields: 0, engineReady: __rdy }); } catch (e) {}
+        toast(T('saveNoFields'), true);
+        try { actOp('btnSave', false, 'مفيش حقول — مفيش حفظ'); } catch (e) {}
+        return;
+      }
+    } catch (e) {}
     if (saveBusy) return;                 /* v10.71: قفل على مستوى الدالة — دوسة واحدة بس */
     saveBusy = true;
     const __saveT0 = Date.now();
@@ -9592,6 +9608,14 @@
     } catch (e) {}
   }
   async function analyzeStill(still, onStep, onFields) {
+    /* v10.548 (لوج المختبر ٢٩/١٢): قرايتين رجعوا كل الحقول فاضية بـms:0 وstages:{} —
+       الشكل ده معناه إن القراية ماشتغلتش أصلًا (محرك مش جاهز) مش إنها فشلت.
+       السطر ده بيقول حالة المحرك في لحظة البدء عشان السبب يتقال بالقياس. */
+    try {
+      let __rdy = null;
+      try { __rdy = (typeof ocrReady === 'function') ? !!ocrReady() : null; } catch (e) { __rdy = null; }
+      dlog('read_start', { ready: __rdy, w: still && still.w || 0, h: still && still.h || 0, online: navigator.onLine !== false });
+    } catch (e) {}
     const out = { fields: {}, label: null, rows: [], ms: 0, stages: {}, got: {} };
     /* v10.525a (بند ٦٩): مصدر كل قيمة ومنطقتها بيتسجلوا **لحظة الإسناد**، مش بيتحسبوا بعدين.
        box بإحداثيات الصورة الأصلية. src: image | catalog | barcode | derived | unknown */
@@ -19541,6 +19565,22 @@
       let __css = 0;
       try { for (const sh of document.styleSheets) { try { __css += (sh.cssRules || []).length; } catch (e) {} } } catch (e) {}
       dlog('boot.state', { version: APP_VERSION, firstPaint: __fp, state: (myMember() && myMember().memberId ? 'linked' : 'unlinked'), cssRules: __css });
+      /* v10.548 (لوج مجدي ٢٩/١٢): firstPaint = 44,842 مللي وده نهاية boot() — يعني الرقم
+         بيخلط «قبل DOMContentLoaded» (تحميل + تحليل + تنفيذ السكربتات) مع «شغل boot».
+         السطر ده بيفصلهم عشان السبب يتقال بالقياس مش بالتخمين. */
+      try {
+        const _n = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || null;
+        const _res = (performance.getEntriesByType ? performance.getEntriesByType('resource') : [])
+          .filter((r) => /\.js(\?|$)/.test(r.name))
+          .map((r) => ({ f: String(r.name).split('/').pop().split('?')[0], dur: Math.round(r.duration), size: r.transferSize || 0 }));
+        dlog('boot.timing', {
+          dcl: _n ? Math.round(_n.domContentLoadedEventStart) : null,
+          dclEnd: _n ? Math.round(_n.domContentLoadedEventEnd) : null,
+          loadEnd: _n ? Math.round(_n.loadEventEnd) : null,
+          bootEnd: __fp,
+          scripts: _res.slice(0, 12)
+        });
+      } catch (e) {}
     } catch (e) {}
   }
 
@@ -20205,22 +20245,40 @@
       exportedAt: new Date().toISOString()
     };
     const txt = JSON.stringify({ head: head, events: dlogBuf || [] }, null, 1);
-    try {
-      const blob = new Blob([txt], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      const lname = 'DeviceLog-log-' + new Date().toISOString().slice(0, 10) + '.json';
-      a.download = lname;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
-      dlog('log_export', { bytes: txt.length, file: lname });
-      /* v10.523: الرسالة بتقول الملف اللي اتنزل، مش «تم» بس */
-      toast(T('logSavedNamed', { f: lname }));
-    } catch (e) {
-      toast(T('logFail'), true);
-    }
+    /* v10.548 (طلب مجدي ٢٩/١٢ ٧:٠١م): «خلي اللوج ينزل في ملف سهل أشاركه ليم».
+       المحتوى زي ما هو بالحرف (٦٠٠ حدث) — اللي بيتغيّر اسم الملف وطريقة التسليم بس. */
+    const lname = 'DeviceLog-' + new Date().toISOString().slice(0, 10) + '-' + String(APP_VERSION || '').replace(/[^0-9A-Za-z.\-]/g, '') + '.json';
+    const __dlFallback = () => {
+      try {
+        const url = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+        const a = document.createElement('a');
+        a.href = url; a.download = lname;
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
+        dlog('log_export', { bytes: txt.length, file: lname, via: 'download' });
+        toast(T('logSavedNamed', { f: lname }));
+      } catch (e) { toast(T('logFail'), true); }
+    };
+    (async () => {
+      /* شير شيت iOS في خطوة واحدة، والتنزيل احتياطي لو الشير مش مدعوم أو اتلغى */
+      try {
+        const file = new File([txt], lname, { type: 'application/json' });
+        if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+          try {
+            await navigator.share({ files: [file], title: lname });
+            dlog('log_export', { bytes: txt.length, file: lname, via: 'share' });
+            return;
+          } catch (e) {
+            if (e && (e.name === 'AbortError')) { dlog('log_share_cancel', {}); return; }
+            dlog('log_share_fail', { err: String((e && e.name) || e).slice(0, 30) });
+          }
+        } else {
+          dlog('log_share_unsupported', { canShare: !!(navigator.canShare) });
+          toast(T('logShareNo'));
+        }
+      } catch (e) {}
+      __dlFallback();
+    })();
   }
 
   /* ---------- السجل اليومي: عدّادات بس، من غير أي IMEI أو سيريال أو أسماء ---------- */
@@ -20654,7 +20712,16 @@
       rows: rec.rows || 0, ver: rec.v || '', pf: rec.pf || '', w: rec.w || 0, h: rec.h || 0,
       stages: rec.st || {}, errors: [], events: []
     };
-    try { if (JSON.stringify(out).length > 1900) { out.stages = {}; } } catch (e) {}
+    /* v10.548 (تدقيق المختبر ٢٩/١٢): التقرير كان بيبعت events:[] دايمًا، فعلامات
+       crop_ocr_scale · storageReview · rotWin كانت في الباندل ومش قابلة للقياس.
+       بنبعت آخر ١٢٠ سطر من dlogBuf زي ما التقرير اليدوي بيعمل. */
+    try {
+      out.events = (dlogBuf || []).slice(-120).map((x) => ({ t: x.t, ev: x.ev, d: x.d }));
+    } catch (e) { out.events = []; }
+    try {
+      if (JSON.stringify(out).length > 24000) out.events = out.events.slice(-40);
+      if (JSON.stringify(out).length > 24000) out.stages = {};
+    } catch (e) {}
     return out;
   }
   async function capSend(rec) {
