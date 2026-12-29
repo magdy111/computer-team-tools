@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.593';
+  const APP_VERSION = 'v10.594';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -19754,7 +19754,18 @@
       refreshFields();
     });
 
-    $('#btnClear').addEventListener('click', () => { if (state.editId) { endEdit(false); clearDraft(); } else { clearDraft(); } if (sheetIsOpen) { closeReviewSheet(); retakePhoto(); } });
+    /* v10.594 (كارثة ٩:٣٧): زرار «إلغاء» (btnClear) كان بيمسح قراية كاملة (٥ حقول → ٠).
+       القاعدة: «إلغاء» = اقفل الشاشة، مش امسح شغلي. المسح ليه زراره المنفصل
+       («استرجاع ومسح») وبيسأل قبل ما يمسح. */
+    $('#btnClear').addEventListener('click', () => {
+      try {
+        const __kept = ['name', 'code', 'imei1', 'imei2', 'serial', 'storage', 'ram', 'colour', 'barcode']
+          .filter((k) => String((state.draft || {})[k] || '').trim()).length;
+        try { dlog('cancel_click', { kept: __kept, cleared: false, edit: !!state.editId }); } catch (e) {}
+        if (state.editId) { endEdit(false); }
+        if (sheetIsOpen) { closeReviewSheet(); retakePhoto(); }
+      } catch (e) {}
+    });
     const ce = $('#btnCancelEdit');
     if (ce) ce.addEventListener('click', () => { endEdit(false); clearDraft(); toast(T('editCanceled')); });
     $('#dupSave').addEventListener('click', () => {
