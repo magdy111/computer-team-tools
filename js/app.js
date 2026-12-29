@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.592';
+  const APP_VERSION = 'v10.593';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -3692,7 +3692,9 @@
         const derived = !!(state.colourFromCode || (state.draft && state.draft.colourDerived));
         if (derived && String(state.draft.colour || '').trim()) nParts.push(T('colourFromCodeNote'));
       } catch (e) {}
-      if (!exact) nParts.push(T('colourUnknown'));
+      /* v10.593 (قياس ٩:٤٥): «اللون غير معروف» كانت بتظهر والخانة readOnly وفيه شيبس —
+         النص كذب. بيظهر بس لما مفيش شيبس ولا قيمة. */
+      if (!exact && !list.length && !String(state.draft.colour || '').trim()) nParts.push(T('colourUnknown'));
       note.hidden = !nParts.length;
       note.innerHTML = nParts.map((t) => '<div>' + esc(t) + '</div>').join('');
     }
