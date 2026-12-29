@@ -2927,3 +2927,31 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   #storageChips,#ramChips,#colourChips{margin:0 !important}
   #scanForm{gap:8px !important;padding-bottom:80px !important}
 }
+
+/* ===== v10.608 (إصلاح الكسور الستة على ٣٧٥ — بلا دفع) ===== */
+@media (max-width:430px){
+  /* ١) علامة ✓ تظهر بس لما فيه قيمة */
+  .field .ok{display:none !important}
+  .field.has-value .ok{display:inline-flex !important}
+  /* ٢) زر واحد بس: الأيقونة، والنص الزايد يتشال */
+  .field .fshoot{display:none !important}
+  .field .fshoot::after{content:none !important}
+  /* ٣) «مش موجود» نص في مكان القيمة */
+  .field > input::placeholder{color:rgb(108,128,145) !important;opacity:1 !important;font-size:14px !important}
+  /* ٤) شريط التعلّم جوّه الهيدر */
+  #learnPill{position:static !important;margin:0 !important}
+  .topbar{display:flex !important;align-items:center !important;gap:8px !important;flex-wrap:nowrap !important}
+  .topbar .learnpill{flex:0 0 auto !important;order:-1 !important}
+  /* ٥) العدّاد ظاهر في الهيدر */
+  .cnt-outside{display:flex !important;margin:0 !important;order:-2 !important}
+  .cnt-outside .cnt-badge{font-size:12px !important;height:20px !important;line-height:20px !important}
+  /* ٦) شرائح مخفية قبل أي قيمة */
+  #storageChips,#ramChips,#colourChips{display:none !important}
+  body.has-draft #storageChips,body.has-draft #ramChips,body.has-draft #colourChips{display:flex !important}
+}
+
+/* v10.608b: علامة ✓ مقفولة نهائي لما الخانة فاضية (أعلى أولوية) */
+@media (max-width:430px){
+  #scanForm .field > .ok{display:none !important;visibility:hidden !important}
+  #scanForm .field.has-value > .ok{display:inline-flex !important;visibility:visible !important}
+}

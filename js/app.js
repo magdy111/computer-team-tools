@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.607';
+  const APP_VERSION = 'v10.608';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4273,6 +4273,8 @@
         const sg = f.querySelector('.fshoot');
         const isAbsent = srcOf(k) === 'absent';
         if (ab) { ab.hidden = isAbsent; ab.classList.toggle('on', isAbsent); }
+        /* v10.608: علامة ✓ بتظهر بس لما فيه قيمة فعلية */
+        try { f.classList.toggle('has-value', !empty); } catch (e) {}
         /* v10.600: «مش موجود» بتقعد مكان القيمة (نص رمادي) مش زر على سطر تاني */
         /* v10.604 (بلاغ ١٠:٢١): «مش موجود» لازم تبان نص رمادي جوّه خانة القيمة
            لكل حقل فاضي — مش عنصر مخفي عرضه صفر. */
