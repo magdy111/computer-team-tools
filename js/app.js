@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.610';
+  const APP_VERSION = 'v10.611';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -6933,13 +6933,17 @@
     return st || rm || '';
   }
 
+  /* v10.611 (REG-287): أي IMEI بيتعرض أو بيتصدّر بيتطبع بأرقام لاتينية متصلة.
+     القاعدة واحدة في كل مكان: ١٥ رقم بلا مسافات ولا شرطات. */
+  function imeiOut(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, ''); }
   function sheetRows(rows) {
     return rows.map(d => [
       modelCell(d),
       srCell(d),
       colourEn(d.colour) || '',
-      d.imei1 || '',
-      d.imei2 || '',
+      /* v10.611 (REG-287): صيغة IMEI واحدة في الشيت — أرقام لاتينية متصلة بلا مسافات */
+      imeiOut(d.imei1),
+      imeiOut(d.imei2),
       d.serial || '',
       d.barcode || '',
       fmtDMY(d.createdAt),

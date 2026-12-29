@@ -3061,3 +3061,8 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   .topbar .learnpill{font-size:9.5px !important;letter-spacing:-.2px !important;padding:0 6px !important}
   .topbar .learnpill span,.topbar .learnpill b{font-size:9.5px !important;white-space:nowrap !important}
 }
+
+@media (max-width:430px){
+  /* v10.611: التصميم قال خط العدّاد ١٢px */
+  .topbar .cnt-badge{font-size:12px !important}
+}
