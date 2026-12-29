@@ -2897,3 +2897,24 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   #learnPill .lpdot{width:8px !important;height:8px !important;min-width:8px !important;border-radius:50% !important}
   #learnPill #learnPillTxt{font-size:12px !important;line-height:20px !important}
 }
+
+/* ===== v10.605: مطابقة التصميم على ٣٧٥ — القيمة ظاهرة، الزر بكلمة، مفيش هيدر كارت ===== */
+@media (max-width:430px){
+  #fieldsCard .cardhead{display:none !important}
+  .field{position:relative !important}
+  .field > label{order:1 !important;flex:0 0 90px !important;text-align:start !important}
+  .field > input{order:2 !important;flex:1 1 0 !important;text-align:end !important}
+  .field .ok{display:inline-flex !important;order:3 !important;opacity:1 !important;visibility:visible !important}
+  .field .ok[hidden]{display:inline-flex !important}
+  .field .fshoot{display:inline-flex !important;order:0 !important;width:auto !important;min-width:48px !important;
+    height:32px !important;min-height:32px !important;padding:0 8px !important;font-size:12px !important;
+    border-radius:12px !important;border:1.5px solid rgba(255,255,255,.14) !important;background:transparent !important}
+  .field .fshoot::after{content:'صوّر';font-size:12px;color:rgb(180,196,210)}
+  .field .fshoot svg{display:none !important}
+  .topbar{min-height:56px !important;height:56px !important}
+  .cnt-outside{display:none !important}
+  #progBadge{position:static !important;margin-inline-start:8px !important}
+  #storageChips,#ramChips,#colourChips{min-height:56px !important;display:flex !important;align-items:center !important;
+    flex-wrap:nowrap !important;overflow-x:auto !important;padding:0 12px !important}
+  #storageChips button,#ramChips button,#colourChips button{height:40px !important;min-height:40px !important;flex:0 0 auto !important}
+}
