@@ -2863,3 +2863,25 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
     row-gap:8px !important;padding:10px 12px !important}
   .field .fhint{display:none !important}
 }
+
+/* ===== v10.600: الصف سطر واحد زي السامبل ===== */
+@media (max-width:430px){
+  .field{display:flex !important;flex-direction:row !important;align-items:center !important;
+    height:56px !important;min-height:56px !important;max-height:56px !important;
+    padding:0 12px !important;gap:8px !important;overflow:hidden !important;grid-template-columns:none !important}
+  .field > label{order:3 !important;flex:0 0 90px !important;width:90px !important;max-width:90px !important;
+    font-size:14px !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;
+    line-height:56px !important;height:56px !important;grid-column:auto !important;grid-row:auto !important}
+  .field > input{order:2 !important;flex:1 1 0 !important;min-width:0 !important;width:auto !important;
+    height:56px !important;line-height:56px !important;font-size:16px !important;text-align:end;
+    border:0 !important;background:transparent !important;padding:0 !important;
+    grid-column:auto !important;grid-row:auto !important}
+  .field .fshoot{order:1 !important;flex:0 0 32px !important;width:32px !important;height:32px !important;
+    min-height:32px !important;padding:0 !important;font-size:0 !important;border-radius:12px !important;
+    grid-column:auto !important;grid-row:auto !important}
+  .field .ok{order:4 !important;flex:0 0 18px !important;grid-column:auto !important;grid-row:auto !important}
+  .field .fab{display:none !important}
+  .field .pickbtn{display:none !important}
+  .field .fhint{display:none !important}
+  .field > input::placeholder{color:rgb(108,128,145) !important;opacity:1}
+}
