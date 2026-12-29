@@ -6003,6 +6003,8 @@
       else if (state.newOnly) msg = T('emptyNew');
       else if (state.needsSet) msg = T('emptyNeeds');
       else if (!state.search.trim() && state.brand !== '*') msg = T('emptyBrand');
+      /* v10.533: سجلات موجودة ومختفية بسبب النطاق — لازم تتقال، مش «مفيش نتائج بحث» */
+      else if (!state.search.trim() && state.brand === '*' && !state.newOnly && !state.needsSet && state.reviewFilter !== true && state.devices.length) msg = T('listScopeHidden');
       /* v10.523g: حالة فاضية من غير مخرج = طريق مسدود. «للمراجعة» بياخد زر «اعرض الكل» —
          بيمسح الفلتر وبيسيب المستخدم مكانه، مش بيوديه شاشة تانية. */
       const act = (state.reviewFilter === true && state.devices.length)
@@ -12748,8 +12750,23 @@
     try { return JSON.parse(localStorage.getItem('dl.member') || 'null'); } catch (e) { return null; }
   }
   function setMember(m) {
+    /* v10.533 (بج القايمة الفاضية ٢٩/١٢): الدور والصلاحيات بيوصلوا من /team/status بعد
+       أول رسم. قبلهم recScopeAllowed() بترجع 'mine'، فكل سجل محفوظ على جهاز تاني بيتشال
+       من filtered() — والعداد بيقول ١٠ والكروت صفر. الرسم التاني مكنش بيتنادى خالص:
+       setMember كانت بتحفظ العضو وترسم الجرس بس. دلوقتي لو نطاق السجلات اتغيّر،
+       القايمة والإرسال وشاشة الفريق بيترسموا تاني. */
+    let __scopeBefore = 'mine';
+    try { __scopeBefore = recScopeAllowed(); } catch (e) {}
     try { setTimeout(() => { try { paintBell(); notifUnread().catch(() => {}); } catch (e) {} }, 60); } catch (e) {} localStorage.setItem('dl.member', JSON.stringify(m || null));
     try { syncSessionClass(); } catch (e) {}
+    try {
+      if (recScopeAllowed() !== __scopeBefore) {
+        try { renderList(); } catch (e) {}
+        try { renderSend(); } catch (e) {}
+        try { renderTeamScreen(); } catch (e) {}
+        try { dlog('scope_changed_rerender', { from: __scopeBefore, to: recScopeAllowed() }); } catch (e) {}
+      }
+    } catch (e) {}
   }
   /* v10.267: السايدبار ومساحة الـ٢٥٠ بكسل على الديسكتوب يظهروا بس بعد الدخول بحساب موظف */
   /* v10.383: دوسة على «فشلت المزامنة» تعيد المحاولة */
