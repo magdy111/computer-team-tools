@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.531';
+  const APP_VERSION = 'v10.532';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -16441,19 +16441,10 @@
     gateStatSay(T('admSaving'));
     const btn = $('#gatePinGo'); if (btn) btn.disabled = true;
     try {
-      /* v10.206: عضو من غير PIN → POST /team/pin {employeeCode, pin} الأول، وبعدها ندخل عادي */
-      if (gateCtx && gateCtx.setting) {
-        const r2 = await fetch(SYNC_BASE + '/team/pin', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ employeeCode: (gateCtx && gateCtx.code) || '', pin: pin })
-        });
-        let d2 = null; try { d2 = await r2.json(); } catch (e) {}
-        if (d2 && d2.ok === false) { gateStatSay(entryStatusMsg(d2), true); if (btn) btn.disabled = false; return; }
-        if (!r2.ok) { gateStatSay(pinErrorMsg(r2.status, d2), true); if (btn) btn.disabled = false; return; }
-        gateCtx.setting = false;
-        try { dlog('pin_created'); } catch (e) {}
-      }
+      /* v10.532 (٢٩/١٢): /team/pin مش مسار أول دخول. هو مسار تغيير رقم سري لعضو **داخل**،
+         وبيرد not_approved لأنه مالوش هوية في النداء. أول دخول = نداء واحد على /team/enter
+         ومعاه pin: بيظبط الرقم السري، ويسجل الجهاز، ويربط العضو، ويرجّع role وpermissions.
+         النداء المسبق على /team/pin اتشال — كان بيوقف كل أول دخول على 403 not_approved. */
       const res = await fetch(SYNC_BASE + '/team/enter', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
