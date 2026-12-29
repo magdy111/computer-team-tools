@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.568';
+  const APP_VERSION = 'v10.569';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -11534,6 +11534,7 @@
               return rc;
             } catch (e) { return cv; }
           };
+          let __lastRaw = '';
           const readRegion = async (rg) => {
             const __isBadge = /^(iso_|badge_)/.test(String(rg.tag || ''));
             if (!(__isBadge ? budgetLeftBadge() : budgetLeft())) {
@@ -11569,6 +11570,7 @@
             }
             if (!flat) return { reject: 'empty' };
             if (!rawShown) rawShown = flat.slice(0, 120);
+            __lastRaw = flat.slice(0, 120);
             if (/\d{15}/.test(flat.replace(/\s/g, ''))) return { reject: 'imei' };
             /* v10.523: كود الموديل جنب البادج على علب إنفينكس — ممنوع يبقى سبب رفض.
                الرفض بس لو النص فيه IMEI كامل (يعني القص وقع على الشريط كله). */
@@ -11657,7 +11659,7 @@
           regs.push({ tag: 'badge_tr2', x: Math.round(nw * 0.50), y: Math.max(0, Math.round(byB - bhB * 1.15)), w: Math.max(8, Math.round(nw * 0.50)), h: Math.max(8, Math.round(bhB * 0.80)) });
           for (const rg of regs) {
             const got = await readRegion(rg);
-            if (got.sto || got.ram) { applied = { sto: got.sto, ram: got.ram, tag: rg.tag, shape: got.shape }; break; }
+            if (got.sto || got.ram) { applied = { sto: got.sto, ram: got.ram, tag: rg.tag, shape: got.shape, raw: __lastRaw }; break; }
             reject = got.reject || reject;
           }
           /* v10.566 (قياس الريج ٨:٠٦): القراية العادية الأول — البحث نافذة احتياطية
@@ -11692,9 +11694,13 @@
               if (!budgetLeftBadge()) { capped = true; break; }
               used++;
               const got = await readRegion(rg);
-              if (got.sto || got.ram) { applied = { sto: got.sto, ram: got.ram, tag: rg.tag, shape: got.shape }; break; }
+              if (got.sto || got.ram) { applied = { sto: got.sto, ram: got.ram, tag: rg.tag, shape: got.shape, raw: __lastRaw }; break; }
             }
             if (capped) { try { dlog('region_cap', { used: used, cap: CAP }); } catch (e) {} }
+          }
+          if (applied && !String(applied.raw || '').trim()) {
+            try { dlog('badge_no_source', { tag: applied.tag, sto: applied.sto, ram: applied.ram }); } catch (e) {}
+            applied = null;
           }
           if (applied) {
             /* v10.566: تحقق منطقي — سعة ٤ ورام ٢ لجهاز ٢٥٦ جيجا مرفوضة قبل التطبيق */
@@ -11721,7 +11727,7 @@
               if (Object.keys(dis).length) dlog('badge_disagree', dis);
             } catch (e) {}
           }
-          dlog('badge_ocr', { region: applied ? applied.tag : 'none', raw: rawShown, token: tokenSeen,
+          dlog('badge_ocr', { region: applied ? applied.tag : 'none', raw: applied ? String(applied.raw || '') : rawShown, token: tokenSeen,
             got: applied ? { sto: applied.sto, ram: applied.ram } : null, shape: applied ? applied.shape : '', reject: applied ? '' : reject,
             applied: { storage: state.draft.storage || '', ram: state.draft.ram || '' } });
           if (!applied && tokenSeen) dlog('badge_review', { raw: rawShown, token: tokenSeen, why: reject || 'unresolved' });
