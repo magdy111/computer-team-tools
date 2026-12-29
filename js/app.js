@@ -5547,6 +5547,22 @@
       } catch (e) {}
       return;
     }
+    /* v10.549 (شرط القبول ٢٩/١٢): ممنوع «حفظ ناجح بصفر حقول». السجل الفاضي مش سجل،
+       وإحنا كنا بنحفظه وبنكتب ok. لو مفيش ولا قيمة، الحفظ يرفض ويقول السبب،
+       وبيسجّل حالة المحرك في نفس اللحظة عشان السبب يبقى مقيس. */
+    try {
+      const __d = state.draft || {};
+      const __n = ['name', 'code', 'imei1', 'imei2', 'serial', 'storage', 'ram', 'colour', 'barcode']
+        .filter((k) => String(__d[k] == null ? '' : __d[k]).trim().length > 0).length;
+      if (!__n) {
+        let __rdy = null;
+        try { __rdy = (typeof ocrReady === 'function') ? !!ocrReady() : null; } catch (e) {}
+        try { dlog('save_refused', { why: 'no_fields', fields: 0, engineReady: __rdy }); } catch (e) {}
+        toast(T('saveNoFields'), true);
+        try { actOp('btnSave', false, 'مفيش حقول — مفيش حفظ'); } catch (e) {}
+        return;
+      }
+    } catch (e) {}
     if (saveBusy) return;                 /* v10.71: قفل على مستوى الدالة — دوسة واحدة بس */
     saveBusy = true;
     const __saveT0 = Date.now();
