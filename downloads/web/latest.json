@@ -1,7 +1,7 @@
 {
  "version": "v10.531",
- "sha256": "6adc1837092ba2a98eaa5eb3ad8e74d1b760674b9c2e07fb99a7cbf2af01828d",
- "size": 6090743,
+ "sha256": "41dedfa01a440661f1555fe648f7c7d0fd17f7663fc4b48a533f7775bd046f8f",
+ "size": 6091998,
  "count": 72,
  "files": [
   {
@@ -12,7 +12,7 @@
   {
    "path": "app-version.json",
    "size": 128,
-   "sha256": "9e01bb7c64bfe358b7b7359844349771bc247d3c1d6d7844de0e6a33d9fb282e"
+   "sha256": "608593839b97ce25896bf9fd1250873a6bdc0a01ba758fbab00ca2f9287742c1"
   },
   {
    "path": "assets/patch.json",
@@ -206,8 +206,8 @@
   },
   {
    "path": "js/app.js",
-   "size": 1160283,
-   "sha256": "8ca2bd014d20f7f705ee2c4f604246a581040c54690cbdfb2d48536bdc036bd0"
+   "size": 1163817,
+   "sha256": "6ff4fd4a454b9fb313c8e9e366a67f4a0b68e71dfe5383d8245aa6182211bda0"
   },
   {
    "path": "js/bcworker.js",
@@ -226,8 +226,8 @@
   },
   {
    "path": "js/i18n.js",
-   "size": 142704,
-   "sha256": "0654666d287cbf0dc5a0b7a02040d1790ecf8ee96a5d49a9ce32d1f9220dee1a"
+   "size": 143513,
+   "sha256": "b169dee0327de2a18ef405bd2cf1e1d230bf955179af4044891a216f85e1c68e"
   },
   {
    "path": "js/label.js",
@@ -439,5 +439,5 @@
   "vendor/zxingwasm/reader.js",
   "vendor/zxingwasm/zxing_reader.wasm"
  ],
- "published": "2026-12-27"
+ "published": "2026-12-29"
 }

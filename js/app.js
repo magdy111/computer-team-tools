@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.530';
+  const APP_VERSION = 'v10.531';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -694,19 +694,9 @@
        v10.530d: فريق التصميم قرا السامبلز (Galaxy A57 / 256|12 / أزرق) كأنها بيانات
        في فورم فاضي. الحل: كل سامبل بيبدأ بـ«مثال:» ومكتوب مايل وباهت، فمستحيل يتقرا قيمة. */
     const enUI = (I18N.lang === 'en');
-    /* v10.530g (بلوكر التجميد): أي سامبل («Galaxy A57» / «256|12» / «أزرق») اتقرا كأنه بيانات.
-       القرار: مفيش سامبلز خالص. كل خانة فاضية بتقول «لم يتم التعرف» وخلاص. */
-    const empty = T('notCaught');
-    setPh('#fName', empty);
-    setPh('#fImei1', empty);
-    setPh('#fImei2', empty);
-    setPh('#fSerial', empty);
-    setPh('#fColour', empty);
-    setPh('#fCode', empty);
-    setPh('#fBarcode', empty);
-    setPh('#fSR', empty);
-    setPh('#fStorage', empty);
-    setPh('#fRam', empty);
+    /* v10.530t: «لم يُقرأ بعد» كان بيتقري كأن القراية فشلت. بقى للحالة معنى:
+       قبل القراية «—» · وسط القراية «جارٍ قراءة جديدة…» · بعدها سبب الفراغ لكل خانة. */
+    try { paintEmptyStates('idle'); } catch (e) {}
     setAria('#fStorage', T('phStorage'));
     setAria('#fRam', T('phRam'));
     setPh('#search', T('phSearchList'));
@@ -1301,11 +1291,32 @@
   }
 
   /* fetch بمهلة قصيرة: أي مسار بطيء بيرجع fallback بدل ما يعلّق الواجهة */
+  /* v10.530r: أي نداء عضو بيرجع 401/403 معناه «الجهاز مش مسجّل كعضو» — والتطبيق كان
+     بيسكت ويقول «فشل» عام أو يعيد كل دقيقة. دلوقتي بيقولها مرة واحدة بوضوح ويفتح
+     كود الموظف، ومش بيرجع ينبّه تاني قبل ١٠ دقايق. */
+  let sessionDeniedAt = 0;
+  function sessionDeniedOnce() {
+    const now = Date.now();
+    if (now - sessionDeniedAt < 10 * 60 * 1000) return;
+    sessionDeniedAt = now;
+    try { dlog('session_denied', { ver: APP_VERSION }); } catch (e) {}
+    try {
+      toast(T('notSignedIn'), true, T('enterEmpCode'), () => { try { openBrEnter(); } catch (e) {} });
+    } catch (e) {}
+    try { const b = $('#btnJoinCode'); if (b) b.hidden = false; } catch (e) {}
+  }
+
   function fetchT(url, opts, ms) {
     const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     const to = setTimeout(() => { if (ctl) { try { ctl.abort(); } catch (e) {} } }, ms || 5000);
     const o = Object.assign({}, opts || {}, ctl ? { signal: ctl.signal } : {});
-    return fetch(url, o).finally(() => clearTimeout(to));
+    return fetch(url, o).then((res) => {
+      try {
+        const u = String(url || '');
+        if ((res.status === 401 || res.status === 403) && u.indexOf(SYNC_BASE) === 0) sessionDeniedOnce();
+      } catch (e) {}
+      return res;
+    }).finally(() => clearTimeout(to));
   }
 
   /* ---------- قاعدة TAC: أول ٨ أرقام من الـIMEI → الموديل ---------- */
@@ -2147,15 +2158,27 @@
       if (card) card.classList.toggle('learn-card', on);
       const stamp = $('#learnStamp');
       if (stamp) stamp.hidden = !on;
+      /* v10.530z: النص كان ثابت بيقول «الوضع شغّال في الكاميرا والمعرض والمراجعة»
+         حتى والسويتش مقفول — تلات مصادر لحالة واحدة. دلوقتي كل ليبل في الشاشة
+         بيتكتب من هنا وبيقرا state.learnMode، فمفيش تناقض. */
       const note = $('#learnNoteTop');
-      if (note) { note.hidden = !on; note.textContent = T('learnSampleNote'); }
+      if (note) { note.hidden = false; note.textContent = on ? T('learnNoteOn') : T('learnNoteOff'); }
       const clearLbl = $('#btnClear span');
       if (clearLbl) clearLbl.textContent = on ? T('learnBackEdit') : T('actCancel');
     } catch (e) {}
     const pill = $('#learnPill');
-    if (pill) { pill.hidden = !on; pill.setAttribute('aria-pressed', on ? 'true' : 'false'); }
-    const pt = $('#learnPillTxt'); if (pt) pt.textContent = T('learnOn');
-    const pc = $('#learnPillCnt'); if (pc) { pc.hidden = learnCount === 0; pc.textContent = num(learnCount); }
+    if (pill) {
+      /* بتظهر في الحالتين: «شغال» أو «مقفول» — اللي بيخفي الحالة المقفولة
+         بيخلي الناس تفترض إن التعلّم شغال */
+      pill.hidden = false;
+      pill.classList.toggle('off', !on);
+      pill.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    /* v10.530z (قرار مجدي ٢٩/١٢): الشارة بتحمل الحالة بس — «تعلّم شغال» / «تعلّم مقفول».
+       ممنوع رقم في الشارة: الرقم بيخلط العيّنات بالتصحيحات بالمناطق. */
+    const pt = $('#learnPillTxt'); if (pt) pt.textContent = on ? T('learnOn') : T('learnOff');
+    /* عدد العيّنات مكانه جوه شاشة التعلّم، تحت عنوان بيقول «العينات» */
+    const lc = $('#learnLogCnt'); if (lc) lc.textContent = num(learnCount);
     const hb = $('#btnLearnOpen');
     if (hb) { hb.classList.toggle('on', on); hb.setAttribute('aria-pressed', on ? 'true' : 'false'); }
     const cnt = $('#learnCnt'); if (cnt) { cnt.hidden = learnCount === 0; cnt.textContent = num(learnCount); }
@@ -2400,6 +2423,7 @@
   }
 
   function learnSrcLbl(src) {
+    if (src === 'last') return T('learnSrcLast');
     if (src === 'manual') return T('learnSrcManual');
     if (src === 'auto') return T('learnSrcAuto');
     if (src === 'conflict') return T('learnSrcConflict');
@@ -3165,6 +3189,8 @@
     return s;
   }
   function devLabel() {
+    const fs = (function () { try { const f = forcedState(); return f ? f.id : ''; } catch (e) { return ''; } })();
+    if (fs) return 'state=' + fs;
     const di = deviceInfo();
     if (di.model && di.model !== 'web') {
       const plat = platLabel(di.platform);
@@ -3463,9 +3489,9 @@
       /* v10.523: «؟» لوحدها مش كفاية — الكلمة اللي في الماركب تتعرض: «مش متأكد»،
          وللخانة الفاضية سبب قصير + إجراء بدل السكوت. */
       const unsureTxt = (cls === 'unsure') ? '<span class="u">' + esc(T('unsure')) + '</span>' : '';
-      const why = !val ? '<span class="why">' + esc(emptyReason(r.k)) + '</span>' : '';
+      const why = !val ? '<span class="why">' + esc(fieldEmptyText(r.k)) + '</span>' : '';
       return '<span class="cc ' + cls + '">' + mark + '<span class="l">' + esc(r.label) + '</span>' +
-        (val ? '<span class="v">' + esc(val) + '</span>' + unsureTxt : (why || '<span class="v na">' + esc(T('notCaught')) + '</span>')) + '</span>';
+        (val ? '<span class="v">' + esc(val) + '</span>' + unsureTxt : why) + '</span>';
     }).join('');
     /* v10.523c: السبب مش جوه الشريحة (الشريحة سطر أفقي بيتزحلق) — سطر تحتها بيلف عادي */
     /* v10.523: سطر الأسباب محجوز لحد ما يتشاف على الشاشة الحقيقية (قرار مجدي ٢٩/١٢) */
@@ -4611,22 +4637,33 @@
   function repeatOn() { return localStorage.getItem('dl.repeatLast') === '1'; }
   /* v10.173: فلاش مساعد وقت التصوير — افتراضيًا مقفول */
   function torchAssistOn() { return localStorage.getItem('dl.torchAssist') === '1'; }
+  /* v10.530z (قرار مجدي ٢٩/١٢): المفتاح ده كان بيكتب الكود والاسم واللون والسعة
+     والرام فوق اللي اتقرا — وده بالظبط اللي خلّى علبة ريلمي تطلع بكود إنفينكس.
+     بقى ضيّق بالتعريف: تلات خانات بس (السعة، الرام، اللون)، والخانة الفاضية بس،
+     ومن آخر جهاز **حفظه نفس الشخص على نفس الموبايل**، وكل قيمة متعلّمة إنها
+     جاية من آخر جهاز. مستقل عن مفتاح التعلّم لأنه مش تعلّم، ده آخر حاجة اتكتبت. */
   function applyLastChoices() {
+    if (!repeatOn()) return 0;
     const t = lastChoices();
-    if (!t) return;
-    const d = state.draft;
+    if (!t) return 0;
+    const d = state.draft || {};
     const sr = String(t.sr || '').split('|');
-    d.code = t.code || '';
-    d.name = t.name || '';
-    d.colour = t.colour || '';
-    d.storage = sr[0] || '';
-    d.ram = sr[1] || '';
-    d.sr = t.sr || '';
-    ['code', 'name', 'colour', 'storage', 'ram'].forEach(k => {
-      const el = $(FIELD_IDS[k]);
-      if (el) el.value = d[k] || '';
+    const from = { storage: sr[0] || '', ram: sr[1] || '', colour: t.colour || '' };
+    let n = 0;
+    ['storage', 'ram', 'colour'].forEach((k) => {
+      if (String(d[k] || '').trim()) return;                 /* ممنوع نلمس خانة فيها قيمة */
+      if (!String(from[k] || '').trim()) return;
+      if (k === 'ram' && isIphone()) return;
+      try { setDraftField(k, String(from[k])); } catch (e) { d[k] = String(from[k]); }
+      state.learnSrc = state.learnSrc || {};
+      state.learnSrc[k] = 'last';
+      n++;
     });
-    refreshFields();
+    if (n) {
+      try { refreshFields(); } catch (e) {}
+      try { dlog('fill_last_device', { n: n, keys: ['storage', 'ram', 'colour'].filter(k => state.learnSrc && state.learnSrc[k] === 'last').join(',') }); } catch (e) {}
+    }
+    return n;
   }
 
   /* v10.530e (بج ٥٢٩ اللي الفريق لقاه): قراية جديدة = صفحة بيضا.
@@ -4651,6 +4688,11 @@
       try { const mu = $('#modelUnknown'); if (mu) { mu.textContent = ''; mu.hidden = true; } } catch (e) {}
       try { const n = $('#imei2Note'); if (n) { n.textContent = ''; n.hidden = true; } } catch (e) {}
       try { const sg = $('#suggestBox'); if (sg) sg.hidden = true; } catch (e) {}
+      state.savedHold = null;
+      /* v10.530u: عدّاد أجيال — أي كتابة من قراية قديمة بتتشال لو الجيل اتغيّر */
+      state.readGen = (Number(state.readGen) || 0) + 1;
+      try { const sb = $('#btnSave'); if (sb) { sb.disabled = false; const sp = sb.querySelector('span') || sb; sp.textContent = T('btnSave'); } } catch (e) {}
+      try { paintEmptyStates('reading'); } catch (e) {}
       try { dlog('new_read_clear', { why: why || '' }); } catch (e) {}
       try { refreshFields(); } catch (e) {}
       try { renderFieldChips(); } catch (e) {}
@@ -5247,8 +5289,24 @@
     return k ? SEED_CODES[k] : null;
   }
 
+  /* v10.530w: حارس الكتابة الواحدة لكل قراية. أي قراية بتحط رقم جيلها هنا،
+     وأي دالة بتكتب في الخانات بترفض تكتب لو الجيل اتغيّر (يعني المستخدم اختار
+     صورة تانية أو صوّر من جديد وهو لسه شغال). ده بيمسك المسارات اللي مفيهاش
+     حارس محلي، زي مسار القص وapplyKnowledge. */
+  let __readGuard = null;
+  function __guardDrop(where) {
+    if (!__readGuard) return false;
+    if ((Number(state.readGen) || 0) === __readGuard.gen) return false;
+    try { dlog('late_write_dropped', { at: where, gen: __readGuard.gen, now: Number(state.readGen) || 0 }); } catch (e) {}
+    return true;
+  }
+
   async function applyKnowledge() {
+    if (__guardDrop('applyKnowledge')) return 0;
     const d = state.draft;
+    /* v10.530q: السويتش لازم يحكم. كان «تعلّم» مقفول والتطبيق بيكمّل السعة/الرام/اللون
+       من معرفة محفوظة — إعداد بيدّي وعد ومش بيعمل حاجة. مقفول = مفيش أي ملء من أي مصدر. */
+    if (state.learnMode !== true) { try { dlog('fill_blocked_learn_off', { code: String(d.code || '').slice(0, 16) }); } catch (e) {} return 0; }
     if (!d.code && !d.barcode) return 0;
     await loadLearned();
     const learned = learnedFor(d.code, d.barcode);
@@ -5662,9 +5720,18 @@
     catch (e) { try { toast(T('btnSaved')); } catch (e2) {} }
     renderList();
     renderSend();
+    /* v10.530t: بعد الحفظ ممنوع تسعة خانات فاضية قدام العضو. اللي اتحفظ بيفضل معروض،
+       وزرار الحفظ بيتقفل ويقول «اتحفظ ✓»، والقراية الجديدة هي اللي بتفضّي الشاشة.
+       (كاميرا شغالة = نرجع للكاميرا زي الأول، لأن ده مسار التصوير المتتابع.) */
+    const camLive = (() => { try { return !!(Scanner.isActive && Scanner.isActive()); } catch (e) { return false; } })();
+    if (!camLive) {
+      state.savedHold = { at: Date.now(), name: rec.name || '' };
+      try { const sb = $('#btnSave'); if (sb) { sb.disabled = true; const sp = sb.querySelector('span') || sb; sp.textContent = T('savedHoldBtn'); } } catch (e) {}
+      try { paintEmptyStates('idle'); } catch (e) {}
+    }
     setTimeout(() => {
       /* v10.361: لو الكاميرا مارجعتش، نقول إن الحفظ تم — مش نسيب المستخدم فاكر إنه فشل */
-      try { if (!state.camCollapsed) retakePhoto(); }
+      try { if (camLive && !state.camCollapsed) retakePhoto(); }
       catch (e) { try { toast(T('savedCamStuck')); } catch (e2) {} }
       try { sendDailyLog(); }
       catch (e) { softFail('sendDailyLog', e, 'logNotSent'); }
@@ -6323,6 +6390,8 @@
 
   function fileName() {
     const to = (state.range.last5 || !state.range.to) ? todayKey() : state.range.to;
+    /* اسم الملف سنة-شهر-يوم — قرار مجدي (بيترتب صح). أي محاولة لتغييره تترفض:
+       فريق المراجعة رفعه أكتر من مرة، والقرار اتأكد ٢٩/١٢. */
     const [y, m, d] = to.split('-');
     return 'DeviceLog-IMEI-' + y + '-' + m + '-' + d + '.xlsx';
   }
@@ -6625,6 +6694,11 @@
     btn.disabled = !!on;
     btn.classList.toggle('busy', !!on);
     $$('#cropZoom button').forEach(b => { b.disabled = !!on; });
+    /* v10.530y: القراية خلصت (نجحت أو فشلت) — الخانات ممنوع تفضل معلّمة
+       «بيقرا…» بخط سفلي للأبد. الحالة بترجع مبنية على اللي في الدرافت. */
+    if (!on) {
+      try { paintEmptyStates(state.draft && (state.draft.imei1 || state.draft.code) ? 'done' : 'idle'); } catch (e) {}
+    }
   }
 
   function showCropFail(on, mode) {
@@ -7013,7 +7087,19 @@
       }
     }
   }
-  function openCrop(file) {
+  /* HEIC/HEIF الحقيقي: ftyp عند البايت ٤ وفيه heic/heix/hevc/mif1/msf1 */
+  async function isHeicFile(file) {
+    try {
+      const head = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+      if (head.length < 12) return false;
+      const box = String.fromCharCode(head[4], head[5], head[6], head[7]);
+      if (box !== 'ftyp') return false;
+      const brand = String.fromCharCode(head[8], head[9], head[10], head[11]).toLowerCase();
+      return ['heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1', 'heim', 'heis'].indexOf(brand) >= 0;
+    } catch (e) { return false; }
+  }
+
+  async function openCrop(file) {
     if (!file) return;
     /* v10.530e: صورة جديدة = جهاز جديد — الحالة بتتفضّى قبل أي قراية */
     try { beginNewRead('pick'); } catch (e) {}
@@ -7026,7 +7112,10 @@
     const t0 = String(file.type || '').toLowerCase();
     const nm = String(file.name || '');
     cropState.fileType = t0;
-    const heic = /heic|heif/.test(t0) || /\.hei[cf]$/i.test(nm) || (!t0 && /\.hei/i.test(nm));
+    /* v10.530z: الكشف بقى من بايتات الملف (magic number) مش من الـMIME والاسم.
+       كان JPEG بييجي MIME بتاعه image/heic (المعرض بيرجّع نوع الأصل) أو اسمه .heic،
+       فيدخل فرع HEIC، يفشل يفكّه، ويرمي توست أحمر على صورة سليمة. */
+    const heic = await isHeicFile(file);
     if (heic && !file.__converted) {
       try { cover('img_heic_seen', { type: t0 || '', size: Number(file.size) || 0 }); } catch (e) {}
       toJpegIfHeic(file).then((blob) => {
@@ -7036,9 +7125,14 @@
           try { f2.__converted = true; } catch (e) {}
           openCrop(f2);
         } else {
-          cropImgFail();
+          /* فشل فك HEIC: ممنوع توست أحمر على صورة سليمة — بنكمل كصورة عادية */
+          try { dlog('heic_decode_failed_fallback', {}); } catch (e) {}
+          try { const f3 = file; try { f3.__converted = true; } catch (e) {} openCrop(f3); } catch (e) { try { cropImgFail(); } catch (er) {} }
         }
-      }).catch(() => { try { cropImgFail(); } catch (e) {} });
+      }).catch(() => {
+        try { dlog('heic_convert_error_fallback', {}); } catch (e) {}
+        try { const f3 = file; try { f3.__converted = true; } catch (e) {} openCrop(f3); } catch (e) { try { cropImgFail(); } catch (er) {} }
+      });
       return;
     }
     const url = URL.createObjectURL(file);
@@ -7449,7 +7543,32 @@
 
   /* v10.366: أي استثناء جوه تطبيق الحقول يبان للمستخدم — مش حقول ناقصة بصمت */
   function applyOcrFields(f, conf, silent) {
-    try { return applyOcrFieldsInner(f, conf, silent); }
+    if (__guardDrop('applyOcrFields')) return;
+    try {
+      const r = applyOcrFieldsInner(f, conf, silent);
+      /* v10.530z (قرار مجدي، بلاغ الأداء ٢٩/١٢): كود موديل مش موجود في الكتالوج
+         ممنوع يفضل في الخانة — أربع صور طلّعت PEN19 وOYN14 وOPS3 و4512GBR0MLE
+         مش مطبوعين على العلبة أصلاً. القاعدة: يا يطابق الكتالوج يا الخانة فاضية. */
+      try {
+        const dd = state.draft || {};
+        const c = String(dd.code || '').trim();
+        /* الكتالوج لازم يكون محمّل قبل الحكم: لو مش محمّل، كل كود هيبقى «مش معروف»
+           وكنا هنمسح أكواد سليمة. ساعتها بنسيب الكود ونعلّمه مش متأكد بس. */
+        const catReady = !!(catalog && catalog.models && catalog.models.length);
+        if (c && catReady && !codeKnown(c)) {
+          try { dlog('code_rejected_unknown', { code: dlogMask(c) }); } catch (e) {}
+          try { cover('code_rejected_unknown', { len: c.length, head: c.slice(0, 3) }); } catch (e) {}
+          setDraftField('code', '');
+          try { markUnsure('code', 'code_unknown'); } catch (e) {}
+          try { state.draft.codeRejected = c; } catch (e) {}
+        } else if (c && !catReady) {
+          try { dlog('code_gate_skipped_no_catalog', { n: String((catalog && catalog.models && catalog.models.length) || 0) }); } catch (e) {}
+        }
+      } catch (e) {}
+      /* v10.530t: القراية خلصت → الخانة اللي فضلت فاضية بتقول سببها */
+      try { paintEmptyStates('done'); } catch (e) {}
+      return r;
+    }
     catch (e) { softFail('applyOcrFields', e, 'fieldsPartial'); }
   }
   function applyOcrFieldsInner(f, conf, silent) {
@@ -10424,6 +10543,10 @@
     }
     const btn = $('#cropScan');
     const __cropT0 = Date.now();
+    /* v10.530u: جيل القراية — أي كتابة بعد ما تبدأ قراية تانية تتشال */
+    const __gen = Number(state.readGen) || 0;
+    const __stale = () => (Number(state.readGen) || 0) !== __gen;
+    __readGuard = { gen: __gen, at: 'crop' };
     const before = JSON.stringify(state.draft);
     /* v10.346: نسخة من اللي مكتوب — عشان نرجّعها لو المنطقة مش فيها ملصق */
     const _prevDraft = JSON.stringify(state.draft || {});
@@ -10475,7 +10598,7 @@
           try { readFailLog('engine_timeout', { img: [img.naturalWidth || 0, img.naturalHeight || 0], box: [Math.round(sel.w), Math.round(sel.h)], ms: Date.now() - __cropT0, path: 'region', err: ocrErr }); } catch (er) {}
         }
       }
-      if (ocr && ocr.fields) applyOcrFields(ocr.fields, ocr.confidence, true);
+      if (ocr && ocr.fields && !__stale()) applyOcrFields(ocr.fields, ocr.confidence, true);
       /* v10.525s: الصندوق التلقائي ساعات بيقع على منطقة غلط (علبة آيفون: ٨٧٦×٣٧٤ على
          كلام USB-C بدل الملصق). لو القراءة مطلعش منها IMEI، بنجيب كتلة البيانات من
          الصورة الكاملة (رخيصة) ونقراها — وبعدها التحديد نفسه بيتصحح. */
@@ -10494,7 +10617,7 @@
                 const dk = k === 'model' ? 'code' : k;
                 if (state.draft[dk] || !kb[k]) delete kb[k];
               });
-              applyOcrFields(kb, oB.confidence, true);
+              if (!__stale()) applyOcrFields(kb, oB.confidence, true);
             }
             if (state.draft.imei1 || state.draft.code || state.draft.serial) {
               cropState.sel = clampRect({ x: blk.vx, y: blk.vy, w: blk.vw, h: blk.vh }, img);
@@ -10551,7 +10674,7 @@
               /* فاضي أو موجود مسبقًا = مايتكتبش — الفاضي بيمسح قيمة شغالة */
               if (state.draft[dk] || !keepOnly[k]) delete keepOnly[k];
             });
-            applyOcrFields(keepOnly, oh.confidence, true);
+            if (!__stale()) applyOcrFields(keepOnly, oh.confidence, true);
             dlog('hires_pass', { f: +fHi.toFixed(2), code: oh.fields.model || '', serial: oh.fields.serial || '', storage: oh.fields.storage || '', ms: Date.now() - __cropT0, txt: String((oh && oh.text) || '').slice(0, 60) });
           } else { try { dlog('hires_nofields', { ms: Date.now() - __cropT0, txt: String((oh && oh.text) || '').slice(0, 60) }); } catch (e) {} }
         } catch (e) { try { dlog('hires_err', { msg: String((e && e.message) || e).slice(0, 60), ms: Date.now() - __cropT0 }); } catch (e2) {} }
@@ -10584,14 +10707,14 @@
           const f2 = Math.max(2, Math.min(9, 1700 / Math.max(1, sel.w)));
           const big = cropCanvas(img, sel.x, sel.y, sel.w, sel.h, f2);
           const ocr2 = await window.OCR.recognize(big, null, { rotations: false, confirm: false, target: Math.min(1800, Math.max(1200, big.width)) });
-          if (ocr2 && ocr2.fields) applyOcrFields(ocr2.fields, ocr2.confidence, true);
+          if (ocr2 && ocr2.fields && !__stale()) applyOcrFields(ocr2.fields, ocr2.confidence, true);
         } catch (e) {}
       }
 
       if ((!state.draft.code || !state.draft.name) && __el() < 8000) {
         try {
           const ocr3 = await window.OCR.recognize(cropCanvas(img, sel.x, sel.y, sel.w, sel.h, 1.4), () => {});
-          if (ocr3 && ocr3.fields) applyOcrFields(ocr3.fields, ocr3.confidence, true);
+          if (ocr3 && ocr3.fields && !__stale()) applyOcrFields(ocr3.fields, ocr3.confidence, true);
         } catch (e) {}
       }
 
@@ -10616,7 +10739,7 @@
           const scale = Math.min(1, 1600 / nw);
           const full = cropCanvas(img, 0, 0, nw, img.naturalHeight || 1, scale);
           const ocr2 = await window.OCR.recognize(full, () => {}, { rotations: false });
-          if (ocr2 && ocr2.fields) applyOcrFields(ocr2.fields, ocr2.confidence, true);
+          if (ocr2 && ocr2.fields && !__stale()) applyOcrFields(ocr2.fields, ocr2.confidence, true);
         } catch (e) {}
       }
 
@@ -12055,8 +12178,11 @@
   function authHeaders(extra) {
     /* v10.393: معرّف الجهاز بيفضل على الجهاز لحد ما الشخص يدخل بكود الموظف —
        قبل كده مفيش أي معرّف بيتبعت للسيرفر، فمفيش صفوف أجهزة مجهولة بتتخلق */
-    const linked = (() => { try { return deviceLinked(); } catch (e) { return false; } })();
-    const h = linked ? { 'x-device-id': deviceId() } : {};
+    /* v10.530p: السيرفر بياخد هوية الجهاز من الهيدر (أو من الكويري)، ومش من جسم الطلب.
+       قبل كده الهيدر كان بيتبعت بس لو التطبيق "فاكر" إنه متوافق، فجهاز مش متأكد من حالته
+       كان بيبعت طلب من غير هوية → 403 not_approved واللوج بيضيع. الهوية تتبعت دايماً. */
+    const h = {};
+    try { const did = deviceId(); if (did) h['x-device-id'] = did; } catch (e) {}
     const t = deviceToken();
     if (t) h['x-member-token'] = t;
     try {
@@ -12142,6 +12268,9 @@
     if (m === '401' || code === 'bad_team_code') return T('codeChangedTeam');
     if (m === '429' || code === 'rate_limited') return T('syncBusy');
     if (code === 'not_approved') return T('syncNotApproved');
+    /* v10.531: السيرفر بقى يقول السبب بالظبط — كل واحد ليه كلمة على الشاشة */
+    if (code === 'member_not_linked') return T('brNotLinked');
+    if (code === 'not_member') return T('brNotMember');
     if (code === 'device_blocked') return T('syncBlocked');
     if (m === '426' || /version_unsupported|update_required|min_version|app_too_old|unsupported_version/i.test(code + ' ' + m)) {
       try { showUpdateBar(true); } catch (e2) {}
@@ -12532,10 +12661,32 @@
       }, 2500);
     } catch (e) {}
   }
+  function setPreviewH(h) {
+    try { document.documentElement.style.setProperty('--preview-h', Math.max(0, Math.round(h)) + 'px'); } catch (e) {}
+  }
+  let _pvRO = null;
+  function watchPreviewH(bar) {
+    try {
+      setPreviewH(bar.getBoundingClientRect().height);
+      if (_pvRO) { try { _pvRO.disconnect(); } catch (e) {} }
+      if (typeof ResizeObserver === 'function') {
+        _pvRO = new ResizeObserver(() => { try { setPreviewH(bar.getBoundingClientRect().height); } catch (e) {} });
+        _pvRO.observe(bar);
+      }
+      window.addEventListener('resize', () => { try { if (bar.isConnected) setPreviewH(bar.getBoundingClientRect().height); } catch (e) {} });
+    } catch (e) {}
+  }
+
   function paintPreviewBar() {
     const p = previewCfg();
     let bar = document.getElementById('previewBar');
-    if (!p || !p.mode) { if (bar) bar.remove(); document.body.classList.remove('pv-on'); return; }
+    if (!p || !p.mode) {
+      if (bar) bar.remove();
+      document.body.classList.remove('pv-on');
+      /* v10.530z: الشريط مش موجود → الارتفاع صفر، والهيدر بيرجع لفوق بدون فراغ */
+      try { setPreviewH(0); } catch (e) {}
+      return;
+    }
     document.body.classList.add('pv-on');
     if (!bar) {
       bar = document.createElement('div');
@@ -12548,6 +12699,9 @@
     const txt = T('pvViewingShort', { r: who });
     bar.innerHTML = '<span class="pvtxt" title="' + esc(txt) + '">' + esc(txt) + '</span>' +
       '<button type="button" id="pvExit">' + esc(T('pvExit')) + '</button>';
+    /* v10.530z (سبيك ١.١ §9.1): الارتفاع بيتقاس بـResizeObserver وبيتحط في متغير،
+       والهيدر وصف المحتوى بياخدوا منه. مفيش رقم مكتوب، فالعيب ما يرجعش. */
+    try { watchPreviewH(bar); } catch (e) {}
     const ex = document.getElementById('pvExit');
     if (ex) ex.addEventListener('click', () => {
       try { localStorage.removeItem(PREVIEW_KEY); } catch (e) {}
@@ -13204,7 +13358,72 @@
     return !!(y && !y.disabled && y.permissions && y.permissions.addMembers);
   }
 
+  /* v10.530z: حالات إجبارية بالعنوان عشان أي مراجع يقدر يوصل للحالة اللي بيقيسها
+     من غير جهاز ولا بيانات. الكلمات ثابتة: ?state=empty | error | loading | noperm
+     — أسماء كلمات مش أرقام، عشان التقرير يقول «قِست على vX في حالة error». */
+  /* v10.530z: عقد التسمية من التصميم (فهرس الحالات 1.0): الصيغة ?state=<screen>-<state>
+     والسكرينات والحالات مغلقة — مفيش اسم من برّه. الشاشات: scan, list, team, send,
+     overview, requests, members, settings, login, install. الحالات: default, empty,
+     loading, error, noperm, zero, read, guess, preview, en. */
+  const STATE_SCREENS = ['scan', 'list', 'team', 'send', 'overview', 'requests', 'members', 'settings', 'login', 'install'];
+  const STATE_KINDS = ['default', 'empty', 'loading', 'error', 'noperm', 'zero', 'read', 'guess', 'preview', 'en'];
+  function forcedState() {
+    try {
+      const raw = String(new URLSearchParams(location.search).get('state') || '').trim().toLowerCase();
+      if (!raw) return null;
+      const i = raw.lastIndexOf('-');
+      if (i < 1) return null;
+      const screen = raw.slice(0, i), kind = raw.slice(i + 1);
+      if (STATE_SCREENS.indexOf(screen) < 0 || STATE_KINDS.indexOf(kind) < 0) return null;
+      return { id: raw, screen: screen, kind: kind };
+    } catch (e) { return null; }
+  }
+  function forcedKind() { const f = forcedState(); return f ? f.kind : ''; }
+
+  function installForcedState() {
+    const f = forcedState();
+    if (!f) return null;
+    try { document.documentElement.setAttribute('data-forced-state', f.id); } catch (e) {}
+    try { dlog('forced_state', { state: f.id }); } catch (e) {}
+
+    if (f.kind === 'error' || f.kind === 'loading') {
+      try {
+        const orig = window.fetch;
+        window.fetch = function (input, init) {
+          const u = String((input && input.url) || input || '');
+          if (/workers\.dev|\/admin\/|\/records\/|\/team|\/pull|\/push/.test(u)) {
+            if (f.kind === 'loading') return new Promise(() => {});
+            return Promise.resolve(new Response(JSON.stringify({ ok: false, error: 'forced_state_error' }), { status: 503, headers: { 'content-type': 'application/json' } }));
+          }
+          return orig.apply(this, arguments);
+        };
+      } catch (e) {}
+    }
+    if (f.kind === 'empty' || f.kind === 'zero') {
+      try { state.devices = []; state.admin.members = []; state.admin.requests = []; state.branches = []; } catch (e) {}
+      try { localStorage.removeItem('dl.lastChoices'); } catch (e) {}
+    }
+    if (f.kind === 'en') { try { setLang('en'); } catch (e) {} }
+    if (f.kind === 'preview') { try { localStorage.setItem(PREVIEW_KEY, JSON.stringify({ mode: 'demo', role: 'head', branchId: 'demo-branch', at: Date.now() })); } catch (e) {} }
+    if (f.kind === 'read') { try { setTimeout(() => paintEmptyStates('reading'), 1200); } catch (e) {} }
+    if (f.kind === 'guess') { try { setTimeout(() => paintEmptyStates('done'), 1200); } catch (e) {} }
+    /* الشاشة نفسها */
+    try {
+      const tabFor = { scan: 'scan', list: 'list', team: 'team', send: 'send' };
+      setTimeout(() => {
+        try {
+          if (tabFor[f.screen]) { setTab(tabFor[f.screen]); return; }
+          if (f.screen === 'settings') { openSettings(); return; }
+          setTab('team');
+          try { state.teamTab = 'admin'; renderTeamScreen(); } catch (e) {}
+        } catch (e) {}
+      }, 1500);
+    } catch (e) {}
+    return f.id;
+  }
+
   function canManage() {
+    if (forcedKind() === 'noperm') return false;
     const pp = previewPerms(); if (pp) return pp.addMembers || pp.changeCode;
     if (adminCode()) return true;
     const m = myMember();
@@ -14407,7 +14626,9 @@
         '<div class="ostat"><b>' + num(st.br) + '</b><span>' + esc(T('ownBranches')) + '</span></div>' +
         '<div class="ostat"><b>' + num(st.mem) + '</b><span>' + esc(T('ownMembers')) + '</span></div>' +
         '<div class="ostat"><b>' + num(st.dev) + '</b><span>' + esc(T('ownDevices')) + '</span></div>' +
-        '<div class="ostat"><b>' + num(st.rec) + '</b><span>' + esc(T('ownRecordsToday')) + '</span></div>' +
+        '<div class="ostat"><b>' + num(st.rec) + '</b><span>' + esc(T('ownRecordsToday')) + '</span>' +
+          /* v10.530z: الرقم ده من قاعدة الجهاز مش من السيرفر — الليبل بيقولها صريح */
+          '<i class="ostat-src">' + esc(T('onThisDevice')) + '</i></div>' +
       '</div>' +
       '<h4 class="osec">' + esc(T('ownActivity')) + '</h4><div class="ocard" id="ownAct"><div class="soon">' + esc(T('admSaving')) + '</div></div>' +
       '<h4 class="osec">' + esc(T('ownQuick')) + '</h4>' +
@@ -14608,8 +14829,10 @@
     if (state.needsItems) return;
     try {
       const jobs = [];
-      if (!(state.admin.members || []).length) jobs.push(adminCall('/admin/members').then(o => { state.admin.members = (o && (o.members || o.items)) || []; }).catch(() => {}));
-      if (!(state.branches || []).length) jobs.push(adminCall('/admin/branches').then(o => { state.branches = (o && o.branches) || []; }).catch(() => {}));
+      /* v10.530z (قرار مجدي ٢٩/١٢): عدّاد على شاشة إدارة لازم يعني التيم، مش صورة
+         محفوظة من أول مرة. بنسحب كل مرة الشاشة تتفتح، مش لما القايمة تكون فاضية. */
+      jobs.push(adminCall('/admin/members').then(o => { state.admin.members = (o && (o.members || o.items)) || []; }).catch(() => {}));
+      jobs.push(adminCall('/admin/branches').then(o => { state.branches = (o && o.branches) || []; }).catch(() => {}));
       jobs.push(adminCall('/admin/error-reports').then(o => {
         const l = (o && (o.items || o.reports || o.errors || o.rows)) || [];
         state.errReports = Array.isArray(l) ? l : [];
@@ -15838,7 +16061,11 @@
 
   function teamChipHtml(cfg) {
     cfg = cfg || syncCfg();
-    if (!deviceLinked()) return '<i class="conn off">' + esc(T('teamOffline')) + '</i>';
+    /* v10.530z: مصدر واحد للحالة على الموبايل والكمبيوتر: الشبكة أولاً (netDown)،
+       وبعدها حالة المزامنة. وممنوع «غير متصل» تبقى هي الكلمة الافتراضية لما
+       الحالة مش معروفة — دي كانت بتخلي الشاشتين يقولوا حاجتين مختلفين. */
+    if (state.netDown) return '<i class="conn off">' + esc(T('teamOffline')) + '</i>';
+    if (!deviceLinked()) return '<i class="conn off">' + esc(T('connNotLinked')) + '</i>';
     const st = syncStateGet();
     const t = cfg.last ? cfg.last.slice(11, 16) : '';
     if (!myMember() && localStorage.getItem('dl.joinState') === 'pending') return '<i class="conn warn">' + esc(T('syncPendingChip')) + '</i>';
@@ -15852,7 +16079,8 @@
     }
     /* v10.365: «آخر مزامنة» مرة واحدة بس في الشاشة — الشيب يقول متصل/غير متصل */
     if (st === 'ok') return '<i class="conn on">' + esc(T('teamOnline')) + '</i>';
-    return '<i class="conn off">' + esc(T('teamOffline')) + '</i>';
+    /* مش معروفة ≠ غير متصل */
+    return '<i class="conn warn">' + esc(T('connUnknown')) + '</i>';
   }
 
   function syncNoteHtml() {
@@ -16369,6 +16597,9 @@
       '<span class="teamname">' + esc(teamName()) + '</span>' + chip +
       '<svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>' +
       '</button>' +
+      /* v10.530z (بلوكر ٢٩/١٢): مدخل كود الموظف كان جوه قسم قابل للطي وبعنوان
+         «ادخل بكودك» — فمحدش لقاه. بقى زرار أول الشاشة، ظاهر، وبعنوان صريح. */
+      (!linked ? '<button class="btn primary br-enter-top" id="btnBrEnterTop" type="button"><svg width="16" height="16"><use href="#i-check"/></svg><span>' + esc(T('brEnterTop')) + '</span></button>' : '') +
       '<div class="accbody" id="teamBody"' + (teamOpen ? '' : ' hidden') + '>' +
       '<div class="syncbox">' +
       syncNoteHtml() +
@@ -16673,6 +16904,8 @@
     if (pc) pc.addEventListener('click', () => { joinState = 'none'; setJoinPending(false); stopJoinPoll(); renderTeamScreen(); toast(T('brPendingCanceled')); });
     const be = $('#btnBrEnter');
     if (be) be.addEventListener('click', openBrEnter);
+    const bet = $('#btnBrEnterTop');
+    if (bet) bet.addEventListener('click', openBrEnter);
     const jb = $('#btnJoinTeam');
     if (jb) jb.addEventListener('click', async () => {
       const el = $('#teamCode');
@@ -16855,11 +17088,9 @@
     setTxt('#btnPickMain span', 'camPick');
     setTxt('#btnStart span', 'camStart');
     setTxt('#btnPick span', 'camPick');
-    const ph = T('notDetected');
-    ['#fCode', '#fName', '#fImei1', '#fImei2', '#fSerial', '#fStorage'].forEach(sel => {
-      const el = document.querySelector(sel);
-      if (el) el.placeholder = ph;
-    });
+    /* v10.530v: المصدر الواحد لنص الخانة الفاضية — كان فيه مسار تاني بيحط
+       «Not detected / لم يتم التعرف» في الإنجليزي فيلفّ على القاعدة الجديدة. */
+    try { paintEmptyStates('idle'); } catch (e) {}
   }
 
   function closeSettings() {
@@ -16876,6 +17107,109 @@
 
   /* جسر غلاف الأندرويد: بيظهر صف «إعداد الجهاز / التوجيه» بس لو الجسر موجود.
      على الويب في المتصفح مفيش جسر، فالصف مش بيظهر خالص. */
+  /* v10.530z: حالة الجهاز في شاشة التشخيص. كل حاجة تتطبع بمصدرها: اللي الويب
+     يعرفه يتطبع، واللي محتاج الغلاف الأندرويد بيتطبع «مش متاح من الويب» لحد ما
+     الغلاف يوفّر DeviceLogNative.deviceState. مفيش تخمين ومفيش «متوقع». */
+  /* v10.530z: بصمة البناء ورقم النسخة من app-version.json المخدوم — مصدر واحد.
+     (الدالة دي اتشالت بالغلط في تعديل سابق وكان النداء ليها بيفشل بصمت.) */
+  async function loadBuildStamp() {
+    try {
+      const r = await fetchT('app-version.json?t=' + Date.now(), { cache: 'no-store' }, 8000);
+      if (!r || !r.ok) return;
+      const d = await r.json();
+      if (!d) return;
+      if (d.version) {
+        state.servedVersion = String(d.version);
+        try { const vEl = document.getElementById('dnavVer'); if (vEl) vEl.textContent = state.servedVersion; } catch (e) {}
+      }
+      const b = String(d.build || '').slice(0, 7);
+      if (!b) return;
+      let when = '';
+      try { const dt = new Date(String(d.builtAt || '')); when = isNaN(dt) ? '' : (pad(dt.getDate()) + '/' + pad(dt.getMonth() + 1) + ' ' + pad(dt.getHours()) + ':' + pad(dt.getMinutes())); } catch (e) {}
+      state.buildStamp = b + (when ? ' · ' + when : '');
+      try { dlog('build_stamp', { build: b, version: state.servedVersion || '' }); } catch (e) {}
+    } catch (e) {}
+  }
+
+  async function devStateReport() {
+    const out = document.getElementById('devStateOut');
+    if (out) { out.hidden = false; out.textContent = T('devStateWorking'); }
+    const rows = [];
+    const add = (k, v) => rows.push(k + ': ' + v);
+    const perm = async (name) => {
+      try {
+        if (!navigator.permissions || !navigator.permissions.query) return 'unsupported';
+        const st = await navigator.permissions.query({ name: name });
+        return st.state;
+      } catch (e) { return 'unavailable (' + String((e && e.name) || e).slice(0, 24) + ')'; }
+    };
+    add('build', APP_VERSION + (state.buildStamp ? ' · ' + state.buildStamp : ''));
+    add('forced_state', (function () { try { const f = forcedState(); return f ? f.id : 'none'; } catch (e) { return 'none'; } })());
+    add('platform', (function () { try { return (window.DeviceLogNative ? 'android-shell' : 'web') + ' · ' + platLabel((deviceInfo() || {}).platform); } catch (e) { return 'web'; } })());
+    /* v10.531: الحقيقة عن الإشعارات — WebView مابيدعمش Notification، والجسر
+       notify مفيش حاجة بتناديه، فالشاشة ممنوع تقول «تمام» وهي مش بتوصل حاجة. */
+    const inShell = (function () { try { return !!(window.DeviceLogShell || window.DeviceLogNative); } catch (e) { return false; } })();
+    const notifyBridged = (function () { try { return !!(window.DeviceLogShell && typeof window.DeviceLogShell.notify === 'function' && window.__notifyUsed === true); } catch (e) { return false; } })();
+    if (typeof Notification === 'undefined') add('notification_permission', 'not available in this webview - in-app notifications are not delivered right now');
+    else add('notification_permission', Notification.permission + (inShell && !notifyBridged ? ' · in-app notifications are not delivered right now (the shell notify bridge is never called)' : ''));
+    add('camera_permission', await perm('camera'));
+    add('geolocation_permission', await perm('geolocation'));
+    add('notifications_permission_api', await perm('notifications'));
+    add('online', String(navigator.onLine));
+    add('net_down', String(!!state.netDown));
+    add('service_worker', (function () { try { return navigator.serviceWorker && navigator.serviceWorker.controller ? 'controlled' : 'not-controlled'; } catch (e) { return 'unsupported'; } })());
+    add('storage_estimate', await (async () => { try { const e = await navigator.storage.estimate(); return Math.round((e.usage || 0) / 1048576) + 'MB / ' + Math.round((e.quota || 0) / 1048576) + 'MB'; } catch (e) { return 'unavailable'; } })());
+    /* اللي ملك الغلاف الأندرويد — بيتقرا لو الغلاف وفّره، وإلا بيتقال صريح إنه مش متاح */
+    let nat = null;
+    try {
+      /* v10.530z: الاسم عند الغلاف هو DeviceLogShell.deviceState — ونجرب الاتنين */
+      const bridges = [window.DeviceLogShell, window.DeviceLogNative];
+      for (const br of bridges) {
+        if (br && typeof br.deviceState === 'function') { nat = await br.deviceState(); break; }
+      }
+      if (typeof nat === 'string') { try { nat = JSON.parse(nat); } catch (e) { nat = null; } }
+    } catch (e) { nat = null; }
+    /* v10.530z: الشكل اللي الجسر بيبعته فعلاً (من كود الغلاف، مش من وثيقة):
+       shell, app, code, sdk, maker, model, install{allowed,lastCode,lastName,lastText,lastAt},
+       battery{ignoring}, settings{kind,detail,at}, camera{permission,resolves,note},
+       notifications{permission,enabled,channel,importance}, storage{freeBytes}.
+       القواعد: null = مش مقروء وممنوع تتحول صفر/false؛ التثبيت بالاسم مش بالكود؛
+       camera.note=filtered معناها «مش قادر أتأكد» مش «مفيش كاميرا». */
+    const nn = (v, yes, no) => (v === null || v === undefined) ? 'not readable (null from the shell)' : (v === true ? (yes || 'yes') : (v === false ? (no || 'no') : String(v)));
+    if (!nat) {
+      add('shell', 'not available (no bridge on this platform)');
+    } else {
+      add('shell', [nat.shell, nat.app, nat.code].filter(x => x !== null && x !== undefined && x !== '').join(' · ') || 'not readable');
+      add('device', [nat.maker, nat.model, (nat.sdk !== undefined && nat.sdk !== null) ? ('sdk ' + String(nat.sdk)) : ''].filter(Boolean).join(' · ') || 'not readable');
+      const ins = nat.install || {};
+      add('install_permission', nn(ins.allowed));
+      /* الاسم مش الكود: الكود للي بيقرا اللوج بس */
+      add('install_last', ins.lastName ? String(ins.lastName) + (ins.lastAt ? ' · ' + String(ins.lastAt) : '') : nn(ins.lastName));
+      add('install_last_code', ins.lastCode === null || ins.lastCode === undefined ? 'not readable' : 'code ' + String(ins.lastCode));
+      const bat = nat.battery || {};
+      add('battery_optimisation', bat.ignoring === true ? 'optimisation ignored (battery unrestricted)' : nn(bat.ignoring, 'optimisation ignored', 'optimisation on'));
+      const set = nat.settings || {};
+      add('settings_last_screen', set.kind ? (String(set.kind) + (set.detail ? ' — ' + String(set.detail) : '') + (set.at ? ' · ' + String(set.at) : '')) : 'not readable');
+      const cam = nat.camera || {};
+      let camTxt;
+      if (cam.resolves === true) camTxt = 'capture resolves';
+      else if (cam.resolves === false) {
+        const note = String(cam.note || '');
+        camTxt = note === 'filtered' ? 'cannot be confirmed (Android 11+ with no queries element)' : (note === 'missing' ? 'capture intent missing' : 'capture does not resolve');
+      } else camTxt = 'not readable';
+      add('camera', camTxt + (cam.permission ? ' · permission ' + String(cam.permission) : ''));
+      const nt = nat.notifications || {};
+      add('notifications', [nn(nt.permission), nt.enabled === true ? 'enabled' : (nt.enabled === false ? 'disabled' : 'not readable'), nt.channel ? 'channel ' + String(nt.channel) : '', nt.importance !== undefined && nt.importance !== null ? 'importance ' + String(nt.importance) : ''].filter(Boolean).join(' · '));
+      const st2 = nat.storage || {};
+      add('free_storage', (st2.freeBytes === null || st2.freeBytes === undefined) ? 'not readable' : (Math.round(Number(st2.freeBytes) / 1048576) + ' MB free'));
+    }
+    const text = rows.join('\n');
+    if (out) out.textContent = text;
+    try { dlog('dev_state', { n: rows.length }); } catch (e) {}
+    try { await navigator.clipboard.writeText(text); } catch (e) {}
+    return text;
+  }
+
   function shellDiagReady() {
     try { return !!(window.DeviceLogShell && typeof window.DeviceLogShell.openDiagnostics === 'function'); } catch (e) { return false; }
   }
@@ -16928,7 +17262,10 @@
       '<div class="mfield"><label>' + esc(T('pinConfirm')) + '</label><input id="pinNew2" type="password" inputmode="numeric" maxlength="6" dir="ltr" autocomplete="new-password" placeholder="••••"></div>' +
       '<div class="admstat" id="pinStat" hidden></div>' +
       '<button class="btn primary" id="pinSaveBtn" type="button"><span>' + esc(T('pinSave')) + '</span></button>';
-    btn.parentElement.insertBefore(box, btn.nextSibling);
+    /* v10.531: الفورم مينفعش يعتمد على وجود زرار معيّن — لو مفيش زرار
+       (زي جهاز لسه مش مربوط) بيتحط جوه كارت الإعدادات. */
+    if (btn && btn.parentElement) btn.parentElement.insertBefore(box, btn.nextSibling);
+    else { const host = document.getElementById('settingsCard') || document.body; host.appendChild(box); }
     const say = (m, bad) => { const st = $('#pinStat'); if (st) { st.hidden = false; st.className = 'admstat' + (bad ? ' bad' : ''); st.textContent = m; } };
     /* v10.235: تحقق أثناء الكتابة — الطول والتطابق باينين قبل الحفظ */
     const pinLive = () => {
@@ -17127,6 +17464,10 @@
         '<label class="setrow"><span>' + esc(T('torchAssist')) + '</span><span class="sw' + (torchAssistOn() ? ' on' : '') + '"><input type="checkbox" id="swTorch"' + (torchAssistOn() ? ' checked' : '') + '><i></i></span></label>' +
         '<label class="setrow"><span>' + esc(T('learnMode')) + '</span><span class="sw' + (state.learnMode ? ' on' : '') + '"><input type="checkbox" id="swLearn"' + (state.learnMode ? ' checked' : '') + '><i></i></span></label>' +
         setDesc(T('learnModeShort')) +
+        /* v10.530w (سبيك الديسكتوب ٧.٤): المفتاح اللي بيتحكم في رفع العيّنات — كان
+           في الكود من غير أي كنترول، والجملة اللي بتوعد بيه مكانتش ليها زرار. */
+        '<label class="setrow"><span>' + esc(T('samplesRow')) + '</span><span class="sw' + (mlSamplesOn() ? ' on' : '') + '"><input type="checkbox" id="swSamples"' + (mlSamplesOn() ? ' checked' : '') + '><i></i></span></label>' +
+        setDesc(T('samplesDesc')) +
         '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>' +
         setDesc(T('repeatLastDesc')), 'learned') +
       /* ٢) الحساب والأمان — الرقم السري صف واحد (حالة + تغيير) */
@@ -17135,7 +17476,7 @@
         (pinState.act ? setBtn(T('pinRow') + ' — ' + pinState.txt, 'btnPinSet') : setRow(T('pinRow'), pinState.txt)), 'pin') +
       /* ٣) البيانات — التلات عدّادات في صف واحد، واللوج مش هنا */
       settingsGroup(T('setGroupData'),
-        setRow(T('learnRow'), T('learnVal', { m: num(learnN), c: num(corrCount()), r: num(regionCount()) }) + (eanInfo ? ' · ' + T('eanKnown') + ' ' + eanInfo : ''), 'learned') +
+        setRow(T('learnRow'), T('learnVal', { m: num(learnN), c: num(corrCount()), r: num(regionCount()) }) + ' · ' + T('onThisDevice') + (eanInfo ? ' · ' + T('eanKnown') + ' ' + eanInfo : ''), 'learned') +
         setDesc(T('dscLearned')) +
         '<div class="setrow"><span>' + esc(T('learnDataUp')) + '</span><b class="setval" id="mlUseVal" dir="auto">' + esc(mlUsageLabel()) + '</b></div>' +
         setAct(T('statsRow'), 'btnReadStats') +
@@ -17150,7 +17491,7 @@
         '<div class="note" id="problemNote">' + esc(T('problemNote')) + '</div>') +
       /* ٥) معلومات — حقائق للقراءة + فعل واحد */
       settingsGroup(T('setGroupInfo'),
-        setRow(T('version'), APP_VERSION) +
+        setRow(T('version'), APP_VERSION + (state.buildStamp ? ' · ' + state.buildStamp : '')) +
         '<div class="setrow" id="devRow"><span>' + esc(T('deviceOne')) + '</span><b class="setval" dir="auto">' + esc(deviceLine()) + '</b></div>' +
         (function () {
           let st = 'notifOff';
@@ -17163,6 +17504,13 @@
           return setRow(T('notifRow'), T(st));
         })() +
         (shellDiagReady() ? setAct(T('diagApp'), 'btnDiagApp') : '') +
+        /* v10.530z: زرار حالة الجهاز — بيطبع اللي التطبيق يقدر يعرفه عن الأذونات
+           والتثبيت، عشان بلاغ العضو يبقى دليل مش وصف بكلامه. */
+        /* v10.530z (أولوية ٢٩/١٢): مدخل كود الموظف لازم يبقى ظاهر في مكان مضمون
+           الوصول له من أي مقاس — الإعدادات. مفيش حد يدوّر عليه ولا يسأل حد. */
+        (deviceLinked() ? '' : setAct(T('brEnterTop'), 'btnSettingsEnter')) +
+        setAct(T('devStateBtn'), 'btnDevState') +
+        '<div class="setdesc" id="devStateOut" hidden dir="ltr" style="white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:11.5px"></div>' +
         setAct(T('checkUpdate'), 'btnCheck') +
         /* v10.525d: نتيجة الفحص كانت بتظهر في توست بره الشاشة (فوق ٦٧٠px) —
            الزرار كان بيبان كأنه مبيعملش حاجة. النتيجة بقت سطر جوه الشيت نفسه. */
@@ -17264,6 +17612,10 @@
     if (pinBtn) pinBtn.addEventListener('click', () => openPinForm(pinBtn));
     const lnBtn = $('#btnLogNow');
     if (lnBtn) lnBtn.addEventListener('click', () => { sendLogNow(lnBtn); });
+    const seBtn = $('#btnSettingsEnter');
+    if (seBtn) seBtn.addEventListener('click', () => { try { closeSettings(); } catch (e) {} try { openBrEnter(); } catch (e) {} });
+    const dsBtn = $('#btnDevState');
+    if (dsBtn) dsBtn.addEventListener('click', () => { devStateReport().catch(() => {}); });
     const diagBtn = $('#btnDiagApp');
     if (diagBtn) diagBtn.addEventListener('click', () => {
       try { window.DeviceLogShell.openDiagnostics(); } catch (e) {}
@@ -17308,6 +17660,17 @@
       const sw = e.target.closest('.sw');
       if (sw) sw.classList.toggle('on', e.target.checked);
       try { toast(e.target.checked ? T('learnOnToast') : T('learnOffToast')); } catch (err) {}
+    });
+    /* v10.530w: مفتاح رفع العيّنات — كنترول حقيقي، بيوقف كل مسارات الرفع لما يتقفل */
+    const swS = $('#swSamples');
+    if (swS) swS.addEventListener('change', (e) => {
+      const on = !!e.target.checked;
+      try { localStorage.setItem('dl.mlSamples', on ? '1' : '0'); } catch (er) {}
+      try { actOp('swSamples', true, 'samples: ' + on); } catch (er) {}
+      try { cover('settings_switch', { key: 'dl.mlSamples', on: on }); } catch (er) {}
+      try { dlog('ml_samples_toggle', { on: on }); } catch (er) {}
+      const w = e.target.closest('.sw'); if (w) w.classList.toggle('on', on);
+      try { toast(on ? T('samplesOnToast') : T('samplesOffToast')); } catch (err) {}
     });
     const stBtn = $('#btnReadStats');
     if (stBtn) stBtn.addEventListener('click', () => { closeSettings(); openReadStats(); });
@@ -17805,6 +18168,8 @@
       clearHint();
       /* v10.530e: تصوير جديد = جهاز جديد — ممنوع تفضل قيمة الجهاز اللي قبله في أي حقل */
       try { beginNewRead('shot'); } catch (e) {}
+      const __gen = Number(state.readGen) || 0;
+      __readGuard = { gen: __gen, at: 'shot' };
       const setStep = (k) => { try { el.textContent = T(k); } catch (e) {} };
       try {
         // ١) صورة ثابتة بأقصى دقة متاحة — v10.173: قفل فوكس + ٤ لقطات وناخد الأوضح
@@ -18052,6 +18417,15 @@
             }
           }
         } catch (e) {}
+        /* v10.530u: أول قراية بعد فتح بارد كانت بترجع فاضية — المحرك لسه بيجهّز.
+           بنستناه (بسقف) قبل ما نبدأ، والشاشة بتقول «بجهّز القارئ». */
+        try {
+          const ready = await Promise.race([
+            Promise.resolve().then(() => (typeof ocrReady === 'function' ? ocrReady() : true)).catch(() => false),
+            new Promise((r) => setTimeout(() => r('slow'), 6000))
+          ]);
+          if (ready === false) { try { dlog('ocr_not_ready_first', {}); } catch (e) {} }
+        } catch (e) {}
         let res = await analyzeStill(still, (k, p) => {
           showShotProgress(true, p, STEP_TXT[k] || '');
           jobSet('running', p, STEP_TXT[k] || T('jobRunning'));
@@ -18076,7 +18450,8 @@
           codes = await Promise.race([codesPromise, new Promise((r) => setTimeout(() => r([]), 4000))]);
         } catch (e) { codes = []; }
         if (codes && codes.length) {
-          if (!codesApplied) { handleCodes(codes); }
+          if (Number(state.readGen) !== __gen) { try { dlog('late_codes_dropped', { gen: __gen }); } catch (e) {} }
+          else if (!codesApplied) { handleCodes(codes); }
           el.className = 'chip live';
           el.textContent = T('codesFound', { n: codes.length });
         }
@@ -18100,6 +18475,13 @@
             dlog('imei2_recover', { got: !!got.imei2 });
           }
         } catch (e) {}
+        if (Number(state.readGen) !== __gen) {
+          /* v10.530u: نتيجة قراية قديمة وصلت متأخرة — تتشال بدل ما تكتب فوق الجيل الجديد */
+          try { dlog('late_read_dropped', { gen: __gen, now: Number(state.readGen) || 0 }); } catch (e) {}
+          try { showShotProgress(false); } catch (e) {}
+          try { jobSet('idle', 0, ''); } catch (e) {}
+          return;
+        }
         const f = res.fields || {};
         if (f.imeiUnsure) { state.unsure = state.unsure || {}; state.unsure.imei1 = !!f.imeiUnsure.imei1; state.unsure.imei2 = !!f.imeiUnsure.imei2; }
         applyOcrFields({
@@ -18306,9 +18688,18 @@
       }
     });
 
+    /* v10.530s: صورة جديدة وواحدة قراية معروضة على الشاشة = الصورة الجديدة كانت بتتفتح
+       تحت شيت المراجعة، فالعضو يشوف «مفيش حاجة حصلت». القاعدة: قبل أي صورة جديدة،
+       الشيتات وشاشة القص تتقفل الأول — بعدين الصورة تتفتح قدامه. */
+    function prepNewPick() {
+      try { if (typeof sheetIsOpen !== 'undefined' && sheetIsOpen) { try { closeReviewSheet(); } catch (e) {} } } catch (e) {}
+      try { if (typeof cropState !== 'undefined' && cropState && cropState.url) { try { closeCrop(); } catch (e) {} } } catch (e) {}
+      try { const c = $('#crop'); if (c && !c.hidden) { try { closeCrop(); } catch (e) {} } } catch (e) {}
+    }
     $('#fileIn').addEventListener('change', (e) => {
       const list = e.target.files ? Array.prototype.slice.call(e.target.files) : [];
       if (!list.length) return;
+      prepNewPick();
       /* v10.523t: الكاميرا ممنوع تفضل شغالة ورى شاشة المعرض */
       try { if (Scanner.isActive && Scanner.isActive()) Scanner.stop(); } catch (er) {}
       if (list.length > 1) { batchStart(list); openCrop(list[0]); }
@@ -18324,6 +18715,7 @@
     if (fileCam) fileCam.addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
       if (!f) return;
+      prepNewPick();
       try { if (Scanner.isActive && Scanner.isActive()) Scanner.stop(); } catch (er) {}
       haptic('tap');
       openCrop(f);
@@ -18337,6 +18729,7 @@
       const list = e.target.files ? Array.prototype.slice.call(e.target.files) : [];
       e.target.value = '';
       if (!list.length) return;
+      prepNewPick();
       try { if (Scanner.isActive && Scanner.isActive()) Scanner.stop(); } catch (er) {}
       haptic('tap');
       /* v10.262: منع تكرار الصور ببصمة المحتوى (مش بالاسم) — مع رسالة صغيرة مش اختفاء صامت */
@@ -18504,6 +18897,13 @@
   }
 
   async function boot() {
+    /* v10.530z: نقطة البدء النضيفة أول حاجة — قبل أي قراءة أو تحميل */
+    try { if (await freshStart()) return; } catch (e) {}
+    /* v10.530z: الحالة الإجبارية من العنوان (?state=) — لازم تتظبط قبل أي تحميل */
+    try { installForcedState(); } catch (e) {}
+    /* v10.530z: بصمة البناء (نسخة + بصمة الملفات + وقت البناء) من app-version.json
+       نفسه اللي الموقع بيخدمه — عشان أي حد يقول من على الجهاز أنهي بناء ده. */
+    try { loadBuildStamp(); } catch (e) {}
     /* v10.422: ترحيل مفاتيح الإعدادات القديمة قبل أي قراءة للإعدادات */
     try { migrateLegacySettings(); } catch (e) {}
     try { recWire(); } catch (e) {}
@@ -18690,10 +19090,17 @@
      وبتترفع على الواي فاي بس، بطابور وبصمة تمنع التكرار، وبمفتاح إيقاف من السيرفر. */
   const MLCFG_KEY = 'dl.mlcfg';
   const MLQ_KEY = 'dl.mlq';
+  /* v10.530w: حالة مفتاح رفع العيّنات — الافتراضي شغال (زي ما كان)، والمفتاح بيقفله */
+  function mlSamplesOn() { try { return localStorage.getItem('dl.mlSamples') !== '0'; } catch (e) { return true; } }
+
   function mlCfg() {
     let c = null;
     try { c = JSON.parse(localStorage.getItem(MLCFG_KEY) || 'null'); } catch (e) { c = null; }
-    return Object.assign({ enabled: true, uploadUrl: '/samples', wifiOnly: false, monthlyCapMB: 200, maxSide: 1280, quality: 0.7, reportFallbackUrl: 'https://devicelog-fallback.magdy-matbouly.workers.dev/fallback/report' }, c || {});
+    const cfg = Object.assign({ enabled: true, uploadUrl: '/samples', wifiOnly: false, monthlyCapMB: 200, maxSide: 1280, quality: 0.7, reportFallbackUrl: 'https://devicelog-fallback.magdy-matbouly.workers.dev/fallback/report' }, c || {});
+    /* v10.530w: مفتاح المستخدم في الإعدادات فوق أي إعداد جاي من السيرفر —
+       لو قافل العيّنات، مفيش رفع خالص من أي مسار. */
+    if (!mlSamplesOn()) cfg.enabled = false;
+    return cfg;
   }
   /* v10.219: الإعداد بيتسحب من السيرفر الأول وبعده نسخة الموقع،
      واللي بيوصل بيتخزن على الجهاز ويفضل هو المستخدم. لو النت قطع أو فشل السحب،
@@ -19578,14 +19985,28 @@
       toast(msg);
       return true;
     } catch (e) {
-      try { localStorage.setItem(LOG_PENDING, '1'); } catch (er) {}
-      say(T('logNowFail'), true);
-      toast(T('logNowFail'), true);
+      /* v10.530p: سبب واضح لكل حالة بدل «الإرسال فشل» لكل حاجة، والرفض الدائم (401/403)
+         بيوقف الإعادة بدل ما يلف على نفسه كل شوية. اللوج بيفضل على الجهاز في كل الحالات. */
+      const msg = String((e && e.message) || e || '');
+      const m = msg.match(/http\s+(\d{3})/i);
+      const code = m ? Number(m[1]) : 0;
+      const permanent = (code === 401 || code === 403);
+      try {
+        localStorage.setItem(LOG_PENDING, '1');
+        localStorage.setItem('dl.logPermFail', permanent ? '1' : '0');
+        localStorage.setItem('dl.logLastErr', (code ? ('http ' + code) : (msg || 'net')).slice(0, 60));
+      } catch (er) {}
+      try { dlog('log_send_fail', { code: code, permanent: permanent, msg: msg.slice(0, 60) }); } catch (er) {}
+      const txt = permanent ? T('logNowFailAuth') : (code ? T('logNowFailServer') : T('logNowFailNet'));
+      say(txt, true);
+      toast(txt, true);
       return false;
     }
   }
   function retryPendingLog() {
     if (localStorage.getItem(LOG_PENDING) !== '1') return;
+    /* رفض دائم (جلسة/صلاحية) = مفيش إعادة تلقائية — العضو لازم يعمل حاجة */
+    if (localStorage.getItem('dl.logPermFail') === '1') return;
     if (navigator.onLine === false) return;
     sendLogNow($('#btnLogNow') || $('#glLogNow') || $('#ownLogNow') || null).catch(() => {});
   }
@@ -19944,15 +20365,55 @@
     if (!code) { brStat('#brEnterStat', T('brCodeRequired'), true); if (inp) inp.focus(); return; }
     brStat('#brEnterStat', T('admSaving'));
     try {
-      const res = await fetch(SYNC_BASE + '/team/enter', {
+      const res = await fetchT(SYNC_BASE + '/team/enter', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ employeeCode: code, deviceId: deviceId(), deviceToken: deviceToken(), deviceInfo: deviceInfo() })
-      });
+      }, 15000);
       let d = null;
       try { d = await res.json(); } catch (e) {}
-      if (!res.ok) { brStat('#brEnterStat', brErrMsg(res.status, d), true); return; }
-      setMember({ memberId: d.memberId, name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', ownerMember: d.ownerMember === true || d.isOwner === true, branchId: d.branchId || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
+      /* السيرفر بيرجّع 200 وجواه ok:false (زي pin_required) — لازم يتعامل كفشل،
+         وإلا الشاشة تقول «حصل خطأ» بدل ما تقول المطلوب بالظبط. */
+      if (!res.ok || (d && d.ok === false) || (d && d.error)) {
+        const isEn = (I18N && I18N.lang === 'en');
+        const msg = (d && (isEn ? (d.messageEn || d.message) : (d.messageAr || d.message))) || brErrMsg(res.status, d);
+        brStat('#brEnterStat', msg, true);
+        try { dlog('br_enter_refused', { err: String((d && d.error) || res.status).slice(0, 40) }); } catch (e) {}
+        /* محتاج رقم سري؟ الشاشة اللي بتعمله تفتح — مش رسالة وخلاص */
+        if (d && (d.pinRequired || d.error === 'pin_required')) {
+          /* الرقم السري بيتظبط من الإعدادات — نفتحها ونفتح الفورم بنفسه */
+          try {
+            brClose('#branchEnter');
+            openSettings();
+            setTimeout(() => {
+              try {
+                const pb = document.getElementById('btnPinSet');
+                if (pb) pb.click(); else openPinForm(null);
+                const f = document.getElementById('pinNew'); if (f) { try { f.scrollIntoView({ block: 'center' }); f.focus(); } catch (e) {} }
+                try { dlog('pin_form_opened', { viaBtn: !!pb }); } catch (e) {}
+              } catch (e) {}
+            }, 700);
+          } catch (e) {}
+        }
+        return;
+      }
+      /* v10.531 (بلوكر ٢٩/١٢): ممنوع نقول «دخلت» من رد /team/enter لوحده.
+         الحقيقة هي حالة الجهاز عند السيرفر — بنسأله، ولو مش مربوط مفيش كتابة محلية. */
+      let st = null;
+      try {
+        const r2 = await fetchT(SYNC_BASE + '/team/status?deviceId=' + encodeURIComponent(deviceId()), { headers: notifHeaders() }, 12000);
+        if (r2 && r2.ok) st = await r2.json();
+      } catch (e) { st = null; }
+      const stMember = (st && (st.member || st.you)) || null;
+      const linkedNow = !!(st && (st.linked === true || st.memberId || (stMember && stMember.memberId)));
+      if (!linkedNow) {
+        try { dlog('br_enter_unconfirmed', { status: (st && (st.status || st.error)) || 'no_status', ok: !!d }); } catch (e) {}
+        brStat('#brEnterStat', brErrMsg(403, { error: (st && (st.error || st.status)) || 'member_not_linked' }), true);
+        return;
+      }
+      /* role والصلاحيات من السيرفر، مش من التخزين المحلي */
+      const src = Object.assign({}, d || {}, stMember || {});
+      setMember({ memberId: src.memberId, name: src.name || '', nameEn: src.nameEn || '', role: src.role || '', branchName: src.branchName || '', ownerMember: src.ownerMember === true || src.isOwner === true, branchId: src.branchId || '', canEnterAdminCode: src.canEnterAdminCode === true, permissions: (stMember && stMember.permissions) || src.permissions || null, at: Date.now() });
       setJoinPending(false);
       brClose('#branchEnter');
       toast(T('brWelcome', { n: d.name || '' }));
@@ -19961,7 +20422,10 @@
       renderTeamScreen();
       syncNow(null, null, true);
     } catch (e) {
-      brStat('#brEnterStat', T('admErrGeneric'), true);
+      /* مفيش انتظار بلا نهاية: المهلة بتطلع رسالة، مش «برفع…» للأبد */
+      const to = !!(e && e.timeout);
+      try { dlog('br_enter_fail', { timeout: to, err: String((e && e.message) || e).slice(0, 80) }); } catch (er) {}
+      brStat('#brEnterStat', to ? T('brEnterTimeout') : T('admErrGeneric'), true);
     }
   }
 
@@ -20175,7 +20639,14 @@
     const l = $('#brEnterLbl'); if (l) l.textContent = T('joinEmpShort');
     const b = $('#brEnterGo span'); if (b) b.textContent = T('brEnterGo');
     const el = $('#brEnterCode');
-    if (el) { el.value = ''; setTimeout(() => { try { el.focus(); } catch (e) {} }, 200); }
+    if (el) {
+      /* لو أي قاعدة CSS خفّت الخانة، الشاشة بترجّعها ظاهرة — مفيش زرار من غير خانة */
+      try { el.style.display = ''; el.style.visibility = 'visible'; el.style.opacity = '1'; el.style.minHeight = '44px'; } catch (e) {}
+      const box = el.closest('.mfield'); if (box) { try { box.style.display = 'flex'; } catch (e) {} }
+      el.value = '';
+      setTimeout(() => { try { el.focus(); } catch (e) {} }, 200);
+      try { dlog('br_enter_open', { visible: !!el.offsetParent }); } catch (e) {}
+    }
   }
 
   /* ---------------- التنبيهات + Web Push (عقد v6 §12) ---------------- */
@@ -21090,6 +21561,64 @@
 
   /* v10.255: ترجمة النصوص الثابتة في index.html حسب اللغة (كانت عربي بس) */
   const STATIC_I18N = {"learnPillTxt": "learnOn", "updateNow": "updateNow", "learnStampTxt": "learnStampTxt", "editBarTxt": "editBanner", "fieldsCardT": "cardFields", "lName": "lName", "suggestUse": "suggestUse", "lSerial": "lSerial", "lSR": "lSR", "lColour": "lColour", "lCode": "lCode", "lBarcode": "lBarcode", "dupOpen": "dupOpen", "dupSave": "dupSave", "learnSumInlineT": "learnSumT", "learnSumSub": "learnSumSub", "learnLogInlineT": "learnLogT", "learnLogSub": "learnLogSub", "learnSetT": "learnSetT", "learnSetSub": "learnSetSub", "learnDevMineT": "learnDevMine", "learnDevAllT": "learnDevAll", "stTodayL": "repThDay", "stYestL": "stYest", "stMonthL": "stMonth", "groupLbl": "groupDay", "lPeriod": "lPeriod", "lFrom": "lFrom", "lTo": "lTo", "qToday": "repThDay", "q7": "q7", "qMonth": "stMonth", "qAll": "admActAll", "sumLabel": "sumLabel", "lCols": "lCols", "learnBack": "rvBack", "learnTitle": "setGroupLearn", "learnCamLbl": "learnCam", "learnPickLbl": "camPick", "learnConfirmT": "learnSave", "lcOkLbl": "learnOk", "lcBackLbl": "learnBackEdit", "tabScan": "tabScan", "tabList": "tabList", "tabTeam": "tabTeam", "tabSend": "tabSend", "sheetTitle": "btnPreview", "scrollHint": "scrollHint", "updNoticeT": "updComing", "forceUpdT": "forceUpdTitle", "cropCancel": "actCancel", "cropBatchStop": "brDisable", "cropAuto": "tkAuto", "cropScan": "cropScan", "cropWhole": "cropWhole", "cropFailT": "cropFailTitle", "cropFailB": "cropFailBody", "cropFailWhole": "cropFailWhole", "nsBrandLabel": "nsBrand", "nsBrandTxt": "nsAllBrands", "joinTitle": "joinTitle", "notifTitle": "admNotifs", "brEnterTitle": "brEnterTitle", "brEnterNote": "brEnterNote", "brEnterLbl": "phEmpCode", "brJoinTitle": "brJoinTitle", "brJoinNameLbl": "admName", "brJoinCodeLbl": "phEmpCode", "brRenameTitle": "brRenameTitle", "brRenameLbl": "brOwnerNewPh", "admSheetTitle": "admRelogin", "camBackLbl": "rvBack", "camHeadTxt": "camHead", "btnAutoLbl": "tkAuto", "shotProgL": "stepCapture", "camIdleTxt": "camIdle", "camStable": "stableOk", "btnLiveReadLbl": "liveRead", "jobTxt": "jobRunning", "jobBtn": "jobOpen", "shotLbl": "shotLbl", "rvTitle": "rvTitle", "updateTxt": "updReady", "learnHintTxt": "learnHintOn", "btnCancelEdit": "actCancelEdit", "learnSumT": "learnSumTitle", "learnLogT": "learnLogTitle", "qLast5": "qLast5", "updNoticeGo": "updDownload", "forceUpdB": "forceUpdBtn", "mmTitle": "memberWord", "nsTitle": "nsTitleWord", "cropFailManual": "cropFailManual", "cropFailPick": "cropFailPick", "nsOwnLbl": "nsOwn", "joinRefreshLbl": "joinRefresh", "invTitle": "invTitle", "invEmpLbl": "phEmpCode", "invGoLbl": "invGo", "btnPushOnLbl": "pushOn", "btnNotifAllLbl": "notifAll", "brJoinGoLbl": "brJoinSend", "codeSheetTitle": "codeSheetTitle", "codeSheetOkLbl": "codeSave", "btnRetakeLbl": "retake", "rvRereadLbl": "rereadBtn", "cropHint": "cropHint", "cropRot": "cropRot", "btnSaveLbl": "btnSave", "brEnterGoLbl": "brEnter", "brRenameOkLbl": "btnSave", "admSheetOkLbl": "admOk"};
+  /* v10.530t: نص الخانة الفاضية بيقول الحالة الحقيقية، مش «فشل» ولا «مقروء». */
+  const EMPTY_IDS = { code: '#fCode', name: '#fName', imei1: '#fImei1', imei2: '#fImei2', serial: '#fSerial', storage: '#fStorage', ram: '#fRam', colour: '#fColour', barcode: '#fBarcode', sr: '#fSR' };
+  /* v10.530v (قرار مجدي): الخانة الفاضية بتوري شكل القيمة مش قيمة —
+     وممنوع اسم موديل، عشان مفيش حاجة تتقرا كقراية. */
+  const IDLE_PH = {
+    name: 'phIdleName', code: 'phIdleCode', imei1: 'phIdleImei', imei2: 'phIdleImei',
+    serial: 'phIdleSerial', barcode: 'phIdleBarcode', storage: 'phIdleStorage',
+    ram: 'phIdleRam', sr: 'phIdleSr', colour: 'phIdleColour'
+  };
+  /* v10.530x: نص الخانة الفاضية من مصدر واحد. الشريط اللي فوق شاشة التصوير
+     والخانات تحته كانوا بيقولوا حاجتين مختلفين في نفس اللحظة (شرطة فوق،
+     «لم يُقرأ بعد» تحت). دلوقتي الاتنين بيقروا من الدالة دي بالحالة نفسها. */
+  let emptyMode = 'idle';
+  function fieldEmptyText(k, mode) {
+    mode = mode || emptyMode;
+    /* v10.530y (سبيك ١.١ §9.3): القراية الجارية مش كلمة على الشاشة كلها.
+       الخانة اللي بتتقري بتاخد نفس كلمة «لم يُقرأ بعد» + خط سفلي + ليبل
+       «بيقرا…»، وباقي الشاشة زي ما هي وشغالة. */
+    if (mode === 'reading') return T('notCaught');
+    if (mode === 'done' && k !== 'sr') {
+      try { const r = emptyReason(k); if (r) return r; } catch (e) {}
+    }
+    return T(IDLE_PH[k] || 'fieldIdle');
+  }
+  /* الخانات اللي بيتطبق عليها «بيقرا…» — لو القراية على خانة واحدة بس، دي هي */
+  function markReadingFields(on, keys) {
+    try {
+      const set = keys && keys.length ? keys : Object.keys(EMPTY_IDS);
+      Object.keys(EMPTY_IDS).forEach(function (k) {
+        const el = $(EMPTY_IDS[k]);
+        if (!el) return;
+        const isOn = !!on && set.indexOf(k) >= 0;
+        el.classList.toggle('isreading', isOn);
+        el.setAttribute('aria-busy', isOn ? 'true' : 'false');
+        const row = el.closest('.field') || el.parentNode;
+        if (!row) return;
+        let lab = row.querySelector(':scope > .readlbl');
+        if (isOn) {
+          if (!lab) { lab = document.createElement('span'); lab.className = 'readlbl'; row.appendChild(lab); }
+          lab.textContent = T('readingLbl');
+        } else if (lab) { lab.remove(); }
+      });
+    } catch (e) {}
+  }
+  function paintEmptyStates(mode, keys) {
+    emptyMode = mode || 'idle';
+    try { markReadingFields(emptyMode === 'reading', keys); } catch (e) {}
+    try {
+      Object.keys(EMPTY_IDS).forEach(function (k) {
+        const el = $(EMPTY_IDS[k]);
+        if (!el) return;
+        el.setAttribute('placeholder', fieldEmptyText(k, emptyMode));
+      });
+    } catch (e) {}
+    /* الشريط بيعيد رسم نفسه بنفس الحالة — عشان الكلمتين يفضلوا واحدة */
+    try { renderCamChips(); } catch (e) {}
+  }
+
   function localizeStatic() {
     try {
       Object.keys(STATIC_I18N).forEach((id) => {
@@ -21111,5 +21640,5 @@
     } catch (e) {}
   }
 
-  window.__app = { ago, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead };
+  window.__app = { ago, paintEmptyStates, applyLastChoices, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead };
 })();
