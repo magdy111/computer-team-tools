@@ -2918,3 +2918,12 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
     flex-wrap:nowrap !important;overflow-x:auto !important;padding:0 12px !important}
   #storageChips button,#ramChips button,#colourChips button{height:40px !important;min-height:40px !important;flex:0 0 auto !important}
 }
+
+/* v10.606: هيدر ٥٦ · شرائح الشيبس مخفية قبل أي قراية · صفر سكرول */
+@media (max-width:430px){
+  .topbar{height:56px !important;min-height:56px !important;max-height:56px !important;padding:0 12px !important}
+  .topbar .brand-text p{display:none !important}
+  #storageChips:empty,#ramChips:empty,#colourChips:empty{display:none !important}
+  #storageChips,#ramChips,#colourChips{margin:0 !important}
+  #scanForm{gap:8px !important;padding-bottom:80px !important}
+}

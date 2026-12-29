@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.605';
+  const APP_VERSION = 'v10.606';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4277,6 +4277,7 @@
         /* v10.604 (بلاغ ١٠:٢١): «مش موجود» لازم تبان نص رمادي جوّه خانة القيمة
            لكل حقل فاضي — مش عنصر مخفي عرضه صفر. */
         try { if (inp) inp.setAttribute('placeholder', empty ? 'مش موجود' : ''); } catch (e) {}
+        try { if (inp) inp.style.color = empty ? 'rgb(108,128,145)' : ''; } catch (e) {}
         if (sg) sg.hidden = !(empty && !isAbsent);
         f.classList.toggle('is-absent', isAbsent);
       });
@@ -4514,7 +4515,8 @@
         ['fName', 'fImei1', 'fImei2', 'fSerial', 'fBarcode', 'fCode', 'fSR', 'fColour'].forEach((id) => {
           const el = document.getElementById(id);
           /* v10.585 (قياس ٩:٠٩): الحقل الفاضي يبقى فاضي — مفيش نص وهمي بيتقرا كقيمة */
-          if (el) el.setAttribute('placeholder', '');
+          /* v10.606: الحقل الفاضي بيوري «مش موجود» نص رمادي في مكان القيمة */
+          if (el) el.setAttribute('placeholder', 'مش موجود');
         });
       } catch (e) {}
     }, 900);
