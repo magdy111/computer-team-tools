@@ -2888,3 +2888,12 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
 
 /* v10.601: زرّين «صوّر» في الصف — نسيب واحد بس (الأيقونة) */
 @media (max-width:430px){ .field .fshoot{display:none !important} }
+
+/* v10.602: «تعلّم مقفول» نقطة ٨px + كلمة ١٢px جوّه الهيدر — مش شريط ٤٤ */
+@media (max-width:430px){
+  #learnPill{height:20px !important;min-height:20px !important;max-height:20px !important;width:auto !important;
+    padding:0 4px !important;border:0 !important;background:transparent !important;font-size:12px !important;
+    display:inline-flex !important;align-items:center !important;gap:4px !important;line-height:20px !important}
+  #learnPill .lpdot{width:8px !important;height:8px !important;min-width:8px !important;border-radius:50% !important}
+  #learnPill #learnPillTxt{font-size:12px !important;line-height:20px !important}
+}
