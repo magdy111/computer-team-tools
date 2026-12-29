@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.590';
+  const APP_VERSION = 'v10.591';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -3809,6 +3809,7 @@
         if (!b) return;
         haptic('snap');
         setDraftField('storage', state.draft.storage === b.dataset.st ? '' : b.dataset.st);
+        try { if (state.draft.storage) markSrc('storage', 'pick'); } catch (e) {}
         refreshFields();
       });
     }
@@ -3835,6 +3836,7 @@
         if (!b) return;
         haptic('snap');
         setDraftField('ram', state.draft.ram === b.dataset.ram ? '' : b.dataset.ram);
+        try { if (state.draft.ram) markSrc('ram', 'pick'); } catch (e) {}
         refreshFields();
       });
     }
@@ -4314,6 +4316,7 @@
        لما IMEI1 يفشل. خانة فاضية أهون من رقم غلط في الخانة الغلط. */
     if ((k === 'imei1' || k === 'imei2') && String(v == null ? '' : v).trim()) {
       const dv = String(v).replace(/\D/g, '');
+      v = dv;   /* v10.591: الرقم بيتخزن متصل — مفيش مسافات في خانة بتتاخد كوبي */
       if (dv.length < 14 || !luhn(dv)) {
         try { dlog('imei_luhn_fail', { field: k, v: dv.slice(0, 20), len: dv.length, retried: false }); } catch (e) {}
         try { state.src = state.src || {}; state.src[k] = 'absent'; } catch (e) {}
@@ -4417,6 +4420,18 @@
     return true;
   }
   function paintPickedChips() {
+    try {
+      ['storage', 'ram'].forEach((k) => {
+        if (srcOf(k) !== 'pick') return;
+        const box = document.getElementById(k === 'storage' ? 'storageChips' : 'ramChips');
+        if (!box) return;
+        const val = String((state.draft || {})[k] || '');
+        box.querySelectorAll('button').forEach((c) => {
+          const on = !!val && String(c.textContent || '').indexOf(val) >= 0;
+          c.classList.toggle('picked', on);
+        });
+      });
+    } catch (e) {}
     try {
       /* v10.583: الشيب بياخد `on` مش `picked` — بنوحّد الاتنين */
       document.querySelectorAll('#storageChips .chip,#ramChips .chip,#colourChips button').forEach((c) => {

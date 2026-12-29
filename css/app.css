@@ -2750,3 +2750,7 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   #screen-scan .brand-text h1{font-size:24px !important}
   #screen-scan h2,#screen-scan .rvTitle{font-size:18px !important}
 }
+
+/* v10.591: الشيبس المختارة كهرماني على السعة/الرام كمان (مش اللون بس) */
+#storageChips button.picked,#ramChips button.picked{
+  background:rgba(226,178,96,.18) !important;border-color:rgba(226,178,96,.55) !important;color:rgb(226,178,96) !important}
