@@ -24,7 +24,10 @@
     if (workerPromise) return workerPromise;
     workerPromise = (async () => {
       const T = await loadScript();
-      worker = await T.createWorker('eng', 1, {
+      /* v10.523u: createWorker كان بيعلّق للأبد لو الـworker/core/lang ماجوش (كاش بيتفضّى وقت
+         التحديث) — التقرير كان بيقول engine_timeout والمحرك مش موجود. دلوقتي مهلته ٢٠ ثانية
+         وبيرجع خطأ واضح، وبنعيد المحاولة مرة واحدة بمهل أطول. */
+      const mk = () => T.createWorker('eng', 1, {
         workerPath: 'vendor/tesseract/worker.min.js',
         corePath: 'vendor/tesseract/core.js',
         langPath: 'vendor/tesseract',
@@ -32,6 +35,17 @@
         logger: (m) => { if (onProgress && m && m.status) onProgress(m); },
         errorHandler: (e) => { console.warn('ocr error', e); }
       });
+      const withTimeout = (pr, ms, tag) => Promise.race([
+        pr,
+        new Promise((_, rej) => setTimeout(() => rej(new Error(tag)), ms))
+      ]);
+      let w = null;
+      try { w = await withTimeout(mk(), 20000, 'ocr-worker-timeout'); }
+      catch (e1) {
+        try { console.warn('ocr worker retry', String(e1 && e1.message || e1)); } catch (e) {}
+        w = await withTimeout(mk(), 30000, 'ocr-worker-timeout-2');
+      }
+      worker = w;
       await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
       return worker;
     })().catch((e) => { workerPromise = null; throw e; });

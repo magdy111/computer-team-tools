@@ -72,7 +72,7 @@
     <div class="scanhero" id="scanHero">
       <button class="btn hero-scan" id="btnOpenCam" type="button"><svg width="20" height="20"><use href="#i-cam"/></svg><span>امسح التيكيت</span></button>
       <label class="hero-pick" id="btnPickMain" aria-label="من الصور"><svg width="17" height="17"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileInMain" accept="image/*" multiple hidden></label>
-      <button class="btn camopen" id="btnCamFallback" type="button" hidden><svg width="18" height="18"><use href="#i-cam"/></svg><span>التقاط بالكاميرا</span></button>
+      <button class="btn camopen" id="btnCamFallback" type="button" hidden><svg width="18" height="18"><use href="#i-cam"/></svg><span>التقاط بكاميرا الجهاز</span></button>
       <input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
     </div>
     <div class="learnhint" id="learnHint" hidden>
@@ -212,6 +212,7 @@
   <!-- ===== LIST ===== -->
   <section class="screen" id="screen-list" hidden>
     <div class="rechead" id="recTitle"></div>
+    <div class="unsynced" id="unsyncedNote" hidden></div>
     <div class="stats" id="statsBar">
       <div class="stat"><b id="stToday">0</b><span id="stTodayL">اليوم</span></div>
       <div class="stat"><b id="stYest">0</b><span id="stYestL">أمس</span></div>
@@ -361,13 +362,14 @@
 <div class="crop-modal" id="crop" hidden>
   <div class="crop-bar">
     <button type="button" id="cropCancel">إلغاء</button>
+    <button type="button" id="cropDone" class="crop-done">حفظ</button>
     <div class="crop-zoom" id="cropZoom">
       <button type="button" data-z="1">١×</button>
       <button type="button" data-z="2">٢×</button>
       <button type="button" data-z="3">٣×</button>
       <button type="button" data-z="4">٤×</button>
     </div>
-    <button type="button" id="cropRot" class="crop-rot" title="تدوير">↻ ٩٠°</button>
+    <button type="button" id="cropRot" class="crop-rot" title="تدوير">↻ 90°</button>
     <span id="cropBatch" class="crop-batch" hidden></span>
     <button type="button" id="cropBatchStop" class="crop-batch-stop" hidden>إيقاف</button>
     <button type="button" id="cropNext" class="crop-next" hidden>حفظ والتالي</button>
@@ -443,7 +445,8 @@
   <div class="sheet-backdrop" data-close></div>
   <div class="detail-card searchcard">
     <div class="nsgrip" aria-hidden="true"></div>
-    <div class="mfield" style="margin:0 0 10px"><input id="searchIn" type="search" autocomplete="off" placeholder="ابحث باسم الفرع أو العضو أو الكود أو IMEI"></div>
+    <div class="shead"><h3 id="searchTitle">بحث</h3><button type="button" class="xbtn" id="searchX" aria-label="إغلاق">×</button></div>
+    <div class="mfield sfield" style="margin:0 0 10px"><input id="searchIn" type="search" autocomplete="off" placeholder="ابحث باسم الفرع أو العضو أو الكود أو IMEI"><button type="button" class="sclear" id="searchClear" aria-label="امسح">×</button></div>
     <div id="searchOut"><div class="empty">—</div></div>
   </div>
 </div>
@@ -455,6 +458,7 @@
     <div class="notifacts">
       <button class="btn ghost" id="btnPushOn" type="button"><span id="btnPushOnLbl">شغّل الإشعارات</span></button>
       <button class="btn ghost" id="btnNotifAll" type="button"><span id="btnNotifAllLbl">تحديد الكل كمقروء</span></button>
+      <button class="btn ghost danger" id="btnNotifClear" type="button"><span id="btnNotifClearLbl">مسح الكل</span></button>
     </div>
     <div class="notifstate" id="notifState" hidden></div>
     <div class="notiflist" id="notifList"><div class="empty">—</div></div>
@@ -604,15 +608,15 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script src="js/i18n.js?v=523"></script>
-<script src="js/db.js?v=523"></script>
-<script src="js/label.js?v=523"></script>
-<script src="js/xlsx.js?v=523"></script>
-<script src="js/scan.js?v=523"></script>
-<script src="vendor/bwip-qr.min.js?v=523"></script>
-<script src="vendor/qr.min.js?v=523"></script>
-<script src="js/brands.js?v=523"></script>
-<script src="js/ocr.js?v=523"></script>
-<script src="js/app.js?v=523"></script>
+<script src="js/i18n.js?v=524"></script>
+<script src="js/db.js?v=524"></script>
+<script src="js/label.js?v=524"></script>
+<script src="js/xlsx.js?v=524"></script>
+<script src="js/scan.js?v=524"></script>
+<script src="vendor/bwip-qr.min.js?v=524"></script>
+<script src="vendor/qr.min.js?v=524"></script>
+<script src="js/brands.js?v=524"></script>
+<script src="js/ocr.js?v=524"></script>
+<script src="js/app.js?v=524"></script>
 </body>
 </html>
