@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.539';
+  const APP_VERSION = 'v10.547';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -2264,6 +2264,7 @@
   function learnDeviceInfo() {
     let name = '';
     try { name = (localStorage.getItem('dl.savedBy') || '').trim(); } catch (e) {}
+    if (!name) { try { name = String((myMember() || {}).name || '').trim(); } catch (e) {} }   /* v10.541: عضو الجلسة */
     if (!name) { try { name = (navigator.userAgent || '').indexOf('Android') >= 0 ? 'أندرويد' : 'متصفح'; } catch (e) { name = 'متصفح'; } }
     return { id: deviceId(), name: name };
   }
@@ -5382,7 +5383,10 @@
     const d = state.draft;
     /* v10.530q: السويتش لازم يحكم. كان «تعلّم» مقفول والتطبيق بيكمّل السعة/الرام/اللون
        من معرفة محفوظة — إعداد بيدّي وعد ومش بيعمل حاجة. مقفول = مفيش أي ملء من أي مصدر. */
-    if (state.learnMode !== true) { try { dlog('fill_blocked_learn_off', { code: String(d.code || '').slice(0, 16) }); } catch (e) {} return 0; }
+    /* v10.547 (قرار مجدي ٢٩/١٢، بيعتمد على v10.530q): الكاتالوج والبذرة بيملّوا **مهما كان**
+       سويتش التعلّم. السويتش بقى يحكم حفظ العيّنات/التعلّم بس. السبب: السعة وكود الموديل
+       كانوا فاضيين على التليفون والسويتش مقفول، والتطبيق كان رافض ياخدهم من الكاتالوج. */
+    if (state.learnMode !== true) { try { dlog('fill_learn_off', { code: String(d.code || '').slice(0, 16) }); } catch (e) {} }
     if (!d.code && !d.barcode) return 0;
     await loadLearned();
     const learned = learnedFor(d.code, d.barcode);
@@ -5391,8 +5395,9 @@
     let n = 0;
     if (src) {
       if (src.name && !d.name) { setDraftField('name', src.name); n++; }
-      if (src.storage && src.storage.length === 1 && !d.storage) { setDraftField('storage', String(src.storage[0])); n++; dlog('cap_src', { field: 'storage', v: String(src.storage[0]), from: learned ? 'learned' : 'seed' }); }
-      if (src.ram && src.ram.length === 1 && !d.ram && !isIphone()) { setDraftField('ram', String(src.ram[0])); n++; dlog('cap_src', { field: 'ram', v: String(src.ram[0]), from: learned ? 'learned' : 'seed' }); }
+      if (src.storage && src.storage.length === 1 && !d.storage) { setDraftField('storage', String(src.storage[0])); n++; dlog('cap_src', { field: 'storage', v: String(src.storage[0]), from: learned ? 'learned' : 'catalog' }); }
+      if (src.ram && src.ram.length === 1 && !d.ram && !isIphone()) { setDraftField('ram', String(src.ram[0])); n++; dlog('cap_src', { field: 'ram', v: String(src.ram[0]), from: learned ? 'learned' : 'catalog' }); }
+      if (src.name && d.name) { try { dlog('cap_src', { field: 'name', v: String(d.name).slice(0, 40), from: learned ? 'learned' : 'catalog' }); } catch (e) {} }
       if (src.colours && src.colours.length === 1 && !d.colour) { setDraftField('colour', src.colours[0]); n++; }
     }
     /* v10.146: المرجع المتعلَّم (يدوي بيغلب التلقائي) يكمّل اللي فاضي */
@@ -5546,6 +5551,9 @@
     saveBusy = true;
     const __saveT0 = Date.now();
     let __saveResult = 'fail';
+    /* v10.541: عدّ الحقول قبل الحفظ — الحفظ بيصفّر المسودة فكانت العلامة بتسجل صفر دايمًا */
+    const __saveFields = (function () { try { return Object.keys(FIELD_IDS || {}).filter(k => String((state.draft || {})[k] || '').trim()).length; } catch (e) { return null; } })();
+    const __saveRowsBefore = (state.devices || []).length;
     const saveBtn0 = $('#btnSave');
     if (saveBtn0) { saveBtn0.disabled = true; saveBtn0.classList.add('busy'); }
     /* v10.344: أي خطأ غير متوقع في الحفظ يبان للمستخدم — ممنوع الحفظ الصامت */
@@ -5559,8 +5567,8 @@
     finally {
       /* v10.534: save.action — deviceId · fields · result · ms */
       try {
-        const __f = Object.keys(FIELD_IDS || {}).filter(k => String((state.draft || {})[k] || '').trim());
-        dlog('save.action', { deviceId: deviceId(), fields: __f.length, result: __saveResult, ms: Date.now() - __saveT0 });
+        /* v10.541: rows بعد الحفظ — عشان «result:ok والفهرس زي ما هو» يبان في اللوج نفسه */
+        dlog('save.action', { deviceId: deviceId(), fields: __saveFields, result: __saveResult, ms: Date.now() - __saveT0, rowsBefore: __saveRowsBefore, rowsAfter: (state.devices || []).length, recordId: (state.lastSavedId || null) });
       } catch (e) {}
       saveBusy = false;
       if (saveBtn0) saveBtn0.classList.remove('busy');
@@ -5752,8 +5760,13 @@
       updatedAt: Date.now(),
       deleted: false,
       dirty: true,
-      savedBy: cfgSave.name || '',
+      /* v10.541 (REG-161): الاسم كان بيتكتب من cfgSave.name (اللي بييجي من dl.savedBy)
+         والقراءة من dl.savedBy برضه — لكن عضو داخل بحساب اسمه في dl.member مش في dl.savedBy،
+         فالسجل بيتسجل «غير معروف» رغم إن الجهاز مربوط. القاعدة: اللي بيتكتب هو اللي بيتقرا،
+         ولو فاضي بيتاخد من عضو الجلسة. */
+      savedBy: (cfgSave.name || (myMember() && myMember().name) || (function () { try { return (localStorage.getItem('dl.savedBy') || '').trim(); } catch (e) { return ''; } })() || ''),
       byCode: myCode(),
+      memberId: (myMember() && myMember().memberId) || null,
       deviceId: cfgSave.deviceId,
       thumb: shotThumb()
     };
@@ -5762,6 +5775,7 @@
     try {
       await DB.add(rec);
       addOk = true;
+      try { state.lastSavedId = rec.id || null; } catch (e) {}   /* v10.541: للسجل في اللوج */
       try { mlCaptureSample(rec); } catch (e) {}
     } catch (e) {
       const reason = String((e && (e.name + ' ' + e.message)) || e);
@@ -5837,16 +5851,33 @@
 
   /* v10.329: العقد v42 — نطاق السجلات حسب الصلاحيات
      مفيش viewTeam → سجلاتي · viewTeam بس → سجلات فرعي · viewTeamRecords → كل الفروع */
+  let __lastScope = '', __lastScopeFrom = '';
   function recScopeAllowed() {
     try {
       const u = youInfo() || {};
-      const p = u.permissions || {};
+      let p = u.permissions || null;
+      let from = 'you';
+      /* v10.547 (قرار ٢٩/١٢): dl.you بيتكتب من /pull بس — لو الجهاز ماعملش /pull بعد
+         الدخول (رفع مرفوض/سحب ماشتغلش) بيفضل ناقص والنطاق mine للأبد. فالاحتياطي
+         صلاحيات العضو نفسها (dl.member.permissions) اللي بتيجي من /team/status. */
+      if (!p || !Object.keys(p).length) {
+        const m = myMember();
+        p = (m && m.permissions) || {};
+        from = (m && m.permissions) ? 'member' : 'none';
+      }
       const owner = !!(u.ownerMember || p.admin);
       /* v10.384: «يشوف أجهزة التيم» = كل أجهزة التيم (مش الفرع) — زي ما مجدي حددها */
-      if (owner) return 'all';
       /* v10.429: سجلات التيم بصلاحية «يشوف سجلات وأجهزة التيم» بس —
          viewTeam لوحدها بقت مش كفاية (أحمد كان شايف سجلات المالك بسببها) */
-      if (p.viewTeamRecords) return 'all';
+      const vtr = !!p.viewTeamRecords;
+      const scope = (owner || vtr) ? 'all' : 'mine';
+      try {
+        if (scope !== __lastScope || from !== __lastScopeFrom) {
+          __lastScope = scope; __lastScopeFrom = from;
+          dlog('scope_inputs', { you: !!youInfo(), from: from, viewTeamRecords: vtr, admin: !!p.admin, memberPerms: !!(myMember() && myMember().permissions), scope: scope });
+        }
+      } catch (e) {}
+      return scope;
     } catch (e) {}
     return 'mine';
   }
@@ -5866,6 +5897,19 @@
      على السيرفر ومش ظاهرة لصاحبها. أجهزة العضو بتيجي مع كل /pull في out.devices
      (deviceId + memberId + owner)، فبنعتبر أي جهاز مربوط بعضويتي جهازي. */
   let myDevCache = { key: '', set: null };
+  /* v10.540 (REG-142): «افصل الجهاز» كان بيمسح dl.deviceId ويولّد هوية جديدة،
+     فكل سجل محفوظ على الجهاز ده بيبقى بلا صاحب: العدادات بتعدّه والقايمة متعرضهوش.
+     الحل: تاريخ هويات الجهاز — أي هوية استخدمها المتصفح ده بتفضل تبع صاحبه. */
+  function deviceIdHistory() {
+    try { return JSON.parse(localStorage.getItem('dl.deviceIds') || '[]') || []; } catch (e) { return []; }
+  }
+  function rememberDeviceId(id) {
+    try {
+      if (!id) return;
+      const l = deviceIdHistory();
+      if (l.indexOf(String(id)) < 0) { l.push(String(id)); localStorage.setItem('dl.deviceIds', JSON.stringify(l.slice(-20))); }
+    } catch (e) {}
+  }
   function myDeviceIds() {
     const m = myMember() || {};
     let key = '';
@@ -5873,6 +5917,7 @@
     if (myDevCache.set && myDevCache.key === key) return myDevCache.set;
     const set = new Set();
     try { const dev = deviceId(); if (dev) set.add(String(dev)); } catch (e) {}
+    try { deviceIdHistory().forEach((x) => { if (x) set.add(String(x)); }); } catch (e) {}
     try {
       const mid = String(m.memberId || '');
       const names = [m.name, m.owner, m.nameEn].filter(Boolean).map(String);
@@ -7664,6 +7709,24 @@
   }
 
   /* v10.366: أي استثناء جوه تطبيق الحقول يبان للمستخدم — مش حقول ناقصة بصمت */
+  /* v10.547 (لوج مجدي ٢٩/١٢، iOS v10.539): read.result كان بيبعت confidence:null ومفيش cls،
+     فالسيرفر يحسبه ٠ ويقرا غياب الكلاس كـguess → ok:false وfield_weak على قراية سليمة.
+     القاعدة دلوقتي: confidence رقم من ٠ لـ١ دايمًا، وcls واحدة من ok/weak/guess.
+     لو مفيش رقم ثقة، بنستخدم حكم التطبيق نفسه: الحقل المتعلّم «مش متأكد» = weak، وغيره ok. */
+  function readResultCls(field, raw, c) {
+    const unsure = !!(state.unsure && state.unsure[field]);
+    let v = (typeof c === 'number' && isFinite(c)) ? c : null;
+    if (v !== null) {
+      if (v > 1) v = v > 100 ? v / 100 : v / 10;
+      if (!isFinite(v) || v < 0) v = 0;
+      if (v > 1) v = 1;
+    } else {
+      v = (raw && !unsure) ? 0.75 : (raw ? 0.4 : 0);
+    }
+    const cls = !raw ? 'weak' : (unsure ? 'weak' : (v >= 0.7 ? 'ok' : (v > 0 ? 'weak' : 'guess')));
+    return { confidence: Math.round(v * 100) / 100, cls: cls };
+  }
+
   function applyOcrFields(f, conf, silent) {
     if (__guardDrop('applyOcrFields')) return;
     try {
@@ -7678,7 +7741,8 @@
           const field = (k === 'model' ? 'code' : k);
           const secret = (field === 'imei1' || field === 'imei2' || field === 'serial' || field === 'barcode');
           const c = (conf && (conf[field] !== undefined ? conf[field] : conf[k]));
-          dlog('read.result', { field: field, value: (secret ? dlogMask(raw) : raw.slice(0, 40)), confidence: (c === undefined ? null : c), source: 'ocr' });
+          const rc = readResultCls(field, raw, c);
+          dlog('read.result', { field: field, value: (secret ? dlogMask(raw) : raw.slice(0, 40)), confidence: rc.confidence, cls: rc.cls, source: 'ocr' });
         });
       } catch (e) {}
       /* v10.530z (قرار مجدي، بلاغ الأداء ٢٩/١٢): كود موديل مش موجود في الكتالوج
@@ -9667,7 +9731,11 @@
     const breathe = () => new Promise((r) => setTimeout(r, 0));
     /* v10.210: مهلة ٣ ثواني لأي OCR — الجهاز البطيء مايعلّقش التحليل */
     const ocrT = (cv, opt) => Promise.race([
-      window.OCR.recognize(cv, null, opt).catch(() => null),
+      window.OCR.recognize(cv, null, opt).then((r) => {
+        /* REG-200: الدوران لما بيكسب بيحل محل نص القراية المستقيمة بالكامل (ocr.js:1046) — بنسجل الزاوية عشان اللوج يفرّق بين «اتقريت غلط» و«اتقريت بس الدوران شالها» */
+        try { if (r && r.rot) { out.rot = r.rot; out.rotWin = (out.rotWin || []).concat([r.rot]); } } catch (e) {}
+        return r;
+      }).catch(() => null),
       new Promise((r) => setTimeout(() => r(null), 3000))
     ]);
     /* v10.265: قراءة أولى للملصق كامل مكبّر — لما رقمين IMEI تحت بعض في ملصق مزحوم،
@@ -10722,10 +10790,13 @@
         /* v10.199: قصاصة صغيرة؟ نكبّرها لمقاس يقدر الـOCR يقراه (١٤٠٠–١٦٠٠ بكسل) */
         const fAdapt = Math.max(1, Math.min(8, 1450 / Math.max(1, sel.w)));
         const ocrCanvas = cropCanvas(img, sel.x, sel.y, sel.w, sel.h, fAdapt);
-        dlog('crop_ocr_scale', { sel: [Math.round(sel.w), Math.round(sel.h)], f: +fAdapt.toFixed(2), out: [ocrCanvas.width, ocrCanvas.height] });
+        dlog('crop_ocr_scale', { sel: [Math.round(sel.w), Math.round(sel.h)], f: +fAdapt.toFixed(2), out: [ocrCanvas.width, ocrCanvas.height], target: 'auto2600' });
         ocr = await withReadTimeout(window.OCR.recognize(ocrCanvas, (m) => {
           if (m.status === 'recognizing text') btn.textContent = T('cropBusy');
-        }, { target: Math.min(1700, Math.max(1200, ocrCanvas.width)) }), 'region');
+        /* v10.544 (عزل المجدي على ٥٣٩): target منخفض بيقصّر النص قبل الـparse وبيضيّع سطر
+           السعة — rotations:true + target:3600 ✓ · target:1400 ✗ · بدون target ✓.
+           فالسقف الافتراضي (2600) هو اللي بيشتغل هنا، ومفيش target مخصوص. */
+        }), 'region');
       } catch (e) {
         ocr = null; ocrErr = String((e && (e.message || e)) || 'ocr').slice(0, 90);
         try { cover('ocr_engine_fail', { err: ocrErr, timeout: !!(e && e.timeout) }); } catch (er) {}
@@ -10744,7 +10815,7 @@
             try { dlog('block_retry', { box: [blk.vx, blk.vy, blk.vw, blk.vh], sel: [Math.round(sel.x), Math.round(sel.y), Math.round(sel.w), Math.round(sel.h)], from: blk.from || '' }); } catch (e) {}
             const fB = Math.max(1, Math.min(8, 1450 / Math.max(1, blk.vw)));
             const cvB = cropCanvas(img, blk.vx, blk.vy, blk.vw, blk.vh, fB);
-            const oB = await window.OCR.recognize(cvB, null, { rotations: false, confirm: false, target: Math.min(1700, Math.max(1200, cvB.width)) });
+            const oB = await window.OCR.recognize(cvB, null, { rotations: false, confirm: false });
             if (oB && oB.fields) {
               /* تكمّل الناقص بس — ممنوع تكتب فوق قراءة شغالة */
               const kb = Object.assign({}, oB.fields);
@@ -10841,7 +10912,7 @@
         try {
           const f2 = Math.max(2, Math.min(9, 1700 / Math.max(1, sel.w)));
           const big = cropCanvas(img, sel.x, sel.y, sel.w, sel.h, f2);
-          const ocr2 = await window.OCR.recognize(big, null, { rotations: false, confirm: false, target: Math.min(1800, Math.max(1200, big.width)) });
+          const ocr2 = await window.OCR.recognize(big, null, { rotations: false, confirm: false });
           if (ocr2 && ocr2.fields && !__stale()) applyOcrFields(ocr2.fields, ocr2.confidence, true);
         } catch (e) {}
       }
@@ -11268,11 +11339,15 @@
             /* ٢) بار: 4GB | 128GB — الأول رام والتاني سعة */
             m = /(\d{1,4})\s*(?:GB|G)\s*[|/]\s*(\d{1,4})\s*(?:GB|G)/.exec(t);
             if (m) return { sto: m[2], ram: m[1], shape: 'bar' };
-            /* ٣) إنفينكس: 64+4 B — الأول سعة والتاني رام */
+            /* ٣) إنفينكس: 64+4 B — الأول سعة والتاني رام.
+               v10.547 (مدخلات مباشرة ٢٩/١٢): «64+4Bh» و«256+8Bd» بدون مسافة كانوا بيترفضوا. */
+            m = /(\d{1,4})\s*\+\s*(\d{1,2})\s*B[dh]\b/.exec(t);
+            if (m) return { sto: m[1], ram: m[2], shape: 'plus' };
             m = /(\d{1,4})\s*\+\s*(\d{1,2})\s*[A-Z]?[a-z]?/.exec(t);
             if (m) return { sto: m[1], ram: m[2], shape: 'plus' };
             /* ٤) سعة صريحة لوحدها — رام مش من رقم سايب */
-            const gbs = t.match(/\d{1,4}\s*(?:GB|TB)\b/g) || [];
+            /* v10.547: الـOCR بيقرا B كـR — «64GR» سعة صحيحة. G[BR] مقبول. */
+            const gbs = t.match(/\d{1,4}\s*(?:G[BR]|TB)\b/g) || [];
             if (gbs.length === 1) return { sto: (gbs[0].match(/\d{1,4}/) || [''])[0], ram: '', shape: 'gb' };
             if (gbs.length >= 2) return { sto: '', ram: '', shape: 'ambiguous' };
             return { sto: '', ram: '', shape: '' };
@@ -11521,7 +11596,7 @@
             attempts.push({ tag: bd.tag, len: tA.length, lines: lines, fields: nf, long: long });
             if (long || !tA) continue;
             const score = nf * 10 + (lines <= 2 ? 3 : 0) - tA.length / 120 + (bd.bonus || 0);
-            if (!best || score > best.score) best = { score: score, tag: bd.tag, y0: bd.y0, hh: hh, tA: tA, pA: pA, nf: nf };
+            if (!best || score > best.score) best = { score: score, tag: bd.tag, y0: bd.y0, hh: hh, tA: tA, pA: pA, nf: nf, rot: (oA && oA.rot) || 0 };
           }
           if (best && best.pA) {
             const pA = best.pA;
@@ -11543,6 +11618,8 @@
           } catch (e) {}
           dlog('label_anchor_ocr', { crop: bd ? [Math.round(nw * fA), Math.round(bd.hh * fA)] : null, band_tag: bd ? bd.tag : 'none',
             y: bd ? bd.y0 : null, factor: +fA.toFixed(2), textLen: bd ? bd.tA.length : 0,
+            /* REG-200: الدوران اللي كسب + السعة اللي parse رفضها (storageReview) */
+            rot: (bd && bd.rot) || 0, storageReview: (bd && bd.pA && bd.pA.storageReview) || '',
             label_text: bd ? String(bd.tA).slice(0, 300) : '',
             band: bd ? { yFrac: +(bd.y0 / nh).toFixed(3), hFrac: +(bd.hh / nh).toFixed(3) } : null,
             attempts: attempts,
@@ -11555,7 +11632,8 @@
         const iph3 = /iphone|ipad|apple/i.test(String(ff.model || '') + ' ' + String(state.draft.code || ''));
         if (ff.storage && !state.draft.storage) setDraftField('storage', String(ff.storage));
         if (ff.ram && !state.draft.ram && !iph3) setDraftField('ram', String(ff.ram));
-        dlog('whole_fields', { ram: ff.ram || '', storage: ff.storage || '', imei1: !!ff.imei1, imei2: !!ff.imei2, serial: !!ff.serial });
+        /* REG-200: rot/rotWin = القراية اللي الدوران كسبها (النص المستقيم بيتبدل) — storageReview/ramReview = القيمة اللي parse رفضها من الوايت-ليست */
+        dlog('whole_fields', { ram: ff.ram || '', storage: ff.storage || '', imei1: !!ff.imei1, imei2: !!ff.imei2, serial: !!ff.serial, rot: (res && res.rot) || 0, rotWin: (res && res.rotWin) || [], storageReview: ff.storageReview || '', ramReview: ff.ramReview || '' });
       /* v10.502: تفكيك زمن القراءة بالمراحل */
       try { dlog('whole_stages', { total: Date.now() - __t0, timedOut: timedOut, lastStep: __lastStep, stages: (res && res.stages) || null, partialFields: Object.keys(__partial || {}).filter((k) => __partial[k]), codes: (codes || []).length }); } catch (e) {}
       } catch (e) {}
@@ -12265,6 +12343,7 @@
     if (!id) {
       id = 'web' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
       localStorage.setItem('dl.deviceId', id);
+      try { rememberDeviceId(id); } catch (e) {}
     }
     return id;
   }
@@ -12367,6 +12446,14 @@
       last: localStorage.getItem('dl.lastSync') || '',
       deviceId: deviceId()
     };
+  }
+
+  /* v10.543 (توسيع REG-161): اسم اللي بيرفع. dl.savedBy هو اسم الجهاز وقت الإعداد،
+     ولو المتصفح نضيف والرقم السري هو اللي دخل، الاسم موجود عند العضو مش عند الجهاز. */
+  function pushOwner() {
+    try { const c = syncCfg(); if (c && String(c.name || '').trim()) return String(c.name).trim(); } catch (e) {}
+    try { const m = myMember(); if (m && String(m.name || '').trim()) return String(m.name).trim(); } catch (e) {}
+    return '';
   }
 
   function toPushRec(d) {
@@ -12617,7 +12704,7 @@
   }
 
   async function postPush(code, cfg, batch) {
-    const payload = JSON.stringify({ deviceId: cfg.deviceId, owner: cfg.name || '', records: batch });
+    const payload = JSON.stringify({ deviceId: cfg.deviceId, owner: pushOwner(), records: batch });
     const packed = await gzipBody(payload);
     let res = null;
     if (packed) {
@@ -12653,6 +12740,7 @@
        المقبول/المكرر بس. rejected/forbidden/skipped تفضل في الطابور. */
     const okIds = new Set();
     const badIds = new Set();
+    const reasons = {};
     let dupImei = false;
     const results = Array.isArray(out && out.results) ? out.results : null;
     if (results) {
@@ -12663,7 +12751,7 @@
         const why = String((r && (r.error || r.reason || r.code)) || '').toLowerCase();
         if (why.indexOf('duplicate_imei') >= 0) dupImei = true;
         if (st === 'accepted' || st === 'duplicate') okIds.add(rid);
-        else badIds.add(rid);
+        else { badIds.add(rid); reasons[rid] = why || st || 'rejected'; }
       });
       /* v10.493: رفض السيرفر بسبب IMEI مكرر — رسالة واضحة للمستخدم مش صمت */
       if (dupImei) { try { toast(T('imeiDupWarn'), true); } catch (e) {} try { cover('push_dup_imei', {}); } catch (e) {} }
@@ -12671,9 +12759,9 @@
       /* سيرفر قديم من غير results: نصدّق العدّاد بس لو غطّى الدفعة كلها */
       const acc = Number(out && out.accepted) || 0;
       if (acc >= batch.length) batch.forEach((r) => okIds.add(r.id));
-      else batch.forEach((r) => badIds.add(r.id));
+      else batch.forEach((r) => { badIds.add(r.id); reasons[r.id] = String((out && (out.error || out.reason)) || 'not_accepted'); });
     }
-    return { accepted: Number(out.accepted) || 0, okIds: okIds, badIds: badIds, ids: batch.map(r => r.id), dups: pushDups(out, batch) };
+    return { accepted: Number(out.accepted) || 0, okIds: okIds, badIds: badIds, ids: batch.map(r => r.id), dups: pushDups(out, batch), http: res.status, reasons: reasons, why: String((out && (out.error || out.status || out.reason)) || '') };
   }
 
   /* السيرفر ممكن يقول «مكرر» بأكتر من شكل — بنلمّهم كلهم في مكان واحد */
@@ -12696,6 +12784,20 @@
 
   async function pushDirty(code, cfg, opts) {
     const suppressDupNote = !!(opts && opts.silentDup);
+    /* v10.543 (توسيع REG-161): السجل اللي اتسجل قبل الدخول مالوش اسم. بنكمّله من العضو
+       الحالي **قبل** الرفع، ويتحفظ، عشان مايفضلش «سجّله: غير معروف» للأبد. */
+    try {
+      const __own = pushOwner();
+      const __mm = myMember();
+      for (const d of state.devices) {
+        if (!d.dirty) continue;
+        let __ch = false;
+        if (!String(d.savedBy || '').trim() && __own) { d.savedBy = __own; __ch = true; }
+        if (!d.memberId && __mm && __mm.memberId) { d.memberId = __mm.memberId; __ch = true; }
+        if (__ch) { try { await DB.update(d); } catch (e) {} }
+      }
+      try { dlog('push_owner', { owner: __own || null, member: (__mm && __mm.memberId) || null }); } catch (e) {}
+    } catch (e) {}
     const recs = state.devices.filter(d => d.dirty).map(toPushRec)
       .concat(tombs().filter(t => t.dirty).map(t => ({ id: t.id, updatedAt: Number(t.updatedAt) || Date.now(), deleted: true })));
     let accepted = 0, i = 0, dupTotal = 0;
@@ -12709,23 +12811,49 @@
         bytes += size;
         i++;
       }
-      const out = await postPush(code, cfg, batch);
+      /* v10.543: كل دفعة بتسيب علامة — قبل كده كان daily_report بس، وفشل الرفع مكانش بيتشخص */
+      let out = null;
+      try { out = await postPush(code, cfg, batch); }
+      catch (e) {
+        try { dlog('push_result', { n: batch.length, accepted: 0, rejected: batch.length, dup: 0, http: (e && e.status) || null, why: String((e && (e.code || e.message)) || 'error').slice(0, 60) }); } catch (er) {}
+        throw e;
+      }
       accepted += out.accepted;
       const ids = new Set(out.okIds || []);
       const badIds = out.badIds || new Set();
       const dups = out.dups || new Set();
       for (const d of state.devices) {
-        if (ids.has(d.id) && d.dirty) { d.dirty = false; await DB.update(d); }
+        if (ids.has(d.id) && d.dirty) { d.dirty = false; if (d.pushError) d.pushError = ''; await DB.update(d); }
       }
       /* v10.315: الـtombstone يتشال بس لما معرّفه يرجع accepted/duplicate */
       setTombs(tombs().filter(t => !ids.has(t.id)));
       if (badIds.size) {
         state.pushPending = true;
-        try { dlog('push_not_accepted', { n: badIds.size }); } catch (e) {}
+        /* v10.541 (بلاغ المراجع): السيرفر رفض الرفع والمستخدم مكانش بيتقاله حاجة —
+           الشريط بيقول «مستني رفع» بس مش بيقول «مرفوض». دلوقتي: سبب مكتوب على السجل
+           + رسالة واضحة للمستخدم + علامة فيها السبب. */
+        let __why = '';
+        try {
+          const __reasons = out.reasons || {};
+          for (const d of state.devices) {
+            if (!badIds.has(d.id)) continue;
+            const __r = String(__reasons[d.id] || out.why || 'rejected');
+            if (!__why) __why = __r;
+            d.pushError = __r;
+            try { await DB.update(d); } catch (e) {}
+          }
+        } catch (e) {}
+        try { dlog('push_not_accepted', { n: badIds.size, why: __why || null }); } catch (e) {}
+        try { dlog('push_result', { n: batch.length, accepted: out.accepted || 0, rejected: badIds.size, dup: dups.size, http: out.http || null, why: __why || null }); } catch (e) {}
+        try { toast(T('pushRejected'), true); } catch (e) {}
+      } else {
+        try { dlog('push_result', { n: batch.length, accepted: out.accepted || 0, rejected: 0, dup: dups.size, http: out.http || null, why: null }); } catch (e) {}
       }
       dupTotal += dups.size;
     }
     if (dupTotal && !suppressDupNote) { try { toast(T('dupAlready')); } catch (e) {} }
+    /* v10.543: حجم الطابور بعد الرفع — الرقم اللي بيقول إن فيه سجلات لسه مستنية */
+    try { dlog('queue_size', { dirty: (state.devices || []).filter(d => d.dirty).length, tombs: tombs().filter(t => t.dirty).length, pending: !!state.pushPending }); } catch (e) {}
     return accepted;
   }
 
@@ -14768,6 +14896,7 @@
 
   function ownerTab() {
     const t = state.ownerTab || localStorage.getItem('dl.ownerTab') || 'overview';
+    if (t === 'devices' && devApprovalOn()) return 'devices';
     return OWNER_TABS.indexOf(t) >= 0 ? t : 'overview';
   }
 
@@ -14791,16 +14920,18 @@
 
   function ownerSegHtml() {
     const reqN = (state.admin.requests || []).length;
-    const labels = { overview: 'ownOverview', branches: 'ownBranches', members: 'ownMembers', reports: 'ownReports', log: 'ownLog', tools: 'ownTools' };
+    const labels = { overview: 'ownOverview', branches: 'ownBranches', members: 'ownMembers', reports: 'ownReports', log: 'ownLog', tools: 'ownTools', devices: 'ownDevices' };
     setTimeout(() => {
       try {
         const on = document.querySelector('#adminBody .oseg .on');
         if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
       } catch (e) {}
     }, 60);
-    return '<div class="oseg">' + OWNER_TABS.map(t =>
+    const __tabs = devApprovalOn() ? OWNER_TABS.concat(['devices']) : OWNER_TABS;
+    return '<div class="oseg">' + __tabs.map(t =>
       '<button type="button" class="' + (ownerTab() === t ? 'on' : '') + '" data-otab="' + t + '">' +
-      esc(T(labels[t])) + (t === 'members' && reqN ? ' <b class="obadge">' + num(reqN) + '</b>' : '') + '</button>').join('') + '</div>';
+      esc(T(labels[t] || t)) + (t === 'members' && reqN ? ' <b class="obadge">' + num(reqN) + '</b>' : '') +
+      (t === 'devices' && state.admin.pending ? ' <b class="obadge">' + num(state.admin.pending.count || 0) + '</b>' : '') + '</button>').join('') + '</div>';
   }
 
   function ownerOverviewHtml() {
@@ -14850,6 +14981,7 @@
 
   function ownerPanelHtml() {
     const t = ownerTab();
+    if (t === 'devices' && devApprovalOn()) return pendingDevicesHtml();
     if (t === 'overview') return ownerOverviewHtml();
     if (t === 'branches') return brOwnerCardHtml();
     if (t === 'members') return ownerMembersHtml();
@@ -15063,6 +15195,40 @@
       renderAdmin();
     }));
     const t = ownerTab();
+    if (t === 'devices' && devApprovalOn()) {
+      const say = (m, bad) => devSay(m, bad);
+      if (!state.admin.pending) loadPendingDevices();
+      $$('#adminBody [data-devapprove]').forEach(b => b.addEventListener('click', async () => {
+        const id = b.dataset.devapprove; if (!id) return;
+        b.disabled = true; say(T('admSaving'));
+        try {
+          const out = await adminCall('/admin/devices/approve', { deviceIds: [id] });
+          const sk = (out && out.skipped) || [];
+          try { dlog('dev_approve', { id: id, skipped: sk.length }); } catch (e) {}
+          say(sk.length ? T('devSkipped') + ': ' + sk.map(x => (x.reason || x.error || '')).join(' · ') : T('devApproveDone'), !!sk.length);
+          state.admin.pending = null; loadPendingDevices(true);
+        } catch (e) { say(T('admErrGeneric') + ' · ' + String((e && (e.code || e.message)) || ''), true); b.disabled = false; }
+      }));
+      $$('#adminBody [data-devreject]').forEach(b => b.addEventListener('click', () => {
+        const box = document.getElementById('devrej-' + b.dataset.devreject);
+        if (box) { box.hidden = !box.hidden; const i = box.querySelector('input'); if (i && !box.hidden) i.focus(); }
+      }));
+      $$('#adminBody [data-devconfirm]').forEach(b => b.addEventListener('click', async () => {
+        const id = b.dataset.devconfirm; const box = document.getElementById('devrej-' + id);
+        const inp = box && box.querySelector('input');
+        const reason = ((inp && inp.value) || '').trim();
+        if (!reason) { say(T('devRejectReason'), true); if (inp) inp.focus(); return; }
+        b.disabled = true; say(T('admSaving'));
+        try {
+          const out = await adminCall('/admin/devices/reject', { deviceIds: [id], reason: reason });
+          const sk = (out && out.skipped) || [];
+          try { dlog('dev_reject', { id: id, skipped: sk.length, reasonLen: reason.length }); } catch (e) {}
+          say(sk.length ? T('devSkipped') + ': ' + sk.map(x => (x.reason || x.error || '')).join(' · ') : T('devRejectDone'), !!sk.length);
+          state.admin.pending = null; loadPendingDevices(true);
+        } catch (e) { say(T('admErrGeneric') + ' · ' + String((e && (e.code || e.message)) || ''), true); b.disabled = false; }
+      }));
+      return;
+    }
     if (t === 'overview') {
       loadOwnerActivity();
       /* الأرقام تتحدث في مكانها — ممنوع إعادة رسم كاملة (كانت بتعمل لوب) */
@@ -15112,6 +15278,69 @@
         startPreview('branch', 'head', id, (br && (br.name || br.branchId)) || id);
       });
     }
+  }
+
+  /* ================= v10.546 (REG-212): اعتماد الأجهزة المعلّقة — ورا علم =================
+     العلم: localStorage dl.devApproval = '1'. العقد v79:
+     GET /admin/devices/pending {count, devices[]} · POST /admin/devices/approve {deviceIds}
+     POST /admin/devices/reject {deviceIds, reason} والرد فيه skipped بسبب كل صف ماتعملش.
+     السيرفر لوحده بيفك الحجب ويقرن العضو ويوقف الجهاز القديم — الواجهة مش بتعمل أي حاجة من دي. */
+  function devApprovalOn() {
+    try {
+      if (localStorage.getItem('dl.devApproval') === '1') return true;
+      /* v10.546: تشغيل من رابط لاختبار عضو QA (?devApproval=1) — من غير كونسول */
+      if (/[?&]devApproval=1(&|$)/.test(String(location.search || ''))) { localStorage.setItem('dl.devApproval', '1'); return true; }
+    } catch (e) {}
+    return false;
+  }
+
+  async function loadPendingDevices(force) {
+    if (!devApprovalOn()) return;
+    if (state.admin.pending && !force) return;
+    try {
+      const out = await adminCall('/admin/devices/pending');
+      const list = (out && (out.devices || out.items)) || [];
+      state.admin.pending = { count: Number(out && out.count) || list.length, devices: list };
+      try { dlog('dev_pending', { count: state.admin.pending.count, n: list.length }); } catch (e) {}
+    } catch (e) {
+      state.admin.pending = { count: 0, devices: [], err: String((e && (e.code || e.message)) || 'err').slice(0, 40) };
+      try { dlog('dev_pending_fail', { err: state.admin.pending.err }); } catch (e2) {}
+    }
+    try { renderAdmin(); } catch (e) {}
+  }
+
+  /* v10.546: نتيجة الموافقة/الرفض لازم تفضل ظاهرة بعد إعادة تحميل القايمة — كانت بتتمسح */
+  function devSay(m, bad) {
+    state.admin.devMsg = { m: m || '', bad: !!bad };
+    const st = $('#devStat');
+    if (st) { st.hidden = !m; st.className = 'admstat' + (bad ? ' bad' : ''); st.textContent = m || ''; }
+  }
+
+  function pendingDevicesHtml() {
+    const p = state.admin.pending || null;
+    const list = (p && p.devices) || [];
+    let html = '<div class="ocard"><h3>' + esc(T('devPendingTitle')) + (p ? ' · ' + num(p.count) : '') + '</h3>' +
+      '<div class="soon" style="margin:0 0 10px">' + esc(T('devPendingNote')) + '</div>';
+    if (p && p.err) html += '<div class="admstat bad">' + esc(T('devPendingFail')) + ' · <span dir="ltr">' + esc(p.err) + '</span></div>';
+    if (!p) html += '<div class="soon">' + esc(T('admLoading')) + '</div>';
+    if (p && !p.err && !list.length) html += '<div class="soon">' + esc(T('devPendingEmpty')) + '</div>';
+    list.forEach((d) => {
+      const di = d.deviceInfo || {};
+      const info = [di.model || di.platform || '', di.os || ''].filter(Boolean).join(' ');
+      const id = esc(d.deviceId || '');
+      html += '<div class="reqrow"><div><b>' + esc(d.memberName || T('memberNoName')) +
+        (d.employeeCode ? ' · <span dir="ltr">' + esc(d.employeeCode) + '</span>' : '') + '</b>' +
+        '<span>' + esc([info, d.requestedAt ? ago(d.requestedAt) : '', d.lastSeen ? T('devLastSeen') + ' ' + ago(d.lastSeen) : ''].filter(Boolean).join(' · ')) + '</span></div>' +
+        '<div class="setacts">' +
+        (d.canApprove !== false ? '<button class="setact mini" data-devapprove="' + id + '" type="button"><span>' + esc(T('devApprove')) + '</span></button>' : '') +
+        (d.canReject !== false ? '<button class="setact mini" data-devreject="' + id + '" type="button"><span>' + esc(T('devReject')) + '</span></button>' : '') +
+        '</div></div>' +
+        '<div class="devrej" id="devrej-' + id + '" hidden>' +
+        '<input type="text" maxlength="120" placeholder="' + esc(T('devRejectReason')) + '">' +
+        '<button class="setact mini" data-devconfirm="' + id + '" type="button"><span>' + esc(T('devRejectConfirm')) + '</span></button></div>';
+    });
+    const dm = state.admin.devMsg || {};
+    return html + '<div class="admstat' + (dm.bad ? ' bad' : '') + '" id="devStat"' + (dm.m ? '' : ' hidden') + '>' + esc(dm.m || '') + '</div></div>';
   }
 
   function renderAdmin() {
@@ -16203,6 +16432,7 @@
       localStorage.removeItem('dl.member');
       localStorage.removeItem('dl.deviceToken');
       try { setDeviceLinked(false); } catch (e) {}
+      try { rememberDeviceId(localStorage.getItem('dl.deviceId')); } catch (e) {}   /* v10.540: قبل المسح */
       localStorage.removeItem('dl.deviceId');
       localStorage.removeItem('dl.needCode');
       localStorage.setItem('dl.joinState', '');
@@ -16549,12 +16779,14 @@
     const who = info && (info.name || info.branchName)
       ? '<div class="lockedname" style="margin-bottom:8px"><b>' + esc(info.name || '') + '</b><span>' + esc(info.branchName || '') + '</span></div>'
       : '';
-    return '<div class="card" id="teamGate"><div class="card-title">' + esc(setting ? T('pinCreateTitle') : T('pinEnterTitle')) + '</div>' +
+    /* v10.542 (بند ٢١١): خانات الرقم السري مخفية افتراضيًا، والإظهار بزر صريح. */
+    return '<div class="card" id="teamGate"><div class="card-title pintitle"><span>' + esc(setting ? T('pinCreateTitle') : T('pinEnterTitle')) + '</span>' +
+      '<button type="button" class="pineye" id="gatePinEye" aria-pressed="false">' + esc(T('pinShow')) + '</button></div>' +
       '<div class="soon">' + esc(setting ? T('pinCreateNote') : T('pinEnterNote')) + '</div>' + who +
       '<div class="mfield" style="margin-top:10px"><label>' + esc(setting ? T('pinNew') : T('pinLabel')) + '</label>' +
-      '<input id="gatePin" type="tel" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="6" placeholder="••••"></div>' +
+      '<input id="gatePin" type="password" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="6" placeholder="••••"></div>' +
       (setting ? '<div class="mfield"><label>' + esc(T('pinConfirm')) + '</label>' +
-        '<input id="gatePin2" type="tel" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="6" placeholder="••••"></div>' : '') +
+        '<input id="gatePin2" type="password" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="6" placeholder="••••"></div>' : '') +
       '<div class="admstat" id="gateStat" hidden></div>' +
       '<button class="btn primary" id="gatePinGo" type="button"><span>' + esc(setting ? T('pinSave') : T('pinEnterGo')) + '</span></button>' +
       '<button class="btn ghost" id="gateBack" type="button"><span>' + esc(T('pinBack')) + '</span></button>' +
@@ -16571,6 +16803,15 @@
     if (go) go.addEventListener('click', gatePinSubmit);
     const bk = $('#gateBack');
     if (bk) bk.addEventListener('click', () => { gateCtx = null; renderTeamScreen(); });
+    /* v10.542 (بند ٢١١): الإظهار بزر صريح — الافتراضي مخفي */
+    const geye = $('#gatePinEye');
+    if (geye) geye.addEventListener('click', () => {
+      const on = geye.getAttribute('aria-pressed') !== 'true';
+      geye.setAttribute('aria-pressed', on ? 'true' : 'false');
+      geye.textContent = on ? T('pinHide') : T('pinShow');
+      ['gatePin', 'gatePin2'].forEach((id) => { const el = $('#' + id); if (el) el.type = on ? 'text' : 'password'; });
+      try { dlog('pin_eye', { on: on }); } catch (e) {}
+    });
     const pin = $('#gatePin');
     if (pin) {
       pin.focus();
@@ -16583,6 +16824,8 @@
     const st = String((d && (d.status || d.error)) || '').trim();
     const left = d && Number(d.attemptsLeft);
     if (st === 'pin_required') return (d && d.pinSet === false) ? T('pinNeedSet') : T('pinNeedEnter');
+    /* v10.546 (REG-212): pending_approval مكنش له حالة هنا، فالدالة كانت ترجّع '' والشاشة تفضل ساكتة */
+    if (st === 'pending_approval' || st === 'pending') return T('joinPending');
     if (st === 'code_claimed') return T('codeClaimedMsg');
     if (st === 'bad_pin') return T('pinLen');
     if (st === 'weak_pin') {
@@ -16647,6 +16890,13 @@
     const pin2 = ((pin2El && pin2El.value) || '').replace(/\D/g, '');
     if (!/^\d{4,6}$/.test(pin)) { gateStatSay(T('pinLen'), true); if (pinEl) pinEl.focus(); return; }
     if (gateCtx && gateCtx.setting && pin !== pin2) { gateStatSay(T('pinMismatch'), true); if (pin2El) pin2El.focus(); return; }
+    /* v10.542 (بند ٢١٠): شاشة «اعمل رقم سري» بلا كود موظف = نداء بلا هوية، والسيرفر بيرد
+       pin_required للأبد والشاشة تفضل ساكتة. لازم تتقال قبل ما النداء يروح. */
+    if (gateCtx && gateCtx.setting && !String((gateCtx && gateCtx.code) || '').trim()) {
+      gateStatSay(T('pinNeedCodeFirst'), true);
+      try { dlog('pin_submit_blocked', { why: 'no_code' }); } catch (e) {}
+      return;
+    }
     gateStatSay(T('admSaving'));
     const btn = $('#gatePinGo'); if (btn) btn.disabled = true;
     try {
@@ -16660,11 +16910,31 @@
         body: JSON.stringify({ employeeCode: (gateCtx && gateCtx.code) || '', pin: pin, deviceId: deviceId(), deviceToken: deviceToken(), deviceInfo: deviceInfo() })
       });
       let d = null; try { d = await res.json(); } catch (e) {}
+      /* v10.542: كل محاولة رقم سري تتسجل — عشان «الطلب راح من غير PIN» يبقى مقيس */
+      try { dlog('pin_submit', { setting: !!(gateCtx && gateCtx.setting), hasCode: !!(gateCtx && gateCtx.code), http: res.status, status: (d && (d.status || d.error)) || null, pinSet: (d && d.pinSet !== undefined ? d.pinSet : null) }); } catch (e) {}
       if (d && (d.pinRequired || d.status === 'pin_required' || d.error === 'pin_required')) {
+        const wasSetting = !!(gateCtx && gateCtx.setting);
         const setting = d.pinSet === false;
-        if (setting !== !!(gateCtx && gateCtx.setting)) { renderGatePin(setting, gateCtx && gateCtx.info); return; }
-        gateStatSay(T('pinWrong'), true);
+        if (setting !== wasSetting) {
+          /* الحالة اتغيّرت عند السيرفر: نرسم الشاشة الصح **وبعدها** الرسالة — الرسم بيمسحها */
+          renderGatePin(setting, gateCtx && gateCtx.info);
+          if (d.pinSet === true) gateStatSay(T('pinSavedEnter'));
+          else gateStatSay(entryStatusMsg(d) || T('pinWrong'), true);
+          return;
+        }
+        /* نفس الحالة: الرقم مش مقبول — السبب من السيرفر، وممنوع شاشة ساكتة */
+        gateStatSay(entryStatusMsg(d) || T('pinWrong'), true);
         if (btn) btn.disabled = false;
+        return;
+      }
+      /* v10.546 (REG-212): الانتظار بيتعامل **قبل** ok:false — وإلا العضو الجديد بياخد شاشة ساكتة */
+      if (d && (d.status === 'pending_approval' || d.pending === true || d.status === 'pending')) {
+        try { setJoinPending(true); } catch (e) {}
+        joinState = 'pending';
+        try { startJoinPoll(); } catch (e) {}
+        try { renderTeamScreen(); } catch (e) {}
+        gateStatSay(T('joinPendingMsg'), true);
+        try { dlog('pin_pending', { http: res.status, status: d.status || null }); } catch (e) {}
         return;
       }
       if (d && d.ok === false) { gateStatSay(entryStatusMsg(d), true); if (btn) btn.disabled = false; return; }
@@ -16719,6 +16989,20 @@
         return;
       }
       if (d && d.ok === false) { gateStatSay(entryStatusMsg(d), true); return; }
+      /* v10.539 (بند ١٢٨): السيرفر بقى يرد 428 لـpin_required و403 لـpending_approval.
+         القرار لازم يبقى من body.status قبل `!res.ok`، وإلا العضو الجديد بيشوف شاشة خطأ
+         بدل شاشة الانتظار. */
+      try { dlog('enter.status', { http: res.status, status: (d && (d.status || d.error)) || null, pinSet: (d && d.pinSet !== undefined ? d.pinSet : null) }); } catch (e) {}
+      if (d && (d.status === 'pending_approval' || d.pending === true || d.status === 'pending')) {
+        try { setJoinPending(true); } catch (e) {}
+        joinState = 'pending';
+        try { startJoinPoll(); } catch (e) {}
+        try { renderTeamScreen(); } catch (e) {}
+        try { joinStatus(T('joinPending'), false); } catch (e) {}
+        try { toast(T('joinPending')); } catch (e) {}
+        try { dlog('gate_pending', { code: code.slice(0, 4) + '***', http: res.status }); } catch (e) {}
+        return;
+      }
       if (!res.ok) { gateStatSay(pinErrorMsg(res.status, d), true); return; }
       /* v10.525n: الجهاز الجديد بيرجع pending من السيرفر لحد ما رئيس القسم يوافق.
          المسار ده كان بيعتبره دخول ناجح، فالعضو بيتحط والمزامنة تفشل 403 —
@@ -16739,7 +17023,9 @@
         renderGatePin(true, gateCtx.info);
         return;
       }
-      setMember({ memberId: d.memberId, name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', ownerMember: d.ownerMember === true || d.isOwner === true, branchId: d.branchId || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
+      /* v10.542 (بند ٢١٠): الكود لازم يتخزن هنا كمان — finishEnter كانت بتخزنه وده لأ،
+         فأي شاشة رقم سري بعد كده كانت بتفتح بكود فاضي. */
+      setMember({ memberId: d.memberId, empCode: d.employeeCode || code, name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', ownerMember: d.ownerMember === true || d.isOwner === true, branchId: d.branchId || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
       setJoinPending(false);
       state.teamTab = isHeadMember(myMember()) ? 'admin' : 'team';
       try { localStorage.setItem('dl.teamTab', state.teamTab); } catch (e) {}
@@ -16763,7 +17049,9 @@
     try {
       const setting = !!(d && d.pinSet === false);
       const info = { name: (d && d.name) || (myMember() && myMember().name) || '', branchName: (d && d.branchName) || (myMember() && myMember().branchName) || '', memberId: (d && d.memberId) || (myMember() && myMember().memberId) || '' };
-      const code = (d && (d.employeeCode || d.code)) || (myMember() && myMember().employeeCode) || '';
+      /* v10.542 (بند ٢١٠): الكود محفوظ في empCode — القراءة من employeeCode كانت بترجّع
+         فاضي، فشاشة الرقم السري كانت بتفتح بكود فاضي وكل حفظ بيروح بلا هوية. */
+      const code = (d && (d.employeeCode || d.code)) || myCode() || '';
       gateCtx = { code: code, setting: setting, info: info };
       state.teamTab = 'team';
       try { localStorage.setItem('dl.teamTab', 'team'); } catch (e) {}

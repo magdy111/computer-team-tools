@@ -1,23 +1,23 @@
 {
- "version": "v10.539",
- "sha256": "02c54914ba30ffb6a109ac1c37b9051da7d2b13b5180dc525a8edcf04affb470",
- "size": 6463677,
+ "version": "v10.547",
+ "sha256": "4b19bdbb89e87935cdcdf86ca1e6375bf943d8f11ee66838059b18f384cc1ef1",
+ "size": 6480738,
  "count": 74,
  "files": [
   {
    "path": "PERMANENT-ITEMS.md",
-   "size": 39067,
-   "sha256": "e914cff4b459cb450e7dba451e9ffdc72ae20728e3c9aefbc90aa2766fcd3b97"
+   "size": 46001,
+   "sha256": "ce878b2c4428cafb1bb9cc08bca0499bfef51145910b2c29ce346ca8cccc892d"
   },
   {
    "path": "app-version.json",
-   "size": 71,
-   "sha256": "c5c5bcb66ab74fccb2eca2100f2bc0f0c1c116d7c77e8cf1778da8774b14198c"
+   "size": 156,
+   "sha256": "43c019db28c303246817105242f8866042f207d3340fd58c88a7221ebe1f2b04"
   },
   {
    "path": "assets/patch.json",
-   "size": 3701,
-   "sha256": "e85a3fc7deb97f311b25cf3355268497b78346d162f6a1bbc9e76e3adebdeddd"
+   "size": 3703,
+   "sha256": "558ff82220252e3d8fd557ac48d18abc301967ac4855838c27ab5a8c6622c835"
   },
   {
    "path": "brands/apple.json",
@@ -202,17 +202,17 @@
   {
    "path": "index.html",
    "size": 44309,
-   "sha256": "346779f925d20a2c9bf1fc5f273d974d5f0371f6be5bdd7b124637454019c6c4"
+   "sha256": "3a607ff60b523b86645b146dfe9e88369bb2a97c43b1182c23b014ed76df5794"
   },
   {
    "path": "js/app.js",
-   "size": 1180500,
-   "sha256": "463a290b112f5eb0103b94a44dd928abeb23107d188258086fb5f98f8fe3ef86"
+   "size": 1202419,
+   "sha256": "aa33e0767cf841aa9b4faff73ab5cce745afd5ff0db19f5738acb64bb08e7317"
   },
   {
    "path": "js/app.js.orig",
-   "size": 1173692,
-   "sha256": "a596e7cb5f64645e7d9dd88fe3be5bc134de1c765249e091e71c01c96bf311a8"
+   "size": 1201590,
+   "sha256": "d7e58cb0528de8f3cf26cbd4e3367c025f9b31cfdd09d02e6770782c5b31cbc4"
   },
   {
    "path": "js/bcworker.js",
@@ -231,8 +231,8 @@
   },
   {
    "path": "js/i18n.js",
-   "size": 145928,
-   "sha256": "5b309571ad6dc85281660e0b91d8bc2e5b61884b158e686cf48c934fa007de84"
+   "size": 148458,
+   "sha256": "921315bf8a7868e4df7ce7c87f5d3b207753a544d7c440b7db3f48080343d136"
   },
   {
    "path": "js/i18n.js.orig",
