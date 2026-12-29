@@ -9691,7 +9691,11 @@
     const breathe = () => new Promise((r) => setTimeout(r, 0));
     /* v10.210: مهلة ٣ ثواني لأي OCR — الجهاز البطيء مايعلّقش التحليل */
     const ocrT = (cv, opt) => Promise.race([
-      window.OCR.recognize(cv, null, opt).catch(() => null),
+      window.OCR.recognize(cv, null, opt).then((r) => {
+        /* REG-200: الدوران لما بيكسب بيحل محل نص القراية المستقيمة بالكامل (ocr.js:1046) — بنسجل الزاوية عشان اللوج يفرّق بين «اتقريت غلط» و«اتقريت بس الدوران شالها» */
+        try { if (r && r.rot) { out.rot = r.rot; out.rotWin = (out.rotWin || []).concat([r.rot]); } } catch (e) {}
+        return r;
+      }).catch(() => null),
       new Promise((r) => setTimeout(() => r(null), 3000))
     ]);
     /* v10.265: قراءة أولى للملصق كامل مكبّر — لما رقمين IMEI تحت بعض في ملصق مزحوم،
@@ -11545,7 +11549,7 @@
             attempts.push({ tag: bd.tag, len: tA.length, lines: lines, fields: nf, long: long });
             if (long || !tA) continue;
             const score = nf * 10 + (lines <= 2 ? 3 : 0) - tA.length / 120 + (bd.bonus || 0);
-            if (!best || score > best.score) best = { score: score, tag: bd.tag, y0: bd.y0, hh: hh, tA: tA, pA: pA, nf: nf };
+            if (!best || score > best.score) best = { score: score, tag: bd.tag, y0: bd.y0, hh: hh, tA: tA, pA: pA, nf: nf, rot: (oA && oA.rot) || 0 };
           }
           if (best && best.pA) {
             const pA = best.pA;
@@ -11567,6 +11571,8 @@
           } catch (e) {}
           dlog('label_anchor_ocr', { crop: bd ? [Math.round(nw * fA), Math.round(bd.hh * fA)] : null, band_tag: bd ? bd.tag : 'none',
             y: bd ? bd.y0 : null, factor: +fA.toFixed(2), textLen: bd ? bd.tA.length : 0,
+            /* REG-200: الدوران اللي كسب + السعة اللي parse رفضها (storageReview) */
+            rot: (bd && bd.rot) || 0, storageReview: (bd && bd.pA && bd.pA.storageReview) || '',
             label_text: bd ? String(bd.tA).slice(0, 300) : '',
             band: bd ? { yFrac: +(bd.y0 / nh).toFixed(3), hFrac: +(bd.hh / nh).toFixed(3) } : null,
             attempts: attempts,
@@ -11579,7 +11585,8 @@
         const iph3 = /iphone|ipad|apple/i.test(String(ff.model || '') + ' ' + String(state.draft.code || ''));
         if (ff.storage && !state.draft.storage) setDraftField('storage', String(ff.storage));
         if (ff.ram && !state.draft.ram && !iph3) setDraftField('ram', String(ff.ram));
-        dlog('whole_fields', { ram: ff.ram || '', storage: ff.storage || '', imei1: !!ff.imei1, imei2: !!ff.imei2, serial: !!ff.serial });
+        /* REG-200: rot/rotWin = القراية اللي الدوران كسبها (النص المستقيم بيتبدل) — storageReview/ramReview = القيمة اللي parse رفضها من الوايت-ليست */
+        dlog('whole_fields', { ram: ff.ram || '', storage: ff.storage || '', imei1: !!ff.imei1, imei2: !!ff.imei2, serial: !!ff.serial, rot: (res && res.rot) || 0, rotWin: (res && res.rotWin) || [], storageReview: ff.storageReview || '', ramReview: ff.ramReview || '' });
       /* v10.502: تفكيك زمن القراءة بالمراحل */
       try { dlog('whole_stages', { total: Date.now() - __t0, timedOut: timedOut, lastStep: __lastStep, stages: (res && res.stages) || null, partialFields: Object.keys(__partial || {}).filter((k) => __partial[k]), codes: (codes || []).length }); } catch (e) {}
       } catch (e) {}
@@ -16587,12 +16594,14 @@
     const who = info && (info.name || info.branchName)
       ? '<div class="lockedname" style="margin-bottom:8px"><b>' + esc(info.name || '') + '</b><span>' + esc(info.branchName || '') + '</span></div>'
       : '';
-    return '<div class="card" id="teamGate"><div class="card-title">' + esc(setting ? T('pinCreateTitle') : T('pinEnterTitle')) + '</div>' +
+    /* v10.542 (بند ٢١١): خانات الرقم السري مخفية افتراضيًا، والإظهار بزر صريح. */
+    return '<div class="card" id="teamGate"><div class="card-title pintitle"><span>' + esc(setting ? T('pinCreateTitle') : T('pinEnterTitle')) + '</span>' +
+      '<button type="button" class="pineye" id="gatePinEye" aria-pressed="false">' + esc(T('pinShow')) + '</button></div>' +
       '<div class="soon">' + esc(setting ? T('pinCreateNote') : T('pinEnterNote')) + '</div>' + who +
       '<div class="mfield" style="margin-top:10px"><label>' + esc(setting ? T('pinNew') : T('pinLabel')) + '</label>' +
-      '<input id="gatePin" type="tel" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="6" placeholder="••••"></div>' +
+      '<input id="gatePin" type="password" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="6" placeholder="••••"></div>' +
       (setting ? '<div class="mfield"><label>' + esc(T('pinConfirm')) + '</label>' +
-        '<input id="gatePin2" type="tel" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="6" placeholder="••••"></div>' : '') +
+        '<input id="gatePin2" type="password" inputmode="numeric" autocomplete="off" dir="ltr" maxlength="6" placeholder="••••"></div>' : '') +
       '<div class="admstat" id="gateStat" hidden></div>' +
       '<button class="btn primary" id="gatePinGo" type="button"><span>' + esc(setting ? T('pinSave') : T('pinEnterGo')) + '</span></button>' +
       '<button class="btn ghost" id="gateBack" type="button"><span>' + esc(T('pinBack')) + '</span></button>' +
@@ -16609,6 +16618,15 @@
     if (go) go.addEventListener('click', gatePinSubmit);
     const bk = $('#gateBack');
     if (bk) bk.addEventListener('click', () => { gateCtx = null; renderTeamScreen(); });
+    /* v10.542 (بند ٢١١): الإظهار بزر صريح — الافتراضي مخفي */
+    const geye = $('#gatePinEye');
+    if (geye) geye.addEventListener('click', () => {
+      const on = geye.getAttribute('aria-pressed') !== 'true';
+      geye.setAttribute('aria-pressed', on ? 'true' : 'false');
+      geye.textContent = on ? T('pinHide') : T('pinShow');
+      ['gatePin', 'gatePin2'].forEach((id) => { const el = $('#' + id); if (el) el.type = on ? 'text' : 'password'; });
+      try { dlog('pin_eye', { on: on }); } catch (e) {}
+    });
     const pin = $('#gatePin');
     if (pin) {
       pin.focus();
@@ -16685,6 +16703,13 @@
     const pin2 = ((pin2El && pin2El.value) || '').replace(/\D/g, '');
     if (!/^\d{4,6}$/.test(pin)) { gateStatSay(T('pinLen'), true); if (pinEl) pinEl.focus(); return; }
     if (gateCtx && gateCtx.setting && pin !== pin2) { gateStatSay(T('pinMismatch'), true); if (pin2El) pin2El.focus(); return; }
+    /* v10.542 (بند ٢١٠): شاشة «اعمل رقم سري» بلا كود موظف = نداء بلا هوية، والسيرفر بيرد
+       pin_required للأبد والشاشة تفضل ساكتة. لازم تتقال قبل ما النداء يروح. */
+    if (gateCtx && gateCtx.setting && !String((gateCtx && gateCtx.code) || '').trim()) {
+      gateStatSay(T('pinNeedCodeFirst'), true);
+      try { dlog('pin_submit_blocked', { why: 'no_code' }); } catch (e) {}
+      return;
+    }
     gateStatSay(T('admSaving'));
     const btn = $('#gatePinGo'); if (btn) btn.disabled = true;
     try {
@@ -16698,10 +16723,20 @@
         body: JSON.stringify({ employeeCode: (gateCtx && gateCtx.code) || '', pin: pin, deviceId: deviceId(), deviceToken: deviceToken(), deviceInfo: deviceInfo() })
       });
       let d = null; try { d = await res.json(); } catch (e) {}
+      /* v10.542: كل محاولة رقم سري تتسجل — عشان «الطلب راح من غير PIN» يبقى مقيس */
+      try { dlog('pin_submit', { setting: !!(gateCtx && gateCtx.setting), hasCode: !!(gateCtx && gateCtx.code), http: res.status, status: (d && (d.status || d.error)) || null, pinSet: (d && d.pinSet !== undefined ? d.pinSet : null) }); } catch (e) {}
       if (d && (d.pinRequired || d.status === 'pin_required' || d.error === 'pin_required')) {
+        const wasSetting = !!(gateCtx && gateCtx.setting);
         const setting = d.pinSet === false;
-        if (setting !== !!(gateCtx && gateCtx.setting)) { renderGatePin(setting, gateCtx && gateCtx.info); return; }
-        gateStatSay(T('pinWrong'), true);
+        if (setting !== wasSetting) {
+          /* الحالة اتغيّرت عند السيرفر: نرسم الشاشة الصح **وبعدها** الرسالة — الرسم بيمسحها */
+          renderGatePin(setting, gateCtx && gateCtx.info);
+          if (d.pinSet === true) gateStatSay(T('pinSavedEnter'));
+          else gateStatSay(entryStatusMsg(d) || T('pinWrong'), true);
+          return;
+        }
+        /* نفس الحالة: الرقم مش مقبول — السبب من السيرفر، وممنوع شاشة ساكتة */
+        gateStatSay(entryStatusMsg(d) || T('pinWrong'), true);
         if (btn) btn.disabled = false;
         return;
       }
@@ -16791,7 +16826,9 @@
         renderGatePin(true, gateCtx.info);
         return;
       }
-      setMember({ memberId: d.memberId, name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', ownerMember: d.ownerMember === true || d.isOwner === true, branchId: d.branchId || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
+      /* v10.542 (بند ٢١٠): الكود لازم يتخزن هنا كمان — finishEnter كانت بتخزنه وده لأ،
+         فأي شاشة رقم سري بعد كده كانت بتفتح بكود فاضي. */
+      setMember({ memberId: d.memberId, empCode: d.employeeCode || code, name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', ownerMember: d.ownerMember === true || d.isOwner === true, branchId: d.branchId || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
       setJoinPending(false);
       state.teamTab = isHeadMember(myMember()) ? 'admin' : 'team';
       try { localStorage.setItem('dl.teamTab', state.teamTab); } catch (e) {}
@@ -16815,7 +16852,9 @@
     try {
       const setting = !!(d && d.pinSet === false);
       const info = { name: (d && d.name) || (myMember() && myMember().name) || '', branchName: (d && d.branchName) || (myMember() && myMember().branchName) || '', memberId: (d && d.memberId) || (myMember() && myMember().memberId) || '' };
-      const code = (d && (d.employeeCode || d.code)) || (myMember() && myMember().employeeCode) || '';
+      /* v10.542 (بند ٢١٠): الكود محفوظ في empCode — القراءة من employeeCode كانت بترجّع
+         فاضي، فشاشة الرقم السري كانت بتفتح بكود فاضي وكل حفظ بيروح بلا هوية. */
+      const code = (d && (d.employeeCode || d.code)) || myCode() || '';
       gateCtx = { code: code, setting: setting, info: info };
       state.teamTab = 'team';
       try { localStorage.setItem('dl.teamTab', 'team'); } catch (e) {}
