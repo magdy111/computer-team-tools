@@ -2718,3 +2718,8 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   #screen-scan .chip,#screen-scan small,#screen-scan .cnt-badge,#screen-scan .note{font-size:12px !important}
   #screen-scan .brand-text h1{font-size:24px !important}
 }
+
+/* v10.588: الحقل الفاضي يبان فاضي بوضوح (مش مستطيل كبير صامت) */
+@media (max-width:400px){
+  .field > input:placeholder-shown{background:rgba(255,255,255,.02);border-style:dashed}
+}
