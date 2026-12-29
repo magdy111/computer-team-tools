@@ -1279,6 +1279,11 @@ body.pv-on .topbar{top:52px}
 /* v10.523: القيمة ممنوع تتخفي في الكاميرا — الشيبس كانت بتوري «؟» بس والقيمة موجودة في الماركب.
    والاسم الطويل بيلف سطر تاني بدل ما يتقص. */
 .camfull .camchips .cc{padding:5px 10px;font-size:12px;border-radius:12px;white-space:normal;max-width:min(46vw,220px)}
+/* v10.530b (بند ١٥٠): القيمة الطويلة بتتقصّ بـ«…» على سطر واحد — مش بتتكسر حرف ورا حرف.
+   الشريحة سقفها سطرين (٤٤px)، واللي جنبها نفس الارتفاع والنص من فوق. */
+.camchips .cc .v{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.camchips .cc{max-height:44px;align-items:flex-start}
+@media (max-width:430px){.camchips .cc{min-width:120px}}
 .camfull .camchips .cc .v{display:inline;white-space:normal;word-break:break-word;text-align:start}
 .camfull .camchips .cc.empty{opacity:.55}
 /* v10.99d: صف حالات الحقول يلف بدل ما يتقطع */
@@ -2530,3 +2535,26 @@ input[type="search"]::-webkit-search-decoration{-webkit-appearance:none;appearan
   border:1px solid rgba(61,200,100,.35);color:#3DC864;display:inline-flex;align-items:center;justify-content:center;padding:0}
 .zoommark svg{width:16px;height:16px}
 .field{position:relative}
+
+/* v10.530b: «مش متأكد» سطر لوحده فوق سبب الكتالوج — نصّين للحقل الواحد */
+.chipsnote .muu{display:block;font-weight:800;color:#FFC94A;margin-bottom:2px}
+.chipsnote>div{display:block}
+
+/* v10.530d: السامبل لازم يبان سامبل — مايل وباهت، والقيمة الحقيقية عادية.
+   الفريق قرا «Galaxy A57» و«256|12» و«أزرق» كأنها بيانات في فورم فاضي. */
+.field input::placeholder,.field textarea::placeholder{font-style:italic !important;font-weight:400 !important;color:#6B7C8C !important;opacity:1 !important;letter-spacing:.2px}
+.field.filled input::placeholder{color:#3f4b55 !important}
+html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
+/* v10.530d: السامبل بتاع السعة «256|12» — الخط المايل كان بيخلي الشرايط «|» تبان «/»،
+   والسامبل لازم يوري الفاصل الحقيقي. الخانة دي بس بخط عادي. */
+.field input#fSR::placeholder,.field input#fStorage::placeholder,.field input#fRam::placeholder{font-style:normal !important}
+
+/* v10.530h (بلوكر التجميد): رقم IMEI الـ15 كان بيتقصّر بنقط («350782 283338…») — عضو
+   بيقارن الرقم بالعلبة مش قادر يشوف آخر ٣ أرقام. الخانات الرقمية بقت بلا نقاط:
+   خط أصغر ومسافات أضيق بدل القص، ولو لسه مش داخل بتلف على سطرين مش بتتقص. */
+.field input#fImei1,.field input#fImei2,.field input#fSerial,.field input#fBarcode{
+  text-overflow:clip !important;letter-spacing:0 !important;font-size:13.5px !important;font-weight:600
+}
+@media(max-width:390px){
+  .field input#fImei1,.field input#fImei2,.field input#fSerial,.field input#fBarcode{font-size:12.5px !important}
+}

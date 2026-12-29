@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.529';
+  const APP_VERSION = 'v10.530';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -690,19 +690,23 @@
     /* كل نص ثابت بيتبع اللغة: الـplaceholder وعناوين الأزرار المخفية */
     const setPh = (sel, val) => { const el = $(sel); if (el) el.setAttribute('placeholder', val); };
     const setAria = (sel, val) => { const el = $(sel); if (el) el.setAttribute('aria-label', val); };
-    /* v10.311: الخانة الفاضية بتعرض سامبل بخط خفيف يوضح شكل القيمة — مفيش جُمل */
+    /* v10.311: الخانة الفاضية بتعرض سامبل بخط خفيف يوضح شكل القيمة — مفيش جُمل
+       v10.530d: فريق التصميم قرا السامبلز (Galaxy A57 / 256|12 / أزرق) كأنها بيانات
+       في فورم فاضي. الحل: كل سامبل بيبدأ بـ«مثال:» ومكتوب مايل وباهت، فمستحيل يتقرا قيمة. */
     const enUI = (I18N.lang === 'en');
-    setPh('#fName', 'Galaxy A57');
-    /* v10.314: سامبل مقنّع — أول ٣ خانات بس والباقي X عشان محدش يستخدمه كرقم حقيقي */
-    setPh('#fImei1', '351XXXXXXXXXXXX');
-    setPh('#fImei2', '352XXXXXXXXXXXX');
-    setPh('#fSerial', 'R58XXXXXXXX');
-    setPh('#fColour', enUI ? 'Blue' : 'أزرق');
-    setPh('#fCode', 'SM-A576B');
-    setPh('#fBarcode', '880XXXXXXXXXX');
-    setPh('#fSR', '256|12');
-    setPh('#fStorage', '256');
-    setPh('#fRam', '12');
+    /* v10.530g (بلوكر التجميد): أي سامبل («Galaxy A57» / «256|12» / «أزرق») اتقرا كأنه بيانات.
+       القرار: مفيش سامبلز خالص. كل خانة فاضية بتقول «لم يتم التعرف» وخلاص. */
+    const empty = T('notCaught');
+    setPh('#fName', empty);
+    setPh('#fImei1', empty);
+    setPh('#fImei2', empty);
+    setPh('#fSerial', empty);
+    setPh('#fColour', empty);
+    setPh('#fCode', empty);
+    setPh('#fBarcode', empty);
+    setPh('#fSR', empty);
+    setPh('#fStorage', empty);
+    setPh('#fRam', empty);
     setAria('#fStorage', T('phStorage'));
     setAria('#fRam', T('phRam'));
     setPh('#search', T('phSearchList'));
@@ -2012,7 +2016,11 @@
     el.innerHTML = rows.map(r => {
       const conf = r.k === 'name' ? nameConfidence() : null;
       let unsure = (state.unsure && state.unsure[r.k]) || (conf && conf.level === 'conflict');
-      let val = r.k === 'storage' ? (d.storage || d.ram) : d[r.k];
+      /* v10.530c: شريحة السعة كانت بتعرض «256» بس والرام بيتوه، والصف بيقول 256|8.
+         بقت تعرض الاتنين موسومين: «256 جيجا · 8 رام». */
+      let val = r.k === 'storage'
+        ? [d.storage ? String(d.storage) + ' ' + (isArUI() ? 'جيجا' : 'GB') : '', d.ram ? String(d.ram) + ' ' + (isArUI() ? 'رام' : 'RAM') : ''].filter(Boolean).join(' · ')
+        : d[r.k];
       /* نفس قواعد الكارت بالظبط: IMEI لازم Luhn، والسيريل الملتبس «مش متأكد»، وفئة غلط تبقى برتقالي */
       /* v10.295: رقم مش سليم مايتخبّاش — بيتعرض بعلامة «مش متأكد» عشان المستخدم يراجعه */
       if (r.k === 'imei1' || r.k === 'imei2') {
@@ -3618,9 +3626,17 @@
     el.hidden = !list.length;
     const note = $('#colourNote');
     if (note) {
-      /* v10.262: الموديل اللي له ألوان موثّقة = الشيبس بتغني عن الملاحظة (مش رسالة «مفيش قايمة») */
-      note.hidden = exact;
-      note.textContent = exact ? '' : T('colourUnknown');
+      /* v10.262: الموديل اللي له ألوان موثّقة = الشيبس بتغني عن الملاحظة (مش رسالة «مفيش قايمة»)
+         v10.530b: نصّين للحقل بدل نص واحد — اللون اللي جاي من الكود بياخد سطره،
+         و«اللون غير معروف» بيفضل لوحده في سطر تاني بدل ما يغطي على الأول. */
+      const nParts = [];
+      try {
+        const derived = !!(state.colourFromCode || (state.draft && state.draft.colourDerived));
+        if (derived && String(state.draft.colour || '').trim()) nParts.push(T('colourFromCodeNote'));
+      } catch (e) {}
+      if (!exact) nParts.push(T('colourUnknown'));
+      note.hidden = !nParts.length;
+      note.innerHTML = nParts.map((t) => '<div>' + esc(t) + '</div>').join('');
     }
     const mu = $('#modelUnknown');
     if (mu) {
@@ -3653,7 +3669,9 @@
         const sug = (function () { try { return nearestCode(code) || ''; } catch (e) { return ''; } })();
         let sugName = '';
         if (sug) { try { const hit = modelFromCode(sug); sugName = (typeof hit === 'string' ? hit : ((hit && (hit.name || hit.model)) || '')) || ''; } catch (e) {} }
-        mu.innerHTML = esc(T('codeUnknownNote', { c: code })) + (sug && sug.toUpperCase() !== code.toUpperCase()
+        /* v10.530b: نصّين — «مش متأكد» في سطر، وسبب الكتالوج في سطر تحته.
+           قبل كده السبب كان بيغطي على العلامة، والعلامة كانت بتغطي على السبب. */
+        mu.innerHTML = '<div class="muu">' + esc(T('unsure')) + '</div>' + esc(T('codeUnknownNote', { c: code })) + (sug && sug.toUpperCase() !== code.toUpperCase()
           ? ' <button type="button" class="sugbtn" data-sug="' + esc(sug) + '">' + esc(T('useSug')) + ' <b dir="ltr">' + esc(sug) + '</b>' + (sugName ? ' — ' + esc(sugName) : '') + '</button>'
           : '');
         if (!mu.dataset.wired) {
@@ -4015,17 +4033,26 @@
   function draftEmpty(d) {
     return !d || !Object.keys(FIELD_IDS).some((k) => String((d || {})[k] || '').trim());
   }
+  /* v10.530f (بلوكر التجميد): درافت محفوظ كان بيرجع لوحده على شاشة فاضية، من غير أي علامة،
+     وزرار الحفظ أخضر جاهز — عضو يفتح التطبيق يلاقي جهاز ويحفظه على إنه العلبة اللي في إيده.
+     القرار: الدرافت مبقى يترجع خالص. الحفظ التلقائي بيتمسح، وأي مفتاح قديم بيتشال عند الفتح. */
   function draftAutosave() {
     clearTimeout(draftT);
-    draftT = setTimeout(() => {
-      try {
-        if (state.editId || draftEmpty(state.draft)) localStorage.removeItem(DRAFT_KEY);
-        else localStorage.setItem(DRAFT_KEY, JSON.stringify(state.draft));
-      } catch (e) {}
-    }, 300);
+    try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
   }
   function draftClear() { try { clearTimeout(draftT); localStorage.removeItem(DRAFT_KEY); } catch (e) {} }
   function draftRestore() {
+    /* v10.530f: ممنوع رجوع درافت قديم — بيتشال وبيتسجل، والشاشة بتفتح فاضية */
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (raw) {
+        localStorage.removeItem(DRAFT_KEY);
+        try { dlog('draft_discarded', { bytes: String(raw).length }); } catch (e) {}
+      }
+    } catch (e) {}
+    return false;
+  }
+  function draftRestoreOld() {
     try {
       const raw = localStorage.getItem(DRAFT_KEY);
       if (!raw) return false;
@@ -4600,6 +4627,35 @@
       if (el) el.value = d[k] || '';
     });
     refreshFields();
+  }
+
+  /* v10.530e (بج ٥٢٩ اللي الفريق لقاه): قراية جديدة = صفحة بيضا.
+     المسح كان بيكتب بس الحقول اللي اتقرت، والحقول اللي القراية ماملاتهاش كانت بتفضل
+     قيم الجهاز اللي قبلها — فعلبة ريلمي RMX3938 طلعت بكود إنفينكس X6879 ورام ٨ ولون أحمر
+     من علبة اتقرت قبلها في نفس الجلسة. ممنوع أي قيمة من جهاز تظهر على جهاز تاني. */
+  function beginNewRead(why) {
+    try {
+      if (state.editId) return;   /* في وضع تعديل سجل محفوظ: ممنوع نمسح حاجة */
+      const d = state.draft || (state.draft = {});
+      Object.keys(FIELD_IDS).forEach((k) => { d[k] = ''; const el = $(FIELD_IDS[k]); if (el) el.value = ''; });
+      state.unsure = {}; state.paths = {}; state.barcodeImei = {}; state.readFields = {}; state.ocrRaw = {};
+      state.learnSrc = {}; state.suggestName = '';
+      state.serialFromBarcode = false; state.imei2FromOcr = false; state.fromBarcode = false;
+      state.colourFromCode = false; state.colourFromCodeVal = ''; state.colourFixed = null;
+      state.codeFixedFrom = ''; state._codeSeen = []; state.serialVotesTop = 0;
+      state.dupBlock = false; state.forceDup = false; state.rereadManual = null;
+      try { livePreview = null; } catch (e) {}
+      try { liveUnsafe = {}; } catch (e) {}
+      try { liveImeiVotes = { imei1: {}, imei2: {} }; liveLabelPair = null; } catch (e) {}
+      try { lastCodesPos = []; readPasses = []; } catch (e) {}
+      try { const mu = $('#modelUnknown'); if (mu) { mu.textContent = ''; mu.hidden = true; } } catch (e) {}
+      try { const n = $('#imei2Note'); if (n) { n.textContent = ''; n.hidden = true; } } catch (e) {}
+      try { const sg = $('#suggestBox'); if (sg) sg.hidden = true; } catch (e) {}
+      try { dlog('new_read_clear', { why: why || '' }); } catch (e) {}
+      try { refreshFields(); } catch (e) {}
+      try { renderFieldChips(); } catch (e) {}
+      try { renderChips(); } catch (e) {}
+    } catch (e) {}
   }
 
   function clearDraft() {
@@ -6959,6 +7015,8 @@
   }
   function openCrop(file) {
     if (!file) return;
+    /* v10.530e: صورة جديدة = جهاز جديد — الحالة بتتفضّى قبل أي قراية */
+    try { beginNewRead('pick'); } catch (e) {}
     /* v10.523u: مسار الصور مالوش أي علاقة بالكاميرا — لا إذن ولا تشغيل */
     try { state.camAllowed = false; } catch (e) {}
     /* v10.523t: أي دخول لشاشة القص يوقف بث الكاميرا — مفيش كاميرا شغالة ورى صورة من المعرض */
@@ -15104,10 +15162,18 @@
     if (Date.now() - lastReqNotify < 60000) return;
     lastReqNotify = Date.now();
     try {
-      if (window.Notification && Notification.permission === 'granted') {
-        const top = (state.admin.requests || [])[0] || {};
-        const nm = top.requestedName || '';
-        new Notification(T('reqNotifTitle'), { body: nm ? T('reqNotifBody', { n: n, name: nm }) : T('reqNotifBodyNoName', { n: n }), tag: 'dl-req' });
+      const top = (state.admin.requests || [])[0] || {};
+      const nm = top.requestedName || '';
+      const body = nm ? T('reqNotifBody', { n: n, name: nm }) : T('reqNotifBodyNoName', { n: n });
+      /* v10.530a: جوه تطبيق أندرويد الويب فيو مابيدعمش Notification خالص — الجسر
+         DeviceLogShell.notify هو اللي بيوصل. الجسر أولًا، والويب بعده. */
+      let bridged = false;
+      try {
+        const sh = window.DeviceLogShell || window.DeviceLogNative;
+        if (sh && typeof sh.notify === 'function') { sh.notify(T('reqNotifTitle'), body); bridged = true; }
+      } catch (e) { bridged = false; }
+      if (!bridged && window.Notification && Notification.permission === 'granted') {
+        new Notification(T('reqNotifTitle'), { body: body, tag: 'dl-req' });
       }
     } catch (e) {}
   }
@@ -17737,6 +17803,8 @@
       try { const tg = $('#camToggle'); if (tg) { tg.classList.add('busy'); tg.setAttribute('aria-busy', 'true'); } } catch (e) {}
       showLabelBox(null);
       clearHint();
+      /* v10.530e: تصوير جديد = جهاز جديد — ممنوع تفضل قيمة الجهاز اللي قبله في أي حقل */
+      try { beginNewRead('shot'); } catch (e) {}
       const setStep = (k) => { try { el.textContent = T(k); } catch (e) {} };
       try {
         // ١) صورة ثابتة بأقصى دقة متاحة — v10.173: قفل فوكس + ٤ لقطات وناخد الأوضح
@@ -19963,23 +20031,21 @@
       state.brInviteInfo = res || null;
       state.brInviteNone = !!(res && (res.hasInvite === false || res.active === false));
     } catch (e) { state.brInvite = ''; state.brInviteInfo = null; }
-    const el = $('#brInviteUrl');
-    if (el) el.textContent = state.brInvite || (state.brInviteNone ? T('brInviteNoActive') : T('brInviteNotReady'));
-    const meta = $('#brInviteMeta');
-    if (meta) meta.textContent = inviteMetaText(state.brInviteInfo);
+    state.brInviteLoaded = true;
+    try { paintBrInvite(); } catch (e) {}
     return state.brInvite;
   }
 
   async function brRotateInvite() {
-    if (!window.confirm(T('brInviteRotateAsk'))) return;
+    /* لو مفيش لينك شغال، الزرار معناه «اعمل لينك» — مش «جدّد» — فمفيش سؤال تفويت */
+    if (state.brInvite && !window.confirm(T('brInviteRotateAsk'))) return;
     try {
       const res = await adminCall('/admin/branch/invite', {});
       state.brInvite = inviteLinkFrom(res);
       state.brInviteInfo = res || null;
-      const el = $('#brInviteUrl');
-      if (el) el.textContent = state.brInvite || T('brInviteNotReady');
-      const meta = $('#brInviteMeta');
-      if (meta) meta.textContent = inviteMetaText(state.brInviteInfo);
+      state.brInviteNone = !state.brInvite;
+      state.brInviteLoaded = true;
+      try { paintBrInvite(); } catch (e) {}
       toast(T('brInviteRotated'));
     } catch (e) { toast(adminErrMsg(e), true); }
   }
@@ -19991,10 +20057,9 @@
       await adminCall('/admin/branch/invite/revoke' + (brId ? '?branch=' + encodeURIComponent(brId) : ''), {});
       state.brInvite = '';
       state.brInviteInfo = null;
-      const el = $('#brInviteUrl');
-      if (el) el.textContent = T('brInviteNone');
-      const meta = $('#brInviteMeta');
-      if (meta) meta.textContent = '';
+      state.brInviteNone = true;
+      state.brInviteLoaded = true;
+      try { paintBrInvite(); } catch (e) {}
       toast(T('brInviteRevoked'));
     } catch (e) { toast(adminErrMsg(e), true); }
   }
@@ -20008,8 +20073,27 @@
   function brInviteCardHtml() {
     if (!canAddMembers()) return '';
     return '<div class="card" id="brInviteCard"><div class="card-title">' + esc(T('brInviteTitle')) + '</div>' +
-      '<div class="invlink" id="brInviteUrl">—</div>' +
-      '<div class="invmeta" id="brInviteMeta"></div>' +
+      '<div id="brInviteBody"></div></div>';
+  }
+
+  /* v10.530c: الكارت بيترسم على حسب وجود لينك فعلي.
+     مفيش لينك = مفيش «نسخ» ولا «ابعته للتيم» ولا «إلغاء»، ومفيش سطر
+     «٠ من ٣٠ استخدام · ينتهي ٢٨/١٢/٢٠٢٦» للينك مش موجود. زرار واحد بس: اعمل لينك. */
+  function paintBrInvite() {
+    const body = $('#brInviteBody');
+    if (!body) return;
+    const link = String(state.brInvite || '').trim();
+    if (!link) {
+      const msg = state.brInviteLoaded ? (state.brInviteNone ? T('brInviteNone') : T('brInviteNotReady')) : '…';
+      body.innerHTML = '<div class="invlink" id="brInviteUrl">' + esc(msg) + '</div>' +
+        '<div class="drow" style="margin-top:10px">' +
+        '<button class="btn primary" id="brInvRotate" type="button" style="flex:1"><span>' + esc(T('brInviteCreate')) + '</span></button>' +
+        '</div>';
+      return;
+    }
+    const meta = inviteMetaText(state.brInviteInfo);
+    body.innerHTML = '<div class="invlink" id="brInviteUrl">' + esc(link) + '</div>' +
+      (meta ? '<div class="invmeta" id="brInviteMeta">' + esc(meta) + '</div>' : '') +
       '<div class="drow" style="margin-top:10px">' +
       '<button class="btn ghost" id="brInvCopy" type="button" style="flex:1"><span>' + esc(T('copyCode')) + '</span></button>' +
       '<button class="btn primary" id="brInvShare" type="button" style="flex:1.4"><svg width="16" height="16"><use href="#i-send"/></svg><span>' + esc(T('brInviteShare')) + '</span></button>' +
@@ -20017,26 +20101,36 @@
       '<div class="drow" style="margin-top:8px">' +
       '<button class="btn ghost" id="brInvRotate" type="button" style="flex:1"><span>' + esc(T('brInviteRotate')) + '</span></button>' +
       '<button class="btn ghost" id="brInvRevoke" type="button" style="flex:1;color:#FF8A8A"><span>' + esc(T('brInviteRevoke')) + '</span></button>' +
-      '</div></div>';
+      '</div>';
+  }
+
+  async function brInvCopy() {
+    if (!state.brInvite) return;
+    try { await navigator.clipboard.writeText(state.brInvite); toast(T('shareCopied')); } catch (e) { window.prompt(T('copyCode'), state.brInvite); }
+  }
+  async function brInvShare() {
+    if (!state.brInvite) return;
+    if (navigator.share) { try { await navigator.share({ text: state.brInvite }); } catch (e) {} }
+    else { try { await navigator.clipboard.writeText(state.brInvite); toast(T('shareCopied')); } catch (e) {} }
   }
 
   function wireBrInvite() {
-    const cp = $('#brInvCopy');
-    if (cp) cp.addEventListener('click', async () => {
-      if (!state.brInvite) return;
-      try { await navigator.clipboard.writeText(state.brInvite); toast(T('shareCopied')); } catch (e) { window.prompt(T('copyCode'), state.brInvite); }
-    });
-    const sh = $('#brInvShare');
-    if (sh) sh.addEventListener('click', async () => {
-      if (!state.brInvite) return;
-      if (navigator.share) { try { await navigator.share({ text: state.brInvite }); } catch (e) {} }
-      else { try { await navigator.clipboard.writeText(state.brInvite); toast(T('shareCopied')); } catch (e) {} }
-    });
-    const ro = $('#brInvRotate');
-    if (ro) ro.addEventListener('click', brRotateInvite);
-    const rv = $('#brInvRevoke');
-    if (rv) rv.addEventListener('click', brRevokeInvite);
-    if ($('#brInviteCard')) brLoadInvite();
+    /* v10.530c: تفويض واحد على الكارت — الكارت بيترسم تاني بعد كل تحميل،
+       فاللينك المباشر على الزرار كان بيضيع. */
+    const card = $('#brInviteCard');
+    if (card && !card.dataset.wired) {
+      card.dataset.wired = '1';
+      card.addEventListener('click', (ev) => {
+        const b = ev.target.closest('button');
+        if (!b) return;
+        if (b.id === 'brInvCopy') brInvCopy();
+        else if (b.id === 'brInvShare') brInvShare();
+        else if (b.id === 'brInvRotate') brRotateInvite();
+        else if (b.id === 'brInvRevoke') brRevokeInvite();
+      });
+    }
+    paintBrInvite();
+    if (card) brLoadInvite();
   }
 
   function wireBrRenameSheet() {
@@ -21010,10 +21104,12 @@
       try { document.querySelectorAll('.hlp').forEach((b) => { b.textContent = en ? '?' : '؟'; }); } catch (e) {}
       try { const dl = document.getElementById('camDevLbl'); if (dl) dl.textContent = devLabel(); } catch (e) {}
       try { const bl = document.getElementById('btnLang'); if (bl) bl.textContent = en ? 'EN' : 'ع'; } catch (e) {}
+      /* v10.530a: زرار «صحّح» كان عربي في الواجهة الإنجليزية */
+      try { const fc = document.getElementById('btnFixColour'); if (fc) { fc.textContent = T('fixColour'); fc.setAttribute('aria-label', T('fixColourAria')); } } catch (e) {}
       document.documentElement.setAttribute('lang', (I18N && I18N.lang) === 'en' ? 'en' : 'ar');
       document.documentElement.setAttribute('dir', (I18N && I18N.lang) === 'en' ? 'ltr' : 'rtl');
     } catch (e) {}
   }
 
-  window.__app = { ago, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES };
+  window.__app = { ago, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead };
 })();

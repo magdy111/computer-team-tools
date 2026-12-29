@@ -1,18 +1,18 @@
 {
- "assetsVersion": 10280,
- "minAssetsVersion": 10280,
- "appVersion": "v10.280",
- "generatedAt": "2026-12-28T07:23:19Z",
+ "assetsVersion": 10295,
+ "minAssetsVersion": 10295,
+ "appVersion": "v10.295",
+ "generatedAt": "2026-12-28T09:28:24Z",
  "patch": {
-  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10280.zip",
-  "size": 479848,
-  "sha256": "bf9e5c93ec4f50d8d4396eb0a46b3446bc21a96769b3e0736b49b235075976cd"
+  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10295.zip",
+  "size": 490705,
+  "sha256": "55a7d915343ad31d0693879b52aeb16042d6b693acecfbad916c66372119e351"
  },
  "files": [
   {
    "path": "app-version.json",
-   "sha256": "3230ab009621220a941d4c3c104821cd16dd29c6b311350655a7c0d339f7bdae",
-   "size": 54
+   "sha256": "b1e7451bce03aed64c2801b8b0d0f04f511bf5b5d80daad7c1dff3ee1e76824f",
+   "size": 55
   },
   {
    "path": "catalog/phones.json",
@@ -26,8 +26,8 @@
   },
   {
    "path": "css/app.css",
-   "sha256": "fc581125dad098be2e5548709a5c876ae4f67e37d6762f4bb521d68c558a4e72",
-   "size": 151381
+   "sha256": "cb92337bcb36d7394410b7f0d2f11d84c0c6eb8d58fb851f7b3c51a5735b0b83",
+   "size": 153819
   },
   {
    "path": "css/fonts.css",
@@ -46,8 +46,8 @@
   },
   {
    "path": "js/app.js",
-   "sha256": "5e0670f29526444800e85b2c897621051a153716fdef20f286e80d7f6b1a86df",
-   "size": 783325
+   "sha256": "c5560a8b850645d522bf4e12e31dcc94970074e8022969faa59d304bbfc54b74",
+   "size": 812538
   },
   {
    "path": "js/bcworker.js",
@@ -76,13 +76,13 @@
   },
   {
    "path": "js/ocr.js",
-   "sha256": "08f4a7293531b672f7d5af7f84df6afc27c92913a132a561f5e27542f71b4c8d",
-   "size": 42497
+   "sha256": "11344c362e7122fcfe026834efec2b41e74024345939164334d48710a4f609fe",
+   "size": 49047
   },
   {
    "path": "js/scan.js",
-   "sha256": "e3a8ad159fd9087aa375f1621a81de9abb69c11c0891d21c8fa9a08c1b658fb9",
-   "size": 47199
+   "sha256": "8a0a170446bca4131e696bd2275da047e3786db4886d54fab7408caa568d1539",
+   "size": 48826
   },
   {
    "path": "js/xlsx.js",
@@ -91,7 +91,7 @@
   },
   {
    "path": "sw.js",
-   "sha256": "d604dbc27313c0d3fbfc1df22db371cacac38ba487536e3d493391cc50d09c00",
+   "sha256": "01d6c102760f80cc76f8231d218a3970598621e70929ac386a3c164805c490ce",
    "size": 4871
   },
   {

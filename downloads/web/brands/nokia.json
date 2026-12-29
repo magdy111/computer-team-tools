@@ -1,0 +1,34 @@
+{
+ "id": "nokia",
+ "name": {
+  "ar": "نوكيا",
+  "en": "Nokia"
+ },
+ "aliases": [
+  "nokia"
+ ],
+ "codePatterns": [
+  "^TA-\\d{4}$"
+ ],
+ "nameLine": "^nokia\\b",
+ "memory": {
+  "sep": [
+   "|",
+   "/"
+  ],
+  "order": "ram_storage"
+ },
+ "colour": {
+  "extra": [
+   "charcoal"
+  ]
+ },
+ "label": {
+  "aspect": [
+   1.4,
+   1.9
+  ],
+  "mm": null,
+  "note": "مقاس الملصق بالمليمتر غير متوفر — بنستخدم نسبة أبعاد تقريبية"
+ }
+}
