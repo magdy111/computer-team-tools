@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.535';
+  const APP_VERSION = 'v10.536';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -11043,6 +11043,20 @@
   function readOkReport(ctx) {
     try {
       const c = ctx || {};
+      /* v10.536 (REG-17): ok مش معناها «القراية خلصت»، معناها «فيه حقول اتقرأت».
+         صفر حقول = فشل بسبب مكتوب + رسالة للمستخدم، مش ok. */
+      /* v10.536 (REG-17): «الحقول المطلوبة» مش «أي حقل». imei1 + السعة + كود الموديل
+         هي اللي الشيت محتاجها. لو واحدة ناقصة، القراية مش ناجحة — حتى لو الاسم اتقرا. */
+      const __need = ['imei1', 'storage', 'code'];
+      const __d = state.draft || {};
+      const __missing = __need.filter((k) => !String(__d[k] || '').trim());
+      if (Number(c.fields) === 0 || __missing.length) {
+        const __why = Number(c.fields) === 0 ? 'no_fields' : 'missing_required';
+        try { dlog('read.fail', { reason: __why, stage: 'done', ms: Number(c.ms) || null, mime: null, missing: __missing.join(',') }); } catch (e) {}
+        try { readFailLog(__why, { stage: 'done', ms: c.ms, path: c.path }); } catch (e) {}
+        try { if (!Number(c.fields)) toast(T('readNoFields'), true); } catch (e) {}
+        return null;
+      }
       const whys = Object.keys(UNSURE_WHY).map((k) => k + ':' + UNSURE_WHY[k]);
       const payload = {
         reason: 'ok',
