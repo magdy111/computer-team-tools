@@ -1,17 +1,17 @@
 {
- "assetsVersion": 10560,
- "minAssetsVersion": 10560,
- "appVersion": "v10.560",
- "generatedAt": "2026-12-29T17:50:52Z",
+ "assetsVersion": 10561,
+ "minAssetsVersion": 10561,
+ "appVersion": "v10.561",
+ "generatedAt": "2026-12-29T17:54:31Z",
  "patch": {
-  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10560.zip",
-  "size": 639446,
-  "sha256": "5a2cd769579c7ad2d667233986cf3152ec44c60936e651f10b2bb64dbca52b95"
+  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10561.zip",
+  "size": 640383,
+  "sha256": "a05ec1503d31835b4475ff6cbfd6039c6ceb2e8719dc1bef91faa4d25da3a565"
  },
  "files": [
   {
    "path": "app-version.json",
-   "sha256": "4ab0ea0c7137af3e79bcba573b09dbda11a0598edab801129be8ce4bf23e303c",
+   "sha256": "ea234cb0cf666385c9c4c8c2757530f815553ba71b7d60e509fd4ce0ecfd667e",
    "size": 252
   },
   {
@@ -26,8 +26,8 @@
   },
   {
    "path": "css/app.css",
-   "sha256": "156591699275bdf3909721381cf679bfe1615372b413f76db43d227d1b33bd65",
-   "size": 189331
+   "sha256": "006ace0c210d99d065d8bbc6ba35bc661f2e4e97e9d4f22b8fbc78b35ad1c286",
+   "size": 190274
   },
   {
    "path": "css/fonts.css",
@@ -36,8 +36,8 @@
   },
   {
    "path": "index.html",
-   "sha256": "79838a48815c460a05d27f7fadd3a7e734223245e68a06781a4ac61017bb73f4",
-   "size": 44309
+   "sha256": "dab6a26dfcfce7f4a37971b457373bfb1f293c60362f88703d7ec5c79d7d0a13",
+   "size": 44337
   },
   {
    "path": "ml-config.json",
@@ -46,8 +46,8 @@
   },
   {
    "path": "js/app.js",
-   "sha256": "8c05f873dd5dca215d7ea523b5ce615ea7ccd2b2c637e6fb1c69c34b652853f5",
-   "size": 1224818
+   "sha256": "95ba1061ae92c08e189d29389b1ecee895e55e890818987adcb5df89411f4cc0",
+   "size": 1227060
   },
   {
    "path": "js/bcworker.js",

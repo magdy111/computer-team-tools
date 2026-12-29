@@ -105,7 +105,7 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
       </div>
       <div class="field pick" data-f="name">
         <label for="fName" id="lName">الاسم السوقي</label>
-        <input id="fName" autocomplete="off" placeholder="لم يتم التعرف">
+        <input id="fName" autocomplete="off" placeholder="لم يتم التعرف" readonly>
         <button type="button" class="pickbtn" id="namePick" aria-label="اختر من القائمة"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
         <div class="fhint" id="hName" hidden></div>
@@ -118,19 +118,31 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
       <div class="chipsnote" id="pickHint" hidden></div>
       <div class="field" data-f="imei1">
         <label for="fImei1" id="lImei1">IMEI 1</label>
-        <input id="fImei1" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف">
+        <input id="fImei1" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف" readonly>
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
         <div class="fhint" id="hImei1" hidden></div>
       </div>
       <div class="field" data-f="imei2">
-        <label for="fImei2" id="lImei2">IMEI 2 <small>(اختياري)</small></label>
-        <input id="fImei2" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف">
+        <label for="fImei2" id="lImei2">IMEI 2</label>
+        <input id="fImei2" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف" readonly>
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
         <div class="fhint" id="hImei2" hidden></div>
       </div>
       <div class="field" data-f="serial">
         <label for="fSerial" id="lSerial">السيريال</label>
-        <input id="fSerial" class="mono" dir="ltr" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف">
+        <input id="fSerial" class="mono" dir="ltr" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف" readonly>
+        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+      </div>
+      <!-- v10.561 (أوردر مجدي ٧:٣٩): الباركود وكود الموديل بعد السيريال مباشرة،
+           و«تفاصيل» اتشال خالص — مفيش حقل إلزامي مخفي جوه قسم مطوي. -->
+      <div class="field" data-f="barcode">
+        <label for="fBarcode" id="lBarcode">الباركود</label>
+        <input id="fBarcode" class="mono" dir="ltr" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف" readonly>
+        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+      </div>
+      <div class="field" data-f="code">
+        <label for="fCode" id="lCode">كود الموديل</label>
+        <input id="fCode" dir="ltr" inputmode="text" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف" readonly>
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
       </div>
       <div class="field srfield" data-f="storage" data-f2="ram" id="srField">
@@ -155,19 +167,7 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
       <div class="chips tight" id="colourChips"></div>
       <div class="chipsnote" id="colourNote" hidden></div>
 
-      <button class="dtoggle" id="btnDetails" type="button" aria-expanded="false"><span>تفاصيل</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
-      <div class="dbody" id="detailsBody" hidden>
-        <div class="field" data-f="code">
-          <label for="fCode" id="lCode">كود الموديل</label>
-          <input id="fCode" dir="ltr" inputmode="text" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف">
-          <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
-        </div>
-        <div class="field" data-f="barcode">
-          <label for="fBarcode" id="lBarcode">الباركود</label>
-          <input id="fBarcode" class="mono" dir="ltr" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف">
-          <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
-        </div>
-      </div>
+      <!-- v10.561: «تفاصيل» اتشال خالص (مفيش حاجة جواه بعد نقل الباركود والكود) -->
     </div>
 
     <div class="note" id="imei2Note" hidden></div>
@@ -635,13 +635,13 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script defer src="js/i18n.js?v=560"></script>
-<script defer src="js/db.js?v=560"></script>
-<script defer src="js/label.js?v=560"></script>
-<script defer src="js/xlsx.js?v=560"></script>
-<script defer src="js/scan.js?v=560"></script>
-<script defer src="js/brands.js?v=560"></script>
-<script defer src="js/ocr.js?v=560"></script>
-<script defer src="js/app.js?v=560"></script>
+<script defer src="js/i18n.js?v=561"></script>
+<script defer src="js/db.js?v=561"></script>
+<script defer src="js/label.js?v=561"></script>
+<script defer src="js/xlsx.js?v=561"></script>
+<script defer src="js/scan.js?v=561"></script>
+<script defer src="js/brands.js?v=561"></script>
+<script defer src="js/ocr.js?v=561"></script>
+<script defer src="js/app.js?v=561"></script>
 </body>
 </html>

@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.560';
+  const APP_VERSION = 'v10.561';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -1996,7 +1996,9 @@
     const manual = state.manualName === true;
     const lock = known && !manual;
     const nameEl = $('#fName');
-    if (nameEl) { nameEl.readOnly = lock; nameEl.classList.toggle('pickslot', lock); }
+    /* v10.561 (أوردر ٧:٣٨): الحقول النصية قراية بس — الاسم السوقي مالوش كتابة بالإيد
+       مهما كان. المساحة/الرام/اللون اختيار من شيبس. */
+    if (nameEl) { nameEl.readOnly = true; nameEl.classList.add('pickslot'); }
     ['#fStorage', '#fRam', '#fColour'].forEach((sel) => {
       const el = $(sel);
       if (!el) return;
@@ -4209,6 +4211,51 @@
 
   /* v10.556 (قرار مجدي ٧:٣٧): لكل حقل مصدر واحد من تلاتة — read / manual / absent.
      اليدوي محمي من أي قراية بعدها، والعدّاد والتصدير بيقروا من الخريطة دي مش من الفاضي. */
+  /* v10.561 (أوردر ٧:٣٣): لكل حقل نصي زرار «مش موجود» (بيسجل absent ويفضّي القيمة)
+     وزرار «صوّر تاني» بيظهر لما الحقل فاضي. الحقول النصية قراية بس — مفيش كتابة. */
+  const ABSENT_FIELDS = ['name', 'imei1', 'imei2', 'serial', 'barcode', 'code'];
+  function paintFieldTools() {
+    try {
+      ABSENT_FIELDS.forEach((k) => {
+        const f = document.querySelector('.field[data-f="' + k + '"]');
+        if (!f) return;
+        const inp = f.querySelector('input');
+        const empty = !String((inp && inp.value) || '').trim();
+        const ab = f.querySelector('.fab');
+        const sg = f.querySelector('.fshoot');
+        const isAbsent = srcOf(k) === 'absent';
+        if (ab) { ab.hidden = isAbsent; ab.classList.toggle('on', isAbsent); }
+        if (sg) sg.hidden = !(empty && !isAbsent);
+        f.classList.toggle('is-absent', isAbsent);
+      });
+    } catch (e) {}
+  }
+  function wireFieldTools() {
+    try {
+      ABSENT_FIELDS.forEach((k) => {
+        const f = document.querySelector('.field[data-f="' + k + '"]');
+        if (!f || f.__wired) return;
+        f.__wired = true;
+        const ab = document.createElement('button');
+        ab.type = 'button'; ab.className = 'fab'; ab.hidden = true;
+        ab.textContent = 'مش موجود';
+        ab.addEventListener('click', (ev) => {
+          ev.preventDefault();
+          markSrc(k, 'absent');
+          try { setDraftField(k, ''); } catch (e) {}
+          try { const inp = f.querySelector('input'); if (inp) inp.value = ''; } catch (e) {}
+          try { dlog('field_absent', { field: k }); } catch (e) {}
+          paintFieldTools(); try { updateCounts(); } catch (e) {}
+        });
+        const sg = document.createElement('button');
+        sg.type = 'button'; sg.className = 'fshoot'; sg.hidden = true;
+        sg.textContent = 'صوّر تاني';
+        sg.addEventListener('click', (ev) => { ev.preventDefault(); try { window.__pickSrc = 'fileInMain'; const i = $('#fileInMain'); if (i) i.click(); } catch (e) {} });
+        f.appendChild(ab); f.appendChild(sg);
+      });
+      paintFieldTools();
+    } catch (e) {}
+  }
   function markSrc(k, why) {
     try { state.src = state.src || {}; state.src[k] = why; } catch (e) {}
     if (why === 'pick') { try { state.typed = state.typed || {}; state.typed[k] = true; } catch (e) {} }
@@ -4335,19 +4382,22 @@
     return true;
   }
   function updateCounts() {
+    try { wireFieldTools(); } catch (e) {}
     /* العدّاد بيحسب الحقول اللي حالتها خضراء (متأكد) بس.
        الحقل البرتقالي «مش متأكد» مش محسوب — لسه محتاج تأكيد. */
     const d = state.draft;
     /* v10.523q: العدّاد كان بيقرا كلاسات الـDOM، فلو الكلاس اتأخر أو الاسم اتكتب قبل الرسم
        يبان «0 من 5» وفيه اسم وسعة. بقى بيقرا القيم نفسها من الدرافت. */
+    /* v10.561 (أوردر مجدي ٧:٣٣): العدّاد ٨ حقول، و«مش موجود» بتتحسب مكمّلة،
+       والقيمة اللي مش متأكد منها مبتتحسبش. */
     let done = 0;
-    const has = (k) => String((d && d[k]) || '').trim().length > 0 && !(state.unsure && state.unsure[k]);
-    ['name', 'imei1', 'imei2', 'serial'].forEach((k) => { if (has(k)) done++; });
-    if ((String(d.storage || '').trim() || String(d.ram || '').trim()) && !(state.unsure && (state.unsure.storage || state.unsure.ram))) done++;
+    const has = (k) => srcOf(k) === 'absent' || (String((d && d[k]) || '').trim().length > 0 && !(state.unsure && state.unsure[k]));
+    ['name', 'imei1', 'imei2', 'serial', 'barcode', 'code', 'colour'].forEach((k) => { if (has(k)) done++; });
+    if (has('storage') || has('ram')) done++;
     /* v10.350: LRM عشان الترتيب ميتقلبش في RTL («5 من 0») */
-    const txt = '\u200e' + num(done) + ' ' + T('rvOf') + ' ' + num(5);
+    const txt = '\u200e' + num(done) + ' ' + T('rvOf') + ' ' + num(8);
     const b = $('#progBadge');
-    if (b) { b.textContent = txt; b.classList.toggle('full', done === 5); }
+    if (b) { b.textContent = txt; b.classList.toggle('full', done === 8); }
     const rc = $('#rvCount');
     if (rc) {
       /* v10.349: البادج بقى مكتوب جنبه إنه عدّاد حقول — «٠ من ٥» لوحدها مبهمة */
@@ -18567,16 +18617,7 @@
       grip.addEventListener('pointerup', endDrag);
       grip.addEventListener('pointercancel', endDrag);
     }
-    /* تفاصيل: الباقي مستخبي تحت زرار واحد */
-    if ($('#btnDetails')) $('#btnDetails').addEventListener('click', () => {
-      const b = $('#detailsBody'), t = $('#btnDetails');
-      if (!b) return;
-      const open = b.hidden;
-      b.hidden = !open;
-      if (t) t.setAttribute('aria-expanded', open ? 'true' : 'false');
-      rvSyncFootPad();
-      if (open) setTimeout(() => { try { b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {} }, 120);
-    });
+    /* v10.561: «تفاصيل» اتشال من الواجهة — الحقول كلها ظاهرة. */
 
     const openBtn = $('#btnOpenCam');
     if (openBtn) openBtn.addEventListener('click', () => { camAllowedSet(true); openCamScreen(); });
