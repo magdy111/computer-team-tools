@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.520';
+  const APP_VERSION = 'v10.521';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -9631,7 +9631,12 @@
         base = cropState.prepared.canvas;
         dlog('prep_reuse', { w: base.width, h: base.height });
       } else {
-        const __scale = Math.min(1, 1400 / Math.max(nw, nh));
+        /* v10.521: الصور الكبيرة (أكبر من ١٦٠٠px) بتقرأ على ١١٥٠px — ٣٠٪ بكسل أقل في مرحلة الـOCR،
+           والتفاصيل (البادج وشريط النص والباركود) بتتقرا من الصورة الأصلية بالدقة الكاملة بعدها. */
+        const __long = Math.max(nw, nh);
+        const __cap = __long > 1600 ? 1150 : 1400;
+        const __scale = Math.min(1, __cap / __long);
+        dlog('prep_cap', { long: __long, cap: __cap, scale: +__scale.toFixed(3) });
         base = cropCanvas(im, 0, 0, nw, nh, __scale);
         cropState.prepared = { key: __key, canvas: base };
         dlog('prep_build', { from: [nw, nh], to: [base.width, base.height], scale: +__scale.toFixed(3) });
