@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.500';
+  const APP_VERSION = 'v10.501';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4507,6 +4507,53 @@
     return { kind: 'other', v: v };
   }
 
+  /* v10.501: الباركود الصح هو باركود المنتج — مش ستيكر السعر.
+     باركود المتجر بيبدأ بـ2 (نطاق GS1 المقيّد) والستيكر الأبيض ملزوق فوق العلبة. */
+  function eanCheckDigitOk(v) {
+    const d = String(v || '').replace(/\D/g, '');
+    if (!(d.length === 8 || d.length === 12 || d.length === 13)) return false;
+    const body = d.slice(0, -1), chk = Number(d.slice(-1));
+    let sum = 0;
+    for (let i = body.length - 1, k = 0; i >= 0; i--, k++) {
+      sum += Number(body[i]) * (k % 2 === 0 ? 3 : 1);
+    }
+    return ((10 - (sum % 10)) % 10) === chk;
+  }
+  function isInStoreEan(v) {
+    const d = String(v || '').replace(/\D/g, '');
+    /* 2xxxxx = استخدام داخلي/متجر حسب GS1 — مش باركود منتج */
+    return /^2/.test(d) && (d.length === 12 || d.length === 13);
+  }
+  function barcodeScore(v) {
+    let sc = 0;
+    try { if (bcKey(v) && bcMap()[bcKey(v)]) sc += 100; } catch (e) {}
+    if (eanCheckDigitOk(v)) sc += 40; else sc -= 60;
+    if (isInStoreEan(v)) sc -= 80;
+    return sc;
+  }
+  /* كل باركود بيتقرا في القراءة بيتجمع، وبعدها نختار الأفضل ونعلّم الباقي */
+  function addBarcodeCandidate(v) {
+    const d = state.draft;
+    const val = String(v || '').replace(/\D/g, '');
+    if (!val) return;
+    const list = state.bcCands || (state.bcCands = []);
+    if (list.indexOf(val) < 0) list.push(val);
+    const best = list.slice().sort((a, b) => barcodeScore(b) - barcodeScore(a))[0];
+    const score = best ? barcodeScore(best) : 0;
+    if (best && score > 0) {
+      if (d.barcode !== best) { setDraftField('barcode', best); flash('#fBarcode'); }
+      if (list.length > 1) {
+        state.unsure = state.unsure || {};
+        state.unsure.barcode = true;   /* أكتر من باركود ظاهر → راجع الخانة */
+      }
+      try { dlog('barcode_pick', { best: best, score: score, all: list.slice(0, 6) }); } catch (e) {}
+    } else {
+      /* مفيش باركود منتج صالح — منسيبش ستيكر سعر في الخانة */
+      state.unsure = state.unsure || {};
+      state.unsure.barcode = true;
+      try { dlog('barcode_reject', { all: list.slice(0, 6), scores: list.slice(0, 6).map(barcodeScore) }); } catch (e) {}
+    }
+  }
   function handleCode(raw) {
     const c = classify(raw);
     if (c.kind === 'none') return;
@@ -4531,7 +4578,7 @@
       }
       updateSuggestion();
     } else {
-      if (c.kind === 'ean' && !d.barcode) { setDraftField('barcode', c.v); flash('#fBarcode'); }
+      if (c.kind === 'ean') { addBarcodeCandidate(c.v); }
       return;
     }
     refreshFields();
@@ -9102,6 +9149,7 @@
   }
 
   async function scanCrop() {
+    state.bcCands = [];   /* v10.501: كل قراءة بتبدأ بقايمة باركود فاضية */
     const sel = cropState.sel;
     if (!sel || sel.w < 10 || sel.h < 10) {
       readFailLog('region_small', { box: sel ? [Math.round(sel.w), Math.round(sel.h)] : [0, 0], path: 'region', ms: 0, attempt: 1 });

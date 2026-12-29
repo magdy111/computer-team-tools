@@ -524,6 +524,15 @@
       const ksum = /(\d{2,4})\s*\+\s*(\d{1,2})\s*K\b/i.exec(up);
       if (ksum) { storage = storage || num(ksum[1]); ram = ram || num(ksum[2]); }
     }
+    /* v10.501: شكل إنفينكس المطبوع على العلبة: «64GB 4B» / «128GB 4B» / «256GB 8B»
+       التخزين الأول وبعده الرام بحرف B — ده كان بيطلع صفر في كل علب إنفينكس */
+    if (!ram || !storage) {
+      const ib = /(\d{2,4})\s*GB\s*[+\s]\s*(\d{1,2})\s*B\b(?!\s*GB)/i.exec(up);
+      if (ib) {
+        const st = Number(ib[1]), rm = Number(ib[2]);
+        if (st >= 32 && rm >= 1 && rm <= 24 && rm < st) { storage = storage || String(st); ram = ram || String(rm); }
+      }
+    }
     // 128|6 أو 128/6 (التخزين الأول وبعده الرام)
     if (!ram || !storage) {
       const bar = /(\d{2,4})\s*GB\s*[|\/]\s*(\d{1,2})\s*GB\b/.exec(up);
