@@ -1,8 +1,8 @@
 {
  "version": "v10.530",
- "sha256": "ae737e22183c78a385421abf3bf84b73895eb2bb8d5dc1ad03553c7e4501af71",
- "size": 6077832,
- "count": 73,
+ "sha256": "9277ed45c6588f9a9f35a84f0a7744cdc0de0e01cb4c088acee42f3af874b766",
+ "size": 6081669,
+ "count": 72,
  "files": [
   {
    "path": "PERMANENT-ITEMS.md",
@@ -131,8 +131,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 185594,
-   "sha256": "66c99f56e6be0af1dafa816793e3b8235bc5875dc8a8212c7a6d872387325bb7"
+   "size": 186661,
+   "sha256": "1918d965587870ce3dffff9bc3542798b4eb43ee3e433c551a8e056da87555d5"
   },
   {
    "path": "css/fonts.css",
@@ -201,13 +201,13 @@
   },
   {
    "path": "index.html",
-   "size": 43773,
-   "sha256": "454e421b318650162ab44aafea4b4e6a250acf26e02642ce69eb8d4daf74d0f4"
+   "size": 43799,
+   "sha256": "3cbc8b59d059c791538fb780e6119e5f9c5754dc35cf163257b45c758fc722f1"
   },
   {
    "path": "js/app.js",
-   "size": 1124756,
-   "sha256": "8ece795b40915f3d39d275ba20cb7dee7d0dcc55653246e6d649cb33d375ae4b"
+   "size": 1136122,
+   "sha256": "e43d82b9e84bc376401a3993f2ad70a03d1fd07b5ef60f9e13b2a0631e6a540c"
   },
   {
    "path": "js/bcworker.js",
@@ -226,8 +226,8 @@
   },
   {
    "path": "js/i18n.js",
-   "size": 138013,
-   "sha256": "2f68d466b06b1c1150bf5b93c12f180b9f5838d5c1283308f60d5833e8c16524"
+   "size": 140878,
+   "sha256": "8b40ba704ad52d728cf766218c3a76611f30cfc40a0d5e44c147e4a8460c02a4"
   },
   {
    "path": "js/label.js",
@@ -363,11 +363,6 @@
    "path": "vendor/zxingwasm/zxing_reader.wasm",
    "size": 958792,
    "sha256": "98354cd653ca45dd875673c34ab4b0e995672f3eda758d6ab79a1ed8b77811f1"
-  },
-  {
-   "path": "version.json",
-   "size": 1460,
-   "sha256": "e225f02eef037d7c17e1a78b5b74b281641976fff185a81bbcfe02f162c186bf"
   }
  ],
  "paths": [
@@ -442,8 +437,9 @@
   "vendor/tesseract/worker.min.js",
   "vendor/zxing.min.js",
   "vendor/zxingwasm/reader.js",
-  "vendor/zxingwasm/zxing_reader.wasm",
-  "version.json"
+  "vendor/zxingwasm/zxing_reader.wasm"
  ],
- "published": "2026-12-27"
+ "published": "2026-12-29",
+ "build": "",
+ "builtAt": ""
 }
