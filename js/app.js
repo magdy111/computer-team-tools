@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.519';
+  const APP_VERSION = 'v10.520';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -9725,60 +9725,6 @@
         }
       } catch (e) { try { dlog('bc_hard', { err: String(e).slice(0, 80) }); } catch (e2) {} }
       if (codes && codes.length) { handleCodes(codes); }
-      /* v10.511: الباركود مرساة الملصق المطبوع — بنقص شريط واسع حواليه من الصورة الأصلية،
-         نكبّره، ونقراه لوحده قبل أي نص من الصورة الكاملة. السعة واللون والكود من هنا.
-         v10.516: أكتر من شريط مرشّح، والشريط اللي نصه طويل (٧٨٥ حرف رموز = ملمس مش سطر)
-         بيترفض ونروح لللي بعده؛ والاختيار للنص القصير اللي فيه حقول. */
-      try {
-        const __pos = (Scanner.lastPositions && Scanner.lastPositions()) || [];
-        if (codes && codes.length && __pos.length && window.OCR) {
-          const cy = Number(__pos[0].cy || 0);
-          const bandH = Math.round(nh * 0.28);
-          const bands = [
-            { tag: 'mid', y0: Math.max(0, Math.round(cy - bandH * 0.65)), h: bandH },
-            { tag: 'up', y0: Math.max(0, Math.round(cy - bandH * 1.15)), h: Math.round(bandH * 0.75) },
-            { tag: 'low', y0: Math.max(0, Math.round(cy + bandH * 0.20)), h: Math.round(bandH * 0.70) }
-          ];
-          const fA = Math.min(3, Math.max(1.5, 1600 / Math.max(1, nw)));
-          let best = null, attempts = [];
-          for (const bd of bands) {
-            if ((Date.now() - __t0) > 9000) { attempts.push({ tag: bd.tag, skip: 'budget' }); break; }
-            const hh = Math.min(nh - bd.y0, bd.h);
-            if (hh < 12) continue;
-            const cvA = cropCanvas(im, 0, bd.y0, nw, hh, fA);
-            let oA = null;
-            try { oA = await window.OCR.recognize(cvA, null, { rotations: false, confirm: false, target: Math.min(1800, Math.max(1200, cvA.width)) }); } catch (e) { oA = null; }
-            const tA = String((oA && oA.text) || '');
-            const lines = tA.split(/\n+/).filter((x) => x.trim()).length;
-            const long = tA.length > 240;
-            const pA = (!long && window.OCR.parse) ? window.OCR.parse(tA) : null;
-            const nf = pA ? ['storage', 'ram', 'colour', 'model', 'imei1', 'imei2', 'serial', 'name'].filter((k) => pA[k]).length : 0;
-            attempts.push({ tag: bd.tag, len: tA.length, lines: lines, fields: nf, long: long });
-            if (long || !tA) continue;
-            const score = nf * 10 + (lines <= 2 ? 3 : 0) - tA.length / 120;
-            if (!best || score > best.score) best = { score: score, tag: bd.tag, y0: bd.y0, hh: hh, tA: tA, pA: pA, nf: nf };
-          }
-          if (best && best.pA) {
-            const pA = best.pA;
-            const setIf = (k, v) => { if (v && !state.draft[k]) setDraftField(k, String(v)); };
-            setIf('storage', pA.storage);
-            setIf('ram', pA.ram);
-            if (pA.colour && !state.draft.colour) setDraftField('colour', pA.colour);
-            if (pA.model && !state.draft.code && codeKnown(pA.model)) setDraftField('code', pA.model);
-            if (pA.imei1 && !state.draft.imei1) setDraftField('imei1', pA.imei1);
-            if (pA.imei2 && !state.draft.imei2) setDraftField('imei2', pA.imei2);
-            if (pA.serial && !state.draft.serial) setDraftField('serial', pA.serial);
-            if (pA.name && !state.draft.name) setDraftField('name', pA.name);
-          }
-          const bd = best || null;
-          dlog('label_anchor_ocr', { crop: bd ? [Math.round(nw * fA), Math.round(bd.hh * fA)] : null, band_tag: bd ? bd.tag : 'none',
-            y: bd ? bd.y0 : null, factor: +fA.toFixed(2), textLen: bd ? bd.tA.length : 0,
-            label_text: bd ? String(bd.tA).slice(0, 300) : '',
-            band: bd ? { yFrac: +(bd.y0 / nh).toFixed(3), hFrac: +(bd.hh / nh).toFixed(3) } : null,
-            attempts: attempts,
-            got: { storage: (bd && bd.pA && bd.pA.storage) || '', ram: (bd && bd.pA && bd.pA.ram) || '', colour: (bd && bd.pA && bd.pA.colour) || '', model: (bd && bd.pA && bd.pA.model) || '' } });
-        }
-      } catch (e) { try { dlog('label_anchor_ocr', { err: String(e).slice(0, 80) }); } catch (e2) {} }
       /* v10.516/517: بادج السعة عنصر مستقل — مش مربوط بنجاح الباركود.
          قواعد صارمة: توكن سعة صريح بس (أرقام + G/GB/T/TB/B)، مفيش وراثة من الكتالوج،
          ومفيش قيمة جزئية: لو أي توكن في النص مش اتقرا نضيف، الاتنين (سعة ورام) بيفضلوا فاضيين.
@@ -9787,7 +9733,9 @@
          ونفتّش شريطه العلوي. */
       try {
         if ((!state.draft.storage || !state.draft.ram) && window.OCR) {
-          const budgetLeft = () => (Date.now() - __t0) < 9000;
+          /* v10.520: للبادج ميزانية محجوزة من أول الطابور — هو المصدر الوحيد للسعة */
+          const __bT0 = Date.now();
+          const budgetLeft = () => (Date.now() - __bT0) < 5000 && (Date.now() - __t0) < 16000;
           const RAM_OK = [2, 3, 4, 6, 8, 12, 16, 24];
           const STO_OK = [32, 64, 128, 256, 512, 1024];
           const subs = { '0': ['6', '8', '9'], '6': ['0', '8', '5'], '8': ['0', '6', '3'], '1': ['7', '4'], '7': ['1'], '3': ['8'], '5': ['6'], '9': ['0'], '2': ['7'], '4': ['1'] };
@@ -9917,6 +9865,87 @@
           if (!applied && tokenSeen) dlog('badge_review', { raw: rawShown, token: tokenSeen, why: reject || 'unresolved' });
         }
       } catch (e) { try { dlog('badge_ocr', { err: String(e).slice(0, 80) }); } catch (e2) {} }
+      /* v10.511: الباركود مرساة الملصق المطبوع — بنقص شريط واسع حواليه من الصورة الأصلية،
+         نكبّره، ونقراه لوحده قبل أي نص من الصورة الكاملة. السعة واللون والكود من هنا.
+         v10.516: أكتر من شريط مرشّح، والشريط اللي نصه طويل (٧٨٥ حرف رموز = ملمس مش سطر)
+         بيترفض ونروح لللي بعده؛ والاختيار للنص القصير اللي فيه حقول. */
+      try {
+        const __pos = (Scanner.lastPositions && Scanner.lastPositions()) || [];
+        if (window.OCR) {
+          /* v10.520: الشريط مش نافذة ثابتة — من الباركود لو موجود، وإلا من الملصق المكتشف نفسه.
+             ولو الملصق بيغطي معظم الصورة بناخد شريطه العلوي مش الملصق كله. */
+          let src = 'barcode', bands = [];
+          const cy = __pos.length ? Number(__pos[0].cy || 0) : 0;
+          const bandH = Math.round(nh * 0.28);
+          if (__pos.length) {
+            bands = [
+              { tag: 'mid', y0: Math.max(0, Math.round(cy - bandH * 0.65)), h: bandH },
+              { tag: 'up', y0: Math.max(0, Math.round(cy - bandH * 1.15)), h: Math.round(bandH * 0.75) },
+              { tag: 'low', y0: Math.max(0, Math.round(cy + bandH * 0.20)), h: Math.round(bandH * 0.70) }
+            ];
+          } else {
+            src = 'label';
+            let lb = null;
+            try { lb = textBandBox({ src: im, w: nw, h: nh, kind: 'canvas' }); } catch (e) { lb = null; }
+            if (lb && lb.vw > 20 && lb.vh > 10) {
+              const topH = Math.max(10, Math.round(Math.min(lb.vh * 0.40, nh * 0.20)));
+              bands = [
+                { tag: 'label_top', y0: Math.max(0, Math.round(lb.vy)), h: topH },
+                { tag: 'label_top2', y0: Math.max(0, Math.round(lb.vy + lb.vh * 0.15)), h: topH }
+              ];
+              dlog('label_text_band', { src: 'label', box: [Math.round(lb.vx), Math.round(lb.vy), Math.round(lb.vw), Math.round(lb.vh)], frac: +((lb.vw * lb.vh) / (nw * nh)).toFixed(2) });
+            } else {
+              bands = [
+                { tag: 'center_top', y0: Math.round(nh * 0.14), h: Math.round(nh * 0.14) },
+                { tag: 'center_mid', y0: Math.round(nh * 0.34), h: Math.round(nh * 0.16) }
+              ];
+            }
+          }
+          const fA = Math.min(3, Math.max(1.5, 1600 / Math.max(1, nw)));
+          let best = null, attempts = [];
+          for (const bd of bands) {
+            if ((Date.now() - __t0) > 14000) { attempts.push({ tag: bd.tag, skip: 'budget' }); break; }
+            const hh = Math.min(nh - bd.y0, bd.h);
+            if (hh < 12) continue;
+            const cvA = cropCanvas(im, 0, bd.y0, nw, hh, fA);
+            let oA = null;
+            try { oA = await window.OCR.recognize(cvA, null, { rotations: false, confirm: false, target: Math.min(1800, Math.max(1200, cvA.width)) }); } catch (e) { oA = null; }
+            const tA = String((oA && oA.text) || '');
+            const lines = tA.split(/\n+/).filter((x) => x.trim()).length;
+            const long = tA.length > 240;
+            const pA = (!long && window.OCR.parse) ? window.OCR.parse(tA) : null;
+            const nf = pA ? ['storage', 'ram', 'colour', 'model', 'imei1', 'imei2', 'serial', 'name'].filter((k) => pA[k]).length : 0;
+            attempts.push({ tag: bd.tag, len: tA.length, lines: lines, fields: nf, long: long });
+            if (long || !tA) continue;
+            const score = nf * 10 + (lines <= 2 ? 3 : 0) - tA.length / 120;
+            if (!best || score > best.score) best = { score: score, tag: bd.tag, y0: bd.y0, hh: hh, tA: tA, pA: pA, nf: nf };
+          }
+          if (best && best.pA) {
+            const pA = best.pA;
+            const setIf = (k, v) => { if (v && !state.draft[k]) setDraftField(k, String(v)); };
+            setIf('storage', pA.storage);
+            setIf('ram', pA.ram);
+            if (pA.colour && !state.draft.colour) setDraftField('colour', pA.colour);
+            if (pA.model && !state.draft.code && codeKnown(pA.model)) setDraftField('code', pA.model);
+            if (pA.imei1 && !state.draft.imei1) setDraftField('imei1', pA.imei1);
+            if (pA.imei2 && !state.draft.imei2) setDraftField('imei2', pA.imei2);
+            if (pA.serial && !state.draft.serial) setDraftField('serial', pA.serial);
+            if (pA.name && !state.draft.name) setDraftField('name', pA.name);
+          }
+          const bd = best || null;
+          /* v10.520: الأحداث اللي المختبر بيقيس بيها الشريط — راجعة بالاسم القديم */
+          try {
+            if (bd) dlog('label_pick', { src: src, x: 0, y: Math.round(bd.y0), w: Math.round(nw), h: Math.round(bd.hh), yFrac: +(bd.y0 / nh).toFixed(3), hFrac: +(bd.hh / nh).toFixed(3), tag: bd.tag });
+            else dlog('label_pick', { src: src, none: true, attempts: attempts });
+          } catch (e) {}
+          dlog('label_anchor_ocr', { crop: bd ? [Math.round(nw * fA), Math.round(bd.hh * fA)] : null, band_tag: bd ? bd.tag : 'none',
+            y: bd ? bd.y0 : null, factor: +fA.toFixed(2), textLen: bd ? bd.tA.length : 0,
+            label_text: bd ? String(bd.tA).slice(0, 300) : '',
+            band: bd ? { yFrac: +(bd.y0 / nh).toFixed(3), hFrac: +(bd.hh / nh).toFixed(3) } : null,
+            attempts: attempts,
+            got: { storage: (bd && bd.pA && bd.pA.storage) || '', ram: (bd && bd.pA && bd.pA.ram) || '', colour: (bd && bd.pA && bd.pA.colour) || '', model: (bd && bd.pA && bd.pA.model) || '' } });
+        }
+      } catch (e) { try { dlog('label_anchor_ocr', { err: String(e).slice(0, 80) }); } catch (e2) {} }
       /* v10.295: تأكيد المواصفات (الرام بتضيع في مسار «من الصور») */
       try {
         const ff = (res && res.fields) || {};
