@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.533';
+  const APP_VERSION = 'v10.534';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -2203,6 +2203,9 @@
   async function learnRefreshCount() { const list = await learnAll(); learnCount = list.length; learnPaint(); return list; }
 
   function learnSetOn(on, quiet) {
+    const __was = state.learnMode === true;
+    /* v10.534 (علامة ١٣): settings.switch — switch · before · after */
+    try { dlog('settings.switch', { switch: 'learn', before: __was, after: !!on }); } catch (e) {}
     state.learnMode = !!on;
     try { localStorage.setItem(LEARN_ON_KEY, on ? '1' : '0'); } catch (e) {}
     learnPaint();
@@ -2966,13 +2969,19 @@
     if (v.conflict) {
       state.unsure = state.unsure || {};
       state.unsure.colour = true;
+      /* v10.534 (علامة ٣): لون متناقض = مش متأكد */
+      try { dlog('device.colour', { colour: null, guessed: true, known: false }); } catch (e) {}
       try { cover('ean_conflict', { n: (v.alt || []).length }); } catch (e) {}
     }
     const model = v.model || v.name || '';
     if (model) d.name = model;
     if (v.storage) d.storage = String(v.storage);
     if (v.ram) d.ram = String(v.ram);
-    if ((v.color || v.colour) && !v.conflict) d.colour = v.color || v.colour;
+    if ((v.color || v.colour) && !v.conflict) {
+      d.colour = v.color || v.colour;
+      /* v10.534 (علامة ٣): device.colour — colour · guessed · known */
+      try { dlog('device.colour', { colour: String(d.colour || '') || null, guessed: false, known: true }); } catch (e) {}
+    }
     /* v10.523: كود من فئة الباركود ممنوع يدخل لو الكتالوج بيقول إنه بتاع موديل تاني.
        (بج A37 اتاخد كود A57 — الكود الغلط بيدخل السجل ويبان صح.) */
     if (v.modelCode && !d.code) {
@@ -3870,9 +3879,33 @@
     } catch (e) {}
   }
 
+  /* v10.534: تحميل مؤجّل لمولّد الـQR — السكربتات دي كانت متزامنة في آخر الصفحة
+     وبتمنع أي كنترول يشتغل لحد ما تنزل (١.١ ميجا + ١.١٧ ميجا لـapp.js). */
+  let __qrLoading = null;
+  function ensureQR() {
+    if (window.QR) return Promise.resolve(true);
+    if (__qrLoading) return __qrLoading;
+    __qrLoading = new Promise((res) => {
+      const v = String(APP_VERSION || '').replace(/^v?10\./, '');
+      const a = document.createElement('script');
+      a.src = 'vendor/bwip-qr.min.js?v=' + v;
+      a.onload = () => {
+        const b = document.createElement('script');
+        b.src = 'vendor/qr.min.js?v=' + v;
+        b.onload = () => res(!!window.QR);
+        b.onerror = () => res(false);
+        document.body.appendChild(b);
+      };
+      a.onerror = () => res(false);
+      document.body.appendChild(a);
+    });
+    return __qrLoading;
+  }
   function setTab(name) {
     if (state.tab !== name) haptic('nav');
     state.tab = name;
+    /* v10.534 (علامة ١٢): screen.open — screen · size · state */
+    try { dlog('screen.open', { screen: String(name || ''), size: (window.innerWidth < 800 ? 'narrow' : 'wide'), state: (document.visibilityState || null) }); } catch (e) {}
     /* v10.358: شريط المعاينة جزء من الهيكل الثابت — يترسم مع كل تنقل، مش على «الفريق» بس */
     try { paintPreviewBar(); } catch (e) {}
     $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
@@ -5407,6 +5440,8 @@
     try { toast(T(msgKey || 'softFail', arg || {}), true); } catch (e) {}
   }
   async function doRestore(file) {
+    /* v10.534 (علامة ١٣): backup.run — action · rows · result */
+    try { dlog('backup.run', { action: 'restore', rows: null, result: 'start' }); } catch (e) {}
     try {
       const text = await file.text();
       const data = JSON.parse(text);
@@ -5423,6 +5458,7 @@
       for (const d of devices) { try { await DB.add(d); added++; } catch (e) { skipped++; } }
       state.devices = await DB.all();
       learnedCache = null;
+      try { dlog('backup.run', { action: 'restore', rows: (state.devices || []).length, result: 'ok' }); } catch (e) {}
       renderList(); renderSend();
       /* v10.361: نقول الحقيقة — اتضاف كام واتخطى كام (مكرر/تالف) */
       if (skipped) toast(T('restorePartial', { add: num(added), skip: num(skipped), total: num(state.devices.length) }));
@@ -5473,10 +5509,12 @@
     }
     if (saveBusy) return;                 /* v10.71: قفل على مستوى الدالة — دوسة واحدة بس */
     saveBusy = true;
+    const __saveT0 = Date.now();
+    let __saveResult = 'fail';
     const saveBtn0 = $('#btnSave');
     if (saveBtn0) { saveBtn0.disabled = true; saveBtn0.classList.add('busy'); }
     /* v10.344: أي خطأ غير متوقع في الحفظ يبان للمستخدم — ممنوع الحفظ الصامت */
-    try { await saveDeviceInner(); }
+    try { await saveDeviceInner(); __saveResult = 'ok'; }
     catch (e) {
       try { dlog('save_throw', { m: String((e && e.message) || e).slice(0, 80) }); } catch (er) {}
       try { actOp('btnSave', false, 'خطأ: ' + String((e && e.message) || e).slice(0, 50)); } catch (er) {}
@@ -5484,6 +5522,11 @@
       try { const rb = $('#btnRetrySave'); if (rb) rb.hidden = false; } catch (er) {}
     }
     finally {
+      /* v10.534: save.action — deviceId · fields · result · ms */
+      try {
+        const __f = Object.keys(FIELD_IDS || {}).filter(k => String((state.draft || {})[k] || '').trim());
+        dlog('save.action', { deviceId: deviceId(), fields: __f.length, result: __saveResult, ms: Date.now() - __saveT0 });
+      } catch (e) {}
       saveBusy = false;
       if (saveBtn0) saveBtn0.classList.remove('busy');
       try { refreshFields(); } catch (e) {}
@@ -5990,6 +6033,8 @@
     updateGroupLabel();
 
     const rows = filtered();
+    /* v10.534 (علامات مجدي ٢٩/١٢): list.render — rows · counter · source */
+    try { dlog('list.render', { rows: rows.length, counter: (state.devices || []).length, source: recScopeNow() }); } catch (e) {}
     /* v10.76: القايمة بتترسم على دفعات — ٤٠ صف وبعدها «شوف المزيد» */
     const limit = Number(state.listLimit) || 40;
     const shown = rows.slice(0, limit);
@@ -6007,6 +6052,7 @@
       else if (!state.search.trim() && state.brand === '*' && !state.newOnly && !state.needsSet && state.reviewFilter !== true && state.devices.length) msg = T('listScopeHidden');
       /* v10.523g: حالة فاضية من غير مخرج = طريق مسدود. «للمراجعة» بياخد زر «اعرض الكل» —
          بيمسح الفلتر وبيسيب المستخدم مكانه، مش بيوديه شاشة تانية. */
+      try { dlog('list.empty', { rows: 0, counter: (state.devices || []).length, filter: (state.search.trim() ? 'search' : state.reviewFilter === true ? 'review' : state.newOnly ? 'new' : state.needsSet ? 'needsSet' : state.brand !== '*' ? 'brand' : (recScopeNow() === 'mine' ? 'scope' : 'none')) }); } catch (e) {}
       const act = (state.reviewFilter === true && state.devices.length)
         ? '<button type="button" class="btn ghost" id="emptyShowAll" style="margin-top:10px">' + esc(T('showAll')) + '</button>'
         : '';
@@ -6415,7 +6461,9 @@
     /* v10.472: عمودان للعضو اللي سجّل الجهاز بعد التاريخ (قرار مجدي) */
     /* v10.523: الشيت زي ما مجدي عرّفه بالظبط — ١٠ أعمدة. باركود ستيكر المحل مش هنا،
        مكانه سجل الجهاز وتفاصيله؛ لو طلبه في الشيت بعدين يبقى سطر شغل واحد. */
-    return ['Model', 'Storage/RAM', 'Color', 'IMEI 1', 'IMEI 2', 'Serial', 'Barcode', 'Date', 'Member', 'Member Code'];
+    /* v10.534 (قرار مجدي ٢٩/١٢): الهيدرات عربي — «كود الموظف» مش «Member Code».
+       اسم الملف يفضل إنجليزي (قرار قديم ثابت). */
+    return ['الموديل', 'المساحة/الرام', 'اللون', 'IMEI 1', 'IMEI 2', 'السيريال', 'الباركود', 'التاريخ', 'العضو', 'كود الموظف'];
   }
   /* كود العضو اللي سجّل السجل — لو مش معروف يفضل فاضي (ممنوع تخمين) */
   function memberCodeOf(d) {
@@ -7556,6 +7604,19 @@
     if (__guardDrop('applyOcrFields')) return;
     try {
       const r = applyOcrFieldsInner(f, conf, silent);
+      /* v10.534 (علامة ٢ القراءة): read.result — field · value · confidence · source
+         أهم علامة في القايمة: كل قيمة بتتكتب من القراية بتتسجل بمصدرها وثقتها.
+         الإيمي والسيريال والباركود بيتقصوص لآخر ٤ زي باقي اللوج. */
+      try {
+        Object.keys(f || {}).forEach((k) => {
+          const raw = String((f[k] === 0 ? '0' : f[k]) || '').trim();
+          if (!raw) return;
+          const field = (k === 'model' ? 'code' : k);
+          const secret = (field === 'imei1' || field === 'imei2' || field === 'serial' || field === 'barcode');
+          const c = (conf && (conf[field] !== undefined ? conf[field] : conf[k]));
+          dlog('read.result', { field: field, value: (secret ? dlogMask(raw) : raw.slice(0, 40)), confidence: (c === undefined ? null : c), source: 'ocr' });
+        });
+      } catch (e) {}
       /* v10.530z (قرار مجدي، بلاغ الأداء ٢٩/١٢): كود موديل مش موجود في الكتالوج
          ممنوع يفضل في الخانة — أربع صور طلّعت PEN19 وOYN14 وOPS3 و4512GBR0MLE
          مش مطبوعين على العلبة أصلاً. القاعدة: يا يطابق الكتالوج يا الخانة فاضية. */
@@ -10915,8 +10976,16 @@
     /* v10.500: OCR.ready مش موجودة أصلًا — الطريقة الحقيقية OCR.isLoaded() */
     try {
       const o = window.OCR;
-      if (!o) return false;
-      if (typeof o.isLoaded === 'function') return !!o.isLoaded();
+      if (!o) { try { if (state.__engLogged !== 'missing') { state.__engLogged = 'missing'; dlog('read.engine', { model: 'tesseract', version: null, state: 'missing' }); } } catch (e) {} return false; }
+      if (typeof o.isLoaded === 'function') {
+        const __on = !!o.isLoaded();
+        /* v10.534 (علامة ٢): read.engine — model · version · state (مرة واحدة لكل حالة) */
+        try {
+          const __st = __on ? 'loaded' : 'loading';
+          if (state.__engLogged !== __st) { state.__engLogged = __st; dlog('read.engine', { model: 'tesseract', version: (o.version || null), state: __st }); }
+        } catch (e) {}
+        return __on;
+      }
       if (typeof o.ready === 'function') return !!o.ready();
       return false;
     } catch (e) { return false; }
@@ -10966,6 +11035,10 @@
     const c = ctx || {};
     /* v10.523d: التقرير كان ناقص اللي بيتاخد عليه قرار — النسخة والمنصة والموديل والمرحلة.
        الزمن بيتحسب لو مش موجود، وصفر بقى معناه «التايمر ماشتغلش» مش «مش عارفين». */
+    /* v10.534 (علامة ٢): read.fail — reason · stage · ms · mime */
+    try {
+      dlog('read.fail', { reason: String(reason || ''), stage: (c.stage || readStageOf(reason) || null), ms: (c.ms === undefined ? null : c.ms), mime: (c.mime || null) });
+    } catch (e) {}
     const payload = {
       reason: reason,
       stage: c.stage || readStageOf(reason),
@@ -11779,6 +11852,7 @@
     } catch (e) {}
     if (!remote) {
       try { cover('update_check', { cur: APP_VERSION, remote: '', branch: 'failed', err: fetchErr || 'no_data' }); } catch (e) {}
+      try { dlog('update.check', { from: APP_VERSION, to: null, result: 'failed' }); } catch (e) {}
       try { updReportFail(fetchErr || 'no_data'); } catch (e) {}
       return { newer: false, remote: '', error: true };
     }
@@ -11804,9 +11878,11 @@
         try { cover('update_announce', { v: remote }); } catch (e) {}
       }
       try { cover('update_check', { cur: APP_VERSION, remote: remote, branch: 'newer' }); } catch (e) {}
+      try { dlog('update.check', { from: APP_VERSION, to: remote, result: 'newer' }); } catch (e) {}
       return { newer: true, remote: remote };
     }
     try { cover('update_check', { cur: APP_VERSION, remote: remote, branch: 'same' }); } catch (e) {}
+    try { dlog('update.check', { from: APP_VERSION, to: remote, result: 'same' }); } catch (e) {}
     return { newer: false, remote: remote };
   }
 
@@ -12946,7 +13022,7 @@
       joinState = st.status || 'none';
       if (joinState === 'approved') {
         const hadLocal = (state.devices || []).length > 0;
-        setMember({ memberId: st.memberId, name: st.name || '', role: st.role || '', ownerMember: st.ownerMember === true || st.isOwner === true, branchId: st.branchId || '', permissions: st.permissions || null, at: Date.now() });
+        setMember({ memberId: st.memberId, empCode: st.employeeCode || (myMember() && myMember().empCode) || '', name: st.name || '', role: st.role || '', ownerMember: st.ownerMember === true || st.isOwner === true, branchId: st.branchId || '', permissions: st.permissions || null, at: Date.now() });
         await adoptLocalRecords(myMember());
         stopJoinPoll();
         closeJoinSheet();
@@ -12974,7 +13050,7 @@
         if (pinGateRequired(st)) { enforcePinGate(st); return; }
         if (st.status === 'approved') {
           const hadLocal = (state.devices || []).length > 0;
-          setMember({ memberId: st.memberId, name: st.name || '', role: st.role || '', ownerMember: st.ownerMember === true || st.isOwner === true, branchId: st.branchId || '', permissions: st.permissions || null, at: Date.now() });
+          setMember({ memberId: st.memberId, empCode: st.employeeCode || (myMember() && myMember().empCode) || '', name: st.name || '', role: st.role || '', ownerMember: st.ownerMember === true || st.isOwner === true, branchId: st.branchId || '', permissions: st.permissions || null, at: Date.now() });
           await adoptLocalRecords(myMember());
           stopJoinPoll();
           closeJoinSheet();
@@ -13127,7 +13203,7 @@
         const st = await teamStatus();
         if (st.status === 'approved') {
           const prevM = myMember() || {};
-          setMember({ memberId: st.memberId, name: st.name || '', nameEn: st.nameEn || '', role: st.role || prevM.role || '', branchName: st.branchName || prevM.branchName || '', ownerMember: st.ownerMember === true || st.isOwner === true, branchId: st.branchId || prevM.branchId || '', canEnterAdminCode: st.canEnterAdminCode === true, permissions: st.permissions || prevM.permissions || null, at: Date.now() });
+          setMember({ memberId: st.memberId, empCode: st.employeeCode || prevM.empCode || '', name: st.name || '', nameEn: st.nameEn || '', role: st.role || prevM.role || '', branchName: st.branchName || prevM.branchName || '', ownerMember: st.ownerMember === true || st.isOwner === true, branchId: st.branchId || prevM.branchId || '', canEnterAdminCode: st.canEnterAdminCode === true, permissions: st.permissions || prevM.permissions || null, at: Date.now() });
           setJoinPending(false);
           await adoptLocalRecords(myMember());
         } else if (adminCode()) {
@@ -14950,6 +15026,11 @@
   function renderAdmin() {
     const box = $('#adminBody');
     if (!box) return;
+    /* v10.534: admin.gate — gate · layout · role */
+    try {
+      const __m = myMember() || {};
+      dlog('admin.gate', { gate: (canAdmin() ? (needCodeNow() ? 'code' : 'open') : 'blocked'), layout: (window.innerWidth < 800 ? 'narrow' : 'wide'), role: String(__m.role || '') || null });
+    } catch (e) {}
     if (!canAdmin() || needCodeNow()) {
       state.admin.needCode = needCodeNow();
       box.innerHTML = adminBodyHtml(state.admin.needCode);
@@ -14963,6 +15044,8 @@
       wireMemberEditor();
       return;
     }
+    /* v10.534: admin.screen — screen · role · gate */
+    try { dlog('admin.screen', { screen: String(state.admin.view || 'overview'), role: String((myMember() || {}).role || '') || null, gate: (canAdmin() ? 'open' : 'blocked') }); } catch (e) {}
     if (state.admin.view === 'reqs') { renderAdminReqs(); return; }
     if (state.admin.view === 'activity') {
       box.innerHTML = activityHtml();
@@ -15578,7 +15661,8 @@
             '<div class="invurl">' + esc(full) + '</div>' +
             '<button class="setbtn" id="invCopy" type="button"><span>' + esc(T('inviteCopy')) + '</span></button> ' +
             '<button class="setbtn" id="invRevoke" type="button"><span>' + esc(T('inviteRevoke')) + '</span></button>';
-          try { const cv = $('#invQR'); if (cv && window.QR) window.QR.toCanvas(cv, full, { scale: 4, ecc: 'M', quiet: 3, light: '#ffffff', dark: '#0A0E12' }); } catch (e) {}
+          /* v10.534: مولّد الـQR (١.١ ميجا) بقى بيتحمّل عند الحاجة بس — كان بيمنع الإقلاع */
+          try { ensureQR().then(() => { try { const cv = $('#invQR'); if (cv && window.QR) window.QR.toCanvas(cv, full, { scale: 4, ecc: 'M', quiet: 3, light: '#ffffff', dark: '#0A0E12' }); } catch (e) {} }); } catch (e) {}
           const c = $('#invCopy');
           if (c) c.addEventListener('click', async () => {
             try { await navigator.clipboard.writeText(full); say(T('inviteCopied')); } catch (e) { say(full); }
@@ -16504,7 +16588,7 @@
         renderTeamScreen();
         return;
       }
-      setMember({ memberId: d.memberId, name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', ownerMember: d.ownerMember === true || d.isOwner === true, branchId: d.branchId || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
+      setMember({ memberId: d.memberId, empCode: d.employeeCode || '', name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', ownerMember: d.ownerMember === true || d.isOwner === true, branchId: d.branchId || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
       setJoinPending(false);
       gateCtx = null;
       state.teamTab = isHeadMember(myMember()) ? 'admin' : 'team';
@@ -16848,6 +16932,8 @@
     const openMember = member.filter((r) => !r.status || r.status === 'new' || r.status === 'seen').length;
     const open = openMember + join.length;
     state.reqOpenMember = openMember;
+    /* v10.534: admin.reqs — reqId · count · decision */
+    try { dlog('admin.reqs', { reqId: null, count: open, decision: 'list' }); } catch (e) {}
     state.reqOpen = open;
     try { updateReqBadge(open); } catch (e) {}
     const rows = join.map((r) => ({ r: r, kind: 'join' })).concat(member.map((r) => ({ r: r, kind: 'member' })));
@@ -19035,6 +19121,13 @@
       const el = $('#settings');
       if (el && !el.hidden) { el.hidden = true; lockBody(false); }
     });
+    /* v10.534: boot.state — version · firstPaint · state · cssRules */
+    try {
+      const __fp = Math.round((performance && performance.now) ? performance.now() : 0);
+      let __css = 0;
+      try { for (const sh of document.styleSheets) { try { __css += (sh.cssRules || []).length; } catch (e) {} } } catch (e) {}
+      dlog('boot.state', { version: APP_VERSION, firstPaint: __fp, state: (myMember() && myMember().memberId ? 'linked' : 'unlinked'), cssRules: __css });
+    } catch (e) {}
   }
 
   /* ---------- لوج تشخيصي: من غير أي بيانات حساسة (IMEI مقصوص لآخر ٤ أرقام) ---------- */
@@ -20020,6 +20113,12 @@
     }
   }
   function retryPendingLog() {
+    /* v10.534: queue.action — queueId · state · retry */
+    try {
+      const __st = localStorage.getItem(LOG_PENDING) === '1' ? 'pending' : 'idle';
+      const __rt = Number(localStorage.getItem('dl.logRetry') || 0);
+      if (__st === 'pending') dlog('queue.action', { queueId: null, state: __st, retry: __rt });
+    } catch (e) {}
     if (localStorage.getItem(LOG_PENDING) !== '1') return;
     /* رفض دائم (جلسة/صلاحية) = مفيش إعادة تلقائية — العضو لازم يعمل حاجة */
     if (localStorage.getItem('dl.logPermFail') === '1') return;
@@ -20286,6 +20385,8 @@
     el.className = 'admstat' + (bad ? ' bad' : ' ok');
   }
   function brClose(id) {
+    /* v10.534 (علامة ١٢): sheet.close — sheetId · closedBy */
+    try { dlog('sheet.close', { sheetId: String(id || ''), closedBy: 'code' }); } catch (e) {}
     const el = $(id);
     if (el) el.hidden = true;
     lockBody(false);
