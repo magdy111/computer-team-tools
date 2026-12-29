@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.572';
+  const APP_VERSION = 'v10.574';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4306,14 +4306,12 @@
        بيتحسب «مش مقروءة» ومش بيتحفظ، وميتصلحش بالتخمين. */
     /* v10.567 (بلوكر ٨:٠٨): جهاز بـIMEI واحد — الرقم لازم يقع في IMEI 1.
        كان بيقع في IMEI 2 لما IMEI 1 يترفض/يتفضّى، فيستحيل الحفظ. */
-    if (k === 'imei2' && String(v == null ? '' : v).trim() && !String((state.draft || {}).imei1 || '').trim()) {
-      try { dlog('imei_moved', { to: 'imei1', v: String(v).slice(-4) }); } catch (e) {}
-      k = 'imei1';
-    }
+    /* v10.574 (قرار مجدي ٨:٢٩): الخانة محجوزة لصاحبها — ممنوع IMEI2 يتحرك لخانة ١
+       لما IMEI1 يفشل. خانة فاضية أهون من رقم غلط في الخانة الغلط. */
     if ((k === 'imei1' || k === 'imei2') && String(v == null ? '' : v).trim()) {
       const dv = String(v).replace(/\D/g, '');
       if (dv.length < 14 || !luhn(dv)) {
-        try { dlog('imei_luhn_fail', { field: k, v: dv.slice(0, 20), len: dv.length }); } catch (e) {}
+        try { dlog('imei_luhn_fail', { field: k, v: dv.slice(0, 20), len: dv.length, retried: false }); } catch (e) {}
         try { state.src = state.src || {}; state.src[k] = 'absent'; } catch (e) {}
         return;
       }
@@ -4867,6 +4865,7 @@
       Object.keys(FIELD_IDS).forEach((k) => { d[k] = ''; const el = $(FIELD_IDS[k]); if (el) el.value = ''; });
       state.unsure = {}; state.paths = {}; state.barcodeImei = {}; state.readFields = {}; state.ocrRaw = {};
       state.src = {};
+      state.imeiSeen = [];
       state.learnSrc = {}; state.typed = {}; state.suggestName = '';
       state.serialFromBarcode = false; state.imei2FromOcr = false; state.fromBarcode = false;
       state.colourFromCode = false; state.colourFromCodeVal = ''; state.colourFixed = null;
@@ -5063,6 +5062,12 @@
     const d = state.draft;
 
     if (c.kind === 'imei') {
+      /* v10.573: كل رقم بيتسجل بترتيب ظهوره في الملصق — الأول = IMEI 1 */
+      try {
+        state.imeiSeen = state.imeiSeen || [];
+        if (state.imeiSeen.indexOf(c.v) < 0) state.imeiSeen.push(c.v);
+        dlog('imei_slot', { slot: state.imeiSeen.indexOf(c.v) + 1, src: state.imeiSeen.indexOf(c.v) === 0 ? 'label_a' : 'label_b', raw: String(c.v).slice(-4), luhn: (function(){ try { return luhn(String(c.v)); } catch (e) { return null; } })() });
+      } catch (e) {}
       if (!d.imei1) { setDraftField('imei1', c.v); flash('#fImei1'); }
       else if (c.v !== d.imei1 && !d.imei2) { setDraftField('imei2', c.v); flash('#fImei2'); }
       else if (c.v !== d.imei1 && c.v !== d.imei2) { return; }
