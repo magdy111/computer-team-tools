@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.539';
+  const APP_VERSION = 'v10.547';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -16944,6 +16944,23 @@
   }
 
   /* v10.206: إتمام الدخول بعد ما الـPIN يبقى جاهز */
+  /* v10.548 (REG-128/129): تحقق واحد للمسارين — ممنوع نسختين لنفس المنطق.
+     بيسأل /team/status ويرجّع {linked, member} من غير ما يكتب حاجة محلية.
+     الرد على /team/enter لوحده مش دليل دخول: role والصلاحيات من السيرفر. */
+  async function verifyEnter(d) {
+    let st = null;
+    try {
+      const r2 = await fetchT(SYNC_BASE + '/team/status?deviceId=' + encodeURIComponent(deviceId()), { headers: notifHeaders() }, 12000);
+      if (r2 && r2.ok) st = await r2.json();
+    } catch (e) { st = null; }
+    const stMember = (st && (st.member || st.you)) || null;
+    const linked = !!(st && (st.linked === true || st.memberId || (stMember && stMember.memberId)));
+    const src = Object.assign({}, d || {}, stMember || {});
+    if (stMember && stMember.permissions) src.permissions = stMember.permissions;
+    try { dlog('enter_verified', { linked: linked, status: (st && (st.status || st.error)) || 'no_status', role: String(src.role || ''), perms: !!(src.permissions) }); } catch (e) {}
+    return { linked: linked, member: src, stMember: stMember, st: st };
+  }
+
   function finishEnter(d) {
     try {
       applyServerSettings(d.settings);
@@ -16958,14 +16975,28 @@
         renderTeamScreen();
         return;
       }
-      setMember({ memberId: d.memberId, empCode: d.employeeCode || '', name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', ownerMember: d.ownerMember === true || d.isOwner === true, branchId: d.branchId || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
-      setJoinPending(false);
-      gateCtx = null;
-      state.teamTab = isHeadMember(myMember()) ? 'admin' : 'team';
-      try { localStorage.setItem('dl.teamTab', state.teamTab); } catch (e) {}
-      toast(T('brWelcome', { n: d.name || '' }));
-      renderTeamScreen();
-      syncNow(null, null, true);
+      /* v10.548 (REG-128/129): «أهلاً» ممنوعة قبل ما /team/status يقول مربوط،
+         وrole/permissions من السيرفر مش من رد enter. */
+      return (async () => {
+        const v = await verifyEnter(d);
+        if (!v.linked) {
+          joinState = 'pending';
+          try { setJoinPending(true); } catch (e) {}
+          try { startJoinPoll(); } catch (e) {}
+          try { renderTeamScreen(); } catch (e) {}
+          try { gateStatSay(T('joinPendingMsg'), true); } catch (e) {}
+          return;
+        }
+        const src = v.member || d || {};
+        setMember({ memberId: src.memberId, empCode: src.employeeCode || (gateCtx && gateCtx.code) || '', name: src.name || '', nameEn: src.nameEn || '', role: src.role || '', branchName: src.branchName || '', ownerMember: src.ownerMember === true || src.isOwner === true, branchId: src.branchId || '', canEnterAdminCode: src.canEnterAdminCode === true, permissions: src.permissions || null, at: Date.now() });
+        setJoinPending(false);
+        gateCtx = null;
+        state.teamTab = isHeadMember(myMember()) ? 'admin' : 'team';
+        try { localStorage.setItem('dl.teamTab', state.teamTab); } catch (e) {}
+        toast(T('brWelcome', { n: src.name || '' }));
+        renderTeamScreen();
+        syncNow(null, null, true);
+      })();
     } catch (e) {}
   }
 
@@ -17023,15 +17054,9 @@
         renderGatePin(true, gateCtx.info);
         return;
       }
-      /* v10.542 (بند ٢١٠): الكود لازم يتخزن هنا كمان — finishEnter كانت بتخزنه وده لأ،
-         فأي شاشة رقم سري بعد كده كانت بتفتح بكود فاضي. */
-      setMember({ memberId: d.memberId, empCode: d.employeeCode || code, name: d.name || '', nameEn: d.nameEn || '', role: d.role || '', branchName: d.branchName || '', ownerMember: d.ownerMember === true || d.isOwner === true, branchId: d.branchId || '', canEnterAdminCode: d.canEnterAdminCode === true, permissions: d.permissions || null, at: Date.now() });
-      setJoinPending(false);
-      state.teamTab = isHeadMember(myMember()) ? 'admin' : 'team';
-      try { localStorage.setItem('dl.teamTab', state.teamTab); } catch (e) {}
-      toast(T('brWelcome', { n: d.name || '' }));
-      renderTeamScreen();
-      syncNow(null, null, true);
+      /* v10.548 (REG-128/129): مسار نجاح واحد بس — gateEnter بينادي finishEnter،
+         فمفيش نسخة تانية من «دخلت» من غير تحقق من /team/status. */
+      finishEnter(Object.assign({}, d, { employeeCode: d.employeeCode || code }));
     } catch (e) { gateStatSay(T('admErrGeneric'), true); }
   }
 
@@ -20905,20 +20930,16 @@
       }
       /* v10.531 (بلوكر ٢٩/١٢): ممنوع نقول «دخلت» من رد /team/enter لوحده.
          الحقيقة هي حالة الجهاز عند السيرفر — بنسأله، ولو مش مربوط مفيش كتابة محلية. */
-      let st = null;
-      try {
-        const r2 = await fetchT(SYNC_BASE + '/team/status?deviceId=' + encodeURIComponent(deviceId()), { headers: notifHeaders() }, 12000);
-        if (r2 && r2.ok) st = await r2.json();
-      } catch (e) { st = null; }
-      const stMember = (st && (st.member || st.you)) || null;
-      const linkedNow = !!(st && (st.linked === true || st.memberId || (stMember && stMember.memberId)));
-      if (!linkedNow) {
+      /* v10.548: نفس التحقق المستخدم في finishEnter — كود واحد، مسارين */
+      const __v = await verifyEnter(d);
+      const stMember = __v.stMember, st = __v.st;
+      if (!__v.linked) {
         try { dlog('br_enter_unconfirmed', { status: (st && (st.status || st.error)) || 'no_status', ok: !!d }); } catch (e) {}
         brStat('#brEnterStat', brErrMsg(403, { error: (st && (st.error || st.status)) || 'member_not_linked' }), true);
         return;
       }
       /* role والصلاحيات من السيرفر، مش من التخزين المحلي */
-      const src = Object.assign({}, d || {}, stMember || {});
+      const src = __v.member || {};
       setMember({ memberId: src.memberId, name: src.name || '', nameEn: src.nameEn || '', role: src.role || '', branchName: src.branchName || '', ownerMember: src.ownerMember === true || src.isOwner === true, branchId: src.branchId || '', canEnterAdminCode: src.canEnterAdminCode === true, permissions: (stMember && stMember.permissions) || src.permissions || null, at: Date.now() });
       setJoinPending(false);
       brClose('#branchEnter');
