@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.598';
+  const APP_VERSION = 'v10.599';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -2122,6 +2122,20 @@
     ['dl.repeat', 'dl.repeatLast'], ['dl.repeatChoice', 'dl.repeatLast'],
     ['dl.torch', 'dl.torchAssist'], ['dl.torchOn', 'dl.torchAssist']
   ];
+  /* v10.599 (بلاغ ١٠:٠٦): التعلّم كان بيبان «شغال» من غير ما حد يشغّله.
+     القاعدة: التعلّم **مقفول دايمًا** عند الفتح، وتشغيله بضغطة صريحة من المستخدم بس. */
+  try {
+    (function forceLearnOff() {
+      try {
+        const was = localStorage.getItem(LEARN_ON_KEY);
+        if (was !== '0') {
+          localStorage.setItem(LEARN_ON_KEY, '0');
+          try { localStorage.setItem('dl.learnMode', '0'); } catch (e) {}
+          try { if (typeof dlog === 'function') dlog('learn_forced_off', { was: String(was) }); } catch (e) {}
+        }
+      } catch (e) {}
+    })();
+  } catch (e) {}
   function migrateLegacySettings() {
     const found = [], mapped = {};
     LEGACY_SETTINGS.forEach((pair) => {
