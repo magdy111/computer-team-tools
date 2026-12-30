@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.657';
+  const APP_VERSION = 'v10.658';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -1753,23 +1753,52 @@
       const ver = Number(d.catalogVersion || 0);
       const rows = Array.isArray(d.models) ? d.models : [];
       const del = Array.isArray(d.deleted) ? d.deleted : [];
-      if (!rows.length && !del.length) { localStorage.setItem('dl.catWV', String(ver)); return false; }
+      /* v10.657i (بلاغ ٨:٢٥م): السيرفر بيرجّع hasMore — كمّل الصفحات مرة واحدة هنا
+         بدل ما كل فتحة تنزّل صفحة تانية. */
+      let __allRows = rows.slice();
+      let __allDel = del.slice();
+      let __guard = 0;
+      let __more = !!(d && d.hasMore);
+      let __since2 = Number(ver) || since;
+      while (__more && __guard < 20) {
+        __guard++;
+        try {
+          const r2 = await fetchT(SYNC_BASE + '/catalog/models?since=' + __since2, { cache: 'no-store' }, 6000);
+          if (!r2.ok) break;
+          const d2 = await r2.json();
+          if (!d2 || !d2.ok) break;
+          if (Array.isArray(d2.models)) __allRows = __allRows.concat(d2.models);
+          if (Array.isArray(d2.deleted)) __allDel = __allDel.concat(d2.deleted);
+          __more = !!d2.hasMore;
+          const v2 = Number(d2.catalogVersion || 0);
+          if (v2) __since2 = v2;
+          if (!(d2.models || []).length && !(d2.deleted || []).length && !__more) break;
+        } catch (e) { break; }
+      }
+      try { dlog('catalog_pages', { pages: __guard + 1, rows: __allRows.length, more: __more }); } catch (e) {}
+      const rowsAll = __allRows, delAll = __allDel;
+      if (!rowsAll.length && !delAll.length) {
+        /* v10.657j: count:0 = مفيش جديد — مفيش داعي لأي تنزيل كامل، والعلامة تتسجل */
+        localStorage.setItem('dl.catWV', String(__since2 || ver));
+        try { dlog('catalog_delta_only', { count: 0, ver: __since2 || ver }); } catch (e) {}
+        return true;
+      }
       const idx = await catalogIndexGet();
       const base = idx && Array.isArray(idx.models) ? idx : null;
       if (!base) return false;   /* مفيش كتالوج مخزّن ندمج عليه */
       const key = (m) => String((m.n || '') + '|' + (m.c || '')).toLowerCase();
       const map = {};
       base.models.forEach((m) => { map[key(m)] = m; });
-      rows.forEach((m) => {
+      rowsAll.forEach((m) => {
         const one = buildCatalogIndex({ models: [m] }, null).models[0];
         if (!one || !one.n) return;
         map[key(one)] = one;
       });
-      del.forEach((code) => {
+      delAll.forEach((code) => {
         Object.keys(map).forEach((k) => { if (map[k].c === code || (map[k].mc || []).indexOf(code) >= 0) delete map[k]; });
       });
       base.models = Object.keys(map).map((k) => map[k]);
-      base.v = ver;
+      base.v = __since2 || ver;
       const stored = await catalogIndexPut(base);
       if (!stored) return false;
       localStorage.setItem('dl.catWV', String(ver));
@@ -1780,7 +1809,11 @@
   }
 
   async function syncCatalog() {
-    try { await syncCatalogDelta(); } catch (e) {}
+    /* v10.657i: لو الفروق اتطبقت، مفيش داعي ننزّل الكتالوج الكامل (~١٠٠ كيلو).
+       ده اللي كان بياكل باقة مجدي: نداءين و~٢٠٠ كيلو مع كل فتحة. */
+    let __deltaOk = false;
+    try { __deltaOk = await syncCatalogDelta(); } catch (e) {}
+    if (__deltaOk) { try { dlog('catalog_delta_only', {}); } catch (e) {} return; }
     try {
       const vr = await fetchT(CATALOG_VER_URL + '?t=' + Date.now(), { cache: 'no-store' }, 5000);
       if (!vr.ok) return;
