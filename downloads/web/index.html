@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="3c5572ece3f8da812fa7a518e0d31fcbd83113a4" lang="ar" dir="rtl">
+<html data-build="349e2c4e438eddc35c55ca306fcac9243f752645" lang="ar" dir="rtl">
 <head>
 <script>/* v10.638 (أمر مجدي ١٢:٠٩): فلاش اللغة. القيمة المخزّنة بتتحط على <html> قبل أي CSS
    أو رسم، فأول paint بيطلع باللغة الصح — مفيش تحوّل بعد الرسم. */
@@ -193,7 +193,7 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
     </div><!-- /scanform -->
 
     <div class="actrow" id="reviewActions">
-      <button class="btn primary" id="btnSave" type="button" disabled><svg width="20" height="20"><use href="#i-check"/></svg><span id="btnSaveLbl">حفظ</span></button>
+      <button class="btn primary" id="btnSave" type="button" disabled><svg width="20" height="20"><use href="#i-check"/></svg><span id="btnSaveLbl" data-i18n="actSave">حفظ</span></button>
       <button class="btn ghost" id="btnClear" type="button"><svg width="17" height="17"><use href="#i-x"/></svg><span>إلغاء</span></button>
     </div>
     </div><!-- /scanFormHolder -->
@@ -235,7 +235,7 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
       <!-- v10.489 (تصميم-٣٦): خانة بحث واحدة بس — دي بتفتح البحث الموحّد بدل حقل تاني -->
       <button class="searchopen" id="btnSearchOpen" type="button">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
-        <span id="searchOpenLbl">ابحث</span>
+        <span id="searchOpenLbl" data-i18n="searchLbl">ابحث</span>
       </button>
       <button class="groupbtn" id="btnGroup" type="button"><svg width="16" height="16"><use href="#i-group"/></svg><span id="groupLbl">باليوم</span></button>
     </div>
@@ -381,7 +381,7 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 <div class="crop-modal" id="crop" hidden>
   <div class="crop-bar">
     <button type="button" id="cropCancel">إلغاء</button>
-    <button type="button" id="cropDone" class="crop-done">حفظ</button>
+    <button type="button" id="cropDone" class="crop-done" data-i18n="actSave">حفظ</button>
     <div class="crop-zoom" id="cropZoom">
       <button type="button" data-z="1">١×</button>
       <button type="button" data-z="2">٢×</button>
@@ -391,9 +391,9 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
     <button type="button" id="cropRot" class="crop-rot" title="تدوير">↻ 90°</button>
     <span id="cropBatch" class="crop-batch" hidden></span>
     <button type="button" id="cropBatchStop" class="crop-batch-stop" hidden>إيقاف</button>
-    <button type="button" id="cropNext" class="crop-next" hidden>حفظ والتالي</button>
+    <button type="button" id="cropNext" class="crop-next" data-i18n="saveNext" hidden>حفظ والتالي</button>
     <button type="button" id="cropAuto" class="crop-auto on" aria-pressed="true">تلقائي</button>
-    <button type="button" id="cropZoomBtn" class="crop-auto on" aria-pressed="true">المقصوص</button>
+    <button type="button" id="cropZoomBtn" class="crop-auto on" data-i18n="croppedLbl" aria-pressed="true">المقصوص</button>
     <button type="button" id="cropScan">قراءة المنطقة</button>
   </div>
   <div class="crop-stage" id="cropStage">
@@ -464,7 +464,7 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
   <div class="sheet-backdrop" data-close></div>
   <div class="detail-card searchcard">
     <div class="nsgrip" aria-hidden="true"></div>
-    <div class="shead"><h3 id="searchTitle">بحث</h3><button type="button" class="xbtn" id="searchX" aria-label="إغلاق">×</button></div>
+    <div class="shead"><h3 id="searchTitle" data-i18n="searchTitle">بحث</h3><button type="button" class="xbtn" id="searchX" aria-label="إغلاق">×</button></div>
     <div class="mfield sfield" style="margin:0 0 10px"><input id="searchIn" type="search" autocomplete="off" placeholder="ابحث باسم الفرع أو العضو أو الكود أو IMEI"><button type="button" class="sclear" id="searchClear" aria-label="امسح">×</button></div>
     <div id="searchOut"><div class="empty">—</div></div>
   </div>
@@ -479,7 +479,7 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
       <!-- v10.525a: «تحديد الكل كمقروء» اتشال — زرار معطّل دايمًا (مفيش حالة غير مقروء) = زرار بيكدب.
            يرجع بس لو الحالة دي بقى لها معنى. -->
       <button class="btn ghost" id="btnNotifAll" type="button" hidden><span id="btnNotifAllLbl">تحديد الكل كمقروء</span></button>
-      <button class="btn ghost danger" id="btnNotifClear" type="button"><span id="btnNotifClearLbl">مسح الكل</span></button>
+      <button class="btn ghost danger" id="btnNotifClear" type="button"><span id="btnNotifClearLbl" data-i18n="clearAllLbl">مسح الكل</span></button>
     </div>
     <div class="notifstate" id="notifState" hidden></div>
     <div class="notiflist" id="notifList"><div class="empty">—</div></div>
@@ -518,7 +518,7 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
     <h3 id="brRenameTitle">إعادة تسمية الفرع</h3>
     <div class="mfield"><label id="brRenameLbl">اسم الفرع</label><input id="brRenameIn" type="text" autocomplete="off"></div>
     <div class="admstat" id="brRenameStat" hidden></div>
-    <button class="btn primary" id="brRenameOk" type="button"><span id="brRenameOkLbl">حفظ</span></button>
+    <button class="btn primary" id="brRenameOk" type="button"><span id="brRenameOkLbl" data-i18n="actSave">حفظ</span></button>
   </div>
 </div>
 
@@ -631,32 +631,32 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 <div class="fcsheet" id="fcSheet" hidden>
   <div class="fcbd" data-fcclose></div>
   <div class="fccard">
-    <div class="fchead"><b id="fcTitle">قراءة الأرقام</b><button type="button" class="fcx" id="fcClose" aria-label="إغلاق">&times;</button></div>
+    <div class="fchead"><b id="fcTitle" data-i18n="fcTitle">قراءة الأرقام</b><button type="button" class="fcx" id="fcClose" aria-label="إغلاق">&times;</button></div>
     <div class="fcimgwrap" id="fcImgWrap">
       <img id="fcImg" alt="">
       <canvas id="fcCanvas"></canvas>
     </div>
-    <div class="fchint" id="fcHint">ارسم على الجزء اللي فيه الرقم — القراية تبدأ من المستطيل.</div>
+    <div class="fchint" id="fcHint" data-i18n="fcHint">ارسم على الجزء اللي فيه الرقم — القراية تبدأ من المستطيل.</div>
     <div class="fcbtns">
-      <button type="button" class="btn ghost" id="fcClear">امسح المنطقة</button>
-      <button type="button" class="btn primary" id="fcRead">تمام، اقرأ من هنا</button>
+      <button type="button" class="btn ghost" id="fcClear" data-i18n="fcClear">امسح المنطقة</button>
+      <button type="button" class="btn primary" id="fcRead" data-i18n="fcRead">تمام، اقرأ من هنا</button>
     </div>
     <div class="fccard2" id="fcCard" hidden>
       <div class="fccardtop"><span class="fcval" id="fcVal"></span><span class="fcsrc" id="fcSrc"></span></div>
       <div class="fcempty" id="fcEmpty" hidden></div>
-      <div class="fcbtns2"><button type="button" class="btn ghost" id="fcRetry" hidden>حاول تاني</button><button type="button" class="btn ghost" id="fcEdit" hidden>عدّل الرقم</button></div>
+      <div class="fcbtns2"><button type="button" class="btn ghost" id="fcRetry" data-i18n="fcRetry" hidden>حاول تاني</button><button type="button" class="btn ghost" id="fcEdit" data-i18n="fcEdit" hidden>عدّل الرقم</button></div>
     </div>
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script defer src="js/i18n.js?v=642"></script>
-<script defer src="js/db.js?v=642"></script>
-<script defer src="js/label.js?v=642"></script>
-<script defer src="js/xlsx.js?v=642"></script>
-<script defer src="js/scan.js?v=642"></script>
-<script defer src="js/brands.js?v=642"></script>
-<script defer src="js/ocr.js?v=642"></script>
-<script defer src="js/app.js?v=642"></script>
+<script defer src="js/i18n.js?v=655"></script>
+<script defer src="js/db.js?v=655"></script>
+<script defer src="js/label.js?v=655"></script>
+<script defer src="js/xlsx.js?v=655"></script>
+<script defer src="js/scan.js?v=655"></script>
+<script defer src="js/brands.js?v=655"></script>
+<script defer src="js/ocr.js?v=655"></script>
+<script defer src="js/app.js?v=655"></script>
 </body>
 </html>
