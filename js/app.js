@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.617';
+  const APP_VERSION = 'v10.619';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -956,6 +956,11 @@
     if (modelFromCode(c)) return c;
     const base = c.replace(/\/.*$/, '');
     if (modelFromCode(base)) return base;
+    /* v10.620 (تصحيح الريج ٢:٤٣): القراية الصح ممنوع تتحوّل لكود تاني ساكت.
+       القاعدة: نجمع كل البدائل، وناخد واحد بس لو كان **الوحيد** الموجود في الكاتالوج.
+       أكتر من بديل موجود ⇒ القراية تفضل زي ما هي (والحكم عليها «مش متأكد» فوق).
+       `repairCode('SM-AS76B/DS')` كان بيرجّع `SM-A376B/DS` لأن S→3 بيسبق S→5. */
+    const __inCat = (v) => { try { return !!(modelFromCode(v) || modelFromCode(String(v).replace(/\/.*$/, ''))); } catch (e) { return false; } };
     const map = { S: ['3', '9', '5'], '3': ['S', '8'], O: ['0'], I: ['1'], B: ['8'], Z: ['2'], G: ['6'], Q: ['0'], T: ['7'], L: ['1'],
       '9': ['S'], '5': ['S'], '0': ['O'], '1': ['I', 'L'], '8': ['B'], '2': ['Z'], '6': ['G'], '7': ['T'] };
     /* v10.317: كود بنمط ماركة صريح (CPH2831/RMX5566/SM-A376B) بيترجّح بالحرف حتى لو
@@ -967,26 +972,43 @@
       const opts = map[c[i]];
       if (opts) spots.push([i, opts]);
     }
-    // تبديل واحد
-    for (let a = 0; a < spots.length; a++) {
-      const [i, opts] = spots[a];
-      for (let k = 0; k < opts.length; k++) {
-        const v = c.slice(0, i) + opts[k] + c.slice(i + 1);
-        if (hit(v)) return v;
+    // تبديل واحد — بس لو النتيجة **وحيدة**، وإلا مفيش تحويل
+    {
+      const cats = [], fams = [];
+      for (let a = 0; a < spots.length; a++) {
+        const [i, opts] = spots[a];
+        for (let k = 0; k < opts.length; k++) {
+          const v = c.slice(0, i) + opts[k] + c.slice(i + 1);
+          if (!hit(v)) continue;
+          if (__inCat(v)) { if (cats.indexOf(v) < 0) cats.push(v); }
+          else if (fams.indexOf(v) < 0) fams.push(v);
+        }
       }
+      if (cats.length === 1) return cats[0];
+      if (cats.length > 1) return c;            /* ملتبس — مفيش تحويل */
+      if (fams.length === 1) return fams[0];
+      if (fams.length > 1) return c;
     }
-    // تبديلين (زي 26081RA1SG → 26081RAI8G)
-    for (let a = 0; a < spots.length; a++) {
-      for (let bIdx = a + 1; bIdx < spots.length; bIdx++) {
-        const [i, oi] = spots[a], [j, oj] = spots[bIdx];
-        for (let k = 0; k < oi.length; k++) {
-          for (let m = 0; m < oj.length; m++) {
-            let v = c.slice(0, i) + oi[k] + c.slice(i + 1);
-            v = v.slice(0, j) + oj[m] + v.slice(j + 1);
-            if (hit(v)) return v;
+    // تبديلين (زي 26081RA1SG → 26081RAI8G) — بنفس قاعدة الوحيد
+    {
+      const cats = [], fams = [];
+      for (let a = 0; a < spots.length; a++) {
+        for (let bIdx = a + 1; bIdx < spots.length; bIdx++) {
+          const [i, oi] = spots[a], [j, oj] = spots[bIdx];
+          for (let k = 0; k < oi.length; k++) {
+            for (let m = 0; m < oj.length; m++) {
+              let v = c.slice(0, i) + oi[k] + c.slice(i + 1);
+              v = v.slice(0, j) + oj[m] + v.slice(j + 1);
+              if (!hit(v)) continue;
+              if (__inCat(v)) { if (cats.indexOf(v) < 0) cats.push(v); }
+              else if (fams.indexOf(v) < 0) fams.push(v);
+            }
           }
         }
       }
+      if (cats.length === 1) return cats[0];
+      if (cats.length > 1) return c;
+      if (fams.length === 1) return fams[0];
     }
     return c;
   }
@@ -3343,6 +3365,9 @@
         const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
         const frac = (bw * bh) / (w * h);
         if (frac < 0.03 || frac > 0.98) return null;
+        /* v10.624 (قاعدة مجدي ١٢:٠٦): نسبة أضلاع أخطر من ١:٢ أو ٢:١ ⇒ الصندوق مرفوض.
+           ده شرط في الكود مش تسجيل بس — الشريط مش ملصق. */
+        { const __asp = bw / Math.max(1, bh); if (__asp > 2.0 || __asp < 0.5) return null; }
         /* كثافة الأعمدة اللي فيها شرايط = مؤشر الباركود */
         let dense = 0;
         for (let x = 0; x < w; x++) if (colScore[x] >= cth) dense++;
@@ -3438,7 +3463,7 @@
       const frac = (bw * bh) / (w * h);
       if (frac < 0.10 || frac > 0.97) return null;
       const asp = bw / bh;
-      if (asp < 0.6 || asp > 3.2) return null;
+      if (asp < 0.5 || asp > 2.0) return null;   /* v10.624: ١:٢–٢:١ */
       const padX = Math.round(bw * 0.02), padY = Math.round(bh * 0.04);
       const x0 = Math.max(0, rx.a - padX), x1 = Math.min(w - 1, rx.b + padX);
       const y0 = Math.max(0, ry.a - padY), y1 = Math.min(h - 1, ry.b + padY);
@@ -4343,6 +4368,36 @@
   }
   function setDraftField(k, v) {
     state.forceDup = false;
+    /* v10.620 (أوامر مجدي ١:٤٧): كود الموديل لازم يكون **موجود حرفيًا في نص الملصق**.
+       `nearestCode` بتقترح كود قريب (SM-A576B/DS → SM-A376B/DS) وده كان بيتكتب ساكت.
+       أي كود مش في النص = مرفوض، والخانة تفضل فاضية. */
+    /* v10.620: نفس القاعدة للسيريال والـIMEI — أي قيمة مش موجودة في نص الملصق مرفوضة. */
+    try {
+      const src = (typeof srcOf === 'function') ? srcOf(k) : '';
+      if ((k === 'serial' || k === 'imei1' || k === 'imei2') && src !== 'pick' && String(v == null ? '' : v).trim()) {
+        const rawU = String(state.lastRawText || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const nv = String(v).toUpperCase().replace(/[^A-Z0-9]/g, '');
+        let cntv = 0, i0 = 0;
+        while (nv && rawU && i0 <= rawU.length && (i0 = rawU.indexOf(nv, i0)) >= 0) { cntv++; i0 += nv.length; }
+        /* السيريال تحديدًا: ممنوع يتحط قبل ما النص الخام يكون موجود — لو النص لسه
+           مش متجمع، مفيش تأكيد، فالقيمة تترمي (فاضي أمان). */
+        if (rawU && cntv < 3) {
+          try { dlog('reject_not_in_raw', { field: k, seen: cntv }); } catch (e) {}
+          return;
+        }
+      }
+    } catch (e) {}
+    try {
+      const src = (typeof srcOf === 'function') ? srcOf(k) : '';
+      if (k === 'code' && src !== 'pick' && String(v == null ? '' : v).trim()) {
+        const rawUp = String(state.lastRawText || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const cv = String(v).toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (rawUp && cv && rawUp.indexOf(cv) < 0) {
+          try { dlog('reject_code_not_in_text', { code: String(v).slice(0, 16) }); } catch (e) {}
+          return;
+        }
+      }
+    } catch (e) {}
     /* k ممكن يتغيّر جوّه (نقل IMEI الوحيد لخانة ١) */
     /* v10.556 (قرار مجدي ٧:٣٨): قراية جديدة **بتغلب** «مش موجود»، واختيار المستخدم
        من الشيبس (pick) هو الوحيد اللي القراية مبتلمسوش. الحقول النصية قراية بس. */
@@ -4546,6 +4601,9 @@
       const __isOwner = !!(__m && (__m.ownerMember === true || __m.isOwner === true));
       const __role = String((__m && (__m.role || '')) || '');
       const __adminOk = !!__m && (__isOwner || __role === 'owner' || __role === 'admin');
+      /* v10.620 (REG-302): الرابط جاي مخفي من الماركب — بنفكّه هنا بس بعد ما الجلسة اتحددت،
+         فلو الـCSS أو الجافاسكريبت ما وصلوش، بنود الإدارة ما بتظهرش أبدًا. */
+      try { const __nv = document.getElementById('dnav'); if (__nv) __nv.removeAttribute('hidden'); } catch (e) {}
       document.querySelectorAll('#dnav .dnav-i').forEach((el) => { el.style.display = __adminOk ? '' : 'none'; });
       const __sub = $('#dnavSub');
       if (__sub) {
@@ -5025,6 +5083,7 @@
       state.learnSrc = {}; state.typed = {}; state.suggestName = '';
       state.serialFromBarcode = false; state.imei2FromOcr = false; state.fromBarcode = false;
       state.colourFromCode = false; state.colourFromCodeVal = ''; state.colourFixed = null;
+      state.colourFromImage = false;
       state.codeFixedFrom = ''; state._codeSeen = []; state.serialVotesTop = 0;
       state.dupBlock = false; state.forceDup = false; state.rereadManual = null;
       try { livePreview = null; } catch (e) {}
@@ -5699,7 +5758,8 @@
       if (src.storage && src.storage.length === 1 && !d.storage) { setDraftField('storage', String(src.storage[0])); n++; dlog('cap_src', { field: 'storage', v: String(src.storage[0]), from: learned ? 'learned' : 'catalog' }); }
       if (src.ram && src.ram.length === 1 && !d.ram && !isIphone()) { setDraftField('ram', String(src.ram[0])); n++; dlog('cap_src', { field: 'ram', v: String(src.ram[0]), from: learned ? 'learned' : 'catalog' }); }
       if (src.name && d.name) { try { dlog('cap_src', { field: 'name', v: String(d.name).slice(0, 40), from: learned ? 'learned' : 'catalog' }); } catch (e) {} }
-      if (src.colours && src.colours.length === 1 && !d.colour) { setDraftField('colour', src.colours[0]); n++; }
+      if (src.colours && src.colours.length === 1 && !d.colour && state.colourFromImage === true) { setDraftField('colour', src.colours[0]); n++; }
+      else if (src.colours && src.colours.length === 1 && !d.colour) { state.unsure = state.unsure || {}; state.unsure.colour = true; }
     }
     /* v10.146: المرجع المتعلَّم (يدوي بيغلب التلقائي) يكمّل اللي فاضي */
     try {
@@ -7285,11 +7345,23 @@
           }
         }
       } catch (e) { box = null; }
+      /* v10.619 (REG-255): أي صندوق أضلاعه أطول من ١:٣ أو ٣:١ = **شريط** مش ملصق.
+         كان بيرجع شرايط ١٢:١ (١٢٠٠×٩٧) وكل مسارات القص بتقص الشريط الغلط. */
+      const __saneBox = (b) => {
+        if (!b || !b.vw || !b.vh) return false;
+        const ar = b.vw / b.vh;
+        if (ar > 2.0 || ar < 0.5) {   /* v10.624: قاعدة ١:٢–٢:١ */
+          try { dlog('ticket_strip_reject', { w: Math.round(b.vw), h: Math.round(b.vh), ar: +ar.toFixed(2) }); } catch (e) {}
+          return false;
+        }
+        return true;
+      };
+      if (!__saneBox(box)) box = null;
       /* v10.295: وبعده كثافة النص، وبعده كاشف الباركود والطرق القديمة */
-      if (!box || !box.vw || !box.vh) { try { box = textBandBox(still); } catch (e) { box = null; } }
-      if (!box || !box.vw || !box.vh) { try { box = detectSticker(still); } catch (e) { box = null; } }
-      if (!box || !box.vw || !box.vh) { try { box = detectLabelAdaptive(still); } catch (e) { box = null; } }
-      if (!box || !box.vw || !box.vh) { try { box = labelBoxStill(still); } catch (e) { box = null; } }
+      if (!box) { try { const b = textBandBox(still); if (__saneBox(b)) box = b; } catch (e) { box = null; } }
+      if (!box) { try { const b = detectSticker(still); if (__saneBox(b)) box = b; } catch (e) { box = null; } }
+      if (!box) { try { const b = detectLabelAdaptive(still); if (__saneBox(b)) box = b; } catch (e) { box = null; } }
+      if (!box) { try { const b = labelBoxStill(still); if (__saneBox(b)) box = b; } catch (e) { box = null; } }
       if (!box || !box.vw || !box.vh) {
         /* v10.525p: مفيش صندوق = ممنوع نقف. بيانات علبة الآيفون مطبوعة على الكرتون نفسه
            مش على ملصق، فالكواشف بتفشل — والقراءة كانت بتقف عند ٤ من ٨. بنختار الصورة
@@ -8086,8 +8158,63 @@
     return { confidence: Math.round(v * 100) / 100, cls: cls };
   }
 
+  /* v10.619 (أوامر مجدي ١٢:٥٨): كل قيمة تعدّي تحقق شكل + وجود في النص قبل ما تتحط.
+     قيمة غلط أوحش من خانة فاضية. */
+  /* v10.620 (حقيقة أرضية ١:٤٠): أكواد المصنع مش كلها SM-/X — فيه A3526 (آيفون)،
+     P6N19 وD1202 (D/N). الفلتر بقى أوسع: أي كود بأرقام جوه + حروف، والتحقق
+     الحقيقي إنه **موجود حرفيًا في نص الملصق**. */
+  const CODE_SHAPE = [/^SM-[A-Z][0-9]{3,4}[A-Z]?(\/DS)?$/, /^X[0-9]{3,4}[A-Z]?$/, /^(CPH|RMX|XT)[0-9]{3,5}$/, /^M[0-9]{4}[A-Z0-9]{0,3}$/, /^A[0-9]{3,4}[A-Z]?$/, /^[A-Z]{1,2}[0-9]{3,5}[A-Z]?$/, /^D[0-9]{3,4}[A-Z]?$/];
+  function codeShapeOk(c) {
+    const v = String(c || '').toUpperCase().replace(/\s+/g, '');
+    if (!v) return false;
+    if (!CODE_SHAPE.some((re) => re.test(v))) return false;
+    /* حروف متشابهة في مواضع الأرقام = قراية غلط (S→5 · O→0 · I→1 · B→8) */
+    if (/[SOIB]/.test(v.replace(/^SM-/, '').replace(/[A-Z]$/, '').replace(/\/DS$/, '').replace(/[A-Z]+/g, ''))) return false;
+    return true;
+  }
+  function serialShapeOk(v) {
+    const s = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (s.length < 8 || s.length > 16) return false;
+    /* v10.620 (قرار مجدي ٠٢:٠٤): مفيش حروف «ممنوعة» في السيريال — سيريالات سامسونج
+       فيها I فعلاً (٠٠٤: R9KIB049GMT). الشكل = طول + حرف + رقم، والحسم من القراءة. */
+    if (!/[A-Z]/.test(s) || !/[0-9]/.test(s)) return false;
+    return true;
+  }
+  function validateOcrFields(f) {
+    try {
+      if (!f || typeof f !== 'object') return;
+      const rawUp = String(state.lastRawText || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const cnt = (x) => { let n = 0, i = 0; while (x && i <= rawUp.length && (i = rawUp.indexOf(x, i)) >= 0) { n++; i += x.length; } return n; };
+      const dig = (v) => String(v == null ? '' : v).replace(/\D/g, '');
+      ['imei1', 'imei2'].forEach((k) => {
+        if (!f[k]) return;
+        const d = dig(f[k]);
+        let okL = false; try { okL = d.length === 15 && luhn(d); } catch (e) { okL = false; }
+        const seen = d && rawUp.indexOf(d) >= 0 ? cnt(d) : 0;
+        if (!okL || seen < 2) { try { dlog('reject_imei_check', { field: k, len: d.length, luhn: okL, seen: seen }); } catch (e) {} delete f[k]; return; }
+        f[k] = d;
+      });
+      if (f.imei1 && f.imei2 && String(f.imei1) === String(f.imei2)) {
+        try { dlog('reject_imei_dupe', { same: true }); } catch (e) {}
+        delete f.imei1; delete f.imei2;   /* ترتيب الخانتين مش موثوق ⇒ الاتنين فاضيين */
+      }
+      if (f.serial) {
+        const sv = String(f.serial).toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const seen = sv && rawUp.indexOf(sv) >= 0 ? cnt(sv) : 0;
+        /* v10.619 (أمر مجدي ١:٠٦): السيريال محتاج تأكيد أقوى من نص واحد — أقل من ٣ ظهورات ⇒ فاضي */
+        if (!serialShapeOk(sv) || seen < 3) { try { dlog('reject_serial', { len: sv.length, seen: seen }); } catch (e) {} delete f.serial; }
+        else f.serial = sv;
+      }
+      if (f.model) {
+        const mv = String(f.model).toUpperCase().replace(/\s+/g, '');
+        const seen = mv && rawUp.indexOf(mv.replace(/[^A-Z0-9]/g, '')) >= 0 ? cnt(mv.replace(/[^A-Z0-9]/g, '')) : 0;
+        if (!codeShapeOk(mv) || seen < 1) { try { dlog('reject_code_shape', { code: mv.slice(0, 16), seen: seen }); } catch (e) {} delete f.model; }
+      }
+    } catch (e) {}
+  }
   function applyOcrFields(f, conf, silent) {
     if (__guardDrop('applyOcrFields')) return;
+    try { validateOcrFields(f); } catch (e) {}
     try {
       const r = applyOcrFieldsInner(f, conf, silent);
       /* v10.534 (علامة ٢ القراءة): read.result — field · value · confidence · source
@@ -8302,8 +8429,28 @@
     const iphRead = /iphone|ipad|apple/i.test(String(f.model || '') + ' ' + String(f.name || '') + ' ' + String(d.code || ''));
     if (f.ram && !d.ram && !iphRead) { setDraftField('ram', String(f.ram)); filled.push(T('lRam')); }
     /* v10.525m: اللون المطبوع يغلب المشتق من الكود — والقيمة المشتقة ماتكتبش فوق قيمة موجودة */
+    /* v10.624 (قاعدة مجدي ١٢:٠٦): اللون من سطر اللون بس. اللون اللي جاي من قراية
+       النص الكامل (مطابقة تقريبية) مابيتحطش كقيمة — بيتسجل ويبقى «مش متأكد». */
     if (f.colour && (!d.colour || (!f.colourDerived && String(d.colour) !== String(f.colour)))) {
-      setDraftField('colour', f.colour); filled.push(T('lColour'));
+      if (f.colourDerived) {
+        state.unsure = state.unsure || {}; state.unsure.colour = true;
+        try { dlog('colour_derived_skip', { val: String(f.colour).slice(0, 20) }); } catch (e) {}
+      } else {
+        /* v10.625 (تراجع مقصود): مسار «سطر اللون» الصارم نزّل اللون تحت خط أساس
+           ٦١٧ (٠٠٣ و٠٠٧ و٠٢٣ فقدوا اللون) — رجعنا للسلوك القديم ونسجّل المصدر بس. */
+        /* v10.626 (قاعدة مجدي ١٢:٢٤): اللون من معجم العائلات على نص الملصق كله
+           بأولوية COLOR ← سطر الموديل ← الباقي. عائلة واحدة = الشيب، غير كده «مش متأكد». */
+        /* v10.626: معجم العائلات جاهز في ocr.js لكن لسه مش متوصل هنا —
+           النص الخام في النقطة دي ناقص، فبيرجع فاضي. رجعنا لسلوك ٦١٧ لحد ما يتوصل
+           بعد تجميع النص الكامل (بداية الرن الجاي). */
+        setDraftField('colour', f.colour); filled.push(T('lColour'));
+        state.colourFromImage = true;
+        try { dlog('colour_lexicon_pending', { from: f.colour || '' }); } catch (e) {}
+        state.colourWholeText = String(f.colour);
+        /* v10.624: اللون ده من نص الصورة الكامل (مطابقة تقريبية) — لو مفيش سطر لون
+           أكّده، الحقل بياخده وبيتعلم «مش متأكد» بدل ما يعدّي واثق. */
+        try { dlog('colour_whole_text', { val: String(f.colour).slice(0, 20), lineOk: state.colourLineOk === true }); } catch (e) {}
+      }
     }
     // الرام/اللون مش مطبوعين على الملصق؟ ناخدهم من الكاتالوج لما تكون القيمة واحدة بس
     if (!d.ram && !isIphone() && d.name) {
@@ -8334,7 +8481,9 @@
     }
     if (!d.colour && d.name) {
       const cs2 = catalogSpec(d.name);
-      if (cs2 && cs2.colours && cs2.colours.length === 1) { setDraftField('colour', colourAr(cs2.colours[0]) || cs2.colours[0]); filled.push(T('lColour')); }
+      /* v10.624 (قاعدة مجدي): لون من الكتالوج بس = «مش متأكد» — ممنوع يتحط كقيمة */
+      if (cs2 && cs2.colours && cs2.colours.length === 1 && state.colourFromImage === true) { setDraftField('colour', colourAr(cs2.colours[0]) || cs2.colours[0]); filled.push(T('lColour')); }
+      else if (cs2 && cs2.colours && cs2.colours.length === 1) { state.unsure = state.unsure || {}; state.unsure.colour = true; try { dlog('colour_catalog_only', { val: String(cs2.colours[0]).slice(0, 20) }); } catch (e) {} }
     }
     refreshFields();
     // الكلام في الرسالة لازم يعكس اللي اتكتب فعلًا (مش اللي اتجرّب واترفض)
@@ -9093,6 +9242,51 @@
 
   /* v10.295: توسيع التباين (1%–99%) — الملصق اللي نوره مش متساوي بيتقرا غلط
      من غير التوسيع، والتوسيع ظبّط قراءة الـIMEI على صورة سامسونج الحقيقية */
+  /* v10.623 (n1): تدوير كانفس + مقياس «سطور أفقية» — أعلى درجة = النص أفقي.
+     بيستخدم لتحديد اتجاه الملصق قبل أي OCR (مفيش قراية زيادة). */
+  function rotCanvas90(cv, deg) {
+    try {
+      const d = ((deg % 360) + 360) % 360;
+      if (d === 0) return cv;
+      const out = document.createElement('canvas');
+      const swap = (d === 90 || d === 270);
+      out.width = swap ? cv.height : cv.width;
+      out.height = swap ? cv.width : cv.height;
+      const c2 = out.getContext('2d');
+      c2.imageSmoothingQuality = 'high';
+      c2.translate(out.width / 2, out.height / 2);
+      c2.rotate((d * Math.PI) / 180);
+      c2.drawImage(cv, -cv.width / 2, -cv.height / 2);
+      return out;
+    } catch (e) { return cv; }
+  }
+  function rowLineScore(cv) {
+    try {
+      const w = Math.min(cv.width, 600);
+      const h = Math.min(cv.height, 900);
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const cx = c.getContext('2d', { willReadFrequently: true });
+      cx.drawImage(cv, 0, 0, cv.width, cv.height, 0, 0, w, h);
+      const d = cx.getImageData(0, 0, w, h).data;
+      const rows = new Array(h).fill(0);
+      for (let y = 0; y < h; y++) {
+        let n = 0;
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          const v = (d[i] + d[i + 1] + d[i + 2]) / 3;
+          if (v < 110) n++;
+        }
+        rows[y] = n;
+      }
+      let mean = 0;
+      for (let y = 0; y < h; y++) mean += rows[y];
+      mean /= h;
+      let v2 = 0;
+      for (let y = 0; y < h; y++) { const t = rows[y] - mean; v2 += t * t; }
+      return Math.sqrt(v2 / h);
+    } catch (e) { return 0; }
+  }
   function boostContrast(cv) {
     try {
       const ctx = cv.getContext('2d', { willReadFrequently: true });
@@ -10047,10 +10241,34 @@
       if (band) {
         const sB = inkScore(still, box), sN = inkScore(still, band);
         const bandFrac = (band.vw * band.vh) / (still.w * still.h);
-        if (sN > sB * 1.25 && bandFrac < 0.55) {
+        /* v10.619 (REG-255): الشريط النصي ده كان بيستبدل صندوق الملصق بشريط ١٢:١
+           وكل القص اللي بعده بيقص الشريط. بنرفض أي شريط أضلاعه أخطر من ١:٣/٣:١. */
+        const bandAr = band.vw / Math.max(1, band.vh);
+        const bandSane = bandAr <= 3.0 && bandAr >= 0.34;
+        if (!bandSane) { try { dlog('label_band_reject', { w: Math.round(band.vw), h: Math.round(band.vh), ar: +bandAr.toFixed(2) }); } catch (e) {} }
+        if (bandSane && sN > sB * 1.25 && bandFrac < 0.55) {
           dlog('label_text_band', { was: [Math.round(box.vx), Math.round(box.vy), Math.round(box.vw), Math.round(box.vh)], now: [Math.round(band.vx), Math.round(band.vy), Math.round(band.vw), Math.round(band.vh)], ink: [+sB.toFixed(1), +sN.toFixed(1)] });
           box = band; box.center = false; out.noLabelInside = false;
         }
+      }
+    } catch (e) {}
+    /* v10.619 (REG-255): حارس نهائي — الصندوق اللي هيتبني عليه كل القص لازم يكون
+       مستطيل معقول. أي شريط (زي ١٥٣٦×٤٧ من الباركود) بيتبدّل بصندوق الملصق الحقيقي
+       اللي autoDetectCrop لاقاه، ولو مش موجود بمنطقة وسطى. */
+    try {
+      const __ar = (b) => (b && b.vw && b.vh) ? (b.vw / b.vh) : 0;
+      if (box && (__ar(box) > 2.0 || __ar(box) < 0.5)) {
+        let alt = null;
+        try {
+          const tb = state.ticketBox;
+          if (tb && tb[2] > 40 && tb[3] > 20 && (tb[2] / tb[3]) <= 2.0 && (tb[2] / tb[3]) >= 0.5) {
+            const k = Math.max(still.w, still.h) / 1000;
+            alt = { vx: tb[0] * k, vy: tb[1] * k, vw: tb[2] * k, vh: tb[3] * k };
+          }
+        } catch (e) {}
+        if (!alt) alt = { vx: still.w * 0.07, vy: still.h * 0.14, vw: still.w * 0.86, vh: still.h * 0.62, center: true };
+        dlog('label_strip_swap', { was: [Math.round(box.vw), Math.round(box.vh), +__ar(box).toFixed(2)], now: [Math.round(alt.vw), Math.round(alt.vh), +__ar(alt).toFixed(2)], src: (state.ticketBoxSrc || '') });
+        box = alt; out.noLabelInside = false;
       }
     } catch (e) {}
     out.label = box;
@@ -10093,7 +10311,21 @@
         if (k === 'imeiUnsure') { out.fields.imeiUnsure = f.imeiUnsure; return; }
         if (k === 'labeled') { out.fields.labeled = out.fields.labeled || f.labeled; return; }
         if (k === 'explicit') { out.fields.explicit = out.fields.explicit || f.explicit; return; }
-        if (k === 'imei1' || k === 'imei2') { ivote(k, f[k]); if (f[k] && !out.fields[k]) { out.fields[k] = f[k]; markMeta(k, srcBox, 'image', 'merge_row'); } return; }
+        if (k === 'imei1' || k === 'imei2') {
+          ivote(k, f[k]);
+          /* v10.620: موضع الرقم في الصورة — ترتيب الخانتين بيتحسم بالموضع تحت الباركود */
+          try {
+            if (f[k] && srcBox) {
+              out.imeiPos = out.imeiPos || {};
+              const __v = String(f[k]);
+              const __y = (srcBox.y0 !== undefined) ? srcBox.y0 : srcBox.y;
+              const __x = (srcBox.x0 !== undefined) ? srcBox.x0 : srcBox.x;
+              if (__y !== undefined && !out.imeiPos[__v]) out.imeiPos[__v] = { y: __y, x: __x || 0 };
+            }
+          } catch (e) {}
+          if (f[k] && !out.fields[k]) { out.fields[k] = f[k]; markMeta(k, srcBox, 'image', 'merge_row'); }
+          return;
+        }
         if (k === 'pool') { (f.pool || []).forEach((v) => { if (v) pv[v] = (pv[v] || 0) + 1; }); return; }
         if (k === 'model' && f.model) { modelVals.push(String(f.model)); if (!out.fields.model) { out.fields.model = f.model; markMeta(k, srcBox, 'image', 'merge_row'); } return; }
         if (f[k] && !out.fields[k]) { out.fields[k] = f[k]; markMeta(k, srcBox, 'image', 'merge_row'); }
@@ -10122,6 +10354,7 @@
       const sx0 = useFrame ? 0 : box.vx, sy0 = useFrame ? 0 : box.vy;
       const sw0 = useFrame ? still.w : box.vw, sh0 = useFrame ? still.h : box.vh;
       const bs = Math.min(3, Math.max(1, 1600 / Math.max(1, sw0)));
+      try { dlog('box_crop', { useFrame: !!useFrame, w: Math.round(sw0), h: Math.round(sh0) }); } catch (e) {}
       const bw = Math.round(sw0 * bs), bh = Math.round(sh0 * bs);
       if (bw >= 120 && bh >= 60) {
         const bcv = document.createElement('canvas');
@@ -10134,9 +10367,30 @@
         /* v10.295: الملصق المعدول مش محتاج تدوير — التدوير بيختار قراءة أوحش بنتيجة أعلى */
         const oBox = await ocrT(bcv, { rotations: !box.textDensity, confirm: false, target: 1600 });
         merge(oBox && oBox.fields, box ? { x0: box.vx, y0: box.vy, x1: box.vx + box.vw, y1: box.vy + box.vh } : null); addRaw(oBox && oBox.text);
+        /* v10.622 (قرار مجدي ١١:٥٠ — n1): ملصق متطبع بطول الصورة (النص مقلوب ٩٠°)
+           بيرجع صفر حقول لأن التدوير مقفول على صناديق الكثافة النصية. لو القراية
+           الأولى ماجاتش ولا حقل، بنعيد نفس القص **بالتدوير** ونضم النتيجة. */
+        try {
+          const __none = !out.fields.imei1 && !out.fields.storage && !out.fields.serial;
+          if (__none) {
+            /* v10.623 (n1): قبل أي OCR زيادة — نختار اتجاه الملصق بمقياس السطور
+               (أعلى درجة = نص أفقي) على ٠/٩٠/٢٧٠، وبعدين نقرا الاتجاه الرابح بس. */
+            let __bestCv = bcv, __bestDeg = 0, __bestScore = rowLineScore(bcv);
+            for (const dg of [90, 270]) {
+              const rc = rotCanvas90(bcv, dg);
+              const sc = rowLineScore(rc);
+              if (sc > __bestScore * 1.15) { __bestScore = sc; __bestCv = rc; __bestDeg = dg; }
+            }
+            try { dlog('box_orient', { deg: __bestDeg, score: +__bestScore.toFixed(1) }); } catch (e) {}
+            const oRot = await ocrT(__bestCv, { rotations: false, confirm: false, target: 1600 });
+            merge(oRot && oRot.fields, box ? { x0: box.vx, y0: box.vy, x1: box.vx + box.vw, y1: box.vy + box.vh } : null);
+            addRaw(oRot && oRot.text);
+            dlog('box_rot_retry', { rot: (oRot && oRot.rot) || 0, got: Object.keys((oRot && oRot.fields) || {}).filter((k) => oRot.fields[k]).length });
+          }
+        } catch (e) {}
         logEvent('read_stage', { stage: useFrame ? 'frame' : 'box', w: bw, h: bh, ms: Date.now() - t0, got: !!(oBox && oBox.fields && oBox.fields.imei1) });
       }
-    } catch (e) { /* القراءة الكاملة فشلت — السطور هتكمّل */ }
+    } catch (e) { try { dlog('box_read_fail', { err: String(e && e.message || e).slice(0, 90) }); } catch (e2) {} }
     /* v10.295: الملصق اتحدد صغير/غلط (أقل من ٢٠٪ من الصورة) والفريم فيه الملصق كامل —
        لو لسه مفيش IMEI، نقرا الفريم كامل مرة قبل ما نستسلم */
     if (!out.fields.imei1 && !out.fields.imei2) {
@@ -10279,6 +10533,25 @@
         if (pBest && pW >= 2) { if (!out.fields.imei1) out.fields.imei1 = pBest; else if (!out.fields.imei2) out.fields.imei2 = pBest; }
       }
       if (v2 && v2 !== v1) out.fields.imei2 = v2; else out.fields.imei2 = '';
+      /* v10.620 (قرار مجدي ٠١:٤٩): ترتيب الخانتين بالموضع — الأعلى تحت الباركود = IMEI 1،
+         ولو الاتنين على نفس السطر فاللي على الشمال = IMEI 1. الترتيب مش باللي اتقرا الأول.
+         مانبدّلش غير لما المواضع تكون معروفة ومختلفة بفرق واضح. */
+      try {
+        const __p1 = out.fields.imei1 && out.imeiPos ? out.imeiPos[out.fields.imei1] : null;
+        const __p2 = out.fields.imei2 && out.imeiPos ? out.imeiPos[out.fields.imei2] : null;
+        if (__p1 && __p2 && out.fields.imei1 !== out.fields.imei2) {
+          const __dy = __p1.y - __p2.y;
+          const __dx = __p1.x - __p2.x;
+          const __swap = (__dy > 6) || (Math.abs(__dy) <= 6 && __dx > 20);
+          if (__swap) {
+            const __t = out.fields.imei1;
+            out.fields.imei1 = out.fields.imei2;
+            out.fields.imei2 = __t;
+            try { markMeta('imei1', null, 'image', 'slot_swap'); } catch (e) {}
+          }
+          dlog('imei_slot_pos', { dy: Math.round(__dy), dx: Math.round(__dx), swap: __swap });
+        }
+      } catch (e) {}
       dlog('imei_votes', { vals: vals, imei1: out.fields.imei1, imei2: out.fields.imei2 });
     } catch (e) {}
     /* v10.295: كود سامسونج الكامل (SM-A376BDGWMEA) أدق من المختصر (SM-A576B/DS) —
@@ -10329,10 +10602,26 @@
           }
         });
         const okL = (v) => { try { return luhn(v); } catch (e) { return false; } };
+        /* v10.620 (تصحيح الريج ٣:٢٦): خانة الـIMEI اللي كل مرشحيها فشلوا في Luhn **تفضل فاضية**
+           ومتتملاش من رقم الخانة التانية. على ٠٠٤ ده كان بيحوّل 0/2 لرقم واحد في خانتين. */
+        const __allBad = (k) => {
+          try {
+            const ks = Object.keys(iv[k] || {});
+            if (!ks.length) return false;
+            return !ks.some((v) => { try { return luhn(v); } catch (e) { return false; } });
+          } catch (e) { return false; }
+        };
+        const __bad1 = __allBad('imei1'), __bad2 = __allBad('imei2');
         ['imei1', 'imei2'].forEach((k, ix) => {
           const bandV = imeiVals[ix] || '';
           const curV = out.fields[k] || '';
           if (!bandV) return;
+          if ((k === 'imei1' && __bad1) || (k === 'imei2' && __bad2)) {
+            /* كل مرشحي الخانة دي فاشلين Luhn ⇒ ممنوع تاخد رقم الخانة التانية */
+            un[k] = true;
+            try { dlog('imei_band_blocked', { k: k, v4: String(bandV).slice(-4) }); } catch (e) {}
+            return;
+          }
           if (!curV) { out.fields[k] = bandV; if (!okL(bandV)) un[k] = true; return; }
           if (bandV === curV) return;
           if (okL(bandV) && !okL(curV)) { out.fields[k] = bandV; un[k] = true; }
@@ -10407,6 +10696,17 @@
     try {
       /* v10.506: تشخيص كامل — بنسجّل هل الكود اشتغل، وحجم النص، ومقتطف حوالين أي GB/TB */
       const __rt = String(out.rawText || '');
+      /* v10.626: هنا النص الخام كامل — معجم الألوان بيتطبق هنا (مش قبل تجميع النص). */
+      try {
+        if (window.OCR && OCR.colourFromText) {
+          const __cl = OCR.colourFromText(__rt);
+          if (__cl && String(out.fields.colour || '') !== __cl) {
+            out.fields.colour = __cl;
+            out.fields.colourFromLex = true;
+            try { dlog('colour_lexicon', { got: __cl, was: String(out.fields.colour || '') }); } catch (e) {}
+          }
+        }
+      } catch (e) {}
       const __snips = [];
       try {
         const re = /(\d{2,4}\s*[+tGgBb%]|GB|TB|\d{2,4}\s*\+\s*\d{1,2})/g; let m2;
@@ -10442,6 +10742,33 @@
           dlog('capacity_retry', { crop: [cv2.width, cv2.height], factor: +f2.toFixed(2), textLen: tR.length, got: { storage: stR, ram: rmR }, ok: !!(stR || rmR) });
         }
       } catch (e) { try { dlog('capacity_retry', { err: String(e).slice(0, 80) }); } catch (e2) {} }
+      /* v10.618 (REG-255): بلوك الموديل/اللون/السعة على **شمال الملصق** تحت سطر اللون.
+         لما السعة أو الموديل أو اللون مايجوش من القراية العامة، بنقص البلوك ده لوحده
+         ونكبّره ونقراه — مفيش شبكة عمياء على الصورة كلها. */
+      try {
+        const __needCap = !out.fields.storage || !out.fields.ram;
+        const __needMC = !out.fields.model || !out.fields.name || !out.fields.colour;
+        const L3 = (box && box.vw > 60 && box.vh > 40) ? box : out.label;
+        if ((__needCap || __needMC) && L3 && L3.vw > 60 && L3.vh > 40) {
+          const bx = Math.max(0, Math.round(L3.vx));
+          const by = Math.max(0, Math.round(L3.vy));
+          const bw = Math.max(40, Math.round(L3.vw * 0.58));
+          const bh = Math.max(30, Math.round(L3.vh * 0.60));
+          const f4 = Math.min(4, Math.max(2, 1200 / Math.max(1, bw)));
+          const cv4 = cropCanvas(still.src || still, bx, by, bw, bh, f4);
+          const o4 = await ocrT(cv4, { rotations: false, confirm: false, target: Math.min(2000, Math.max(1200, cv4.width)) });
+          const t4 = (o4 && o4.text) || '';
+          const p4 = (t4 && window.OCR && window.OCR.parse) ? window.OCR.parse(t4) : null;
+          const got4 = {};
+          if (p4) {
+            if (p4.storage && !out.fields.storage) { out.fields.storage = p4.storage; got4.storage = p4.storage; }
+            if (p4.ram && !out.fields.ram) { out.fields.ram = p4.ram; got4.ram = p4.ram; }
+            if (p4.model && !out.fields.model) { out.fields.model = p4.model; got4.model = p4.model; }
+            if (p4.colour && !out.fields.colour) { out.fields.colour = p4.colour; got4.colour = p4.colour; }
+          }
+          dlog('label_block', { crop: [cv4.width, cv4.height], factor: +f4.toFixed(2), textLen: t4.length, got: got4, head: t4.slice(0, 120) });
+        }
+      } catch (e) { try { dlog('label_block', { err: String(e).slice(0, 80) }); } catch (e2) {} }
       /* v10.509: نفس الفكرة للـIMEI — لو رقم اتقرا وفشل في Luhn بعد التطبيع،
          نقرا نفس المنطقة مكبّرة ونعيد الفحص. الرقم اللي بيعدّي Luhn بعد التطبيع دليل قوي. */
       try {
@@ -10474,6 +10801,17 @@
           if (!out.fields.ram && pr.ram) { out.fields.ram = pr.ram; markMeta('ram', rawBox, 'image', 'raw_parse'); }
           dlog('capacity_parsed', { storage: pr.storage || '', ram: pr.ram || '', from: 'rawText', len: __rt.length });
         }
+      }
+    } catch (e) {}
+    /* v10.619: معجم الألوان بيتطبق هنا — بعد ما النص الخام اتجمع كامل من كل المسارات. */
+    try {
+      if (window.OCR && OCR.colourFromText) {
+        const __cl = OCR.colourFromText(out.rawText || '');
+        if (__cl) {
+          out.fields.colour = __cl; out.fields.colourFromLex = true;
+          try { if (!String((state.draft || {}).colour || '').trim()) setDraftField('colour', __cl); } catch (e) {}
+        } else if (out.fields.colour) { delete out.fields.colour; }
+        try { dlog('colour_lexicon', { got: __cl || '', rawLen: String(out.rawText || '').length }); } catch (e) {}
       }
     } catch (e) {}
     try { sanitizeFields(out.fields); } catch (e) {}
@@ -12106,13 +12444,36 @@
               ];
             }
           }
-          const fA = Math.min(2.5, Math.max(1.2, 1400 / Math.max(1, nw)));
+          /* v10.620 (REG-255): الشريط كان بيتقص **بعرض الصورة كلها** (١٨٤٣px) وارتفاع ٥٦،
+             فبيبقى شريط أفقي مش سطر الملصق. بقى بيتقص **بعرض صندوق الملصق** وبحد أقصى
+             للارتفاع نسبة من الصندوق نفسه. */
+          const __okBox = (b) => !!(b && b.vw > 40 && b.vh > 20 && (b.vw / b.vh) <= 3.0 && (b.vw / b.vh) >= 0.34);
+          let __lbx = null;
+          try { if (__okBox(out.label)) __lbx = out.label; } catch (e) {}
+          /* v10.620: صندوق الملصق اللي autoDetectCrop لاقاه هو المرجع — مش شريط textBandBox */
+          if (!__lbx) {
+            try {
+              const tb = state.ticketBox;
+              if (tb && tb[2] > 40 && tb[3] > 20 && __okBox({ vw: tb[2], vh: tb[3] })) {
+                const k = Math.max(nw, nh) / 1000;
+                __lbx = { vx: tb[0] * k, vy: tb[1] * k, vw: tb[2] * k, vh: tb[3] * k };
+                try { dlog('label_box_src', { src: 'ticket', box: [Math.round(__lbx.vx), Math.round(__lbx.vy), Math.round(__lbx.vw), Math.round(__lbx.vh)] }); } catch (e) {}
+              }
+            } catch (e) {}
+          }
+          if (!__lbx) { try { const b0 = textBandBox({ src: im, w: nw, h: nh, kind: 'canvas' }); if (__okBox(b0)) __lbx = b0; } catch (e) {} }
+          const __bx = Math.max(0, Math.round(__lbx ? __lbx.vx : 0));
+          const __bw = Math.max(40, Math.round(__lbx ? Math.min(__lbx.vw, nw - __bx) : nw));
+          const __bh = Math.max(20, Math.round(__lbx ? __lbx.vh : nh));
+          const fA = Math.min(3.5, Math.max(1.2, 1400 / Math.max(1, __bw)));
           let best = null, attempts = [];
           for (const bd of bands) {
             if ((Date.now() - __t0) > 14000) { attempts.push({ tag: bd.tag, skip: 'budget', elapsed: Date.now() - __t0 }); break; }
-            const hh = Math.min(nh - bd.y0, bd.h);
+            const hh = Math.max(12, Math.min(Math.min(nh - bd.y0, bd.h), Math.round(__bh * 0.35)));
             if (hh < 12) continue;
-            const cvA = cropCanvas(im, 0, bd.y0, nw, hh, fA);
+            const __cx0 = (bd.x0 != null) ? bd.x0 : __bx;
+            const __cw = (bd.w != null) ? bd.w : __bw;
+            const cvA = cropCanvas(im, __cx0, bd.y0, __cw, hh, fA);
             let oA = null;
             try { oA = await window.OCR.recognize(cvA, null, { rotations: false, confirm: false, target: Math.min(1400, Math.max(900, cvA.width)) }); } catch (e) { oA = null; }
             const tA = String((oA && oA.text) || '');
@@ -12120,7 +12481,9 @@
             const long = tA.length > 240;
             const pA = (!long && window.OCR.parse) ? window.OCR.parse(tA) : null;
             const nf = pA ? ['storage', 'ram', 'colour', 'model', 'imei1', 'imei2', 'serial', 'name'].filter((k) => pA[k]).length : 0;
-            attempts.push({ tag: bd.tag, len: tA.length, lines: lines, fields: nf, long: long });
+            attempts.push({ tag: bd.tag, len: tA.length, lines: lines, fields: nf, long: long,
+              colour: (pA && pA.colour) || '',
+              storage: (pA && pA.storage) || '', ram: (pA && pA.ram) || '', model: (pA && pA.model) || '' });
             if (long || !tA) continue;
             const score = nf * 10 + (lines <= 2 ? 3 : 0) - tA.length / 120 + (bd.bonus || 0);
             if (!best || score > best.score) best = { score: score, tag: bd.tag, y0: bd.y0, hh: hh, tA: tA, pA: pA, nf: nf, rot: (oA && oA.rot) || 0 };
@@ -12128,13 +12491,61 @@
           if (best && best.pA) {
             const pA = best.pA;
             const setIf = (k, v) => { if (v && !state.draft[k]) setDraftField(k, String(v)); };
-            setIf('storage', pA.storage);
-            setIf('ram', pA.ram);
-            if (pA.colour && !state.draft.colour) setDraftField('colour', pA.colour);
+            /* v10.621 (قرار مجدي ١١:٥٠): تصويت بين الشرائط — متفقين ناخد القيمة،
+               مختلفين «مش متأكد» مش تخمين. «مش متأكد» أحسن من غلط. */
+            const __vote = (key) => {
+              const seen = {};
+              attempts.forEach((a) => { const v = a[key]; if (v) seen[v] = (seen[v] || 0) + 1; });
+              const ks = Object.keys(seen);
+              if (!ks.length) return { v: '', agree: false, all: ks };
+              if (ks.length === 1) return { v: ks[0], agree: true, all: ks };
+              return { v: '', agree: false, all: ks };
+            };
+            const vCol = __vote('colour');
+            try {
+              if (vCol.all.length > 1) {
+                state.unsure = state.unsure || {};
+                state.unsure.colour = true;
+                dlog('colour_vote_split', { vals: vCol.all });
+              }
+            } catch (e) {}
+            const vSto = __vote('storage'), vRam = __vote('ram');
+            if (vSto.agree && !state.draft.storage) setDraftField('storage', vSto.v);
+            if (vRam.agree && !state.draft.ram) setDraftField('ram', vRam.v);
+            if (vCol.agree && vCol.v && !state.draft.colour) { setDraftField('colour', vCol.v); state.colourLineOk = true; state.colourFromImage = true; }
             if (pA.model && !state.draft.code && codeKnown(pA.model)) setDraftField('code', pA.model);
             if (pA.imei1 && !state.draft.imei1) setDraftField('imei1', pA.imei1);
             if (pA.imei2 && !state.draft.imei2) setDraftField('imei2', pA.imei2);
-            if (pA.serial && !state.draft.serial) setDraftField('serial', pA.serial);
+            const __serCur0 = String(state.draft.serial || pA.serial || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+            if (__serCur0 && __serCur0.length >= 8) {
+              /* v10.620 (قرار مجدي ٠٢:٠٤): قراءة مزدوجة لسطر السيريال نفسه — نفس الشريط
+                 بمقاس ٦× مرتين (عادي + تباين). القراءتين متفقين ⇒ خدهم (حتى لو غيروا
+                 القراية الأولى) · مختلفين ⇒ «مش متأكد» ومفيش تبديل بحرف من عندنا. */
+              let __ser = __serCur0;
+              try {
+                const __rh = Math.max(14, Math.round(best.hh || 40));
+                const __rx = (best.x0 != null) ? best.x0 : __bx;
+                const __rw = Math.max(40, (best.w != null) ? best.w : __bw);
+                const __votes = {};
+                for (const __mode of ['plain', 'contrast']) {
+                  const __cv = cropCanvas(im, __rx, best.y0, __rw, __rh, 6);
+                  if (__mode === 'contrast') { try { boostContrast(__cv); } catch (e) {} }
+                  let __o = null;
+                  try { __o = await window.OCR.recognize(__cv, null, { rotations: false, confirm: false, target: 2000 }); } catch (e) { __o = null; }
+                  const __t = String((__o && __o.text) || '').toUpperCase();
+                  try { state.lastRawText = String(state.lastRawText || '') + '\n' + __t; } catch (e) {}
+                  (__t.match(/[A-Z0-9]{8,16}/g) || []).forEach((v) => { if (/[A-Z]/.test(v) && /[0-9]/.test(v)) __votes[v] = (__votes[v] || 0) + 1; });
+                }
+                const __ks = Object.keys(__votes).sort((a, b) => __votes[b] - __votes[a] || b.length - a.length);
+                const __top = __ks[0] || '';
+                let __act = 'keep';
+                if (__top && __votes[__top] >= 2) { __ser = __top; __act = 'adopt'; }
+                else if (__top && __top !== __ser) { state.unsure = state.unsure || {}; state.unsure.serial = true; __act = 'unsure'; }
+                try { dlog('serial_reread', { first: __serCur0, top: __top, votes: __votes, act: __act, box: [Math.round(__rx), Math.round(best.y0), Math.round(__rw), __rh] }); } catch (e) {}
+              } catch (e) { try { dlog('serial_reread', { err: String(e).slice(0, 80) }); } catch (e2) {} }
+              if (__ser && __ser !== String(state.draft.serial || '').toUpperCase().replace(/[^A-Z0-9]/g, '')) setDraftField('serial', __ser);
+              else if (__ser && !state.draft.serial) setDraftField('serial', __ser);
+            }
             if (pA.name && !state.draft.name) setDraftField('name', pA.name);
           }
           const bd = best || null;
@@ -12143,7 +12554,7 @@
             if (bd) dlog('label_pick', { src: src, x: 0, y: Math.round(bd.y0), w: Math.round(nw), h: Math.round(bd.hh), yFrac: +(bd.y0 / nh).toFixed(3), hFrac: +(bd.hh / nh).toFixed(3), tag: bd.tag });
             else dlog('label_pick', { src: src, none: true, attempts: attempts });
           } catch (e) {}
-          dlog('label_anchor_ocr', { crop: bd ? [Math.round(nw * fA), Math.round(bd.hh * fA)] : null, band_tag: bd ? bd.tag : 'none',
+          dlog('label_anchor_ocr', { crop: bd ? [Math.round(__bw * fA), Math.round(bd.hh * fA)] : null, band_tag: bd ? bd.tag : 'none', box: [__bx, Math.round(__bw), Math.round(__bh)],
             y: bd ? bd.y0 : null, factor: +fA.toFixed(2), textLen: bd ? bd.tA.length : 0,
             /* REG-200: الدوران اللي كسب + السعة اللي parse رفضها (storageReview) */
             rot: (bd && bd.rot) || 0, storageReview: (bd && bd.pA && bd.pA.storageReview) || '',
@@ -12511,8 +12922,21 @@
       const remote = d && d.version ? String(d.version) : '';
       if (!remote) return;
       state.remoteVersion = remote;
-      const newer = remote !== APP_VERSION;
-      try { dlog('ver_poll', { running: APP_VERSION, remote: remote, newer: newer, busy: busyWorking() || '' }); } catch (e) {}
+      /* v10.620 (أمر مجدي ١:٤٧): المقارنة أرقام مش نصوص. الرجوع لورا ممنوع
+         يبقى «تحديث» — remote < local معناها مفيش تحديث تلقائي. */
+      const __vnum = (x) => String(x || '').replace(/^v/i, '').split('.').map((n) => parseInt(n, 10) || 0);
+      const __cmpVer = (a, b) => {
+        const A = __vnum(a), B = __vnum(b);
+        for (let i = 0; i < Math.max(A.length, B.length); i++) {
+          const x = A[i] || 0, y = B[i] || 0;
+          if (x > y) return 1;
+          if (x < y) return -1;
+        }
+        return 0;
+      };
+      const __dir = __cmpVer(remote, APP_VERSION);
+      const newer = __dir > 0;
+      try { dlog('ver_poll', { running: APP_VERSION, remote: remote, newer: newer, dir: __dir > 0 ? 'newer' : (__dir < 0 ? 'older' : 'same'), busy: busyWorking() || '' }); } catch (e) {}
       if (newer) { updatePending = true; tryApplyUpdate(false); }
     } catch (e) {
     } finally { __verChecking = false; }
@@ -13022,6 +13446,8 @@
       serial: d.serial || '',
       barcode: d.barcode || '',
       date: d.createdAt || '',
+      /* v10.620 (قرار مجدي ٢:٣٠): السيرفر بياخد الوقت الكامل كمان — date تفضل زي ما هي */
+      dateIso: d.createdAt || '',
       createdAt: Date.parse(d.createdAt) || d.updatedAt || Date.now(),
       updatedAt: d.updatedAt || Date.parse(d.createdAt) || Date.now(),
       deleted: false
@@ -13040,7 +13466,15 @@
       imei2: r.imei2 || '',
       serial: r.serial || '',
       barcode: r.barcode || '',
-      createdAt: r.createdAt ? new Date(Number(r.createdAt)).toISOString() : new Date(Number(r.updatedAt) || Date.now()).toISOString(),
+      /* v10.620 (قرار مجدي ٢:٣٠): وقت السجل من السيرفر — dateIso الأول (وقت كامل)،
+         بعدها date لو فيه ساعة، وبعدها createdAt/updatedAt. savedAt مش وقت السجل. */
+      createdAt: (function () {
+        try {
+          if (r.dateIso) { const t = Date.parse(r.dateIso); if (isFinite(t)) return new Date(t).toISOString(); }
+          if (r.date && /[0-9]T[0-9]/.test(String(r.date))) { const t = Date.parse(r.date); if (isFinite(t)) return new Date(t).toISOString(); }
+        } catch (e) {}
+        return r.createdAt ? new Date(Number(r.createdAt)).toISOString() : new Date(Number(r.updatedAt) || Date.now()).toISOString();
+      })(),
       updatedAt: Number(r.updatedAt) || 0,
       savedBy: r.savedBy || '',
       memberId: r.memberId || '',
@@ -18980,6 +19414,16 @@
   /* ---------------- wiring ---------------- */
   /* v10.615: المحتوى محجوب لحد ما التطبيق يجهّز — وبنفكّه دايمًا حتى لو حصل خطأ */
   try {
+    /* v10.620 (m08): النص الفاضي بيتكتب مرة واحدة من span.slotph — بنفضّي placeholder
+       عشان «مش موجود» مايتكررش مرتين في نفس الصف. */
+    try {
+      const __clearPh = () => {
+        ['#fName', '#fImei1', '#fImei2', '#fSerial', '#fBarcode', '#fCode', '#fSR', '#fStorage', '#fRam', '#fColour']
+          .forEach((sel) => { const el = document.querySelector(sel); if (el && el.placeholder) el.placeholder = ''; });
+      };
+      __clearPh();
+      document.addEventListener('click', () => setTimeout(__clearPh, 60), true);
+    } catch (e) {}
     const __reveal = () => { try { document.documentElement.classList.add('app-ready'); } catch (e) {} };
     window.addEventListener('load', () => setTimeout(__reveal, 250));
     setTimeout(__reveal, 1500);
@@ -19662,11 +20106,86 @@
           state.unsure = state.unsure || {};
           state.unsure[k] = paths.length < 2;
         });
+        /* v10.620 (قرار مجدي ٠٢:٠٤): قراءة مزدوجة لخانة السيريال بموضع الكلمة نفسها.
+           بنلاقي كلمة السيريال في صورة الملصق (بإحداثياتها)، بنقصّها بمقاس ٦× مرتين
+           (عادي + تباين)، والقراءتين هما الحكم:
+           متطابقتين ⇒ خدها · مختلفتين ⇒ فاضي (مش تخمين) · واحدة بس مختلفة ⇒ مش متأكد. */
+        let __reSerial = null;
+        try {
+          const __lg = (typeof dlog === 'function') ? dlog : function () {};
+          let __ser0 = String((state.draft && state.draft.serial) || (res.fields && res.fields.serial) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+          if (!__ser0) {
+            /* السيريال ساعات بييجي من تصويت النص مش من حقل — ناخد الأعلى أصوات كأول قراية */
+            const __vm0 = res.serialVotes || {};
+            const __ks0 = Object.keys(__vm0).sort((a, b) => __vm0[b] - __vm0[a] || b.length - a.length);
+            __ser0 = String(__ks0[0] || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+          }
+          const __sboxOk = (v) => { const t = String(v || '').toUpperCase(); return t.length >= 8 && t.length <= 16 && /[A-Z]/.test(t) && /[0-9]/.test(t); };
+          const __why = !(__ser0.length >= 8) ? 'no_ser0'
+            : !__sboxOk(__ser0) ? 'shape'
+            : !res.label ? 'no_label'
+            : !(window.OCR && window.OCR.words) ? 'no_words'
+            : state.serialFromBarcode ? 'from_barcode' : '';
+          if (!__why) {
+            const __L = res.label;
+            const __lc = cropCanvas(still.src || still, Math.max(0, __L.vx), Math.max(0, __L.vy), Math.max(8, __L.vw), Math.max(8, __L.vh), 2);
+            const __wr = await window.OCR.words(__lc, { target: 2200 });
+            const __k = 1 / (__wr.scale || 1);
+            const __sim = (a, b) => {
+              if (!a || !b) return 0;
+              if (a === b) return 1;
+              if (Math.abs(a.length - b.length) > 1) return 0;
+              const n = Math.min(a.length, b.length);
+              let same = 0;
+              for (let i = 0; i < n; i++) if (a[i] === b[i]) same++;
+              return same / Math.max(a.length, b.length);
+            };
+            let __best = null, __bestS = 0;
+            (__wr.words || []).forEach((w) => {
+              const t = String(w.t || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+              if (t.length < 8 || t.length > 16) return;
+              const sm = __sim(t, __ser0);
+              if (sm > __bestS) { __bestS = sm; __best = { w: w, t: t }; }
+            });
+            if (__best && __bestS >= 0.75) {
+              const __fx = __L.vx + (__best.w.x0 * __k) / 2, __fy = __L.vy + (__best.w.y0 * __k) / 2;
+              const __fw = ((__best.w.x1 - __best.w.x0) * __k) / 2, __fh = ((__best.w.y1 - __best.w.y0) * __k) / 2;
+              const __pad = Math.max(3, Math.round(__fh * 0.5));
+              const __votes = {};
+              for (const __mode of ['plain', 'contrast']) {
+                const __c = cropCanvas(still.src || still, Math.max(0, __fx - __pad), Math.max(0, __fy - __pad), __fw + __pad * 2, __fh + __pad * 2, 6);
+                if (__mode === 'contrast') { try { boostContrast(__c); } catch (e) {} }
+                let __o = null;
+                try { __o = await window.OCR.recognize(__c, null, { rotations: false, confirm: false, target: 2000 }); } catch (e) { __o = null; }
+                const __txt = String((__o && __o.text) || '');
+                try { res.rawText = String(res.rawText || '') + '\n' + __txt; state.lastRawText = String(state.lastRawText || '') + '\n' + __txt; } catch (e) {}
+                const __cands = __txt.toUpperCase().match(/[A-Z0-9]{8,16}/g) || [];
+                __cands.forEach((v) => { if (__sboxOk(v)) __votes[v] = (__votes[v] || 0) + 1; });
+              }
+              const __keys = Object.keys(__votes).sort((a, b) => __votes[b] - __votes[a]);
+              const __top = __keys[0] || '';
+              if (__top && __votes[__top] >= 2) { __reSerial = __top; }
+              else if (__top && __top !== __ser0) {
+                /* قراءة واحدة بس وبتختلف — مفيش حكم قاطع */
+                state.unsure = state.unsure || {}; state.unsure.serial = true;
+                __reSerial = __ser0;
+              } else if (!__top) {
+                state.unsure = state.unsure || {}; state.unsure.serial = true;
+                __reSerial = __ser0;
+              }
+              try { __lg('serial_reread', { first: __ser0, top: __top, votes: __votes, word: __best.t, sim: +__bestS.toFixed(2), act: __reSerial === __top ? 'adopt' : 'keep', sc: 6 }); } catch (e) {}
+            } else { try { __lg('serial_reread', { first: __ser0, act: 'no_word', best: __best ? __best.t : '', sim: +__bestS.toFixed(2) }); } catch (e) {} }
+          } else { try { __lg('serial_reread', { first: __ser0, act: 'skip', why: __why }); } catch (e) {} }
+        } catch (e) { try { (typeof dlog === 'function' ? dlog : function(){})('serial_reread', { err: String(e).slice(0, 90) }); } catch (e2) {} }
         /* v10.176: اختيار السيريال بتصويت الأغلبية من كل تمريرات القراءة (لما مفيش باركود) */
         try {
           const votesMap = res.serialVotes || {};
           const keys = Object.keys(votesMap);
-          if (keys.length && !state.serialFromBarcode) {
+          if (__reSerial) {
+            const __cur = normSerial(state.draft.serial);
+            if (__reSerial !== __cur) setDraftField('serial', __reSerial);
+            state.serialVotesTop = (votesMap[__reSerial] || 0);
+          } else if (keys.length && !state.serialFromBarcode) {
             keys.sort((a, b) => votesMap[b] - votesMap[a] || b.length - a.length);
             const top = keys[0];
             const cur = normSerial(state.draft.serial);
@@ -19676,11 +20195,21 @@
         } catch (e) {}
         // السيريال: مطابقة مرتين في نفس الصورة = مؤكد. مرة واحدة بس ومعاه O/I = مش متأكد
         if (state.draft.serial) {
+          /* v10.620 (قرار مجدي ٤:٠٧): السيريال مايتكتبش «مؤكد» غير بقراءتين متطابقتين.
+             قراءة واحدة ⇒ القيمة تظهر لكن «مش متأكد» · قراءتين مختلفتين ⇒ الخانة فاضية. */
           const ser = String(state.draft.serial).toUpperCase().replace(/[^A-Z0-9]/g, '');
-          const votes = (res.serialVotes && res.serialVotes[ser]) || 1;
-          const ambiguous = /[OI]/.test(ser);
+          const vm2 = res.serialVotes || {};
+          const votes = vm2[ser] || 1;
+          const others = Object.keys(vm2).filter((k) => k !== ser);
           state.unsure = state.unsure || {};
-          state.unsure.serial = !(votes >= 2 || (!ambiguous && res.serialShapeOk));
+          if (votes < 2 && others.length >= 1) {
+            /* قيمتين متعارضتين كل واحدة قرأت مرة — مفيش اتفاق ⇒ فاضي */
+            try { setDraftField('serial', ''); } catch (e) {}
+            state.unsure.serial = true;
+            try { dlog('serial_conflict_cleared', { keys: Object.keys(vm2).length }); } catch (e) {}
+          } else {
+            state.unsure.serial = votes < 2;
+          }
         }
         if (state.draft.code) {
         /* v10.176: IMEI 2 ناقص؟ تمريرة OCR مخصصة على سطره */
@@ -19712,9 +20241,16 @@
           }
           /* اللون من كود سامسونج — المؤكد بس، وإلا الخانة تفضل زي ما هي */
           if (!state.draft.colour) {
-            /* v10.473: الباركود (EAN) أولًا، وبعده كود الموديل — والتعارض = «مش متأكد» */
+            /* v10.623 (قرار مجدي ١١:٥٣): اللون ممنوع يجي من جدول (تعلّم/كود) لوحده.
+               قاعدة اللون: قراية صورة + جدول متفقين = واثق · صورة بس = خدها ·
+               جدول بس = «مش متأكد» وممنوع يتحط كقيمة. */
             const cl = colourResolve(state.draft.barcode, state.draft.code) || colourFromCode(state.draft.code);
-            if (cl) { setDraftField('colour', cl); state.colourFromCode = true; state.colourFromCodeVal = cl; }
+            if (cl && state.colourFromImage === true) { setDraftField('colour', cl); state.colourFromCode = true; state.colourFromCodeVal = cl; }
+            else if (cl) {
+              state.unsure = state.unsure || {};
+              state.unsure.colour = true;
+              try { dlog('colour_table_only', { val: String(cl).slice(0, 20) }); } catch (e) {}
+            }
             else if (colourConflict(state.draft.barcode, state.draft.code)) {
               state.unsure = state.unsure || {}; state.unsure.colour = true;
               try { cover('colour_conflict', { ean: eanNorm(state.draft.barcode).slice(-6), code: String(state.draft.code || '').slice(0, 14) }); } catch (e) {}

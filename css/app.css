@@ -71,7 +71,7 @@ input:focus{outline:none}
   box-shadow:0 6px 18px -6px rgba(61,220,132,.6), inset 0 1px 0 rgba(255,255,255,.35);
 }
 .brand-text{min-width:0;flex:0 1 auto;overflow:hidden}
-.brand-text h1{margin:0;font-size:clamp(16px,4.8vw,19px);font-weight:700;letter-spacing:.1px;line-height:1.2;
+.brand-text h1{margin:0;font-size:20px;   /* v10.620 (m13): ٢٠px على ٣٦٠/٣٧٥/٣٩٠ — مش ١٥ ولا ١٦ */font-weight:700;letter-spacing:.1px;line-height:1.2;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand-text p{margin:2px 0 0;font-size:11.5px;color:var(--muted);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .langbtn{
@@ -2615,6 +2615,10 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
 .fab.on{color:rgb(226,178,96);border-color:rgba(226,178,96,.5)}
 .field.is-absent input{color:rgb(108,128,145);text-decoration:line-through}
 .chip.picked,button.chip.picked{background:rgba(226,178,96,.18)!important;border-color:rgba(226,178,96,.55)!important;color:rgb(226,178,96)!important}
+/* v10.620 (أوردر مجدي ٢:١٧): شيب IMEI 1 وIMEI 2 كهرماني لما فيه قيمة — نفس لون شيب
+   السعة/الرام rgb(226,178,96) بالظبط. الفاضي بيفضل باهت، و«مش متأكد» بيفضل بلونه التحذيري. */
+.fchip[data-goto="imei1"]:not(.empty):not(.unsure),.fchip[data-goto="imei2"]:not(.empty):not(.unsure){
+  background:rgba(226,178,96,.18)!important;border-color:rgba(226,178,96,.55)!important;color:rgb(226,178,96)!important}
 @media (max-width:430px){
   /* v10.561: شرط ٣٩٠ — السكرول يقف عند ٧٢٤ والتاب بار ٧٨٢ */
   #sheetBody{max-height:724px!important;overflow-y:auto}
@@ -2883,7 +2887,7 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   .field .fab{display:none !important}
   .field .pickbtn{display:none !important}
   .field .fhint{display:none !important}
-  .field > input::placeholder{color:rgb(108,128,145) !important;opacity:1}
+  .field > input::placeholder{color:var(--muted) !important;opacity:1}   /* v10.620 (m14): 6.33:1 */
 }
 
 /* v10.601: زرّين «صوّر» في الصف — نسيب واحد بس (الأيقونة) */
@@ -2937,7 +2941,7 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   .field .fshoot{display:none !important}
   .field .fshoot::after{content:none !important}
   /* ٣) «مش موجود» نص في مكان القيمة */
-  .field > input::placeholder{color:rgb(108,128,145) !important;opacity:1 !important;font-size:14px !important}
+  .field > input::placeholder{color:var(--muted) !important;opacity:1 !important;font-size:14px !important}   /* v10.620 (m14) */
   /* ٤) شريط التعلّم جوّه الهيدر */
   #learnPill{position:static !important;margin:0 !important}
   .topbar{display:flex !important;align-items:center !important;gap:8px !important;flex-wrap:nowrap !important}
@@ -2973,7 +2977,7 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
 /* ===== v10.609 ===== */
 .slotph{position:absolute;top:50%;transform:translateY(-50%);display:inline-block;min-height:20px;
   line-height:20px;font-size:14px !important;font-weight:400 !important;font-style:normal !important;
-  color:rgb(108,128,145);pointer-events:none;white-space:nowrap;z-index:2}
+  color:var(--muted);pointer-events:none;white-space:nowrap;z-index:2}   /* v10.620 (m14): 4.36:1 → 6.3:1 */
 .slotph[hidden]{display:none !important}
 .field.has-value > .slotph{display:none !important}
 @media (max-width:430px){
@@ -3130,3 +3134,29 @@ html:not(.app-ready) .dnav,html:not(.app-ready) #sheetBody{visibility:hidden !im
 /* v10.616: نص زر «مش موجود» (المخفي على ٣٧٥) من CSS مش من الـDOM */
 .fab::after{content:'مش موجود'}
 .fab[hidden]::after{content:''}
+
+/* v10.620 (m13 — قرار التصميم): عنوان «DeviceLog» ٢٠px بالظبط على ٣٦٠/٣٧٥/٣٩٠.
+   القواعد القديمة (--fs-title · clamp 14–17 · 13.5px) بتتفوّق عليه بالترتيب،
+   فالتثبيت هنا في آخر الملف وبأعلى تخصيص. ١٦px مش هدف — ده مقاس القيمة. */
+.brand-text h1,#screen-scan .brand-text h1{font-size:20px !important}
+
+/* v10.620 (m03 — قرار التصميم): عدّاد التقدّم ٥٠×٢٠ بخط ١٢px، وموضعه x=١٦ على ٣٦٠/٣٧٥/٣٩٠.
+   الحجم ثابت هنا؛ الإزاحة بتتظبط بالقياس لكل مقاس في القاعدة اللي بعدها. */
+#progBadge{box-sizing:border-box;width:50px;height:20px;min-height:0;padding:0;display:inline-flex;
+  align-items:center;justify-content:center;font-size:12px !important;line-height:1}
+
+/* v10.620 (m03 — قياس التصميم ٤:٠٣): البادج أول عنصر في صف الهيدر، فمكانه بيتحدد من
+   بادينج الهيدر نفسه مش من هامش. تثبيت البادينج inline على ١٦px بيحط البادج على x=16. */
+.topbar{padding-inline:16px}
+
+/* v10.620 (REG-302): الإطار قبل الجاهزية. بنخفي الهيدر والكارت والتابات لحد ما
+   `app-ready` يتضاف، وفيه أمان: بعد ٣ ثواني الظهور يرجع لوحده حتى لو الجافاسكريبت وقع. */
+html:not(.app-ready) .topbar,
+html:not(.app-ready) #fieldsCard,
+html:not(.app-ready) .tabbar,
+html:not(.app-ready) .dnav{visibility:hidden}
+html:not(.app-ready) body{animation:__dl_reveal_failsafe 0s linear 3s forwards}
+@keyframes __dl_reveal_failsafe{to{visibility:visible}}
+html:not(.app-ready) body{visibility:hidden}
+html:not(.app-ready) body::after{content:'';position:fixed;inset:0;background:rgb(10,14,18);z-index:9999;animation:__dl_gone 0s linear 3s forwards}
+@keyframes __dl_gone{to{opacity:0;visibility:hidden}}
