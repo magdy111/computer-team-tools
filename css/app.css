@@ -3164,3 +3164,7 @@ button.fab::after{content:none !important}
 .card.fields .field > button.fshoot,
 .card.fields .field > button.fab{display:none !important}
 .card.fields .field > button.zoommark{width:48px !important;height:32px !important;min-width:48px;min-height:32px}
+
+/* v10.630 (m08 إنجليزي): مسار اللغة الإنجليزية بيرجّع النص في input.placeholder،
+   فبيترسم «مش موجود» مرتين. منع الرسم مضمون في اللغتين — النص بيتكتب من span.slotph بس. */
+#fieldsCard input::placeholder{color:transparent !important}
