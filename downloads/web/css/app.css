@@ -3421,7 +3421,6 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
 #screen-scan .field input.mono,#screen-scan .field input[dir="ltr"]{font-variant-numeric:tabular-nums}
 #colourChips{flex-wrap:wrap !important;min-width:0 !important;max-width:100% !important;overflow:visible !important}
 #colourChips button{max-width:100% !important;white-space:normal !important}
-#fieldChips{display:none !important}
 
 /* v10.651 (بلاغ ٥:١٠): في الإنجليزي الخانة كانت بتنهار لعرض ~٠ فالقيمة تختفي خالص.
    حد أدنى للعرض + الصف يلف لو مفيش مساحة. */

@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.658';
+  const APP_VERSION = 'v10.659';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -9470,6 +9470,19 @@
     let b = null;
     try { b = await dataBlockStill(st); } catch (e) { b = null; }
     if (!b) { try { b = labelBoxStill(st); } catch (e) { b = null; } }
+    /* v10.659 (قياس ١٢ علبة): سطر S/N بيقع تحت الباركود وبره القص — الصندوق بيتوسّع
+       لتحت وللجناب قبل أي قراية، عشان السيريال يبقى جوه الصورة المقصوصة. */
+    if (b) {
+      try {
+        const padX = Math.round(b.vw * 0.10), padY = Math.round(b.vh * 0.18);
+        const x0 = Math.max(0, b.vx - padX), y0 = Math.max(0, b.vy - padY);
+        const w0 = Math.min(st.w - x0, b.vw + padX * 2), h0 = Math.min(st.h - y0, b.vh + padY * 2);
+        if (w0 > b.vw || h0 > b.vh) {
+          try { dlog('box_expanded', { was: [Math.round(b.vx), Math.round(b.vy), Math.round(b.vw), Math.round(b.vh)], now: [x0, y0, w0, h0] }); } catch (e) {}
+          b = Object.assign({}, b, { vx: x0, vy: y0, vw: w0, vh: h0 });
+        }
+      } catch (e) {}
+    }
     if (b) { try { state.ticketBox = [Math.round(b.vx), Math.round(b.vy), Math.round(b.vw), Math.round(b.vh)]; state.ticketBoxSrc = b.from || 'label'; } catch (e) {} }
     return b;
   }
@@ -14259,6 +14272,9 @@
       const wb = String(window.__webBuild || localStorage.getItem('dl.webBuild') || '');
       if (wb) h['x-web-build'] = wb;
     } catch (e) {}
+    /* v10.659 (بلاغ ٨:٤٣م): السيرفر مش عارف نسخة أي حد — `x-app-version` مكانش بيتبعت
+       خالص (٢ صف بس في device_versions). بيتبعت في كل نداء من هنا. */
+    try { h['x-app-version'] = String(APP_VERSION || '').replace(/^v/i, ''); } catch (e) {}
     try { const did = deviceId(); if (did) h['x-device-id'] = did; } catch (e) {}
     const t = deviceToken();
     if (t) h['x-member-token'] = t;
@@ -14350,6 +14366,15 @@
     try { const d = await res.json(); code = (d && (d.error || d.code)) || ''; } catch (e) {}
     const err = new Error(String(res.status) + (code ? ':' + code : ''));
     err.status = res.status; err.code = code; err.where = where || 'http';
+    /* v10.659 (بلاغ ٨:٤٣م): التوكن بيضيع من المتصفح فالطلب يمشي من غيره والسيرفر يرد
+       member_token_required — والعضو يقعد شايع ٤٠٣ في السكوت. دلوقتي: شاشة الربط تاني. */
+    try {
+      const __c = String(code || '').toLowerCase();
+      if (res.status === 403 && (__c.indexOf('member_token') >= 0 || __c.indexOf('token_required') >= 0 || __c === 'unauthorized')) {
+        try { dlog('auth_required', { where: String(where || '').slice(0, 20), code: __c.slice(0, 30) }); } catch (e) {}
+        try { openDevicePinSheet(); } catch (e) {}
+      }
+    } catch (e) {}
     return err;
   }
 
