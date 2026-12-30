@@ -6208,6 +6208,17 @@
         }
       }
     } catch (e) {}
+    /* v10.657d (قياس ٧:٠٩م: save.action {editId:null}): وضع التعديل بيتوه بين اختيار
+       اللون والحفظ. بدل ما نطارد مين بيمسحه، بنحسمه هنا: لو فيه آخر سجل محفوظ في
+       الجلسة ومفيش صورة جديدة، الحفظ ده تعديل عليه. */
+    try {
+      if (!state.editId && state.lastSavedId && !state.newPhoto
+          && (state.devices || []).some((x) => String(x.id) === String(state.lastSavedId))) {
+        state.editId = state.lastSavedId;
+        try { dlog('edit_promoted_at_save', { id: String(state.lastSavedId).slice(0, 10) }); } catch (e) {}
+        try { setSaveLabel(); } catch (e) {}
+      }
+    } catch (e) {}
     if (saveBusy) return;                 /* v10.71: قفل على مستوى الدالة — دوسة واحدة بس */
     saveBusy = true;
     const __saveT0 = Date.now();
