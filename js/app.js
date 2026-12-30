@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.650';
+  const APP_VERSION = 'v10.651';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -3740,15 +3740,9 @@
     const stList = (o.known && o.st && o.st.length) ? o.st : DEF_ST;
     const rmList = (o.known && o.rm && o.rm.length) ? o.rm : DEF_RAM;
     const showSt = !isIphone() ? stList.length > 0 : false;
-    if (stEl) {
-      stEl.innerHTML = showSt ? stList.map(v => '<button type="button" dir="ltr" class="' + (v === d.storage ? 'on' : '') + '" data-st="' + esc(v) + '">' + esc(uiNumStr(fmtStorage(v))) + '</button>').join('') : '';
-      stEl.hidden = !showSt;
-    }
+    if (stEl) { stEl.innerHTML = ''; stEl.hidden = true; try { stEl.style.setProperty('display', 'none', 'important'); } catch (e) {} }   /* v10.651: قيمة واحدة في #fSR */
     const noRam = isIphone();
-    if (rmEl) {
-      rmEl.innerHTML = noRam ? '' : rmList.map(v => '<button type="button" dir="ltr" class="' + (v === d.ram ? 'on' : '') + '" data-ram="' + esc(v) + '">' + esc(uiNumStr(v)) + '</button>').join('');
-      rmEl.hidden = noRam;
-    }
+    if (rmEl) { rmEl.innerHTML = ''; rmEl.hidden = true; try { rmEl.style.setProperty('display', 'none', 'important'); } catch (e) {} }
     const ramF = $('#ramField');
     if (ramF) ramF.hidden = noRam;
     if (noRam && d.ram) { d.ram = ''; const f = $('#fRam'); if (f) f.value = ''; }
@@ -3827,7 +3821,9 @@
     const exact = !!(own && own.length);
     /* v10.583 (بلوكر اللون ٨:٥٤): لو الموديل مش معروف مفيش شيبس، والخانة read-only
        و«صحّح» مخفي — يعني اللون مقفول تمامًا. لازم طريق: قايمة عامة لما مفيش كتالوج. */
-    const GENERIC = ['أسود', 'أبيض', 'فضي', 'رمادي', 'أزرق', 'أخضر', 'أحمر', 'ذهبي', 'بنفسجي', 'برتقالي', 'وردي', 'أصفر'];
+    /* v10.651 (بلاغ ٥:١١): القايمة العامة كانت عربي وبتظهر في واجهة إنجليزي.
+       بقت لاتيني زي أسماء العلبة — والمطابقة بتتم بالـcanon فالقيم القديمة تفضل مفهومة. */
+    const GENERIC = ['Black', 'White', 'Silver', 'Grey', 'Blue', 'Green', 'Red', 'Gold', 'Purple', 'Orange', 'Pink', 'Yellow'];
     const list = exact ? own.slice() : GENERIC.slice();
     const cur = String(state.draft.colour || '').trim();
     /* v10.457: الموديل اللي له ألوان موثقة ميتحطش فيها لون محفوظ من موديل تاني */
@@ -3839,7 +3835,8 @@
       const hx = colourHex(c);
       let __on = false;
       try { __on = colourCanon(c) === colourCanon(cur) || String(c).trim() === cur; } catch (e) { __on = String(c).trim() === cur; }
-      const st = hx ? colourChipStyle(hx) : '';
+      /* v10.651: المختار بس بيتلوّن — الباقي محايد */
+      const st = (hx && __on) ? colourChipStyle(hx) : (hx ? 'background:rgba(255,255,255,.05);border-color:var(--line);color:var(--text)' : '');
       /* v10.649 (بلاغ ٤:٢٤): اللون المحفوظ عربي ('أسود') والقايمة إنجليزي ('Black')،
          فالمقارنة الحرفية كانت بتفشل ومفيش شيبس بيبان عليه إنه المختار — المستخدم يدوس
          على نفس اللون وميحصلش حاجة. المقارنة بقت قانونية. */
@@ -4412,6 +4409,22 @@
   /* v10.561 (أوردر ٧:٣٣): لكل حقل نصي زرار «مش موجود» (بيسجل absent ويفضّي القيمة)
      وزرار «صوّر تاني» بيظهر لما الحقل فاضي. الحقول النصية قراية بس — مفيش كتابة. */
   const ABSENT_FIELDS = ['name', 'imei1', 'imei2', 'serial', 'barcode', 'code'];
+  /* v10.651: الأرقام مايتقصّش — سطر بالقيمة الكاملة تحت الخانة لما مش داخلة */
+  function paintFullValues() {
+    try {
+      ['imei1', 'imei2', 'serial', 'code', 'barcode', 'name', 'colour'].forEach((k) => {
+        const el = $(FIELD_IDS[k]); if (!el) return;
+        const field = el.closest('.field'); if (!field) return;
+        let line = field.querySelector('.fullval');
+        const val = String(el.value || '');
+        const over = val && el.scrollWidth > el.clientWidth + 1;
+        if (!over) { if (line) line.remove(); return; }
+        if (!line) { line = document.createElement('span'); line.className = 'fullval'; field.appendChild(line); }
+        if (line.textContent !== val) line.textContent = val;
+      });
+    } catch (e) {}
+  }
+
   function paintFieldTools() {
     /* v10.592 (قياس ٩:٣٧): IMEI كان بيتعرض بمسافات («356789 012345 672») —
        الرقم بيتعرض متصل LTR، ومفيش أي تنسيق بيحط مسافات. */
@@ -4484,6 +4497,7 @@
       });
       paintFieldTools();
       try { paintSlotPh(); } catch (e) {}
+      try { paintFullValues(); } catch (e) {}
     } catch (e) {}
   }
   function markSrc(k, why) {
@@ -6740,7 +6754,17 @@
       (d.colour ? colourPill(d.colour, colourBoxLabel(d.colour, d.name)) : '') +
       (d.serial ? '<span class="pill mono" dir="ltr"><i class="lbl">SN</i>' + esc(d.serial) + '</span>' : '') +
       (d.code ? '<span class="pill mono" dir="ltr">' + esc(d.code) + '</span>' : '') +
-      (d.dup ? '<span class="pill dup">' + esc(T('dupBadge')) + '</span>' : '') +
+      (d.dup ? (function () {
+        /* v10.651: الشارة تقول مين وعنده إيه، وتفتح السجل المتعارض لما تتضغط */
+        const di = d.dupInfo || {};
+        const who = di.savedBy ? esc(di.savedBy) : esc(T('otherRecord'));
+        const mdl = di.model ? ' · ' + esc(di.model) : '';
+        const when = di.date ? ' · ' + esc(String(di.date).slice(0, 10)) : '';
+        const lbl = T('dupBadge') + mdl + ' · ' + who + when;
+        return di.recordId
+          ? '<button type="button" class="pill dup" data-open-dup="' + esc(di.recordId) + '">' + lbl + '</button>'
+          : '<span class="pill dup">' + lbl + '</span>';
+      })() : '') +
       ((d.pushError && !d.dup) ? '<span class="pill badpush">' + esc(T('notPushed')) + ' · ' + esc(pushReasonText(d.pushError)) + '</span>' : '') +
       (d.hold ? '<span class="pill hold">' + esc(T('pushOnHold')) + '</span>' : '') +
       (d.modelStatus === 'new' ? '<span class="pill newm">' + esc(T('mdlNew')) + '</span>' : '') +
@@ -6805,6 +6829,19 @@
     renderBrandChips();
     updateGroupLabel();
 
+    /* v10.651: شارة «مكرر» زرار — تفتح السجل المتعارض */
+    setTimeout(() => { try {
+      document.querySelectorAll('#listBody [data-open-dup]').forEach((b) => {
+        if (b.dataset.wired) return;
+        b.dataset.wired = '1';
+        b.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          const id = b.getAttribute('data-open-dup');
+          try { dlog('dup_open', { id: String(id).slice(0, 12) }); } catch (e) {}
+          if (id) { try { openDetail(id); } catch (e) {} }
+        });
+      });
+    } catch (e) {} }, 0);
     const rows = filtered();
     /* v10.534 (علامات مجدي ٢٩/١٢): list.render — rows · counter · source */
     try { dlog('list.render', { rows: rows.length, counter: (state.devices || []).length, source: recScopeNow() }); } catch (e) {}
@@ -14099,6 +14136,8 @@
   function toPushRec(d) {
     const sr = String(d.sr || '').split('|');
     return {
+      /* v10.651: «علّمه كمكرر وارفعه» — السيرفر بياخده بـduplicate_ok ويقبله */
+      ...(d && d.dupAck ? { duplicate_ok: true } : {}),
       id: d.id,
       model: d.name || '',
       code: d.code || '',
@@ -14203,6 +14242,75 @@
   function setPullCursor(v) { try { if (v) localStorage.setItem('dl.pullCursor', String(v)); else localStorage.removeItem('dl.pullCursor'); } catch (e) {} }
   function pullSince() { try { return Number(localStorage.getItem('dl.since') || 0) || 0; } catch (e) { return 0; } }
 
+
+  /* v10.651 (بلاغ ٥:١٥): السيرفر بقى يعتمد على توكن الجهاز. جهاز ليه جلسة قديمة ومفيش
+     توكن بيرجع identity:"device_unbound" — فمش بيشوف ولا بيحفظ. المسار: خانة PIN بس،
+     وبعدها POST /team/pin بنفس memberId المحفوظ، ونكمّل سحب عادي. */
+  let pinSheetOpen = false;
+  function openDevicePinSheet() {
+    try {
+      if (pinSheetOpen) return;
+      pinSheetOpen = true;
+      const old = document.getElementById('pinBindSheet');
+      if (old) old.remove();
+      const wrap = document.createElement('div');
+      wrap.id = 'pinBindSheet';
+      wrap.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(4,7,10,.86);display:flex;align-items:center;justify-content:center;padding:18px';
+      wrap.innerHTML = '<div style="width:100%;max-width:420px;background:#101820;border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:18px">' +
+        '<div style="font-weight:800;font-size:15px;margin-bottom:6px">' + esc(T('pinBindTitle')) + '</div>' +
+        '<div style="font-size:12.5px;color:var(--text-2);line-height:1.6;margin-bottom:12px">' + esc(T('pinBindHint')) + '</div>' +
+        '<input id="pinBindInput" type="password" inputmode="numeric" autocomplete="off" dir="ltr" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid var(--line-2);background:rgba(255,255,255,.05);color:var(--text);font-size:16px;margin-bottom:10px">' +
+        '<div id="pinBindStat" style="font-size:12px;color:#FF8A8A;min-height:16px;margin-bottom:8px"></div>' +
+        '<button type="button" id="pinBindGo" class="btn primary" style="width:100%"><span>' + esc(T('pinBindGo')) + '</span></button>' +
+        '</div>';
+      document.body.appendChild(wrap);
+      const inp = document.getElementById('pinBindInput');
+      const go = document.getElementById('pinBindGo');
+      const stat = document.getElementById('pinBindStat');
+      const submit = async () => {
+        const pin = String((inp && inp.value) || '').trim();
+        if (!pin) { if (stat) stat.textContent = T('pinBindEmpty'); return; }
+        if (go) go.disabled = true;
+        try {
+          const mm = myMember() || {};
+          const res = await fetch(SYNC_BASE + '/team/pin', {
+            method: 'POST',
+            headers: authHeaders({ 'content-type': 'application/json' }),
+            body: JSON.stringify({ deviceId: deviceId(), memberId: String(mm.memberId || ''), currentPin: pin })
+          });
+          const d = await res.json().catch(() => null);
+          try { dlog('pin_bind', { ok: !!(res.ok && d && d.ok !== false), status: res.status, err: String((d && d.error) || '').slice(0, 30) }); } catch (e) {}
+          if (!res.ok || (d && d.ok === false)) {
+            const msg = (d && (isArUI() ? (d.messageAr || d.message) : (d.messageEn || d.message))) || String((d && d.error) || res.status);
+            if (stat) stat.textContent = msg;
+            if (go) go.disabled = false;
+            return;
+          }
+          /* نجح: التوكن اتحفظ في authHeaders/التخزين — نقفل ونكمّل سحب */
+          pinSheetOpen = false;
+          wrap.remove();
+          try { toast(T('pinBindOk')); } catch (e) {}
+          try { await syncNow($('#btnSync'), $('#syncStat')); } catch (e) {}
+        } catch (e) {
+          if (stat) stat.textContent = String((e && e.message) || e).slice(0, 60);
+          if (go) go.disabled = false;
+        }
+      };
+      if (go) go.addEventListener('click', submit);
+      if (inp) { inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } }); setTimeout(() => { try { inp.focus(); } catch (e) {} }, 200); }
+    } catch (e) {}
+  }
+  function maybeDeviceUnbound(d) {
+    try {
+      if (d && (d.identity === 'device_unbound' || d.reason === 'device_not_bound')) {
+        try { dlog('device_unbound', { why: String(d.reason || d.identity || '').slice(0, 30) }); } catch (e) {}
+        openDevicePinSheet();
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
   async function pullPage(code, st) {
     /* مفيش كود فريق مخزّن = الجهاز مش منضم لسه: مفيش /pull خالص */
     const stored = '';
@@ -14230,6 +14338,7 @@
       }
       if (!res.ok) throw await httpErr(res);
       const d = await res.json();
+      if (maybeDeviceUnbound(d)) throw new Error('device_unbound');
       if (!d || !('cursor' in d)) {          // older worker answered in timestamp mode
         st.mode = 'since';
         st.since = Number((d && (d.nextSince || d.since)) || 0) || 0;
@@ -14242,6 +14351,7 @@
     const res = await fetch(base + '&since=' + (Number(st.since) || 0), { headers: authHeaders() });
     if (!res.ok) throw await httpErr(res);
     const d = await res.json();
+    if (maybeDeviceUnbound(d)) throw new Error('device_unbound');
     st.since = Number((d && (d.nextSince || d.since)) || st.since || 0) || 0;
     try { localStorage.setItem('dl.since', String(st.since)); } catch (e) {}
     return d;
@@ -14391,6 +14501,7 @@
     const okIds = new Set();
     const badIds = new Set();
     const reasons = {};
+    const dupInfoBy = {};   /* v10.651: تفاصيل التعارض لكل سجل مرفوض */
     let dupImei = false;
     const results = Array.isArray(out && out.results) ? out.results : null;
     if (results) {
@@ -14399,7 +14510,19 @@
         if (!rid) return;
         const st = String((r && r.status) || '').toLowerCase();
         const why = String((r && (r.error || r.reason || r.code)) || '').toLowerCase();
-        if (why.indexOf('duplicate_imei') >= 0) dupImei = true;
+        if (why.indexOf('duplicate_imei') >= 0) {
+          dupImei = true;
+          /* v10.651: السيرفر بيرجّع تفاصيل السجل المتعارض (model · savedBy · date ·
+             recordId) — بنحتفظ بيها عشان الشارة تقول مين وعنده إيه. */
+          try {
+            dupInfoBy[String(rid)] = {
+              model: String((r && r.model) || '').slice(0, 40),
+              savedBy: String((r && r.savedBy) || '').slice(0, 40),
+              date: String((r && (r.date || r.savedAt)) || '').slice(0, 30),
+              recordId: String((r && (r.recordId || r.id)) || '').slice(0, 40)
+            };
+          } catch (e) {}
+        }
         if (st === 'accepted' || st === 'duplicate') okIds.add(rid);
         else { badIds.add(rid); reasons[rid] = why || st || 'rejected'; }
       });
@@ -14411,7 +14534,7 @@
       if (acc >= batch.length) batch.forEach((r) => okIds.add(r.id));
       else batch.forEach((r) => { badIds.add(r.id); reasons[r.id] = String((out && (out.error || out.reason)) || 'not_accepted'); });
     }
-    return { accepted: Number(out.accepted) || 0, okIds: okIds, badIds: badIds, ids: batch.map(r => r.id), dups: pushDups(out, batch), http: res.status, reasons: reasons, why: String((out && (out.error || out.status || out.reason)) || '') };
+    return { accepted: Number(out.accepted) || 0, okIds: okIds, badIds: badIds, ids: batch.map(r => r.id), dups: pushDups(out, batch), http: res.status, reasons: reasons, dupInfo: dupInfoBy, why: String((out && (out.error || out.status || out.reason)) || '') };
   }
 
   /* السيرفر ممكن يقول «مكرر» بأكتر من شكل — بنلمّهم كلهم في مكان واحد */
@@ -14493,7 +14616,10 @@
             /* v10.649 (بلاغ ٤:٢٦): رفض IMEI مكرر كان بيسيب السجل dirty للأبد — الطابور
                يفضل «مستني رفع» ومحدش يعرف ليه. دلوقتي: يتعلّم «مكرر»، يخرج من الطابور،
                ويبان في اللستة بعلامة. */
-            if (__r.indexOf('duplicate_imei') >= 0) { d.dup = true; d.dirty = false; }
+            if (__r.indexOf('duplicate_imei') >= 0) {
+              d.dup = true; d.dirty = false;
+              try { if (out.dupInfo && out.dupInfo[d.id]) d.dupInfo = out.dupInfo[d.id]; } catch (e) {}
+            }
             /* v10.650 (بلاغ ٤:٤٤): رفض متكرر بصمت = المستخدم فاكر السجل محفوظ. بعد ٥ محاولات
                السجل بيتوقف عن المحاولة ويستنى تدخّل، ويتقاله صريح في اللستة. */
             d.pushAttempts = (Number(d.pushAttempts) || 0) + 1;
@@ -19413,12 +19539,15 @@
         state.servedVersion = String(d.version);
         try { const vEl = document.getElementById('dnavVer'); if (vEl) vEl.textContent = state.servedVersion; } catch (e) {}
       }
-      const b = String(d.build || '').slice(0, 7);
+      /* v10.651 (ملاحظة ٥:١٠): الهوية اللي بتتبعت وبتتسجل لازم تكون الـsha الكامل ٤٠ حرف،
+         والاختصار للسانية بصر بس. قبل كده كنا بنسجل ٧ حروف في اللوج. */
+      const full = String(d.build || '');
+      const b = full.slice(0, 7);
       if (!b) return;
       let when = '';
       try { const dt = new Date(String(d.builtAt || '')); when = isNaN(dt) ? '' : (pad(dt.getDate()) + '/' + pad(dt.getMonth() + 1) + ' ' + pad(dt.getHours()) + ':' + pad(dt.getMinutes())); } catch (e) {}
       state.buildStamp = b + (when ? ' · ' + when : '');
-      try { dlog('build_stamp', { build: b, version: state.servedVersion || '' }); } catch (e) {}
+      try { dlog('build_stamp', { build: full, short: b, version: state.servedVersion || '' }); } catch (e) {}
     } catch (e) {}
   }
 

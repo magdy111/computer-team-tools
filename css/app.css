@@ -3403,3 +3403,36 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
 .pill.dup{background:rgba(255,138,138,.14);border-color:rgba(255,138,138,.5);color:#FF8A8A}
 .pill.badpush{background:rgba(255,138,138,.14);border-color:rgba(255,138,138,.5);color:#FF8A8A}
 .pill.hold{background:rgba(255,196,0,.14);border-color:rgba(255,196,0,.45);color:#FFD86B}
+
+/* v10.651 (بلاغ ٥:٠٨): بانر التعديل كان بيركب فوق «امسح العلبة» — بقى في الفلو بمسافة،
+   مفيش sticky ومفيش absolute. */
+.editbar{position:static !important;margin:0 0 10px !important;z-index:auto !important}
+/* فراغ ميت: أي شيبس مخفية ماتحجزش مساحة */
+.chips[hidden],#storageChips[hidden],#ramChips[hidden],#fieldChips[hidden]{display:none !important}
+/* ترتيب أزرار الصف واحد في اللغتين: صوّر ثم صحّح */
+.fshoot{order:1 !important}
+.fixcol{order:2 !important}
+
+/* v10.651: القيم ما تتقصّش — سطر كامل تحت الخانة + شيبس الألوان تلف + ملخص متشال */
+#screen-scan .field{flex-wrap:wrap}
+#screen-scan .field .fullval{flex:0 0 100%;order:9;margin:1px 0 3px;font-size:11.5px;line-height:1.35;
+  color:var(--text-2);font-family:var(--mono);direction:ltr;unicode-bidi:isolate;overflow-wrap:anywhere;
+  white-space:normal;text-align:end;letter-spacing:.2px}
+#screen-scan .field input.mono,#screen-scan .field input[dir="ltr"]{font-variant-numeric:tabular-nums}
+#colourChips{flex-wrap:wrap !important;min-width:0 !important;max-width:100% !important;overflow:visible !important}
+#colourChips button{max-width:100% !important;white-space:normal !important}
+#fieldChips{display:none !important}
+
+/* v10.651 (بلاغ ٥:١٠): في الإنجليزي الخانة كانت بتنهار لعرض ~٠ فالقيمة تختفي خالص.
+   حد أدنى للعرض + الصف يلف لو مفيش مساحة. */
+#screen-scan .field > input{min-width:130px !important;flex:1 1 130px !important}
+#screen-scan .field > label{flex:0 1 auto !important;max-width:44% !important}
+
+/* v10.651: شيبس المساحة/الرام مش مستخدمة (القيمة في #fSR) — تتشال من الفلو نهائيًا.
+   كانت بتحجز ١١٢px فراغ ميت بين الصف واللون. */
+#storageChips,#ramChips{display:none !important}
+
+/* v10.651: ١٧ حرف (IMEI بمسافات) في خانة ١٣٠px — خط أصغر للأرقام على العروض الضيقة */
+@media (max-width:430px){
+  #screen-scan .field input.mono,#screen-scan .field input[dir="ltr"]{font-size:11px !important;letter-spacing:0 !important}
+}
