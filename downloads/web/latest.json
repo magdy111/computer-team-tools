@@ -1,18 +1,18 @@
 {
- "version": "v10.663",
- "sha256": "26cac3d5d9ddbdfe470eb917030a826b826f5af1a2066c1d5075221cf22d09ac",
- "size": 6908767,
+ "version": "v10.664",
+ "sha256": "09513c9f8ff9ca6a31b15863629af062a3fb74030b081cdd5910bd36f2fd7ad3",
+ "size": 6909639,
  "count": 74,
  "files": [
   {
    "path": "app-version.json",
    "size": 252,
-   "sha256": "113f2718c798c0e858c4ed46e784d7c1d7fad893aa77c6685e0fa9a9ce24718f"
+   "sha256": "8b945d21b63d1c4c6c35f5e79833ce3c3ac633a8c4c60c85c548eb069a8af9f4"
   },
   {
    "path": "assets/patch.json",
    "size": 3703,
-   "sha256": "cf3f095443493338c249aa27b028a5fcf8291967934e658512f435940eb7511e"
+   "sha256": "58aada59766dda9660d456c1abf3b4bc085e7b2babb986b35d55cd86d713e384"
   },
   {
    "path": "brands/apple.json",
@@ -187,12 +187,12 @@
   {
    "path": "index.html",
    "size": 46323,
-   "sha256": "56e1f97dae5a46d3f25cc3275d069d8b8fd5f64f7b0fced77e3e2f23127e7f62"
+   "sha256": "4b5293e7372fe4a7700b683014d1edb0b01c6c11412e753f19aea9e6fa982da7"
   },
   {
    "path": "js/app.js",
-   "size": 1417384,
-   "sha256": "0d0659d036321cb4d35727d31710c24af46154f8a2398aab53cf029b5216808e"
+   "size": 1419582,
+   "sha256": "ee03855bd8ddd747765cd45a1d9fdc347f1c610895db320da0ec34671bce4033"
   },
   {
    "path": "js/app.js.bak-before-crop-restructure",
@@ -266,13 +266,13 @@
   },
   {
    "path": "selftest.json",
-   "size": 9529,
-   "sha256": "b388b16de05ff04ed603322cc0c9667469a285324847cc6d018e1f9040a0fe10"
+   "size": 9762,
+   "sha256": "0fe5446986ea6998ce1d54f97ce6068223bbdbfc482b2877b005770183454a1a"
   },
   {
    "path": "sw.js",
    "size": 7507,
-   "sha256": "0385820dca2aa8a12f67cc678af4a42300b99714817c07698f3acd423cb41328"
+   "sha256": "2075b41287d2fbbd6a661062545bfd7deabf6200bd96fab25a7bcf0c49fd3611"
   },
   {
    "path": "tac/apple.json",
@@ -452,7 +452,7 @@
   "vendor/zxingwasm/zxing_reader.wasm"
  ],
  "published": "2026-12-27",
- "build": "786f41c5a94a402915989482800b555e344975b3",
- "contentStamp": "b9127df",
- "builtAt": "2026-12-30T20:08:03Z"
+ "build": "08d9fdb0563ea8677b29c495dc1ff0109d75ea71",
+ "contentStamp": "ff5e673",
+ "builtAt": "2026-12-30T20:17:21Z"
 }
