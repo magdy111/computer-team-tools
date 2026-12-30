@@ -2470,6 +2470,13 @@ input::placeholder,textarea::placeholder{color:#8A9BAA !important;opacity:1 !imp
 #cropResults .rawdet summary::-webkit-details-marker{display:none}
 #cropResults .rawdet summary:before{content:'▸ ';font-size:10px}
 #cropResults .rawdet[open] summary:before{content:'▾ '}
+/* v10.662: كل حقل في سطر باسمه وقيمته — مش سطر ملزوق */
+#cropResults .rawdet .rawrow{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding:5px 2px;border-bottom:1px solid rgba(34,48,61,.5)}
+#cropResults .rawdet .rawrow:last-child{border-bottom:0}
+#cropResults .rawdet .rawname{flex:0 0 auto;min-width:66px;font-size:11px;font-weight:700;color:var(--muted)}
+#cropResults .rawdet .rawval{flex:1 1 60%;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;letter-spacing:.2px;word-break:break-all;color:var(--text)}
+#cropResults .rawdet .rawrow.unsure .rawval{color:#F0C46A}
+#cropResults .rawdet .rawunsure{flex:0 0 auto;font-size:10.5px;font-weight:700;color:#F0C46A;border:1px solid rgba(240,196,106,.45);border-radius:8px;padding:1px 6px}
 #cropResults .rawdet button{display:none}
 #cropResults .rawdet[open] button{display:inline-flex}
 /* v10.523: قيمة من القراءة الحية بس (الحقل لسه فاضي) — شكل مختلف عشان ما تتلخبطش مع قيمة الحقل */

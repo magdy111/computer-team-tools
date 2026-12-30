@@ -1,18 +1,18 @@
 {
- "version": "v10.661",
- "sha256": "d816175dc3819fd7001f8d068dde191a04d3b8569ac0cab982671e21e9fb6eec",
- "size": 6905277,
- "count": 73,
+ "version": "v10.662",
+ "sha256": "49c926372ef445d8b884398bcbc45bd48bea0fca1d5865ae5c25eaea4f6000cc",
+ "size": 6907718,
+ "count": 74,
  "files": [
   {
    "path": "app-version.json",
    "size": 252,
-   "sha256": "a8615340703bc0dde209ce17e0147054d4f243f62945d921144629fd59cbd1ea"
+   "sha256": "ecd616eabb6839b95d531c52f53fbd9ae4bdd62e38e61e495c0e46abdf1eaa05"
   },
   {
    "path": "assets/patch.json",
    "size": 3703,
-   "sha256": "1c6a1d2d572f0924c9f421740c164320c5882ac4bfcd6de674a6ccb29c4ea433"
+   "sha256": "70f431f698937120266f1890dd051ddc03be6842045658a0b926c0738d58effa"
   },
   {
    "path": "brands/apple.json",
@@ -110,9 +110,14 @@
    "sha256": "d52957882317002df55c73e31990d68bf974940afb74d84530466a2b51b825b3"
   },
   {
+   "path": "catalog/version.json",
+   "size": 94,
+   "sha256": "4a3c7d2fa7e3622f62cb4cc87346c656e7a4e0caca5e663f69a0a0f9b3b33ee7"
+  },
+  {
    "path": "css/app.css",
-   "size": 246654,
-   "sha256": "d2b80c94488da965ab0e71d73eabd0f6d1451ae7b36d21ead383f010da7d73fc"
+   "size": 247469,
+   "sha256": "9c9f727b86a44ef9d8b513d430a73801bb9154b3fe513f089f875618bba090d2"
   },
   {
    "path": "css/fonts.css",
@@ -182,12 +187,12 @@
   {
    "path": "index.html",
    "size": 46323,
-   "sha256": "3b716d8dd1e9160a34d4b379d5584bbc2b7ee4ae04ef6d9809a6611e4201de98"
+   "sha256": "a18860b28b978d0fd56670da3e75ae20afd5a670d9ab9e53822607cab11f5e5b"
   },
   {
    "path": "js/app.js",
-   "size": 1408137,
-   "sha256": "67cdd6c1016b38f3d7a9d207f805b2145edf9a9fa7bdf4408af22ec4afec9201"
+   "size": 1414093,
+   "sha256": "535a016685f93349907a930f2a6af28200a2f6564f91a281f03aa344aa8ef15f"
   },
   {
    "path": "js/app.js.bak-before-crop-restructure",
@@ -267,7 +272,7 @@
   {
    "path": "sw.js",
    "size": 7507,
-   "sha256": "4524bf5bd4ac0738463ba56e6f833c4b9c779a361dbbbb9287b7f2e7e51aaa48"
+   "sha256": "d46b0eec50eade0c2bfceec30e4ad3b23fa9f31d755d1de79f646999c94ee8bc"
   },
   {
    "path": "tac/apple.json",
@@ -392,6 +397,7 @@
   "brands/vivo.json",
   "brands/xiaomi.json",
   "catalog/phones.json",
+  "catalog/version.json",
   "css/app.css",
   "css/fonts.css",
   "fonts/noto-sans-arabic-arabic.woff2",
@@ -445,6 +451,5 @@
   "vendor/zxingwasm/reader.js",
   "vendor/zxingwasm/zxing_reader.wasm"
  ],
- "published": "2026-12-30",
- "build": "708970cf0a51cb0be878dc04e0f420067bb9202f"
+ "published": "2026-12-27"
 }
