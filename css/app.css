@@ -630,7 +630,9 @@ html[dir="rtl"] .sw input:checked + i::after{transform:translateX(-17px)}
 /* ---------- شريط شيبس حالة الخانات ---------- */
 .fchips{display:flex;flex-wrap:nowrap;gap:5px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0;scroll-padding-inline:2px}
 .fchips::-webkit-scrollbar{display:none}
-.fchip{flex:none;font-size:10px;font-weight:700;padding:4px 8px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);white-space:normal;max-width:100%;text-align:start}
+.fchip{flex:none;font-size:10px;font-weight:700;padding:4px 8px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);white-space:normal;word-break:keep-all;overflow-wrap:normal;max-width:100%;text-align:start}
+/* v10.648: الشيب الطويل ياخد سطر كامل — الكود والاسم مايتقسموش على كذا سطر */
+.fchip.wide{grid-column:1/-1;flex:1 1 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fchip.ok{color:var(--accent);background:var(--accent-dim);border-color:rgba(61,220,132,.35)}
 .fchip.unsure{color:#FFD86B;background:rgba(255,196,0,.12);border-color:rgba(255,196,0,.42)}
 
@@ -882,7 +884,8 @@ main:has(#screen-scan:not([hidden])){padding-bottom:0}
   background:rgba(255,255,255,.04);border:1px solid var(--line);color:#7E92A2}
 .camchips .cc .mk{font-style:normal;display:inline-block;unicode-bidi:isolate;font-weight:800;line-height:1}
 .camchips .cc .l{unicode-bidi:isolate}
-.camchips .cc .v{font-family:var(--mono);direction:ltr;unicode-bidi:isolate;font-size:.94em;letter-spacing:.3px}
+.camchips .cc .v{font-family:var(--mono);direction:ltr;unicode-bidi:isolate;font-size:.94em;letter-spacing:.3px;word-break:keep-all;overflow-wrap:normal;white-space:nowrap}
+#cropChips .cc.wide{grid-column:1/-1}
 .camchips .cc.ok{background:rgba(61,220,132,.13);border-color:rgba(61,220,132,.42);color:#8FE7B6}
 .camchips .cc.ok .v{color:#C6F7DC}
 .camchips .cc.unsure{background:rgba(255,196,0,.13);border-color:rgba(255,196,0,.45);color:#FFD86B}
@@ -1724,7 +1727,7 @@ body.learn-mode .scanhero .btn.hero-scan span{white-space:nowrap;overflow:hidden
 #cropScan{background:var(--accent) !important;border-color:transparent !important;color:#04140A !important;font-weight:800;order:-1}
 #cropAuto.on{background:rgba(61,220,132,.16);border-color:rgba(61,220,132,.5);color:var(--accent)}
 .crop-zoom{display:flex;gap:4px;flex:0 0 auto}
-#cropChips{grid-template-columns:repeat(2,minmax(0,1fr)) !important}
+#cropChips{grid-template-columns:repeat(2,minmax(0,1fr)) !important;min-width:0}
 /* v10.151b: شريط القص صفين واضحين — كل حاجة ظاهرة بدون سحب */
 .crop-bar{flex-wrap:wrap !important;row-gap:var(--s2);overflow:visible !important;justify-content:space-between !important}
 #cropScan{flex:1 1 100% !important;order:9 !important}
@@ -3336,3 +3339,58 @@ html[lang="en"] .field > label{width:127px !important;max-width:127px !important
   #fieldsCard .field > input{order:3 !important}
   #fieldsCard .field > .fshoot,#fieldsCard .field > .zoommark{order:0 !important}
 }
+
+/* ===== v10.647 (m16): صف المساحة/الرام — `srwrap` كان order:0 فبياخد أول خانة في الصف
+   ويدفع الليبل ٥٦px عن إخوته (٨٥→١٤١ إنجليزي · ١٨٢→١٠٧ عربي). القيمة مكانها مكان
+   القيمة في باقي الصفوف (order:3)، والزرار يفضل أول. ===== */
+@media (max-width:480px){
+  #fieldsCard .field > .srwrap{order:3 !important;flex:1 1 auto !important;min-width:0 !important}
+  #fieldsCard .field > label{order:1 !important}
+}
+
+/* ===== v10.647 (قرار مجدي ١٥:١٢): زرار الحفظ يفضل ظاهر ومعطّل في الحالة الفاضية =====
+   اختفاؤه كان بيخلي التعديل يبان كأنه فشل. وجوده + تعطيله بيقول «فيه حفظ هنا، لسه مش جاهز». */
+body:not(.has-draft) #scanFormHolder > #reviewActions{display:flex !important;justify-content:center !important;padding:6px 0 calc(var(--tabH) + 14px + var(--safe-b)) !important}
+body:not(.has-draft) #reviewActions > *:not(#btnSave){display:none !important}
+body:not(.has-draft) #btnSave{opacity:.55 !important;pointer-events:none !important;filter:grayscale(.35) !important}
+
+/* ===== v10.647b (صور ١٥:١٣): قيمة المساحة/الرام اتقصّت «N..» والزرار نصّه تحت التاب بار ===== */
+@media (max-width:480px){
+  /* ١) القيمة تاخد مساحة كافية: الليبل ٣٨٪ والقيمة ٥٨٪ بدل ٤٥٪ */
+  #fieldsCard .field > label{max-width:38% !important}
+  #fieldsCard .field .slotph{max-width:58% !important;flex:0 1 auto !important;min-width:0 !important}
+  #fieldsCard .field > .srwrap{flex:1 1 auto !important;min-width:0 !important}
+}
+/* ٢) زرار الحفظ فوق التاب بار بهامش كافٍ */
+body:not(.has-draft) #scanFormHolder > #reviewActions{padding:8px 0 calc(var(--tabH) + 34px + var(--safe-b)) !important}
+
+/* ===== v10.647c (قياس ١٥:١٥): الزرار كان تحت التاب بار (review 638–786 · tabbar 605–667)
+   وقيمة المساحة/الرام ٢٠px بس. الحل: الزرار ثابت فوق التاب بار، والقيمة تاخد مساحتها. ===== */
+@media (max-width:480px){
+  #fieldsCard .field > .srwrap{flex:0 1 auto !important;min-width:0 !important;max-width:44% !important}
+  #fieldsCard .field .slotph{flex:1 1 auto !important;min-width:86px !important;max-width:none !important}
+}
+body:not(.has-draft) #scanFormHolder > #reviewActions{
+  position:fixed !important;left:0 !important;right:0 !important;
+  bottom:calc(var(--tabH) + 10px + var(--safe-b)) !important;
+  padding:0 16px !important;margin:0 !important;z-index:60 !important;background:transparent !important;
+}
+body:not(.has-draft) #scanFormHolder > #reviewActions::before{display:none !important}
+
+/* v10.647d: الزرار الثابت مابيغطيش آخر صف — مساحة تحته في الشاشة */
+body:not(.has-draft) #screen-scan{padding-bottom:calc(var(--tabH) + 74px + var(--safe-b)) !important}
+
+/* v10.647e (قرار مجدي ١٥:١٧): الزرار الثابت غطّى الصف — رجع لمساره الطبيعي آخر الفورم.
+   المطلوب الأصلي كان «موجود ومعطّل»، مش «ثابت فوق المحتوى». */
+body:not(.has-draft) #scanFormHolder > #reviewActions{
+  position:static !important;left:auto !important;right:auto !important;bottom:auto !important;
+  display:flex !important;justify-content:center !important;z-index:auto !important;
+  padding:8px 16px calc(var(--tabH) + 26px + var(--safe-b)) !important;margin:0 !important;background:none !important;
+}
+
+/* v10.647 (REG-350): حالة شاشة الفريق — تحميل/فشل/فاضي + زرار «جرّب تاني» */
+.teamstate{display:flex;flex-direction:column;gap:8px;padding:4px 0 84px}
+.teamstate .btn{min-height:44px;min-width:96px;width:auto;padding:0 18px;align-self:flex-start;white-space:nowrap;flex:0 0 auto}
+
+/* v10.648 (الرقابة ٤:٥٦): على ١٥٨٦ المحتوى كان محصور في ٧٦٠px — العمود يتوسّع */
+@media (min-width:1200px){ .screen{max-width:1080px} }

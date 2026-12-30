@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.646';
+  const APP_VERSION = 'v10.647';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -640,6 +640,17 @@
     $('#tabScan').textContent = T('tabScan');
     $('#tabList').textContent = T('tabList');
     $('#tabSend').textContent = T('tabSend');
+    /* v10.648 (الرقابة ٤:٥٦): الشريط الجانبي على الديسكتوب كان عربي في واجهة إنجليزية */
+    try {
+      const __dmap = { scan: 'tabScan', list: 'tabList', team: 'tabTeam', send: 'tabSend' };
+      document.querySelectorAll('#dnavTabs .dnav-tab').forEach((b) => {
+        const el = b.querySelector('b'); const k = __dmap[b.dataset.mirror];
+        if (el && k) el.textContent = T(k);
+      });
+      const __sub = $('#dnavSub'); if (__sub) __sub.textContent = T('dnavSub');
+      const __st = $('#dnavState');
+      if (__st && /متصل|offline|online/i.test(__st.textContent || '')) __st.textContent = '\u25cf ' + T('teamOnline');
+    } catch (e) {}
     if ($('#tabTeam')) $('#tabTeam').textContent = T('tabTeam');
     const searchIn = $('#search');
     if (searchIn) searchIn.placeholder = T('searchPh');
@@ -2163,7 +2174,7 @@
          بقت تعرض الاتنين موسومين: «256 جيجا · 8 رام». */
       let val = r.k === 'storage'
         ? [d.storage ? String(d.storage) + ' ' + (isArUI() ? 'جيجا' : 'GB') : '', d.ram ? String(d.ram) + ' ' + (isArUI() ? 'رام' : 'RAM') : ''].filter(Boolean).join(' · ')
-        : d[r.k];
+        : (r.k === 'colour' ? colourLabel(d.colour) : d[r.k]);
       /* نفس قواعد الكارت بالظبط: IMEI لازم Luhn، والسيريل الملتبس «مش متأكد»، وفئة غلط تبقى برتقالي */
       /* v10.295: رقم مش سليم مايتخبّاش — بيتعرض بعلامة «مش متأكد» عشان المستخدم يراجعه */
       if (r.k === 'imei1' || r.k === 'imei2') {
@@ -2189,7 +2200,9 @@
       };
       const sv = shortVal(r.k, val);
       const txt = r.label + ' · ' + (sv || '—') + (unsure ? ' · ' + T('unsure') : '');
-      return '<button type="button" class="fchip ' + cls + '" data-goto="' + r.k + '">' + esc(txt) + '</button>';
+      /* v10.648: الشيب الطويل (كود/اسم/لون) ياخد سطر كامل — الكود مايتقسمش على ٤ سطور */
+      const wide = (r.k === 'code' || r.k === 'name' || sv.length > 12) ? ' wide' : '';
+      return '<button type="button" class="fchip ' + cls + wide + '" data-goto="' + r.k + '">' + esc(txt) + '</button>';
     }).join('');
   }
 
@@ -3633,7 +3646,7 @@
       { k: 'name', label: T('lName'), val: String(d.name || pvOnly('name') || '').trim().slice(0, 16), pvo: !d.name && !!pvOnly('name') },
       { k: 'storage', label: T('lStorage'), val: d.storage || pvOnly('storage'), pvo: !d.storage && !!pvOnly('storage') },
       { k: 'ram', label: T('lRam'), val: d.ram || pvOnly('ram'), pvo: !d.ram && !!pvOnly('ram') },
-      { k: 'colour', label: T('lColour'), val: d.colour || pvOnly('colour'), pvo: !d.colour && !!pvOnly('colour') },
+      { k: 'colour', label: T('lColour'), val: colourLabel(d.colour) || pvOnly('colour'), pvo: !d.colour && !!pvOnly('colour') },
       { k: 'serial', label: T('lSerial'), val: tail(d.serial) || tail(pvOnly('serial')), pvo: !d.serial && !!pvOnly('serial') },
       { k: 'barcode', label: T('lBarcode'), val: tail(d.barcode), pvo: false },
       { k: 'code', label: T('lCode'), val: d.code || pvOnly('code'), pvo: !d.code && !!pvOnly('code') }
@@ -3655,7 +3668,10 @@
          في الشريحة (كانت بتطلع ١٤ عنصر بدل ٨ في القياس). السبب الحقيقي بس هو اللي يظهر. */
       const __whyTxt = !val ? fieldEmptyText(r.k) : '';
       const why = (__whyTxt && __whyTxt !== SLOT_PH_TXT) ? '<span class="why">' + esc(__whyTxt) + '</span>' : '';
-      return '<span class="cc ' + cls + '">' + mark + '<span class="l">' + esc(r.label) + '</span>' +
+      /* v10.648 (الرقابة ٤:٥٦): الشريحة الطويلة (كود/اسم/لون) تاخد سطر كامل —
+         الكود كان بيتقسم على ٤ سطور على ٣٧٥/٣٩٠ */
+      const __wide = (r.k === 'code' || r.k === 'name' || String(val).length > 10) ? ' wide' : '';
+      return '<span class="cc ' + cls + __wide + '">' + mark + '<span class="l">' + esc(r.label) + '</span>' +
         (val ? '<span class="v">' + esc(val) + '</span>' + unsureTxt : why) + '</span>';
     }).join('');
     /* v10.523c: السبب مش جوه الشريحة (الشريحة سطر أفقي بيتزحلق) — سطر تحتها بيلف عادي */
@@ -4389,9 +4405,12 @@
       ['imei1', 'imei2'].forEach((k) => {
         const el = $(FIELD_IDS[k]);
         if (!el) return;
-        const clean = String(el.value || '').replace(/\s+/g, '');
-        if (el.value !== clean) el.value = clean;
-        if (state.draft && String(state.draft[k] || '').replace(/\s+/g, '') !== String(state.draft[k] || '')) state.draft[k] = clean;
+        /* v10.648 (REG-287): التخزين والمقارنة ١٥ رقم متصل · العرض بس بيتجمّع ٦-٦-٣.
+           القاعدة في مكان واحد: الدرافت أرقام دايمًا، والحقل بيعرض المنسّق. */
+        const clean = String(el.value || '').replace(/\D/g, '');
+        if (state.draft && String(state.draft[k] || '') !== clean) state.draft[k] = clean;
+        const shown = (clean.length === 15) ? (clean.slice(0, 6) + ' ' + clean.slice(6, 12) + ' ' + clean.slice(12)) : clean;
+        if (el.value !== shown && document.activeElement !== el) el.value = shown;
       });
     } catch (e) {}
     try {
@@ -4505,9 +4524,17 @@
         while (nv && rawU && i0 <= rawU.length && (i0 = rawU.indexOf(nv, i0)) >= 0) { cntv++; i0 += nv.length; }
         /* السيريال تحديدًا: ممنوع يتحط قبل ما النص الخام يكون موجود — لو النص لسه
            مش متجمع، مفيش تأكيد، فالقيمة تترمي (فاضي أمان). */
-        if (rawU && cntv < 3) {
-          try { dlog('reject_not_in_raw', { field: k, seen: cntv }); } catch (e) {}
+        /* v10.648 (الرقابة ٣:٤٤): السيريال المطبوع مرة واحدة على العلبة كان بيترمي
+           لأن الشرط كان ٣ ظهورات — ف١١ خانة سيريال فاضية من ١٢ والقراية موجودة في
+           اللوج. القاعدة: مش موجود في النص خالص ⇒ مرفوض. موجود مرة ⇒ يتحفظ معلّم
+           «مش متأكد». موجود ٣+ ⇒ مؤكد. */
+        if (rawU && cntv === 0) {
+          try { dlog('reject_not_in_raw', { field: k, seen: 0 }); } catch (e) {}
           return;
+        }
+        if (rawU && cntv < 3) {
+          try { dlog('kept_weak_in_raw', { field: k, seen: cntv }); } catch (e) {}
+          try { state.unsure = state.unsure || {}; state.unsure[k] = true; } catch (e) {}
         }
       }
     } catch (e) {}
@@ -4553,6 +4580,21 @@
         return;
       }
     }
+    /* v10.648 (الرقابة ٣:٤٤): n5 خد الـSKU (S948BZKIMEA) في خانة السيريال لأنه مطبوع
+       ٣ مرات. الـSKU مش سيريال: لو القيمة فيها رقم الموديل أو شكلها SKU ⇒ مرفوضة. */
+    try {
+      if (k === 'serial' && String(v == null ? '' : v).trim()) {
+        const sv2 = String(v).toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const md = String((state.draft && state.draft.code) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        const core = (md.match(/\d{3,4}/) || [''])[0];
+        const skuShape = /^(SM)?[A-Z]\d{3}[A-Z][A-Z0-9]{4,7}$/.test(sv2);
+        const hasCore = core.length >= 3 && sv2.indexOf(core) >= 0;
+        if ((skuShape && hasCore) || (md && sv2 === md)) {
+          try { dlog('serial_sku_reject', { v: sv2.slice(0, 16), core: core }); } catch (e) {}
+          return;
+        }
+      }
+    } catch (e) {}
     try { if (!state.src) state.src = {}; if (!state.src[k] && String(v == null ? '' : v).trim()) { state.src[k] = 'read'; state.imgRead = true; } } catch (e) {}
     state.draft[k] = v;
     const el = $(FIELD_IDS[k]);
@@ -4731,7 +4773,9 @@
       document.querySelectorAll('#dnav .dnav-i').forEach((el) => { el.style.display = __adminOk ? '' : 'none'; });
       const __sub = $('#dnavSub');
       if (__sub) {
-        __sub.textContent = !__m ? 'التنقل' : (__isOwner ? 'لوحة الإدارة' : (__role === 'admin' ? 'إدارة' : 'عضو'));
+        /* v10.648: النص كان عربي ثابت في واجهة إنجليزية */
+        __sub.textContent = !__m ? (isArUI() ? 'التنقل' : 'Navigation')
+          : (__isOwner ? T('dnavSub') : (__role === 'admin' ? (isArUI() ? 'إدارة' : 'Admin') : T('roleMember')));
       }
     } catch (e) {}
     try {
@@ -4761,7 +4805,10 @@
     if (has('storage') || has('ram')) done++;
     /* v10.350: LRM عشان الترتيب ميتقلبش في RTL («5 من 0») */
     /* v10.578 (بلاغ ٨:٤١): العدّاد بأرقام لاتينية على المقاسين — «0 من 8» */
-    const txt = '\u200e' + String(done) + ' ' + T('rvOf') + ' ' + '8';
+    /* v10.647 (m03): علامة الاتجاه كانت LRM في العربي — الأرقام كانت بتتقري في الاتجاه الغلط.
+       القاعدة: RLM في العربي، LRM في الإنجليزي. */
+    const __dirMark = (function () { try { return (I18N.lang === 'ar') ? '\u200f' : '\u200e'; } catch (e) { return '\u200e'; } })();
+    const txt = __dirMark + String(done) + ' ' + T('rvOf') + ' ' + '8';
     const b = $('#progBadge');
     if (b) { b.textContent = txt; b.classList.toggle('full', done === 8); }
     const rc = $('#rvCount');
@@ -8419,8 +8466,16 @@
           if (!__known) {
             let __b = '';
             try { for (let __L = mv.length - 1; __L >= 5; __L--) { const __p = mv.slice(0, __L); if (codeInCatalog(__p)) { __b = __p; break; } } } catch (e) { __b = ''; }
-            if (__b) { try { dlog('code_cut_to_base', { from: mv.slice(0, 20), to: __b }); } catch (e) {} f.model = __b; __known = true; }
-            else { try { dlog('code_not_a_code', { v: mv.slice(0, 20) }); } catch (e) {} delete f.model; try { markUnsure('code', 'code_unknown'); } catch (e) {} return; }
+            /* v10.648 (الرقابة ٣:٤٤): القص عند الأساس كان بياكل لاحقة قصيرة سليمة —
+               X6840B → X6840 وSM-A175F/DS → SM-A175F/. اللاحقة القصيرة (≤3) جزء من
+               الكود المطبوع، مش زينة SKU: نسيب الكود كامل ونعلّمه. القص للأساس مسموح
+               بس لما الفرق يبقى ≥4 حروف (SM-A185GZKLEGY). */
+            const __rem = mv.slice(__b.length).replace(/[^A-Z0-9]/g, '');
+            if (__b && __rem.length >= 4) { try { dlog('code_cut_to_base', { from: mv.slice(0, 20), to: __b }); } catch (e) {} f.model = __b; __known = true; }
+            else if (__b) { try { dlog('code_base_kept_full', { v: mv.slice(0, 20), base: __b, rem: __rem }); } catch (e) {} f.model = mv; try { markUnsure('code', 'code_base_short_suffix'); } catch (e) {} }
+            /* v10.648: مفيش أساس في الكتالوج ≠ كود غلط. الكود المطبوع بيتحفظ معلّم،
+               وبوابة setDraftField (reject_code_not_in_text) هي اللي ترميه لو مش مطبوع. */
+            else { try { dlog('code_kept_unknown', { v: mv.slice(0, 20) }); } catch (e) {} f.model = mv; try { markUnsure('code', 'code_unknown'); } catch (e) {} }
           }
           if (!__known) {
             /* v10.638: تصحيح شكل من الكتالوج — الخام محفوظ، والقيمة المعروضة بس هي المصحّحة */
@@ -8704,6 +8759,17 @@
       state.unsure.imei1 = !!f.imeiUnsure.imei1;
       state.unsure.imei2 = !!f.imeiUnsure.imei2;
     }
+    /* v10.647 (الرقابة ٤:٥٠): خانة سيريال فاضية معناها «العلبة مفيهاش سيريال» — معلومة
+       غلط. لو الصورة اتقرا منها أي حاجة والخانة فاضية، الخانة تقول «مغطّى/مش مقروء». */
+    try {
+      const dd3 = state.draft || {};
+      if (!String(dd3.serial || '').trim() && (dd3.imei1 || dd3.code || dd3.name)) {
+        markUnsure('serial', 'serial_absent');
+        const elS = $('#fSerial');
+        if (elS && !elS.value) elS.placeholder = T('serialNotRead');
+        try { dlog('serial_absent_marked', {}); } catch (e) {}
+      }
+    } catch (e) {}
     if (f.serial) {
       try { if (f.serialSrc) dlog('serial_src', { line: String(f.serialSrc).slice(0, 60), v: String(f.serial).slice(0, 16) }); } catch (e) {}
       const cur = String(d.serial || '').toUpperCase();
@@ -17369,7 +17435,7 @@
         const tmo = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, 15000) : null;
         const res = await fetch(SYNC_BASE + '/team/request', {
           method: 'POST',
-          headers: { 'content-type': 'application/json' },
+          headers: authHeaders({ 'content-type': 'application/json' }),
           signal: ctrl ? ctrl.signal : undefined,
           body: JSON.stringify({ inviteToken: tok, teamCode: cfg.code || '', employeeCode: code, deviceId: cfg.deviceId, deviceInfo: deviceInfo(), deviceToken: deviceToken() })
         });
@@ -18052,18 +18118,42 @@
 
   function teamMembersCache() { try { return JSON.parse(localStorage.getItem('dl.teamMembers') || '[]') || []; } catch (e) { return []; } }
   let teamMembersAt = 0;
+  /* v10.647 (REG-350): شاشة الفريق كانت بتفضل فاضية على البداية الباردة — مفيش
+     «بنجيب…» ومفيش «فشل» ومفيش زرار يعيد. الحالة بقت صريحة. */
+  let teamLoadState = 'idle';   /* idle | loading | ok | failed */
+  let teamLoadErr = '';
+  let teamRepaintQueued = false;
+  function scheduleTeamRepaint() {
+    if (teamRepaintQueued) return;
+    teamRepaintQueued = true;
+    requestAnimationFrame(() => {
+      teamRepaintQueued = false;
+      try {
+        const sc = $('#screen-team');
+        if (sc && !sc.hidden) renderTeamScreen();
+      } catch (e) {}
+    });
+  }
   async function refreshTeamMembers(force) {
     if (!deviceLinked()) return 0;
     if (!force && Date.now() - teamMembersAt < 20000) return teamMembersCache().length;
+    teamLoadState = 'loading'; teamLoadErr = '';
+    scheduleTeamRepaint();
     try {
       const list = await teamMembers();
       teamMembersAt = Date.now();
       if (Array.isArray(list) && list.length) {
         try { localStorage.setItem('dl.teamMembers', JSON.stringify(list.slice(0, 60))); } catch (e) {}
+        teamLoadState = 'ok'; teamLoadErr = '';
+        scheduleTeamRepaint();
         return list.length;
       }
+      teamLoadState = 'ok'; teamLoadErr = '';
+      scheduleTeamRepaint();
       try { dlog('team_members_empty', { got: Array.isArray(list) ? list.length : -1 }); } catch (e) {}
     } catch (e) {
+      teamLoadState = 'failed'; teamLoadErr = String((e && (e.status || e.message)) || e || '').slice(0, 60);
+      scheduleTeamRepaint();
       /* v10.385: فشل جلب أعضاء التيم كان بيتاكل بصمت — الشاشة تفضل بعضو واحد ومحدش يعرف ليه */
       try { dlog('team_members_fail', { m: String((e && e.message) || e).slice(0, 90), st: (e && e.status) || 0 }); } catch (er) {}
       try { syncErrNote('members: ' + String((e && e.message) || e).slice(0, 60)); } catch (er) {}
@@ -18203,7 +18293,21 @@
   function membersReadonlyHtml() {
     const srv = teamMembersCache();
     const list = srv.length ? srv : membersCache();
-    if (!list.length) return '';
+    /* v10.647 (REG-350): فاضي مش معناه «مفيش حاجة» — بنقول بنجيب، أو فشل ومعاه «جرّب تاني». */
+    if (!list.length) {
+      if (teamLoadState === 'loading') {
+        return '<div class="teamstate" id="teamState"><div class="adm-loading">' + esc(T('teamLoading')) + '</div></div>';
+      }
+      if (teamLoadState === 'failed') {
+        /* v10.647: رسالة الشبكة الخام (Failed to fetch) مش رسالة للمستخدم — بنقولها عربي */
+        const why = /Failed to fetch|NetworkError|Load failed|aborted/i.test(teamLoadErr) ? T('teamOffline')
+                  : (teamLoadErr ? teamLoadErr : '');
+        return '<div class="teamstate" id="teamState"><div class="admstat bad" id="teamStateMsg">' +
+          esc(T('teamLoadFail')) + (why ? ' \u00b7 ' + esc(why) : '') + '</div>' +
+          '<button class="btn ghost" id="btnTeamRetry" type="button"><span>' + esc(T('teamRetry')) + '</span></button></div>';
+      }
+      return '<div class="teamstate" id="teamState"><div class="adm-loading">' + esc(T('teamNoMembers')) + '</div></div>';
+    }
     const rows = list.map(m => {
       const nm = personName(m) || T('memberNoName');
       const emp = m.employeeCode || '';
@@ -18384,7 +18488,7 @@
          النداء المسبق على /team/pin اتشال — كان بيوقف كل أول دخول على 403 not_approved. */
       const res = await fetch(SYNC_BASE + '/team/enter', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: authHeaders({ 'content-type': 'application/json' }),
         body: JSON.stringify({ employeeCode: (gateCtx && gateCtx.code) || '', pin: pin, deviceId: deviceId(), deviceToken: deviceToken(), deviceInfo: deviceInfo() })
       });
       let d = null; try { d = await res.json(); } catch (e) {}
@@ -18893,6 +18997,13 @@
     });
     const rs = $('#btnResync');
     if (rs) rs.addEventListener('click', () => fullResync(false));
+    const tr = $('#btnTeamRetry');
+    if (tr) tr.addEventListener('click', () => {
+      teamLoadState = 'loading'; teamLoadErr = '';
+      try { dlog('team_retry_tap', {}); } catch (e) {}
+      renderTeamScreen();
+      refreshTeamMembers(true).catch(() => {});
+    });
     const pc = $('#brPendingCancel');
     if (pc) pc.addEventListener('click', () => { joinState = 'none'; setJoinPending(false); stopJoinPoll(); renderTeamScreen(); toast(T('brPendingCanceled')); });
     const be = $('#btnBrEnter');
@@ -19076,6 +19187,14 @@
   }
 
   function setLang(lang) {
+    /* v10.648 (لوج ١٥:١٨): أزرار «صوّر» كانت بتتحوّل بعد إعادة تحميل بس، لأن نصها
+       بيتكتب وقت الرسم. بعد تغيير اللغة بنعيد كتابة كل النصوص المرسومة فورًا. */
+    try {
+      requestAnimationFrame(() => {
+        try { const lbl = T('shootBtn'); document.querySelectorAll('.zoommark').forEach((b) => { b.textContent = lbl; }); } catch (e) {}
+        try { const lbl2 = T('shootBtn'); document.querySelectorAll('.fshoot').forEach((b) => { b.setAttribute('data-lbl', lbl2); }); } catch (e) {}
+      });
+    } catch (e) {}
     /* v10.400: الضغطة اللي بعد إعادة الرسم ممنوع توصل لشريط التنقل */
     try { window.__langSwitchAt = Date.now(); } catch (e) {}
     try { cover('lang_switch', { to: lang, from: (window.I18N && window.I18N.lang) || '' }); } catch (e) {}
@@ -22823,7 +22942,7 @@
     const team = (localStorage.getItem('dl.teamCode') || '').trim();
     try {
       if (adm) {
-        const res = await fetch(SYNC_BASE + '/admin/members', { headers: { 'x-admin-code': adm } });
+        const res = await fetch(SYNC_BASE + '/admin/members', { headers: authHeaders({ 'x-admin-code': adm }) });
         if (res.status === 401) {
           let d = null;
           try { d = await res.json(); } catch (e) {}
@@ -23003,7 +23122,7 @@
       const stMember = __v.stMember, st = __v.st;
       if (!__v.linked) {
         try { dlog('br_enter_unconfirmed', { status: (st && (st.status || st.error)) || 'no_status', ok: !!d }); } catch (e) {}
-        brStat('#brEnterStat', brErrMsg(403, { error: (st && (st.error || st.status)) || 'member_not_linked' }), true);
+        brStat('#brEnterStat', (st && (st.error || st.status)) ? brErrMsg(403, { error: st.error || st.status }) : (T('brErrNeutral') + ((st && st.status) ? ' · ' + st.status : '')), true);
         return;
       }
       /* role والصلاحيات من السيرفر، مش من التخزين المحلي */
@@ -23034,7 +23153,7 @@
     try {
       const res = await fetch(SYNC_BASE + '/team/request', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: authHeaders({ 'content-type': 'application/json' }),
         body: JSON.stringify({ inviteToken: tok, name: name, employeeCode: code, deviceId: deviceId(), deviceToken: deviceToken(), deviceInfo: deviceInfo() })
       });
       let d = null;
