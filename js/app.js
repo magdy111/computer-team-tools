@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.631';
+  const APP_VERSION = 'v10.632';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -12963,7 +12963,7 @@
     let fetchErr = '';
     try {
       const r = await withTimeout(fetch('app-version.json?t=' + Date.now() + '&r=' + Math.random(), { cache: 'no-store' }), 8000, null);
-      try { const __j = await r.clone().json(); if (__j && __j.build) { window.__webBuild = String(__j.build); localStorage.setItem('dl.webBuild', String(__j.build)); } } catch (e) {}
+      try { const __j = await r.clone().json(); if (__j && __j.build) { window.__webBuild = String(__j.build); localStorage.setItem('dl.webBuild', String(__j.build)); try { document.documentElement.setAttribute('data-build', String(__j.build)); } catch (e) {} } } catch (e) {}
       if (r && r.ok) {
         const d = await withTimeout(r.json(), 4000, null);
         remote = String((d && d.version) || '');
@@ -19430,13 +19430,69 @@
       try {
         document.documentElement.classList.add('app-ready');
         /* v10.631: الهاش مقروء من الصفحة نفسها — كل قياس ينسب لبناء حقيقي */
-        const b = String(window.__webBuild || localStorage.getItem('dl.webBuild') || '');
+        /* v10.632: ممنوع نكتب هوية البناء من التخزين القديم — كانت بتكتب هاش البناء
+           السابق أول ٢٠ ثانية. الهوية تتكتب بس لما __webBuild يوصل من المانيفست. */
+        const b = String(window.__webBuild || '');
         if (b) document.documentElement.setAttribute('data-build', b);
+        /* v10.632: الفحص في الخلفية بعد الجاهزية — مرة لكل بناء، ومفيش أي تفاعل */
+        setTimeout(() => { try { if (typeof selfTestRun === 'function') selfTestRun(false); } catch (e) {} }, 2500);
       } catch (e) {}
     };
     window.addEventListener('load', () => setTimeout(__reveal, 250));
     setTimeout(__reveal, 1500);
   } catch (e) {}
+  /* v10.632: مشغّل الفحص في الخلفية — بيقرا مانيفست ويشغّله ويسجّل النتيجة.
+     مفيش سيلكتورات مكتوبة هنا: كل حاجة من المانيفست (property · selector · expected · source).
+     مفيش شاشة ومفيش تفاعل. النتيجة في اللوج + سطر واحد للقراءة في الإعدادات. */
+  async function selfTestRun(force) {
+    try {
+      const build = String(window.__webBuild || '');
+      if (!build) return null;
+      let last = '';
+      try { last = String(localStorage.getItem('dl.selftest.build') || ''); } catch (e) {}
+      if (!force && last === build) return null;              /* نفس البناء ⇒ مفيش إعادة */
+      let man = null;
+      try {
+        const r = await fetch('selftest.json?b=' + encodeURIComponent(build), { cache: 'no-store' });
+        if (r.ok) man = await r.json();
+      } catch (e) { man = null; }
+      if (!man || !Array.isArray(man.items)) { try { dlog('selftest_skip', { why: 'no_manifest', build: build }); } catch (e) {} return null; }
+      const rows = [];
+      const near = (a, b, tol) => { const x = parseFloat(a), y = parseFloat(b); return isFinite(x) && isFinite(y) && Math.abs(x - y) <= (tol == null ? 1 : tol); };
+      for (const it of man.items) {
+        const row = { id: String(it.property || it.id || ''), ok: false, got: '', want: String(it.expected == null ? '' : it.expected), src: String(it.source || '') };
+        try {
+          const el = it.selector ? document.querySelector(it.selector) : null;
+          if (!el) { row.why = 'not_found'; }
+          else {
+            const cs = getComputedStyle(el), rc = el.getBoundingClientRect();
+            const mode = String(it.mode || 'text');
+            let got = '';
+            if (mode === 'rect') got = Math.round(rc.width) + 'x' + Math.round(rc.height);
+            else if (mode === 'x') got = String(Math.round(rc.x));
+            else if (mode === 'css') got = String(cs[it.prop] || '');
+            else if (mode === 'exists') got = rc.width > 0 && rc.height > 0 ? '1' : '0';
+            else got = String((el.textContent || '').trim());
+            row.got = got;
+            if (it.mode === 'rect' || it.mode === 'x') {
+              const a = got.split('x'), b = String(it.expected).split('x');
+              row.ok = a.length === b.length && a.every((v, i) => near(v, b[i], it.tol));
+            } else row.ok = got === String(it.expected == null ? '' : it.expected);
+            if (!row.ok) row.why = 'mismatch';
+          }
+        } catch (e) { row.why = 'error'; }
+        rows.push(row);
+        try { dlog('selftest_item', { id: row.id, ok: row.ok, got: row.got, want: row.want, why: row.why || '', src: row.src, injected: false }); } catch (e) {}
+      }
+      const pass = rows.filter((r) => r.ok).length, fail = rows.length - pass;
+      try { localStorage.setItem('dl.selftest.build', build); localStorage.setItem('dl.selftest.at', String(Date.now())); localStorage.setItem('dl.selftest.sum', pass + '/' + rows.length); } catch (e) {}
+      try { dlog('selftest_done', { build: build, pass: pass, fail: fail, total: rows.length, manifest: String(man.version || '') }); } catch (e) {}
+      try { const el = document.getElementById('stLine'); if (el) el.textContent = 'آخر فحص: ' + new Date().toLocaleString() + ' — ' + pass + ' صح · ' + fail + ' غلط'; } catch (e) {}
+      return { build: build, pass: pass, fail: fail, rows: rows };
+    } catch (e) { try { dlog('selftest_err', { err: String(e).slice(0, 80) }); } catch (e2) {} return null; }
+  }
+  try { window.__selfTestRun = selfTestRun; } catch (e) {}
+
   function wire() {
     $$('.tab').forEach(b => b.addEventListener('click', () => {
       /* v10.400: بعد تبديل اللغة الشيت بيتعاد رسمه، والضغطة اللي بعدها كانت بتوصل لشريط التنقل
