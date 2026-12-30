@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.628';
+  const APP_VERSION = 'v10.629';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -8331,7 +8331,10 @@
       if (f && (f.name || f.model || f.colour || f.storage || f.ram || f.serial || f.imei1 || f.imei2)) {
         const rf = state.readFields || (state.readFields = {});
         if (f.name) rf.name = f.name;
-        if (f.model) rf.code = f.model;
+        /* v10.629 (الريج ٧:١٦): f.model بيتكتب فيه اسم الموديل بعد الكود بـ1.4 ثانية،
+           فخانة الكود كانت بتاخد «IPHONE17PROMAX» بدل «A3526». الكود بيتاخد من قيمة
+           شكلها كود بس — الاسم مايدخلش خانة الكود أبدًا. */
+        if (f.model && (function () { try { return codeShapeOk(String(f.model).toUpperCase().replace(/\s+/g, '')); } catch (e) { return false; } })()) rf.code = f.model;
         if (f.colour) rf.colour = f.colour;
         if (f.storage) rf.storage = String(f.storage);
         if (f.ram) rf.ram = String(f.ram);
