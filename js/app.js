@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.660';
+  const APP_VERSION = 'v10.661';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -20502,7 +20502,14 @@
         const b = String(window.__webBuild || '');
         if (b) document.documentElement.setAttribute('data-build', b);
         /* v10.632: الفحص في الخلفية بعد الجاهزية — مرة لكل بناء، ومفيش أي تفاعل */
-        setTimeout(() => { try { if (typeof selfTestRun === 'function') selfTestRun(false); } catch (e) {} }, 2500);
+        /* v10.661: تشغيل عند الطلب — ?selftest=1 بيتخطى «مرة في الجلسة» عشان الفرز يقدر يقيس. */
+        setTimeout(() => {
+          try {
+            const __force = /(?:^|[?&])selftest=1(?:&|$)/.test(String(location.search || ''));
+            if (__force) { try { dlog('selftest_forced', { vw: window.innerWidth || 0 }); } catch (e) {} }
+            if (typeof selfTestRun === 'function') selfTestRun(__force);
+          } catch (e) {}
+        }, 2500);
       } catch (e) {}
     };
     window.addEventListener('load', () => setTimeout(__reveal, 250));
@@ -20698,7 +20705,17 @@
       }
       const skipped = rows.filter((r) => r.skip).length;
       const pass = rows.filter((r) => r.ok && !r.skip).length, fail = rows.filter((r) => !r.ok && !r.skip).length;
-      try { localStorage.setItem('dl.selftest.build', build); localStorage.setItem('dl.selftest.at', String(Date.now())); localStorage.setItem('dl.selftest.sum', pass + '/' + rows.length); } catch (e) {}
+      /* v10.661 (قياس ٩:٣٠م): النتيجة كانت بتتخزن من غير المقاس — فمش قابلة للحكم.
+         بنخزن معاها المقاس والبناء والـUA، وبنكتب ملخص في اللوج. */
+      try {
+        localStorage.setItem('dl.selftest.build', build);
+        localStorage.setItem('dl.selftest.at', String(Date.now()));
+        localStorage.setItem('dl.selftest.sum', pass + '/' + rows.length);
+        localStorage.setItem('dl.selftest.vw', String(window.innerWidth || 0) + 'x' + String(window.innerHeight || 0));
+        localStorage.setItem('dl.selftest.ua', String(navigator.userAgent || '').slice(0, 80));
+        localStorage.setItem('dl.selftest.fails', JSON.stringify(rows.filter((r) => !r.ok && !r.skip).map((r) => ({ id: r.id, got: r.got, want: r.want, why: r.why || '' }))));
+      } catch (e) {}
+      try { dlog('selftest_summary', { pass: pass, fail: fail, skip: skipped, vw: window.innerWidth || 0, vh: window.innerHeight || 0, build: String(build || '').slice(0, 12) }); } catch (e) {}
       try { localStorage.setItem('dl.selftest.rows', JSON.stringify(rows.map((r) => ({ id: r.id, ok: !!r.ok, got: String(r.got || ''), want: String(r.want || ''), skip: !!r.skip, why: String(r.why || '') })))); } catch (e) {}
       try { dlog('selftest_done', { build: build, pass: pass, fail: fail, skipped: skipped, total: rows.length, manifest: String(man.schema || man.version || '') }); } catch (e) {}
       try { const el = document.getElementById('stLine'); if (el) el.textContent = 'آخر فحص: ' + new Date().toLocaleString() + ' — ' + pass + ' صح · ' + fail + ' غلط'; } catch (e) {}
