@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.648';
+  const APP_VERSION = 'v10.649';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -443,7 +443,8 @@
     const list = model ? (BOX_COLOURS[model] || null) : null;
     if (list) {
       const hit = list.find((x) => colourCanon(x).toLowerCase() === c.toLowerCase());
-      if (hit) return hit;
+      /* v10.649: اسم اللون على العلبة يتبع لغة الواجهة — كان بيفضل عربي في الإنجليزي */
+      if (hit) return isArUI() ? hit : (colourEn(hit) || colourLabel(hit) || hit);
     }
     return colourLabel(v) || v;
   }
@@ -2854,8 +2855,9 @@
     try {
       if (!navigator.onLine) return { ok: false, reason: 'offline' };
       const since = Number(localStorage.getItem(LEARN_VER_KEY) || 0) || 0;
-      const r = await fetch(SYNC_BASE + '/learning?since=' + since + '&limit=300', { headers: authHeaders(), cache: 'no-store' });
-      if (!r.ok) return { ok: false, status: r.status };
+      /* v10.649: محاولة تانية — /learning كان أول طلب بيسقط في الكولد ستارت */
+      const r = await fetchRetry(SYNC_BASE + '/learning?since=' + since + '&limit=300', { headers: authHeaders(), cache: 'no-store' }, 2, 700);
+      if (!r || !r.ok) return { ok: false, status: (r && r.status) || 0 };
       const d = await r.json();
       if (!d || !d.ok) return { ok: false };
       const ver = Number(d.learningVersion || 0);
@@ -3836,7 +3838,12 @@
     el.innerHTML = list.map(c => {
       const hx = colourHex(c);
       const st = hx ? colourChipStyle(hx) : '';
-      return '<button type="button" class="' + (c === cur ? 'on' : '') + (hx ? ' cbtn' : '') + '"' + (st ? ' style="' + st + '"' : '') + ' data-col="' + esc(c) + '">' + esc(c) + '</button>';
+      /* v10.649 (بلاغ ٤:٢٤): اللون المحفوظ عربي ('أسود') والقايمة إنجليزي ('Black')،
+         فالمقارنة الحرفية كانت بتفشل ومفيش شيبس بيبان عليه إنه المختار — المستخدم يدوس
+         على نفس اللون وميحصلش حاجة. المقارنة بقت قانونية. */
+      let __on = false;
+      try { __on = colourCanon(c) === colourCanon(cur) || String(c).trim() === cur; } catch (e) { __on = String(c).trim() === cur; }
+      return '<button type="button" class="' + (__on ? 'on' : '') + (hx ? ' cbtn' : '') + '"' + (st ? ' style="' + st + '"' : '') + ' data-col="' + esc(c) + '">' + esc(c) + '</button>';
     }).join('');
     el.hidden = !list.length;
     const note = $('#colourNote');
@@ -3955,6 +3962,13 @@
         $('#fColour').value = canon;
         state.draft.colour = canon;
         markColourFixed(wasRead, canon);
+        /* v10.649 (بلاغ ٤:٢٤): «اخترت لون ومارضيش يتغيّر» — بنسجل النتيجة **بعد** الكتابة،
+           والفرق عن السجل المحفوظ، عشان نعرف اللمسة وصلت ولا لأ. */
+        try {
+          const __rec = (state.devices || []).find((x) => String(x.id) === String(state.editId));
+          dlog('colour_applied', { canon: canon, field: String(($('#fColour') || {}).value || ''), draft: String(state.draft.colour || ''),
+            stored: String((__rec && __rec.colour) || ''), chips: document.querySelectorAll('#colourChips button[data-col]').length });
+        } catch (e) {}
         refreshFields();
       });
     }
@@ -6265,28 +6279,46 @@
       if (cur) {
         /* v10.421: التعديل لازم ياخد المساحة والرام كمان — كان بياخد sr بس،
            فالتغيير كان بيفضل في الدرافت والكتابة بتحتفظ بالقديم */
+        const __keepV = (nv, ov) => { const a = String(nv == null ? '' : nv).trim(); return a ? nv : ov; };
         const srParts = String(d.sr || '').split('|');
-        const stNew = String(d.storage || srParts[0] || '').trim();
-        const rmNew = String(d.ram || srParts[1] || '').trim();
-        const srNew = (stNew || rmNew) ? (stNew + '|' + rmNew) : String(d.sr || '').trim();
+        const __curSr = String(cur.sr || '').split('|');
+        const stNew = __keepV(String(d.storage || srParts[0] || '').trim(), String(cur.storage || __curSr[0] || '').trim());
+        const rmNew = __keepV(String(d.ram || srParts[1] || '').trim(), String(cur.ram || __curSr[1] || '').trim());
+        const srNew = (stNew || rmNew) ? (stNew + '|' + rmNew) : String(cur.sr || d.sr || '').trim();
+        /* v10.649 (بلاغ مجدي ٤:٢٢ — فقدان بيانات): تعديل اللون كان بيمسح الـIMEI.
+           السبب: الجسم بيتبني من **درافت الجلسة**، وأي حقل فاضي في الدرافت كان بيتكتب
+           فاضي فوق القيمة المحفوظة — ثم dirty:true يرفعه للسيرفر. القاعدة الجديدة:
+           الدرافت مايمسحش قيمة محفوظة. الحقل بيتغيّر لو الدرافت فيه قيمة، وإلا القديم يفضل.
+           (الإفراغ المتعمد مش مدعوم في وضع التعديل لحد ما يبقى له علامة «لمسه المستخدم».) */
+        const __keep = (nv, ov) => {
+          const a = String(nv == null ? '' : nv).trim();
+          return a ? nv : ov;
+        };
+        const __kept = [];
         const upd = Object.assign({}, cur, {
-          code: (d.code || '').trim(),
-          name: (d.name || '').trim(),
-          imei1: d.imei1 || '',
-          imei2: d.imei2 || '',
-          serial: (d.serial || '').trim(),
+          code: __keep((d.code || '').trim(), cur.code || ''),
+          name: __keep((d.name || '').trim(), cur.name || ''),
+          imei1: __keep(d.imei1, cur.imei1 || ''),
+          imei2: __keep(d.imei2, cur.imei2 || ''),
+          serial: __keep((d.serial || '').trim(), cur.serial || ''),
           sr: srNew,
           storage: stNew,
           ram: rmNew,
-          colour: colourCanon((d.colour || '').trim()),
+          colour: __keepV(colourCanon((d.colour || '').trim()), cur.colour || ''),
           /* v10.430: لون كتبه بإيده — الترحيل التلقائي ممنوع يلمسه */
           colourManual: true,
           colourAt: Date.now(),
-          barcode: (d.barcode || '').trim(),
+          barcode: __keep((d.barcode || '').trim(), cur.barcode || ''),
           updatedAt: Date.now(),
           deleted: false,
           dirty: true
         });
+        try {
+          ['imei1', 'imei2', 'serial', 'code', 'name', 'barcode'].forEach((k) => {
+            if (!String(d[k === 'code' ? 'code' : k] || '').trim() && String(cur[k] || '').trim()) __kept.push(k);
+          });
+          if (__kept.length) dlog('edit_kept_stored', { id: String(upd.id).slice(0, 10), kept: __kept.join(',') });
+        } catch (e) {}
         try { await DB.update(upd); } catch (e) {
           dlog('save_fail_edit', { reason: String((e && e.message) || e).slice(0, 80) });
           try { actOp('btnSave', false, 'فشل تعديل التخزين'); } catch (er) {}
@@ -6690,6 +6722,7 @@
       (d.colour ? colourPill(d.colour, colourBoxLabel(d.colour, d.name)) : '') +
       (d.serial ? '<span class="pill mono" dir="ltr"><i class="lbl">SN</i>' + esc(d.serial) + '</span>' : '') +
       (d.code ? '<span class="pill mono" dir="ltr">' + esc(d.code) + '</span>' : '') +
+      (d.dup ? '<span class="pill dup">' + esc(T('dupBadge')) + '</span>' : '') +
       (d.modelStatus === 'new' ? '<span class="pill newm">' + esc(T('mdlNew')) + '</span>' : '') +
       (d.modelStatus === 'unset' ? '<span class="pill unsetm">' + esc(T('mdlUnset')) + '</span>' : '') +
       (d.modelStatus === 'new' && isOwnerNow() ? '<button type="button" class="pill appr" data-approve-model="' + esc(d.name || '') + '">' + esc(T('mdlApprove')) + '</button>' : '') +
@@ -6750,6 +6783,13 @@
     const shown = rows.slice(0, limit);
     let html = '';   /* v10.383: السطر ده اتشال بالغلط في v10.378 وطلع «Can't find variable: html» */
     const body = $('#listBody');
+    if (!rows.length && !state.listLoaded) {
+      /* v10.649 (بلاغ ٤:٢٦): أول رسم قبل ما التخزين يرجع = «٠ أجهزة» لعشرات المللي،
+         والمستخدم يشوف القايمة بتلمع فاضية. بنقول «بتحمّل» لحد ما أول قراءة تخلص. */
+      body.innerHTML = '<div class="empty-state" id="listLoading"><span class="adm-loading">' + esc(T('listLoading')) + '</span></div>';
+      try { dlog('list.render', { rows: 0, loading: true }); } catch (e) {}
+      return;
+    }
     if (!rows.length) {
       /* v10.148: رسالة الفراغ حسب الفلتر الشغّال — مش «مفيش نتائج بحث» على طول */
       let msg = T('noResults');
@@ -6892,6 +6932,22 @@
     paintDraftValues();
     requestAnimationFrame(() => { try { paintDraftValues(); } catch (e) {} });
     setTimeout(() => { try { paintDraftValues(); } catch (e) {} }, 250);
+    /* v10.649 (بلاغ ٤:٢٣): في وضع التعديل الدرافت كان بيفضى من الـIMEI/السيريال بعد
+       الرسم (reset/refresh بيمسحوا الحقول) فيتبعتوا فاضيين. بعد آخر رسم بنعيد أي حقل
+       محفوظ فاضي في الدرافت من السجل نفسه — الحفظ بيتعامل مع سند السجل لو الدرافت لسه فاضي. */
+    setTimeout(() => {
+      try {
+        const dd = state.draft || (state.draft = {});
+        const src = { imei1: rec.imei1, imei2: rec.imei2, serial: rec.serial, code: rec.code, name: rec.name, barcode: rec.barcode };
+        const back = [];
+        Object.keys(src).forEach((k) => {
+          if (!String(dd[k] || '').trim() && String(src[k] || '').trim()) { dd[k] = src[k]; back.push(k); const el = $(FIELD_IDS[k]); if (el) el.value = src[k]; }
+        });
+        if (back.length) { try { dlog('edit_restore_fields', { id: String(rec.id).slice(0, 10), back: back.join(',') }); } catch (e) {} }
+        try { paintImei(); } catch (e) {}
+        try { refreshFields(); } catch (e) {}
+      } catch (e) {}
+    }, 450);
     setSaveLabel();
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
@@ -13587,10 +13643,29 @@
       return Number(v) || 0;
     } catch (e) { return 0; }
   }
+  /* v10.649 (بلاغ ٤:٢٦): أول فتح لنسخة جديدة بيسقط طلبات بـLoad failed (sw · ml-config ·
+     learning · version) لأن الشبكة لسه بتستقر. محاولة تانية قصيرة بتحل أغلبها، ومفيش
+     رسالة «فشل التحديث» بسبب عثرة شبكة مؤقتة. */
+  async function fetchRetry(url, opts, tries, delay) {
+    const n = Number(tries) || 2;
+    const wait = Number(delay) || 700;
+    let last = null;
+    for (let i = 0; i < n; i++) {
+      try {
+        const r = await fetch(url, opts);
+        if (r && r.ok) return r;
+        last = r;
+      } catch (e) { last = e; }
+      if (i < n - 1) await new Promise((res) => setTimeout(res, wait));
+    }
+    if (last instanceof Error) throw last;
+    return last;
+  }
+
   async function checkMinVersion() {
     try {
-      const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
-      if (!r.ok) return;
+      const r = await fetchRetry('version.json?t=' + Date.now(), { cache: 'no-store' }, 2, 800);
+      if (!r || !r.ok) return;
       const d = await r.json();
       const min = Number(d && d.minVersion) || 0;
       const mine = nativeCode();
@@ -13624,7 +13699,10 @@
         el.hidden = false;
         dlog('force_update', { mine: mine, min: min });
       }
-    } catch (e) { softFail('checkMinVersion', e, 'updCheckFail'); }
+    } catch (e) {
+      /* عثرة شبكة في أول فتح مش «فشل تحديث» — بنسجلها ونكمل */
+      try { dlog('min_version_skip', { m: String((e && e.message) || e).slice(0, 60) }); } catch (e2) {}
+    }
   }
 
   /* v10.419: التحديث الإجباري على الويب — نسخة أقدم من الحد الأدنى بتتقفل بشاشة
@@ -14382,6 +14460,10 @@
             const __r = String(__reasons[d.id] || out.why || 'rejected');
             if (!__why) __why = __r;
             d.pushError = __r;
+            /* v10.649 (بلاغ ٤:٢٦): رفض IMEI مكرر كان بيسيب السجل dirty للأبد — الطابور
+               يفضل «مستني رفع» ومحدش يعرف ليه. دلوقتي: يتعلّم «مكرر»، يخرج من الطابور،
+               ويبان في اللستة بعلامة. */
+            if (__r.indexOf('duplicate_imei') >= 0) { d.dup = true; d.dirty = false; }
             try { await DB.update(d); } catch (e) {}
           }
         } catch (e) {}
@@ -17914,6 +17996,7 @@
     try {
       const rows = await withTimeout(DB.all(), 8000, 'db');
       state.devices = (rows || []).filter(d => !d.deleted);
+      state.listLoaded = true;   /* v10.649: أول قراءة من التخزين خلصت — «بتحمّل» تشيل */
       for (const d of state.devices) {
         if (!d.updatedAt) {
           d.updatedAt = Date.parse(d.createdAt) || Date.now();
@@ -17923,7 +18006,7 @@
       }
       try { applyStatic(); renderFieldChips(); renderList(); renderSend(); refreshFields(); } catch (e) {}
       if (repeatOn()) { try { applyLastChoices(); } catch (e) {} }
-    } catch (e) { bad = true; }
+    } catch (e) { bad = true; state.listLoaded = true; try { renderList(); } catch (e2) {} }
     try { paintConnChip(); } catch (e) {}
     try { await syncCorrections(); } catch (e) {}
     if (isOwnerNow()) {
@@ -21257,8 +21340,16 @@
         try { hideDupWarn(); } catch (e) {}
         try { state.dupBlock = false; state.dupId = ''; } catch (e) {}
         try { if ((state.seenHashes || []).length) { state.seenHashes = []; dlog('dup_guard_reset', { why: 'cancel' }); } } catch (e) {}
+        const __wasEdit = !!state.editId;
+        const __wasSheet = !!sheetIsOpen;
         if (state.editId) { endEdit(false); }
         if (sheetIsOpen) { closeReviewSheet(); retakePhoto(); }
+        /* v10.649 (بلاغ ٤:٢٦): «مسح» خمس ضغطات ومفيش أي رد — مفيش شيت ولا تعديل مفتوح.
+           الزرار بيعمل حاجة دايماً: يا يقفل، يا يقول إن مفيش حاجة تتلغي. */
+        if (!__wasEdit && !__wasSheet) {
+          try { toast(T('nothingToCancel')); } catch (e) {}
+          try { dlog('cancel_idle', { kept: __kept }); } catch (e) {}
+        }
       } catch (e) {}
     });
     const ce = $('#btnCancelEdit');
@@ -21659,8 +21750,9 @@
     for (let i = 0; i < urls.length; i++) {
       try {
         const u = urls[i] + (urls[i].indexOf('?') >= 0 ? '&' : '?') + 't=' + Date.now();
-        const r = await fetch(u, { cache: 'no-store' });
-        if (!r.ok) continue;
+        /* v10.649: محاولة تانية قبل ما نعدّي المسار — أول فتح بيسقط بـLoad failed */
+        const r = await fetchRetry(u, { cache: 'no-store' }, 2, 600);
+        if (!r || !r.ok) continue;
         const d = await r.json();
         /* لازم يكون إعداد حقيقي — أي رد تاني (زي {"ok":true} من مسار مش موجود) بيتجاهل */
         const okCfg = d && typeof d === 'object' && !Array.isArray(d) &&
@@ -22169,6 +22261,22 @@
       build: (function () { try { return String((window.__app && window.__app.build) || '').slice(0, 40); } catch (e) { return ''; } })(),
       checks: (function () { try { return JSON.parse(localStorage.getItem('dl.selftest.rows') || '[]').slice(0, 400); } catch (e) { return []; } })(),
       checksAt: (function () { try { return Number(localStorage.getItem('dl.selftest.at') || 0) || 0; } catch (e) { return 0; } })(),
+      /* v10.649 (سؤال ٤:٣٠): مقياس العرض على جهاز العضو — بيفسّر أي «صفوف مقصوصة» */
+      view: (function () {
+        try {
+          const vv = window.visualViewport || {};
+          const rootFs = parseFloat(getComputedStyle(document.documentElement).fontSize) || 0;
+          return {
+            dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100,
+            vvScale: Math.round((vv.scale || 1) * 100) / 100,
+            vw: Math.round(vv.width || window.innerWidth || 0),
+            vh: Math.round(vv.height || window.innerHeight || 0),
+            rootFs: Math.round(rootFs * 10) / 10,
+            screenW: Math.round((window.screen && window.screen.width) || 0),
+            ua: String(navigator.userAgent || '').slice(0, 90)
+          };
+        } catch (e) { return null; }
+      })(),
       platform: (navigator.userAgent || '').indexOf('iPhone') >= 0 ? 'ios' : (/(Android)/.test(navigator.userAgent || '') ? 'android' : 'web'),
       ua: navigator.userAgent,
       errors: Object.keys(errs).sort((a, b) => errs[b] - errs[a]).slice(0, 10).map((k) => ({ k: k, n: errs[k] })),
