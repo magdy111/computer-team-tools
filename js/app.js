@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.645';
+  const APP_VERSION = 'v10.646';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -6207,7 +6207,14 @@
     hideDupWarn();
 
     if (state.editId) {
-      const cur = state.devices.find(x => x.id === state.editId);
+      /* v10.647 (بلاغ ١٤:٥٢): لو مش لاقي السجل في state.devices (نوع الـid مختلف، أو السجل
+         جه من السيرفر مش من القائمة) الكود كان بيكمّل كأنه **سجل جديد** — الحفظ يقول تم
+         والقائمة تفضل زي ما هي. المطابقة بالنص، ولو مش موجود بنقراه من التخزين. */
+      let cur = state.devices.find((x) => String(x.id) === String(state.editId));
+      if (!cur) {
+        try { const all = await DB.all(); const hit = (all || []).find((x) => String(x.id) === String(state.editId)); if (hit) { cur = hit; if (!state.devices.some((y) => String(y.id) === String(hit.id))) state.devices.push(hit); } } catch (e) {}
+        if (!cur) { try { dlog('edit_lookup_miss', { editId: String(state.editId).slice(0, 16), n: state.devices.length }); } catch (e) {} }
+      }
       if (cur) {
         /* v10.421: التعديل لازم ياخد المساحة والرام كمان — كان بياخد sr بس،
            فالتغيير كان بيفضل في الدرافت والكتابة بتحتفظ بالقديم */
