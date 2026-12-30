@@ -1,0 +1,35 @@
+{
+ "id": "lg",
+ "name": {
+  "ar": "إل جي",
+  "en": "LG"
+ },
+ "aliases": [
+  "lg",
+  "velvet"
+ ],
+ "codePatterns": [
+  "^LM-[A-Z]\\d{3}$"
+ ],
+ "nameLine": "^(lg|velvet)\\b",
+ "memory": {
+  "sep": [
+   "|",
+   "/"
+  ],
+  "order": "ram_storage"
+ },
+ "colour": {
+  "extra": [
+   "aurora white"
+  ]
+ },
+ "label": {
+  "aspect": [
+   1.4,
+   1.9
+  ],
+  "mm": null,
+  "note": "مقاس الملصق بالمليمتر غير متوفر — بنستخدم نسبة أبعاد تقريبية"
+ }
+}
