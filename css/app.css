@@ -3158,3 +3158,9 @@ button.fab::after{content:none !important}
 .field > label{min-width:108px}
 .brand-text{overflow:visible}
 .brand-text h1{overflow:visible;text-overflow:clip}
+
+/* v10.627 (REG-353 — قرار التصميم): زرار واحد في الصف. .fshoot و.fab بيتشالوا من العرض
+   (المربع الفاضي اللي مالوش نص هو اللي بيخلي التطبيق يبان مكسور). .zoommark 48×32. */
+.card.fields .field > button.fshoot,
+.card.fields .field > button.fab{display:none !important}
+.card.fields .field > button.zoommark{width:48px !important;height:32px !important;min-width:48px;min-height:32px}
