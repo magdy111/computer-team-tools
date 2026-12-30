@@ -2169,9 +2169,15 @@ button.chip,button.pill,.tab{min-height:44px}
 
 /* ===== v10.281: مقاسات صغيرة (320–366dp) — مفيش نص بيتقطع ===== */
 @media (max-width:400px){
-  .topbar{gap:6px;padding-inline:8px}
-  .brand{gap:6px;min-width:0}
-  .brand-text{min-width:0;flex:1 1 auto}
+  /* v10.637 (m13 · m15 — قياس مجدي ١٠:٠٠): الشريط بقى flex مش grid.
+     الـgrid كان بيحجز عمود للعنوان أضيق من محتواه، فالصندوق بيخرج من
+     .brand ويعدّي تحت #btnSearch بـ١٢.٤px، والشريط كله بيعمل overflow ١٠px.
+     flex: العنوان بياخد المساحة الفاضية وينضغط، والأزرار بتاخد عرضها. */
+  .topbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-inline:8px;overflow-x:clip}
+  .brand{flex:1 1 auto;gap:6px;min-width:0;overflow:hidden}
+  .topactions{flex:none;margin-inline-start:auto}
+  .brand-text{min-width:0;flex:1 1 0%;overflow:hidden}
+  .brand-text h1{max-width:100%;overflow:hidden;text-overflow:ellipsis}
   .brand-text h1{font-size:clamp(14px,4.2vw,17px);letter-spacing:0}
   .brand-text p{font-size:10.5px}
   .iconbtn{min-width:38px;min-height:38px;padding:0 8px}
@@ -3176,3 +3182,50 @@ button.fab::after{content:none !important}
 @media (max-width:430px){
   .brand-text{min-width:max-content !important;flex:0 0 auto !important}
 }
+
+/* ===== v10.637 (m13 · m15 — قياس مجدي ١٠:٠٠) =====
+   الشريط كان grid: عمود العنوان بيطلع أضيق من محتواه، فصندوق العنوان
+   بيخرج من .brand ويعدّي تحت #btnSearch بـ١٢.٤px (AR) و١٢.٥px (EN)،
+   والشريط بيعمل overflow ١٠px (385 AR · 391 EN على ٣٧٥).
+   flex بيمنع ده: العنوان بياخد الفاضي وينضغط، والأزرار بعرضها. */
+@media (max-width:400px){
+  .topbar{display:flex !important;flex-wrap:wrap;align-items:center;gap:6px;padding-inline:8px;overflow-x:clip}
+  .brand{flex:1 1 auto !important;min-width:0;overflow:hidden}
+  .brand-text{flex:1 1 0% !important;min-width:0;overflow:hidden}
+  .brand-text h1{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .topactions{flex:none;margin-inline-start:auto}
+}
+
+/* v10.637b: السبب الحقيقي — قاعدة لاحقة بتعمل .brand{flex:0 0 auto!important}
+   و.brand-text{min-width:max-content!important}، فالصندوق بيفضل بعرض النص
+   ويخرج من .brand ويعدّي تحت #btnSearch. بنكسرها بنفس القوة + specificity أعلى. */
+@media (max-width:400px){
+  .topbar .brand{flex:1 1 auto !important;min-width:0 !important;overflow:hidden !important}
+  .topbar .brand-text{flex:1 1 0% !important;min-width:0 !important;overflow:hidden !important}
+  .topbar .brand-text h1{max-width:100% !important;overflow:hidden !important;text-overflow:ellipsis}
+  .topbar .topactions{flex:0 0 auto !important;margin-inline-start:auto}
+}
+
+/* v10.637c: زرار «تعلّم» ماينافسش العنوان على سطره — سطر لوحده تحت (زي الـgrid القديم) */
+@media (max-width:400px){
+  .topbar .learnpill{order:3;flex:1 1 100% !important;justify-content:center}
+}
+
+/* v10.637d: قاعدة لاحقة بتعمل .topbar{flex-wrap:nowrap!important} و.learnpill{order:-1},
+   فكل حاجة على سطر واحد والعنوان بينضغط. بنرجّع اللف والترتيب. */
+@media (max-width:400px){
+  .topbar{flex-wrap:wrap !important}
+  .topbar .learnpill{order:3 !important;flex:1 1 100% !important}
+  .topbar .brand{flex:0 0 auto !important;min-width:0 !important}
+  .topbar .brand-text{flex:0 0 auto !important;min-width:0 !important}
+}
+@media (max-width:400px){
+  .topbar .brand{min-width:max-content !important}
+}
+
+/* ===== v10.637 (قياس مجدي ١٠:٢٣): عمود اللابل في الإنجليزي =====
+   «Marketing name» محتاج ١٢٧px و«Storage & RAM» ١١٧px، والمتاح كان ١١٠.
+   والعربي صفر قص. كمان القص كان `clip` صامت — بقى ellipsis + title. */
+html[lang="en"] .field label,
+html[lang="en"] .field > label{width:127px !important;max-width:127px !important}
+.field label,.field > label{overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap}
