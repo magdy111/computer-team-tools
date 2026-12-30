@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.644';
+  const APP_VERSION = 'v10.645';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -385,10 +385,12 @@
     const t = String(name || '').trim();
     if (!t) return '';
     if (/[\u0600-\u06FF]/.test(t)) return t;
-    const low = t.toLowerCase();
-    for (let i = 0; i < COLOUR_AR.length; i++) {
-      if (low.indexOf(COLOUR_AR[i][0]) >= 0) return COLOUR_AR[i][1];
-    }
+    const low = t.toLowerCase().replace(/\s+/g, ' ');
+    /* v10.646 (لوج ١٤:٢٠ — اللون ١/١٠): المطابقة كانت «أول كلمة موجودة» فـFIZZ BLUE بقت
+       «أزرق» وROSE GOLD بقت «وردي». القاعدة: مطابقة **الاسم الكامل** بس. اللي مش في
+       القاموس بالكامل يفضل زي ما هو مطبوع على العلبة — مفيش تقريب. */
+    const exact = COLOUR_AR.find((pr) => String(pr[0]).toLowerCase() === low);
+    if (exact) return exact[1];
     return t;
   }
 
@@ -4475,6 +4477,18 @@
   }
   function setDraftField(k, v) {
     state.forceDup = false;
+    /* v10.646 (لوج ١٤:٢٠ — اللون ١/١٠): ROSE GOLD كان بيطلع «وردي» لأن المطابقة كانت
+       بأول كلمة في القاموس. القاعدة: مطابقة **الاسم الكامل** بس. لو اللون مش في القاموس
+       بالكامل، القيمة تفضل زي ما هي مطبوعة على العلبة (إنجليزي) — مفيش تقريب. */
+    try {
+      if (k === 'colour' && v) {
+        const raw = String(v).trim().replace(/\s+/g, ' ');
+        const norm = raw.toLowerCase();
+        const exact = COLOUR_AR.find((pr) => String(pr[0]).toLowerCase() === norm);
+        if (exact) v = exact[1];
+        else if (/[A-Za-z]/.test(raw)) v = raw.toUpperCase();
+      }
+    } catch (e) {}
     /* v10.637: كل كتابة في خانة الكود بتتسجل بمكانها — عشان نعرف مين اللي ملّى الخانة */
     try { if (k === 'serial') { const st2 = String((new Error()).stack || '').split('\n').slice(1, 4).map(x => (x.trim().match(/([A-Za-z_$][\w$]*) \(/) || [,'?'])[1] + '@' + ((x.trim().match(/:([0-9]+):[0-9]+\)?$/) || [,'?'])[1])).join('<'); dlog('serial_set', { v: String(v).slice(0, 18), from: st2 }); } } catch (e) {}
     try { if (k === 'code') { const st = String((new Error()).stack || '').split('\n').slice(1, 4).map(x => { const m = x.trim().match(/([A-Za-z_$][\w$]*)?\s*\(?[^()]*?:(\d+):(\d+)/); return (x.trim().match(/([A-Za-z_$][\w$]*) \(/) || [,'?'])[1] + '@' + (x.trim().match(/:([0-9]+):[0-9]+\)?$/) || [,'?'])[1]; }).join('<'); dlog('code_set', { v: String(v).slice(0, 18), from: st }); } } catch (e) {}
@@ -4937,6 +4951,14 @@
   }
 
   function refreshFields() {
+    /* v10.645: أي قيمة IMEI اتقرت وعدّت Luhn وضاعت من الدرافت بترجع هنا — الحقل مش بيفضل
+       فاضي والتطبيق عارف الرقم. بتتنفّذ في كل رسم فمش معتمدة على مسار واحد. */
+    try {
+      const seen = (state.imeiSeenRun || []).map((v) => String(v || '').replace(/\D/g, '')).filter((v) => v.length === 15 && luhn(v));
+      const d = state.draft || (state.draft = {});
+      if (seen.length && !d.imei1) { d.imei1 = seen[0]; try { const el = $('#fImei1'); if (el) el.value = seen[0]; } catch (e) {} try { dlog('imei_recovered', { slot: 1, tail: seen[0].slice(-4) }); } catch (e) {} }
+      if (seen.length > 1 && !d.imei2 && seen[1] !== d.imei1) { d.imei2 = seen[1]; try { const el = $('#fImei2'); if (el) el.value = seen[1]; } catch (e) {} try { dlog('imei_recovered', { slot: 2, tail: seen[1].slice(-4) }); } catch (e) {} }
+    } catch (e) {}
     try { fcMarks(); } catch (e) {}
     /* v10.301: الكود من الكتالوج لو القراءة ما جابتش كود — الكتالوج ممكن يوصل بعد القراءة،
        فالملء بيحصل هنا كمان (بس لو الخانة فاضية، عشان ما نغطّاش على كود كتبه المستخدم) */
@@ -5391,6 +5413,10 @@
       try {
         state.imeiSeen = state.imeiSeen || [];
         if (state.imeiSeen.indexOf(c.v) < 0) state.imeiSeen.push(c.v);
+        /* v10.645: قائمة القراية الواحدة — beginNewRead بتصفّر imeiSeen في نص التشغيل،
+           فالتصويت كان بيلاقيها فاضية والـIMEI يضيع. القائمة دي بتتصفّر مع القراية بس. */
+        state.imeiSeenRun = state.imeiSeenRun || [];
+        if (state.imeiSeenRun.indexOf(c.v) < 0) state.imeiSeenRun.push(c.v);
         dlog('imei_slot', { slot: state.imeiSeen.indexOf(c.v) + 1, src: state.imeiSeen.indexOf(c.v) === 0 ? 'label_a' : 'label_b', raw: String(c.v).slice(-4), luhn: (function(){ try { return luhn(String(c.v)); } catch (e) { return null; } })() });
       } catch (e) {}
       if (!d.imei1) { setDraftField('imei1', c.v); flash('#fImei1'); }
@@ -6021,12 +6047,16 @@
     /* v10.554: مفيش قراية للصورة الحالية = مفيش حفظ. الحقول اللي على الشاشة ممكن تكون
        من جهاز سابق، والحفظ بيها معناه سجل غلط تحت صورة تانية. */
     try {
-      if (state.imgRead !== true) {
+      /* v10.646 (لوج ١٤:٢٦ — «مش راضي يسيف»): التعديل على سجل محفوظ مالوش صورة،
+         والقاعدة القديمة كانت بترفض الحفظ لغياب قراءة. الشرط بقى للسجل الجديد بس. */
+      const __editing = !!(state.editId || state.editingId || state.editRecord || (state.draft && state.draft.__edit));
+      if (state.imgRead !== true && !__editing) {
         try { dlog('save_refused', { why: 'no_read', fields: Object.keys(state.draft || {}).filter((k) => String(state.draft[k] == null ? '' : state.draft[k]).trim()).length, imgRead: false }); } catch (e) {}
         toast(T('saveNoRead'), true);
         try { actOp('btnSave', false, 'مفيش قراية للصورة الحالية'); } catch (e) {}
         return;
       }
+      if (__editing) { try { dlog('save_edit_allowed', { editId: String(state.editId || state.editingId || '').slice(0, 12), imgRead: state.imgRead === true }); } catch (e) {} }
     } catch (e) {}
     /* v10.549 (شرط القبول ٢٩/١٢): ممنوع «حفظ ناجح بصفر حقول». السجل الفاضي مش سجل،
        وإحنا كنا بنحفظه وبنكتب ok. لو مفيش ولا قيمة، الحفظ يرفض ويقول السبب،
@@ -8336,7 +8366,10 @@
         if (!okL) { try { dlog('imei_luhn_warn', { field: k, len: d.length, seen: seen }); } catch (e) {}
           if (d.length >= 14) { f[k] = d; try { markUnsure(k, 'luhn'); } catch (e) {} return; }
           try { dlog('reject_imei_check', { field: k, len: d.length, luhn: okL, seen: seen }); } catch (e) {} delete f[k]; return; }
-        if (rawUp && seen < 1) { try { dlog('reject_imei_check', { field: k, len: d.length, luhn: okL, seen: seen }); } catch (e) {} delete f[k]; return; }
+        /* v10.645 (لوج ١٤:٢٠): بعد ما النص الخام بقى بيتجمع من كل تمريرة، `seen` بقى صفر
+           لأرقام صحيحة (النص اللي فيه الرقم مش هو النص اللي اتجمع) — فالحقل كان بيتمسح.
+           القاعدة: «مش لاقيه في النص» = «مش متأكد»، مش «غلط». مفيش مسح. */
+        if (rawUp && seen < 1) { try { dlog('imei_seen_zero_kept', { field: k, len: d.length }); } catch (e) {} try { markUnsure(k, 'imei_unverified'); } catch (e) {} }
         if (!rawUp) { try { state.unsure = state.unsure || {}; state.unsure[k] = true; } catch (e) {} }
         f[k] = d;
       });
@@ -8374,6 +8407,14 @@
         }
         else {
           let __known = false; try { __known = !!(codeInCatalog && codeInCatalog(mv)); } catch (e) {}
+          /* v10.645 (لوج ١٤:٢٠): SKU زي SM-A185GZKLEGY مش كود موديل، وCOLEM00AA مش كود خالص.
+             لو القيمة الكاملة مش في الكتالوج: نقطعها لأطول أساس معروف، ولو مفيش أساس ⇒ فاضي. */
+          if (!__known) {
+            let __b = '';
+            try { for (let __L = mv.length - 1; __L >= 5; __L--) { const __p = mv.slice(0, __L); if (codeInCatalog(__p)) { __b = __p; break; } } } catch (e) { __b = ''; }
+            if (__b) { try { dlog('code_cut_to_base', { from: mv.slice(0, 20), to: __b }); } catch (e) {} f.model = __b; __known = true; }
+            else { try { dlog('code_not_a_code', { v: mv.slice(0, 20) }); } catch (e) {} delete f.model; try { markUnsure('code', 'code_unknown'); } catch (e) {} return; }
+          }
           if (!__known) {
             /* v10.638: تصحيح شكل من الكتالوج — الخام محفوظ، والقيمة المعروضة بس هي المصحّحة */
             let __cc = null; try { __cc = codeCorrectFromCatalog(mv); } catch (e) { __cc = null; }
@@ -10846,9 +10887,20 @@
     try {
       /* v10.295: كل رقم بياخد أصوات لكل خانة على حدة. الرقم اللي بيتكرر في الخانة
          التانية أكتر منه في الأولى = رقم IMEI 2. الباقي = IMEI 1. */
+      try { dlog('imei_vote_inputs', { i1: Object.keys(iv.imei1 || {}).length, i2: Object.keys(iv.imei2 || {}).length, seen: (state.imeiSeenRun || []).length, seenCur: (state.imeiSeen || []).length }); } catch (e) {}
       const vals = {};
       Object.keys(iv.imei1).forEach((v) => { vals[v] = vals[v] || { s1: 0, s2: 0 }; vals[v].s1 += iv.imei1[v]; });
       Object.keys(iv.imei2).forEach((v) => { vals[v] = vals[v] || { s1: 0, s2: 0 }; vals[v].s2 += iv.imei2[v]; });
+      /* v10.645 (لوج ١٤:٢٠ — imei_votes vals:{} وimei_slot فيه رقم سليم): التصويت كان
+         بيفضل فاضي لما التمريرة اللي شافت الـIMEI مش هي اللي بتغذّي iv. الرقم اللي
+         اتشاف وعدّى Luhn بيتحط في التصويت بصوت واحد بدل ما الخانة تفضل فاضية. */
+      try {
+        if (!Object.keys(vals).length) {
+          const seen = Array.isArray(state.imeiSeenRun) && state.imeiSeenRun.length ? state.imeiSeenRun : (Array.isArray(state.imeiSeen) ? state.imeiSeen : []);
+          seen.forEach((v) => { const d = String(v || '').replace(/\D/g, ''); if (d.length === 15) { vals[d] = vals[d] || { s1: 0, s2: 0 }; vals[d].s1 += 1; } });
+          if (Object.keys(vals).length) dlog('imei_votes_seeded', { n: Object.keys(vals).length });
+        }
+      } catch (e) {}
       /* v10.355: في حالة تعادل الأصوات، الرقم اللي بيعدّي Luhn هو الصح —
          القراءة الغلط في رقم واحد بتفشل في الـLuhn وبتكسب بالتعادل قبل كده */
       const okL2 = (v) => { try { return luhn(v); } catch (e) { return false; } };
@@ -11792,7 +11844,7 @@
     const _prevFields = {};
     try { Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); _prevFields[k] = el ? el.value : ''; }); } catch (e) {}
     showCropFail(false);
-    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; } catch (e) {}
+    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; } catch (e) {}
     setCropBusy(true);
     btn.textContent = T('cropBusy');
     let noLabel = false;
@@ -12287,7 +12339,7 @@
     resetReadState();
     const before = JSON.stringify(state.draft);
     showCropFail(false);
-    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; } catch (e) {}
+    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; } catch (e) {}
     setCropBusy(true);
     const __t0 = Date.now();
     const __tick = setInterval(() => {
@@ -12312,6 +12364,14 @@
       try {
         /* v10.638 (أمر مجدي ١٢:١٤): سقف صلب ٢٠ ثانية. اللي اتقرا بيتسلّم، والتشغيل بيقفل بحدث نهائي
            (read_ok لو فيه حقول، read.fail لو مفيش). مفيش تشغيل بيخلص على شاشة فاضية. */
+        /* v10.645: القيمة اللي اتقرت في imei_slot بتضيع لأن beginNewRead بتصفّر الدرافت
+           في نص التشغيل. قبل ما نقفل، بنرجّع الرقم اللي اتشاف وعدّى Luhn لو الخانة فاضية. */
+        try {
+          const __seen = (state.imeiSeenRun || []).map((v) => String(v || '').replace(/\D/g, '')).filter((v) => v.length === 15 && luhn(v));
+          const __dd = state.draft || (state.draft = {});
+          if (!__dd.imei1 && __seen[0]) { setDraftField('imei1', __seen[0]); dlog('imei_recovered', { slot: 1, tail: __seen[0].slice(-4) }); }
+          if (!__dd.imei2 && __seen[1] && __seen[1] !== __dd.imei1) { setDraftField('imei2', __seen[1]); dlog('imei_recovered', { slot: 2, tail: __seen[1].slice(-4) }); }
+        } catch (e) {}
         const __d = state.draft || {};
         const __has = ['imei1', 'imei2', 'serial', 'model', 'storage'].filter((k) => __d[k]);
         const __ms = Date.now() - __t0;
