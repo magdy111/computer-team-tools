@@ -1,18 +1,18 @@
 {
- "version": "v10.664",
- "sha256": "09513c9f8ff9ca6a31b15863629af062a3fb74030b081cdd5910bd36f2fd7ad3",
- "size": 6909639,
+ "version": "v10.665",
+ "sha256": "9dd52cfe37b30ec7eec7c3baff27681c777aa3be8bf0731088f69f843a9d1b72",
+ "size": 6910067,
  "count": 74,
  "files": [
   {
    "path": "app-version.json",
    "size": 252,
-   "sha256": "8b945d21b63d1c4c6c35f5e79833ce3c3ac633a8c4c60c85c548eb069a8af9f4"
+   "sha256": "bcb1a0994508d647cfe889c55ae012ccd8b4e2261a4a7434673cf69b3067cd26"
   },
   {
    "path": "assets/patch.json",
    "size": 3703,
-   "sha256": "58aada59766dda9660d456c1abf3b4bc085e7b2babb986b35d55cd86d713e384"
+   "sha256": "b5c7e79363bb2a0fd5f2d5e25ae86fbc2ea05b154ade0bf19bf6ea6320d4e12c"
   },
   {
    "path": "brands/apple.json",
@@ -116,8 +116,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 247469,
-   "sha256": "9c9f727b86a44ef9d8b513d430a73801bb9154b3fe513f089f875618bba090d2"
+   "size": 249108,
+   "sha256": "ba89290a98d90194306713151d3aeb1fa57c6c9ef298b977bf94dc34dc31bc72"
   },
   {
    "path": "css/fonts.css",
@@ -187,12 +187,12 @@
   {
    "path": "index.html",
    "size": 46323,
-   "sha256": "4b5293e7372fe4a7700b683014d1edb0b01c6c11412e753f19aea9e6fa982da7"
+   "sha256": "4c971cc389a8d26845b487d7415c8264680407dbf437d6fdf854afef48318ac7"
   },
   {
    "path": "js/app.js",
    "size": 1419582,
-   "sha256": "ee03855bd8ddd747765cd45a1d9fdc347f1c610895db320da0ec34671bce4033"
+   "sha256": "04743ce93c754b160b52a8fc75152ca52577c32c9ea5dffcb973fcfb769fb887"
   },
   {
    "path": "js/app.js.bak-before-crop-restructure",
@@ -272,7 +272,7 @@
   {
    "path": "sw.js",
    "size": 7507,
-   "sha256": "2075b41287d2fbbd6a661062545bfd7deabf6200bd96fab25a7bcf0c49fd3611"
+   "sha256": "fdea1effe59106c7e176a490dc3355f6d726d308638326306647c08802fed51f"
   },
   {
    "path": "tac/apple.json",
@@ -452,7 +452,7 @@
   "vendor/zxingwasm/zxing_reader.wasm"
  ],
  "published": "2026-12-27",
- "build": "08d9fdb0563ea8677b29c495dc1ff0109d75ea71",
- "contentStamp": "ff5e673",
- "builtAt": "2026-12-30T20:17:21Z"
+ "build": "2537fe9b77a9cb20941822b1c8452d8810ec9bbc",
+ "contentStamp": "17a0776",
+ "builtAt": "2026-12-30T20:31:52Z"
 }
