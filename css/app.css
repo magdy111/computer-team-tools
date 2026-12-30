@@ -3284,9 +3284,11 @@ html[lang="en"] .field > label{width:127px !important;max-width:127px !important
   /* الـchip مالوش مكان في صف الـ٤٤px: بيطلع بره الشاشة ويسحب العلامة لعرض ٠.
      على العروض الضيقة بيتشال من الهيدر — الحالة نفسها ظاهرة في صف العدّادات. */
   .topbar #syncChip{display:none !important}
-  /* progBadge كمان: ٥٠px بتطلع بره الشمال (left:-16) وتدفع الصف ٢٨px.
-     الحالة بتظهر في شريط التقدّم جوه الشاشة، مش لازم في الهيدر. */
-  .topbar #progBadge{display:none !important}
+  /* v10.643b (سؤال ١٤:٠٩): العدّاد «٠ من ٨» اتشال بالغلط مع إصلاح الطفح — ده عدّاد
+     بيستخدمه كل يوم. رجع بشكل مضغوط (٣٤×٢٠) بدل ما يختفي. */
+  .topbar #progBadge{display:flex !important;position:static !important;flex:0 0 auto !important;
+    max-width:44px !important;height:20px !important;line-height:20px !important;font-size:10px !important;
+    padding:0 5px !important;margin:0 !important;overflow:hidden !important;white-space:nowrap !important}
   .topbar .brand{flex:1 1 auto !important;min-width:88px !important;overflow:hidden !important}
   .topbar .brand-text{min-width:0 !important;overflow:hidden !important}
   .topbar .brand-text h1,#appTitle{white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;min-width:0 !important}
