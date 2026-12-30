@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.665';
+  const APP_VERSION = 'v10.666';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -1743,9 +1743,27 @@
   }
 
   /* v10.177: تحديث الكتالوج بالفروق من السيرفر (GET /catalog/models?since=) */
+  /* v10.666h: رقم نسخة الكتالوج — صف واحد. 404 (سيرفر قديم) ⇒ نكمل بالسلوك القديم. */
+  async function catalogServerVersion() {
+    try {
+      const r = await fetchT(SYNC_BASE + '/catalog/version', { cache: 'no-store' }, 5000);
+      if (r.status === 404) { try { dlog('catalog_version_missing', {}); } catch (e) {} return { missing: true }; }
+      if (!r.ok) return { err: true };
+      const d = await r.json();
+      const v = Number((d && d.v) || 0);
+      return v ? { v: v } : { err: true };
+    } catch (e) { return { err: true }; }
+  }
+
   async function syncCatalogDelta() {
     try {
       const since = Number(localStorage.getItem('dl.catWV') || 0) || 0;
+      /* v10.666h: الـpoll على الرقم — السحب بس لما يتغير. */
+      const __sv = await catalogServerVersion();
+      if (__sv && __sv.v && __sv.v === since) {
+        try { dlog('catalog_uptodate', { v: __sv.v }); } catch (e) {}
+        return true;
+      }
       const r = await fetchT(SYNC_BASE + '/catalog/models?since=' + since, { cache: 'no-store' }, 6000);
       if (!r.ok) return false;
       const d = await r.json();
@@ -1757,25 +1775,13 @@
          بدل ما كل فتحة تنزّل صفحة تانية. */
       let __allRows = rows.slice();
       let __allDel = del.slice();
-      let __guard = 0;
-      let __more = !!(d && d.hasMore);
+      /* v10.666h (قرار ١٠:٤٧م — البديل (ب)): مفيش `while` على الكتالوج خالص.
+         السيرفر بيرجّع نفس catalogVersion في كل صفحة، فالمؤشر عمره ما بيتقدّم وhasMore
+         بيفضل true — أي سقف هيرجع نفس اللوب. القاعدة: سحبة واحدة، واللي جه بيتطبّق،
+         والباقي يجي في الدورة الجاية (الكتالوج ٤٣١ موديل — سحبة كفاية). */
       let __since2 = Number(ver) || since;
-      while (__more && __guard < 20) {
-        __guard++;
-        try {
-          const r2 = await fetchT(SYNC_BASE + '/catalog/models?since=' + __since2, { cache: 'no-store' }, 6000);
-          if (!r2.ok) break;
-          const d2 = await r2.json();
-          if (!d2 || !d2.ok) break;
-          if (Array.isArray(d2.models)) __allRows = __allRows.concat(d2.models);
-          if (Array.isArray(d2.deleted)) __allDel = __allDel.concat(d2.deleted);
-          __more = !!d2.hasMore;
-          const v2 = Number(d2.catalogVersion || 0);
-          if (v2) __since2 = v2;
-          if (!(d2.models || []).length && !(d2.deleted || []).length && !__more) break;
-        } catch (e) { break; }
-      }
-      try { dlog('catalog_pages', { pages: __guard + 1, rows: __allRows.length, more: __more }); } catch (e) {}
+      try { dlog('catalog_single_fetch', { rows: __allRows.length, del: __allDel.length, more: !!(d && d.hasMore), v: __since2 }); } catch (e) {}
+
       const rowsAll = __allRows, delAll = __allDel;
       if (!rowsAll.length && !delAll.length) {
         /* v10.657j: count:0 = مفيش جديد — مفيش داعي لأي تنزيل كامل، والعلامة تتسجل */
@@ -1808,7 +1814,19 @@
     } catch (e) { return false; }
   }
 
+  let __syncCatBusy = false;
+  let __syncCatAt = 0;
   async function syncCatalog() {
+    /* v10.666f (بلاغ ١٠:٤٥م: نداء واحد لكل تحميل): كان بيتنادى مرتين في الإقلاع.
+       القاعدة: مرة واحدة كل ٦٠ ثانية إلا لو الطلب صريح (force). */
+    if (!arguments[0] && Date.now() - __syncCatAt < 60000) { try { dlog('catalog_throttle_skip', { ms: Date.now() - __syncCatAt }); } catch (e) {} return; }
+    __syncCatAt = Date.now();
+    /* v10.666e: نداءين متزامنين كانوا بينزلوا نفس الصفحات مرتين — قفل بسيط. */
+    if (__syncCatBusy) { try { dlog('catalog_busy_skip', {}); } catch (e) {} return; }
+    __syncCatBusy = true;
+    try { return await syncCatalogInner(); } finally { __syncCatBusy = false; }
+  }
+  async function syncCatalogInner() {
     /* v10.657i: لو الفروق اتطبقت، مفيش داعي ننزّل الكتالوج الكامل (~١٠٠ كيلو).
        ده اللي كان بياكل باقة مجدي: نداءين و~٢٠٠ كيلو مع كل فتحة. */
     let __deltaOk = false;
@@ -18389,16 +18407,19 @@
     if (netRetryTimer) return;
     /* v10.663: كان بيفضل يسأل كل ٨ ثواني للأبد (٤٥٠ محاولة/ساعة لكل جهاز). سقف ٢٠. */
     netRetryN = 0;
-    netRetryTimer = setInterval(async () => {
+    /* v10.666g (طلب ١٠:٤٦م): backoff متزايد ٨→١٦→٣٢→٦٠ ثانية + سقف ٢٠ محاولة.
+       الفاصل الثابت كان بيضرب السيرفر ٤٥٠ مرة/ساعة لكل جهاز. */
+    const __backoff = [8, 16, 32, 60];
+    const __step = async () => {
       netRetryN++;
       if (netRetryN > 20) {
-        clearInterval(netRetryTimer); netRetryTimer = 0;
+        clearTimeout(netRetryTimer); netRetryTimer = 0;
         try { dlog('net_retry_stop', { n: netRetryN }); } catch (e) {}
         return;
       }
       const ok = await netProbe();
-      if (!ok) return;
-      clearInterval(netRetryTimer); netRetryTimer = 0;
+      if (!ok) { netRetryTimer = setTimeout(__step, __backoff[Math.min(netRetryN - 1, __backoff.length - 1)] * 1000); return; }
+      clearTimeout(netRetryTimer); netRetryTimer = 0;
       netOkAt = Date.now();
       netDown(false);
       try { await withTimeout(loadCatalog(), 6000, 'catalog'); } catch (e) {}
@@ -18408,7 +18429,8 @@
       try { syncCatalog(); } catch (e) {}
       try { notifUnread(); } catch (e) {}
       try { renderTeamScreen(); } catch (e) {}
-    }, 8000);
+    };
+    netRetryTimer = setTimeout(__step, __backoff[0] * 1000);
   }
 
   async function bgBoot() {
@@ -20756,7 +20778,30 @@
                بسبب مكتوب: width_specific_<العرض>. */
             /* v10.663b: بعض الصفوف مقاسها مكتوب في `source`/`probe` مش في `size`
                (slotph_width @390) — لو قريت `size` بس بتتقاس على كل المقاسات وتفشل ظلم. */
-            const __szm = String(it.size || '').match(/(360|375|390|320|1586)/)
+            /* v10.666 (قرار ١٠:٣٢م): `surfaces` صريح في المانيڤست — ["mobile"] · ["desktop"]
+               · ["any"]. الافتراضي any، والتخطي بيبقى قرار مكتوب مش استنتاج من اسم كلاس.
+               (الاستنتاج بالمقاس لسه شغال كـfallback للصفوف اللي لسه ملهاش surfaces.) */
+            const __surf = (Array.isArray(it.surfaces) ? it.surfaces : [String(it.surfaces || '')])
+              .map((x) => String(x || '').toLowerCase()).filter(Boolean);
+            /* v10.666d: صف توقّعه بعرض واحد بالظبط (card_width_375 = 343px على ٣٧٥) بيتخطى
+               على أي عرض تاني — حقل `width` صريح، مش استنتاج من الاسم. */
+            const __exW = Number(it.width || 0);
+            if (__exW && Math.abs((window.innerWidth || 0) - __exW) > 8) {
+              row.skip = true; row.why = 'width_' + __exW;
+              rows.push(row); try { dlog('selftest_item', { id: row.id, state: 'skipped', got: '', want: row.want, why: row.why, injected: false }); } catch (e) {}
+              continue;
+            }
+            if (__surf.length && __surf.indexOf('any') < 0) {
+              const __clsNow = (window.innerWidth || 0) >= 1000 ? 'desktop' : 'mobile';
+              if (__surf.indexOf(__clsNow) < 0) {
+                row.skip = true; row.why = 'surface_' + __surf.join('+');
+                rows.push(row); try { dlog('selftest_item', { id: row.id, state: 'skipped', got: '', want: row.want, why: row.why, injected: false }); } catch (e) {}
+                continue;
+              }
+            }
+            /* v10.666b: لو المانيڤست قال `surfaces` صريح، القرار النهائي له — مفيش
+               استنتاج تاني من المقاس. (ده اللي كان بيسكّب ٧ صفوف معناها حقيقي على ١٥٨٦.) */
+            const __szm = __surf.length ? null : String(it.size || '').match(/(360|375|390|320|1586)/)
               || (String(it.size || '') ? null : (String(it.probe || '') + ' ' + String(it.source || '') + ' ' + String(it.surface || '')).match(/@(360|375|390|320|1586)\b/));
             if (__szm) {
               const __want = parseInt(__szm[1], 10);
@@ -20832,6 +20877,13 @@
   try { window.__selfTestRun = selfTestRun; } catch (e) {}
 
   function wire() {
+    /* v10.666 (سؤال ١٠:٣٧م: إزاي poll_skipped(tick) كل ٤ ثواني؟): الحلقة الوحيدة اللي
+       بتسجّله هي تيك ٦٠ ثانية. لو wire() اتنادى أكتر من مرة، كل هاندلر بيتكرر وكل تيك
+       بيتضاعف. الحارس ده بيمنع التكرار وبيسجّل wire_again لو حصل. */
+    try {
+      if (window.__dlWired) { window.__dlWireN = (window.__dlWireN || 1) + 1; try { dlog('wire_again', { n: window.__dlWireN }); } catch (e) {} return; }
+      window.__dlWired = true;
+    } catch (e) {}
     $$('.tab').forEach(b => b.addEventListener('click', () => {
       /* v10.400: بعد تبديل اللغة الشيت بيتعاد رسمه، والضغطة اللي بعدها كانت بتوصل لشريط التنقل
          وتغيّر التبويب — بنتجاهلها لثانية */

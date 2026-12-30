@@ -1,18 +1,18 @@
 {
- "version": "v10.665",
- "sha256": "9dd52cfe37b30ec7eec7c3baff27681c777aa3be8bf0731088f69f843a9d1b72",
- "size": 6910067,
+ "version": "v10.666",
+ "sha256": "6d5af51c2fa90778e736944e4b269dcd856bef522e6239beb4303c4cd68cfb2d",
+ "size": 6911521,
  "count": 74,
  "files": [
   {
    "path": "app-version.json",
    "size": 252,
-   "sha256": "bcb1a0994508d647cfe889c55ae012ccd8b4e2261a4a7434673cf69b3067cd26"
+   "sha256": "6a9a63ccff405e9d60527fb584a9aa8a59fb6ee8592bef4f7863db8889289b6f"
   },
   {
    "path": "assets/patch.json",
    "size": 3703,
-   "sha256": "b5c7e79363bb2a0fd5f2d5e25ae86fbc2ea05b154ade0bf19bf6ea6320d4e12c"
+   "sha256": "aa22948b1b621f664161f00abaec2d290b92cc7d144b564879b6e57eb3fef4e8"
   },
   {
    "path": "brands/apple.json",
@@ -116,8 +116,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 249108,
-   "sha256": "ba89290a98d90194306713151d3aeb1fa57c6c9ef298b977bf94dc34dc31bc72"
+   "size": 249746,
+   "sha256": "52ed8d7acbe313de1674e6afbfcffb86844c0b46326113af57ddc11fdb2fab1c"
   },
   {
    "path": "css/fonts.css",
@@ -187,12 +187,12 @@
   {
    "path": "index.html",
    "size": 46323,
-   "sha256": "4c971cc389a8d26845b487d7415c8264680407dbf437d6fdf854afef48318ac7"
+   "sha256": "87846506eb5c84bc2f5fbcea44ebd22023c3bae2f8b639e425a37120f1f89eda"
   },
   {
    "path": "js/app.js",
-   "size": 1419582,
-   "sha256": "04743ce93c754b160b52a8fc75152ca52577c32c9ea5dffcb973fcfb769fb887"
+   "size": 1424094,
+   "sha256": "f4a701c8374f897600e368966c8a2705256c7dfcd53f9633bfcb61e4d3cedca4"
   },
   {
    "path": "js/app.js.bak-before-crop-restructure",
@@ -266,13 +266,13 @@
   },
   {
    "path": "selftest.json",
-   "size": 9762,
-   "sha256": "0fe5446986ea6998ce1d54f97ce6068223bbdbfc482b2877b005770183454a1a"
+   "size": 10619,
+   "sha256": "6062f5ae175d381b1983486170716f956602217156dc5ba4878c7eab2b943c25"
   },
   {
    "path": "sw.js",
    "size": 7507,
-   "sha256": "fdea1effe59106c7e176a490dc3355f6d726d308638326306647c08802fed51f"
+   "sha256": "bb488c54c6241e56f5b2e186dc53870de0efc5e224071735ee4b673d4d48a8be"
   },
   {
    "path": "tac/apple.json",
@@ -452,7 +452,7 @@
   "vendor/zxingwasm/zxing_reader.wasm"
  ],
  "published": "2026-12-27",
- "build": "2537fe9b77a9cb20941822b1c8452d8810ec9bbc",
- "contentStamp": "17a0776",
- "builtAt": "2026-12-30T20:31:52Z"
+ "build": "8b16f156bb3672ae34b7af6a38936be369f5897d",
+ "contentStamp": "17ab3ae",
+ "builtAt": "2026-12-30T20:49:15Z"
 }
