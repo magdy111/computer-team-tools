@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.659';
+  const APP_VERSION = 'v10.660';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -2983,7 +2983,7 @@
         if (cfg && cfg.code) {
           fetch(SYNC_BASE + '/catalog/barcode', {
             method: 'POST',
-            headers: { 'content-type': 'application/json', 'x-team-code': cfg.code, 'x-device-id': cfg.deviceId },
+            headers: capHeaders(),
             body: JSON.stringify({ barcode: p.final.barcode, model: p.final.name, storage: p.final.storage || '', ram: p.final.ram || '', color: p.final.colour || '', modelCode: p.final.code || '' })
           }).catch(() => {});
         }
@@ -7191,6 +7191,8 @@
     if (!cfg || !cfg.code) return true;
     try {
       let hdrs = { 'content-type': 'application/json', 'x-team-code': cfg.code, 'x-device-id': cfg.deviceId };
+      try { hdrs['x-app-version'] = String(APP_VERSION || '').replace(/^v/i, ''); } catch (e) {}
+      try { const __wb2 = String(window.__webBuild || localStorage.getItem('dl.webBuild') || ''); if (__wb2) hdrs['x-web-build'] = __wb2; } catch (e) {}
       try { if (typeof authHeaders === 'function') hdrs = Object.assign(hdrs, authHeaders()); } catch (e) {}
       const r = await fetch(SYNC_BASE + '/records/review', {
         method: 'POST',
@@ -9470,6 +9472,19 @@
     let b = null;
     try { b = await dataBlockStill(st); } catch (e) { b = null; }
     if (!b) { try { b = labelBoxStill(st); } catch (e) { b = null; } }
+    /* v10.659 (قياس ١٢ علبة): سطر S/N بيقع تحت الباركود وبره القص — الصندوق بيتوسّع
+       لتحت وللجناب قبل أي قراية، عشان السيريال يبقى جوه الصورة المقصوصة. */
+    if (b) {
+      try {
+        const padX = Math.round(b.vw * 0.10), padY = Math.round(b.vh * 0.18);
+        const x0 = Math.max(0, b.vx - padX), y0 = Math.max(0, b.vy - padY);
+        const w0 = Math.min(st.w - x0, b.vw + padX * 2), h0 = Math.min(st.h - y0, b.vh + padY * 2);
+        if (w0 > b.vw || h0 > b.vh) {
+          try { dlog('box_expanded', { was: [Math.round(b.vx), Math.round(b.vy), Math.round(b.vw), Math.round(b.vh)], now: [x0, y0, w0, h0] }); } catch (e) {}
+          b = Object.assign({}, b, { vx: x0, vy: y0, vw: w0, vh: h0 });
+        }
+      } catch (e) {}
+    }
     if (b) { try { state.ticketBox = [Math.round(b.vx), Math.round(b.vy), Math.round(b.vw), Math.round(b.vh)]; state.ticketBoxSrc = b.from || 'label'; } catch (e) {} }
     return b;
   }
@@ -14138,7 +14153,12 @@
       jsErrSent[key] = now;
       fetch(SYNC_BASE + '/log', {
         method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-team-code': cfg.code, 'x-device-id': cfg.deviceId },
+        headers: (function () {
+          const h = { 'content-type': 'application/json', 'x-team-code': cfg.code, 'x-device-id': cfg.deviceId };
+          try { h['x-app-version'] = String(APP_VERSION || '').replace(/^v/i, ''); } catch (e) {}
+          try { const wb = String(window.__webBuild || localStorage.getItem('dl.webBuild') || ''); if (wb) h['x-web-build'] = wb; } catch (e) {}
+          return h;
+        })(),
         body: JSON.stringify({
           kind: 'js_error', message: msg, stack: String(stack || '').slice(0, 600),
           path: path || location.pathname, ver: APP_VERSION, platform: 'web'
@@ -20584,6 +20604,15 @@
         }
       }
       if (!String(window.__webBuild || '')) {
+        /* v10.660 (انحدار ٩:١٥م): على ١٥٨٦ الفحص مبقى يشتغل خالص لأن الهوية كانت
+           بتوصل من checkForUpdate بس. البديل: data-build اللي في الصفحة نفسها
+           (بيتسجل معاه إنه fallback عشان يبان في اللوج). */
+        try {
+          const __db = String(document.documentElement.getAttribute('data-build') || '');
+          if (__db) { window.__webBuild = __db; try { dlog('selftest_build_fallback', { build: __db.slice(0, 12) }); } catch (e) {} }
+        } catch (e) {}
+      }
+      if (!String(window.__webBuild || '')) {
         try { dlog('selftest_skip', { why: 'no_build' }); } catch (e) {}
         return null;
       }
@@ -23275,6 +23304,10 @@
       if (cfg && cfg.code) h['x-team-code'] = cfg.code;
       if (cfg && cfg.deviceId) h['x-device-id'] = cfg.deviceId;
     } catch (e) {}
+    /* v10.660 (قياس ٩:٠٣م): `/log` بيستخدم capHeaders مش authHeaders، فمكانش بيبعت
+       نسخة التطبيق — والنداء ده هو اللي بيطلع في اللايف. */
+    try { h['x-app-version'] = String(APP_VERSION || '').replace(/^v/i, ''); } catch (e) {}
+    try { const wb = String(window.__webBuild || localStorage.getItem('dl.webBuild') || ''); if (wb) h['x-web-build'] = wb; } catch (e) {}
     return h;
   }
   function capCompact(rec) {
@@ -23534,7 +23567,7 @@
       try {
         await fetch(SYNC_BASE + '/me/settings', {
           method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-team-code': cfg.code, 'x-device-id': cfg.deviceId },
+          headers: capHeaders(),
           body: JSON.stringify({ settings: payload })
         });
       } catch (e) {}
