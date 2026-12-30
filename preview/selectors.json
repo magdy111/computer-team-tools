@@ -1,0 +1,92 @@
+{
+ "version": 1,
+ "note": "أسماء canonical لكل حاجة البوابة بتقيسها. أي اسم هنا متأكد إنه موجود في DOM — أي اسم مش موجود مش مكتوب.",
+ "verified_at": "2026-12-30T11:12Z",
+ "selectors": {
+  "device_ready": {
+   "selector": "main[data-device=\"ready\"]",
+   "surfaces": [
+    "mobile",
+    "desktop"
+   ],
+   "verified_on": [
+    "390",
+    "1586"
+   ],
+   "note": "بيتحط وقت app-ready — علامة إن الصفحة اترسمت"
+  },
+  "field_chips": {
+   "selector": "#fieldChips",
+   "surfaces": [
+    "mobile",
+    "desktop"
+   ],
+   "verified_on": [
+    "390",
+    "1586"
+   ],
+   "note": "شريط أسماء/قيم الحقول — 7 شيبس على 390 و1586"
+  },
+  "file_pick_button": {
+   "selector": "#btnPickMain",
+   "surfaces": [
+    "mobile",
+    "desktop"
+   ],
+   "verified_on": [
+    "390",
+    "1586"
+   ],
+   "note": "زرار «من الصور» — بيفتح اختيار الملف"
+  },
+  "file_input": {
+   "selector": "#fileInMain",
+   "surfaces": [
+    "mobile",
+    "desktop"
+   ],
+   "verified_on": [
+    "390",
+    "1586"
+   ],
+   "note": "input ملف مخفي جوه زرار «من الصور» — مقاسه 0×0 بالقصد"
+  },
+  "save_button": {
+   "selector": "#btnSave",
+   "surfaces": [
+    "mobile",
+    "desktop"
+   ],
+   "verified_on": [
+    "390"
+   ],
+   "note": "موجود دايمًا، مخفي لحد ما فيه حقل يتكتب"
+  },
+  "tabbar": {
+   "selector": ".tabbar",
+   "surfaces": [
+    "mobile"
+   ],
+   "verified_on": [
+    "390"
+   ]
+  },
+  "sync_state": {
+   "selector": "#syncChip",
+   "surfaces": [
+    "mobile",
+    "desktop"
+   ],
+   "verified_on": [
+    "390",
+    "1586"
+   ],
+   "note": "مؤشر المزامنة — ٣ حالات: «● بيزامن» (chip syncchip sync) · «● متزامن» (ok) · «● n مش مرفوع» (warn). مصدره عدّاد dirty نفسه. مقاس 58×23 على 390 و60×25 على 1586."
+  }
+ },
+ "pending": {
+  "list_row": "بيظهر بعد أول سجل محفوظ — يتأكد وقتها",
+  "day_row": "بيظهر في تبويب السجلات بعد أول سجل",
+  "sheet_root": "بيظهر لما شيت يفتح"
+ }
+}
