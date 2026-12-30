@@ -1,8 +1,9 @@
 {
  "version": "v10.651",
- "sha256": "fed9a52c3f9e77b54a71dee4e70fecbb496c26b493296f431cd95a60b5b0aefc",
- "size": 6922813,
+ "sha256": "d189675e1776cac1c6567e35a70abb53308d0e1a659001cb857ed905efee2bc2",
+ "size": 6922812,
  "zip": "latest.zip",
- "build": "d0e5f1c",
+ "build": "bc9f2d6c825e679486b5da1a8bf923fbeeece13e",
+ "contentStamp": "d0e5f1c",
  "builtAt": "2026-12-30T15:17:39Z"
 }
