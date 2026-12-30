@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.625';
+  const APP_VERSION = 'v10.626';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -8210,10 +8210,13 @@
         const seen = sv && rawUp.indexOf(sv) >= 0 ? cnt(sv) : 0;
         /* v10.619 (أمر مجدي ١:٠٦): السيريال محتاج تأكيد أقوى من نص واحد — أقل من ٣ ظهورات ⇒ فاضي */
         /* v10.624: قراءة ناقصة مش قراءة غلط — السيريال القصير بيتحفظ معلّم مش بيترمى. */
-        if (!serialShapeOk(sv)) { try { dlog('reject_serial', { len: sv.length, seen: seen }); } catch (e) {} delete f.serial; }
+        /* v10.626 (الريج ٦:٢٥): سيريال ١١ حرف صح اترمى لأن فحص «حرف + رقم» رفضه.
+           الشكل بقى تحذير مش رفض: طول معقول + حروف/أرقام ⇒ يتحفظ معلّم «مش متأكد». */
+        const __shapeLen = sv.length >= 8 && sv.length <= 16 && /^[A-Z0-9]+$/.test(sv);
+        if (!__shapeLen) { try { dlog('reject_serial', { len: sv.length, seen: seen, v: sv.slice(0, 2) + '…' + sv.slice(-2) }); } catch (e) {} delete f.serial; }
         else {
           f.serial = sv;
-          if (!rawUp || seen < 1) { try { state.unsure = state.unsure || {}; state.unsure.serial = true; dlog('serial_short', { len: sv.length, seen: seen }); } catch (e) {} }
+          if (!rawUp || seen < 1 || !serialShapeOk(sv)) { try { state.unsure = state.unsure || {}; state.unsure.serial = true; dlog('serial_short', { len: sv.length, seen: seen }); } catch (e) {} }
         }
       }
       if (f.model) {
