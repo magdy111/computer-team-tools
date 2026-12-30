@@ -1,7 +1,7 @@
 {
  "version": "v10.663",
- "sha256": "6d6e89795d07aa04465e44a5d087b1ce8202627d8113508524028aa9bf2d5e97",
- "size": 6908764,
+ "sha256": "26cac3d5d9ddbdfe470eb917030a826b826f5af1a2066c1d5075221cf22d09ac",
+ "size": 6908767,
  "count": 74,
  "files": [
   {
@@ -451,5 +451,8 @@
   "vendor/zxingwasm/reader.js",
   "vendor/zxingwasm/zxing_reader.wasm"
  ],
- "published": "2026-12-27"
+ "published": "2026-12-27",
+ "build": "786f41c5a94a402915989482800b555e344975b3",
+ "contentStamp": "b9127df",
+ "builtAt": "2026-12-30T20:08:03Z"
 }

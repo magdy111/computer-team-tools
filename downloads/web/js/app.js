@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.662';
+  const APP_VERSION = 'v10.663';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -14195,8 +14195,10 @@
     try { mlLoadConfig().then(() => mlFlushSoon()); } catch (e) {}
     setInterval(() => { mlLoadConfig().then(() => mlFlushSoon()).catch(() => {}); }, 6 * 60 * 60 * 1000);
     window.addEventListener('online', mlRefresh);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) mlRefresh(); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkForUpdate(); checkAppVersion(); } });
+    /* v10.663: كل رجوع للتاب كان بيعمل ٣ فحوص شبكة بلا خنق — جهاز بيرجع للتاب
+       كتير بيضرب السيرفر. سقف مرة كل دقيقة لكل نوع. */
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && resumeOnce('ml', 60000)) mlRefresh(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && resumeOnce('ver', 60000)) { checkForUpdate(); checkAppVersion(); } });
     /* v10.504: فحص نسخة دوري + عند رجوع التاب — ريفريش هادي ومؤجّل لو فيه شغل مفتوح */
     try { startVersionWatch(); } catch (e) {}
     setInterval(checkForUpdate, 5 * 60 * 1000);
@@ -18382,9 +18384,18 @@
     startNetRetry();
   }
 
+  let netRetryN = 0;
   function startNetRetry() {
     if (netRetryTimer) return;
+    /* v10.663: كان بيفضل يسأل كل ٨ ثواني للأبد (٤٥٠ محاولة/ساعة لكل جهاز). سقف ٢٠. */
+    netRetryN = 0;
     netRetryTimer = setInterval(async () => {
+      netRetryN++;
+      if (netRetryN > 20) {
+        clearInterval(netRetryTimer); netRetryTimer = 0;
+        try { dlog('net_retry_stop', { n: netRetryN }); } catch (e) {}
+        return;
+      }
       const ok = await netProbe();
       if (!ok) return;
       clearInterval(netRetryTimer); netRetryTimer = 0;
@@ -22109,6 +22120,33 @@
 
   /* ---------- لوج تشخيصي: من غير أي بيانات حساسة (IMEI مقصوص لآخر ٤ أرقام) ---------- */
   const DLOG_KEY = 'dl.dlog';
+  /* v10.663 (بلاغ الأب ١٠:٠٤م — ~١٣٠ طلب/ثانية على مسار مش مسجّل): حارس لوب.
+     بيعدّ كل نداء شبكة لكل مسار في آخر ١٠ ثواني، ولو مسار عدّى ٢٥ نداء بيسجّل
+     net_loop_suspect {path, n} مرة كل دقيقة. **قياس مش منع** — مفيش تغيير سلوك. */
+  (function netLoopWatch() {
+    try {
+      if (window.__dlNetWatch) return;
+      window.__dlNetWatch = true;
+      const of = window.fetch;
+      if (typeof of !== 'function') return;
+      const hits = new Map(), warned = new Map();
+      window.fetch = function (input) {
+        try {
+          let key = '';
+          try { const u = new URL(String(input && input.url ? input.url : input), location.href); key = u.host + u.pathname; } catch (e) { key = String(input).slice(0, 60); }
+          const now = Date.now();
+          const arr = (hits.get(key) || []).filter((t) => now - t < 10000);
+          arr.push(now);
+          hits.set(key, arr);
+          if (arr.length >= 25 && now - (warned.get(key) || 0) > 60000) {
+            warned.set(key, now);
+            try { dlog('net_loop_suspect', { path: key.slice(0, 60), n: arr.length, ms: 10000 }); } catch (e) {}
+          }
+        } catch (e) {}
+        return of.apply(this, arguments);
+      };
+    } catch (e) {}
+  })();
   let dlogBuf = null;
   function dlogMask(v) {
     const d = String(v || '').replace(/\D/g, '');
@@ -22940,7 +22978,7 @@
       const at = Number((d && (d.received_at || d.at)) || Date.now());
       try { if (d && d.id) localStorage.setItem('dl.logSentId', String(d.id)); } catch (e) {}
       if (d && d.truncated === true) { try { toast(T('logSentTrunc'), true); } catch (e) {} }
-      try { localStorage.setItem(LOG_SENT_AT, String(at)); localStorage.setItem(LOG_SENT_MARK, String(Date.now())); } catch (e) {}
+      try { localStorage.setItem(LOG_SENT_AT, String(at)); localStorage.setItem(LOG_SENT_MARK, String(Date.now())); localStorage.removeItem('dl.logRetryN'); localStorage.removeItem('dl.logRetryAt'); } catch (e) {}
       const dd = new Date(at);
       toast(T('logSentAt', { t: String(dd.getHours()).padStart(2, '0') + ':' + String(dd.getMinutes()).padStart(2, '0') }));
       state.logDownloadOpt = false;
@@ -23266,6 +23304,15 @@
     /* رفض دائم (جلسة/صلاحية) = مفيش إعادة تلقائية — العضو لازم يعمل حاجة */
     if (localStorage.getItem('dl.logPermFail') === '1') return;
     if (navigator.onLine === false) return;
+    /* v10.663 (بلاغ اللوب): كان بيبعت كل ٦٠ ثانية بلا سقف ولا تراجع.
+       القاعدة: ٦ محاولات بس بتراجع ١→٢→٥→١٠→١٥→٣٠ دقيقة، وبعدها يتوقف
+       لحد ما المستخدم يدوس «ابعت» بنفسه. */
+    let __lrN = 0, __lrAt = 0;
+    try { __lrN = Number(localStorage.getItem('dl.logRetryN') || 0); __lrAt = Number(localStorage.getItem('dl.logRetryAt') || 0); } catch (e) {}
+    if (__lrN >= 6) { try { dlog('log_retry_stop', { n: __lrN }); } catch (e) {} return; }
+    const __lrWait = [60, 120, 300, 600, 900, 1800][Math.min(__lrN, 5)] * 1000;
+    if (__lrAt && Date.now() - __lrAt < __lrWait) return;
+    try { localStorage.setItem('dl.logRetryN', String(__lrN + 1)); localStorage.setItem('dl.logRetryAt', String(Date.now())); } catch (e) {}
     sendLogNow($('#btnLogNow') || $('#glLogNow') || $('#ownLogNow') || null).catch(() => {});
   }
   let logErrTimer = null, logErrAt = 0;
@@ -24379,6 +24426,16 @@
      (state.camFailShown) وبتفضل «بدون إذن» حتى بعد ما المستخدم يفتح الإذن من إعدادات
      المتصفح ويرجع للتطبيق. نفس الشكل في صف الإشعارات. القاعدة: الحالة تتقرا من
      الواقع عند كل رجوع للتطبيق، مش من آخر قيمة متخزنة. */
+  /* v10.663: خنق بسيط بالاسم — بيرجع true مرة كل ms */
+  const __resumeAt = {};
+  function resumeOnce(key, ms) {
+    try {
+      const now = Date.now();
+      if (now - (__resumeAt[key] || 0) < (ms || 60000)) return false;
+      __resumeAt[key] = now; return true;
+    } catch (e) { return true; }
+  }
+
   async function camPermRefresh(why) {
     try {
       if (Scanner.isActive()) return;
