@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.639';
+  const APP_VERSION = 'v10.640';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -8459,8 +8459,14 @@
           /* v10.638: تشخيص — الحصاد بيشوف إيه بالظبط وقت تنفيذه */
           try { dlog('code_harvest_probe', { rawLen: rawT.length, hasModel: /MODEL|MODE1|M0DEL|الموديل/i.test(rawT), hit: mm3 ? String(mm3[1]).slice(0, 16) : '', head: rawT.slice(0, 120).replace(/\s+/g, ' ') }); } catch (e) {}
           if (mm3) {
-            const cand = String(mm3[1]).toUpperCase().replace(/[^A-Z0-9\-\/\.]/g, '');
-            if (codeShapeOk(cand.replace(/\s+/g, ''))) {
+            /* v10.640 (لوج ١٣:٣٧): نص زبالة زي `?@8438<?@11782` طلّع كود واتكتب في الخانة.
+               قاعدة: مفيش كود من نص فيه رموز — ومفيش كود من غير حرف ورقم مع بعض. */
+            const __cap = String(mm3[1] || '');
+            const __junk = /[?@<>&;|{}\[\]~^`"'\\*+=]/.test(__cap);
+            if (__junk) { try { dlog('code_harvest_junk', { cap: __cap.slice(0, 18) }); } catch (e) {} }
+            const cand = __junk ? '' : String(__cap).toUpperCase().replace(/[^A-Z0-9\-\/\.]/g, '');
+            const __hasL = /[A-Z]/.test(cand), __hasD = /[0-9]/.test(cand);
+            if (cand && __hasL && __hasD && cand.length >= 4 && cand.length <= 22 && codeShapeOk(cand.replace(/\s+/g, ''))) {
               setDraftField('code', cand);
               try { state.unsure = state.unsure || {}; state.unsure.code = true; } catch (e) {}
               try { dlog('code_harvested', { v: cand.slice(0, 18), src: 'rawtext' }); } catch (e) {}
@@ -19948,9 +19954,10 @@
             /* v10.634: الصف اللي مش مقاس حالته skipped — مش fail ومش pass، ومش بيتحسب في الاتنين */
             if (pr.kind === 'series') { row.skip = true; row.why = 'series_not_implemented'; rows.push(row); try { dlog('selftest_item', { id: row.id, state: 'skipped', got: '', want: row.want, why: row.why, injected: false }); } catch (e) {} continue; }
             /* صف بيخص مقاس شاشة أو لغة مش الحالية ⇒ skipped (مش قياس كدب) */
-            /* v10.638c (لوج مجدي ١٢:١٩): الصف اللي فيه "size": "@375" كان بيتقاس على ٤٤١
-               ويطلع FAIL — الحقل size ما كانش داخل في البحث. المقاس بقى جزء من الشرط. */
-            const __vw = (String(it.probe || '') + ' ' + String(it.source || '') + ' ' + String(it.surface || '') + ' ' + String(it.size || '')).match(/@(360|375|390|1586)/);
+            /* v10.640 (لوج ١٣:٣٧): إضافة size هنا خلّت ١٤ صف يتخطى على ٤٤١ — السيلف-تيست بقى
+               «أخضر» وهو مش بيسأل. رجعنا لشرط المصدر/الـprobe بس: الصفوف اللي مصدرها
+               بيقول @375 هي اللي بتتخطى (زي card_width_375)، والباقي بيتقاس على أي عرض. */
+            const __vw = (String(it.probe || '') + ' ' + String(it.source || '') + ' ' + String(it.surface || '')).match(/@(360|375|390|1586)/);
             if (__vw && Math.abs((window.innerWidth || 0) - parseInt(__vw[1], 10)) > 8) {
               row.skip = true; row.why = 'viewport_' + __vw[1];
               rows.push(row); try { dlog('selftest_item', { id: row.id, state: 'skipped', got: '', want: row.want, why: row.why, injected: false }); } catch (e) {}
@@ -19994,6 +20001,7 @@
       const skipped = rows.filter((r) => r.skip).length;
       const pass = rows.filter((r) => r.ok && !r.skip).length, fail = rows.filter((r) => !r.ok && !r.skip).length;
       try { localStorage.setItem('dl.selftest.build', build); localStorage.setItem('dl.selftest.at', String(Date.now())); localStorage.setItem('dl.selftest.sum', pass + '/' + rows.length); } catch (e) {}
+      try { localStorage.setItem('dl.selftest.rows', JSON.stringify(rows.map((r) => ({ id: r.id, ok: !!r.ok, got: String(r.got || ''), want: String(r.want || ''), skip: !!r.skip, why: String(r.why || '') })))); } catch (e) {}
       try { dlog('selftest_done', { build: build, pass: pass, fail: fail, skipped: skipped, total: rows.length, manifest: String(man.schema || man.version || '') }); } catch (e) {}
       try { const el = document.getElementById('stLine'); if (el) el.textContent = 'آخر فحص: ' + new Date().toLocaleString() + ' — ' + pass + ' صح · ' + fail + ' غلط'; } catch (e) {}
       return { build: build, pass: pass, fail: fail, rows: rows };
@@ -21919,6 +21927,11 @@
       kind: 'error_report',
       day: logToday(),
       ver: APP_VERSION,
+      /* v10.640 (لوج ١٣:٣٥): التقرير ده ماكانش بيبعت build ولا checks خالص — فالسيرفر
+         سجّل build فاضي وchecks []. الحقول بقت تتبعت من نفس المصدر اللي الشاشة بتقرا منه. */
+      build: (function () { try { return String((window.__app && window.__app.build) || '').slice(0, 40); } catch (e) { return ''; } })(),
+      checks: (function () { try { return JSON.parse(localStorage.getItem('dl.selftest.rows') || '[]').slice(0, 400); } catch (e) { return []; } })(),
+      checksAt: (function () { try { return Number(localStorage.getItem('dl.selftest.at') || 0) || 0; } catch (e) { return 0; } })(),
       platform: (navigator.userAgent || '').indexOf('iPhone') >= 0 ? 'ios' : (/(Android)/.test(navigator.userAgent || '') ? 'android' : 'web'),
       ua: navigator.userAgent,
       errors: Object.keys(errs).sort((a, b) => errs[b] - errs[a]).slice(0, 10).map((k) => ({ k: k, n: errs[k] })),
@@ -24040,10 +24053,24 @@
            اللغة (الليبل بيتوسّع و`left` بيفضل على قيمته القديمة). بقى محسوب في كل
            رسم وبأرضية = آخر الليبل. */
         if (!hasVal && el.offsetWidth > 0) {
+          /* v10.640 (لوج ١٣:٣٧ — أسوأ عيب في العربي): `left` كان محسوب في إحداثيات LTR
+             من `label.right`، وفي RTL الليبل على اليمين فالنص يطلع بره الصف (725px على 375).
+             الحساب بقى داخل مستطيل الصف نفسه، والاتجاه بيتحدد من dir الفعلي. */
           try {
             const lab = f.querySelector(':scope > label');
-            const minLeft = lab ? (lab.offsetLeft + lab.offsetWidth + 6) : 0;
-            sp.style.left = Math.max(el.offsetLeft, minLeft) + 'px';
+            const rowR = f.getBoundingClientRect();
+            const spW = sp.offsetWidth || 60;
+            const rtl = (getComputedStyle(f).direction === 'rtl');
+            let leftPx;
+            if (lab && lab.getBoundingClientRect().width > 0) {
+              const lr = lab.getBoundingClientRect();
+              leftPx = rtl ? (lr.left - rowR.left - spW - 6) : (lr.right - rowR.left + 6);
+            } else {
+              leftPx = rtl ? (rowR.width - spW - 6) : 6;
+            }
+            leftPx = Math.max(4, Math.min(leftPx, Math.max(4, rowR.width - spW - 4)));
+            sp.style.left = Math.round(leftPx) + 'px';
+            sp.style.right = 'auto';
           } catch (e) {}
         }
         f.classList.toggle('has-value', hasVal);
