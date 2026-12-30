@@ -1,13 +1,13 @@
 {
  "version": "v10.661",
- "sha256": "01f686f19e963d1505a1fb4cb85f4033040173040cccc2f4967c04133b2ee573",
- "size": 6905282,
- "count": 74,
+ "sha256": "d816175dc3819fd7001f8d068dde191a04d3b8569ac0cab982671e21e9fb6eec",
+ "size": 6905277,
+ "count": 73,
  "files": [
   {
    "path": "app-version.json",
    "size": 252,
-   "sha256": "cbe6e6426e62667a9338e212affbc8bc3d7684c73955d9e95af706554fead2cb"
+   "sha256": "a8615340703bc0dde209ce17e0147054d4f243f62945d921144629fd59cbd1ea"
   },
   {
    "path": "assets/patch.json",
@@ -110,11 +110,6 @@
    "sha256": "d52957882317002df55c73e31990d68bf974940afb74d84530466a2b51b825b3"
   },
   {
-   "path": "catalog/version.json",
-   "size": 94,
-   "sha256": "4a3c7d2fa7e3622f62cb4cc87346c656e7a4e0caca5e663f69a0a0f9b3b33ee7"
-  },
-  {
    "path": "css/app.css",
    "size": 246654,
    "sha256": "d2b80c94488da965ab0e71d73eabd0f6d1451ae7b36d21ead383f010da7d73fc"
@@ -187,12 +182,12 @@
   {
    "path": "index.html",
    "size": 46323,
-   "sha256": "c103de4014ee2e769f245eab8662916f8ce41202650b0268d88c237492ed1c43"
+   "sha256": "3b716d8dd1e9160a34d4b379d5584bbc2b7ee4ae04ef6d9809a6611e4201de98"
   },
   {
    "path": "js/app.js",
-   "size": 1406679,
-   "sha256": "78c71dbb6af6e18069847f05e06b892ff9d23bcbd363574c4ce2d464774a6e6f"
+   "size": 1408137,
+   "sha256": "67cdd6c1016b38f3d7a9d207f805b2145edf9a9fa7bdf4408af22ec4afec9201"
   },
   {
    "path": "js/app.js.bak-before-crop-restructure",
@@ -397,7 +392,6 @@
   "brands/vivo.json",
   "brands/xiaomi.json",
   "catalog/phones.json",
-  "catalog/version.json",
   "css/app.css",
   "css/fonts.css",
   "fonts/noto-sans-arabic-arabic.woff2",
@@ -451,5 +445,5 @@
   "vendor/zxingwasm/reader.js",
   "vendor/zxingwasm/zxing_reader.wasm"
  ],
- "published": "2026-12-27"
+ "published": "2026-12-30"
 }
