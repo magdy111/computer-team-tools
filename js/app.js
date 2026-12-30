@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.638';
+  const APP_VERSION = 'v10.639';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -8355,7 +8355,7 @@
           let __base = '';
           try { for (let __L = mv.length - 1; __L >= 5; __L--) { const __p = mv.slice(0, __L); if (codeInCatalog(__p)) { __base = __p; break; } } } catch (e) { __base = ''; }
           if (__base) { f.model = __base; try { dlog('code_base_cut', { from: mv.slice(0, 18), to: __base }); } catch (e) {} }
-          else { try { dlog('reject_code_shape', { code: mv.slice(0, 16), seen: seen, catReady: !!(catalog && catalog.models && catalog.models.length) }); } catch (e) {} f.model = mv; try { markUnsure('code', 'code_shape'); } catch (e) {} }
+          else { try { dlog('reject_code_shape', { code: mv.slice(0, 16), seen: seen, catReady: !!(catalog && catalog.models && catalog.models.length) }); } catch (e) {} f.model = mv; try { markUnsure('code', 'code_shape'); } catch (e) {} try { window.__rejectedCodes = window.__rejectedCodes || {}; window.__rejectedCodes[String(mv).toUpperCase()] = 1; } catch (e) {} }
         }
         else {
           let __known = false; try { __known = !!(codeInCatalog && codeInCatalog(mv)); } catch (e) {}
@@ -8396,6 +8396,9 @@
           const raw = String((f[k] === 0 ? '0' : f[k]) || '').trim();
           if (!raw) return;
           const field = (k === 'model' ? 'code' : k);
+          /* v10.639 (لوج مجدي ١٣:٢٢): NOTE60 اترفض شكله واتسجل read.result بعده بسطرين.
+             المرفوض ميتسجلش كنتيجة. */
+          try { if (field === 'code' && (window.__rejectedCodes || {})[String(raw).toUpperCase()]) { dlog('read_result_skipped', { field: 'code', why: 'rejected' }); return; } } catch (e) {}
           const secret = (field === 'imei1' || field === 'imei2' || field === 'serial' || field === 'barcode');
           const c = (conf && (conf[field] !== undefined ? conf[field] : conf[k]));
           const rc = readResultCls(field, raw, c);
@@ -8435,9 +8438,11 @@
         if (!String(dd2.code || '').trim() && String(dd2.name || '').trim()) {
           const pc = primaryCodeFor(dd2.name);
           if (pc && codeShapeOk(String(pc).toUpperCase().replace(/\s+/g, ''))) {
-            setDraftField('code', pc);
-            try { state.codeFromName = true; state.draft.codeFromCatalog = true; state.unsure = state.unsure || {}; state.unsure.code = true; } catch (e) {}
-            try { dlog('code_from_name_gate', { name: String(dd2.name).slice(0, 28), code: pc }); } catch (e) {}
+            /* v10.639 (لوج مجدي ١٣:٢٢): الكود من **اسم** المنتج مش قراية من الملصق —
+               ممنوع يتكتب في الخانة كقيمة. بيتحفظ كاقتراح للمراجعة، والخانة تفضل فاضية. */
+            try { state.codeSuggested = { code: pc, from: String(dd2.name || '').slice(0, 40) }; } catch (e) {}
+            try { markUnsure('code', 'code_from_name'); } catch (e) {}
+            try { dlog('code_from_name_suggested', { name: String(dd2.name).slice(0, 28), code: pc, shown: 0 }); } catch (e) {}
           } else {
             try { dlog('code_from_name_none', { name: String(dd2.name).slice(0, 28) }); } catch (e) {}
           }
@@ -12241,7 +12246,12 @@
     }, 45000);
     /* v10.638 (أمر مجدي ١٢:٠٥): صفر تشغيل بلا حدث نهائي. لو المحرك علّق،
        بنقفل القراية بحالة واضحة + حدث engine_hang — مش شاشة فاضية. */
+    /* v10.638b (عطل الواجهة): المؤقت ده كان بيفضل شغال لو القراية ما خلصتش (finally مش بيوصل)،
+       فيقفل واجهة **قراية أحدث** بدأت بعده — المستخدم يشوف الشاشة بترجع لحالتها القديمة.
+       التذكرة دي بتخلي المؤقت يتصرّف بس على القراية اللي أنشأته. */
+    const __tok = (state.scanTok = (state.scanTok || 0) + 1);
     const __wd2 = setTimeout(() => {
+      try { if (state.scanTok !== __tok) return; } catch (e) { return; }
       try {
         /* v10.638 (أمر مجدي ١٢:١٤): سقف صلب ٢٠ ثانية. اللي اتقرا بيتسلّم، والتشغيل بيقفل بحدث نهائي
            (read_ok لو فيه حقول، read.fail لو مفيش). مفيش تشغيل بيخلص على شاشة فاضية. */
@@ -19938,7 +19948,9 @@
             /* v10.634: الصف اللي مش مقاس حالته skipped — مش fail ومش pass، ومش بيتحسب في الاتنين */
             if (pr.kind === 'series') { row.skip = true; row.why = 'series_not_implemented'; rows.push(row); try { dlog('selftest_item', { id: row.id, state: 'skipped', got: '', want: row.want, why: row.why, injected: false }); } catch (e) {} continue; }
             /* صف بيخص مقاس شاشة أو لغة مش الحالية ⇒ skipped (مش قياس كدب) */
-            const __vw = (String(it.probe || '') + ' ' + String(it.source || '') + ' ' + String(it.surface || '')).match(/@(360|375|390|1586)/);
+            /* v10.638c (لوج مجدي ١٢:١٩): الصف اللي فيه "size": "@375" كان بيتقاس على ٤٤١
+               ويطلع FAIL — الحقل size ما كانش داخل في البحث. المقاس بقى جزء من الشرط. */
+            const __vw = (String(it.probe || '') + ' ' + String(it.source || '') + ' ' + String(it.surface || '') + ' ' + String(it.size || '')).match(/@(360|375|390|1586)/);
             if (__vw && Math.abs((window.innerWidth || 0) - parseInt(__vw[1], 10)) > 8) {
               row.skip = true; row.why = 'viewport_' + __vw[1];
               rows.push(row); try { dlog('selftest_item', { id: row.id, state: 'skipped', got: '', want: row.want, why: row.why, injected: false }); } catch (e) {}
@@ -22545,6 +22557,10 @@
       hasImei1: !!f.imei1, hasImei2: !!f.imei2, hasSerial: !!f.serial,
       model: String(f.model || '').slice(0, 24),
       rows: rec.rows || 0, ver: rec.v || '', pf: rec.pf || '', w: rec.w || 0, h: rec.h || 0,
+      /* v10.639 (لوج مجدي ١٣:١٩): clientOk كان بيقول true والتقرير fields فاضية.
+         القاعدة: true بس لو فيه حقل واحد بقيمة. وbuild لازم يتبعت — اللوجين وصلوا بلا هوية. */
+      clientOk: !!(f.imei1 || f.imei2 || f.serial || f.model || f.code || f.storage || f.ram || f.name),
+      build: (function () { try { return String((window.__app && window.__app.build) || (window.APP_BUILD || '')).slice(0, 40); } catch (e) { return ''; } })(),
       stages: rec.st || {}, errors: [], events: []
     };
     /* v10.548 (تدقيق المختبر ٢٩/١٢): التقرير كان بيبعت events:[] دايمًا، فعلامات
