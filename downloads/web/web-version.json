@@ -3,6 +3,7 @@
  "sha256": "9785db08f7f92136619bae2077035abe1b34d65a7749c473dd2a4a23993a2917",
  "size": 6902947,
  "zip": "latest.zip",
- "build": "31825e4",
+ "build": "76698f2046f0a3b00e6fce9f688e23aa7f786fcf",
+ "contentStamp": "31825e4",
  "builtAt": "2026-12-30T11:07:51Z"
 }
