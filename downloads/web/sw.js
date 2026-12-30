@@ -1,5 +1,5 @@
 /* أوفلاين: تخزين التطبيق كامل على الجهاز بعد أول فتح */
-const CACHE = 'imei-log-v739';
+const CACHE = 'imei-log-v740';
 const VER = CACHE.replace(/^imei-log-/, '');
 /* v10.523r: كاش محرك الـOCR منفصل وغير مُصدَّر — كان بيتشال مع كل تحديث نسخة،
    فكل تحديث كان بيكلّف المستخدم ٨.٢ ميجا تانية على باقة محدودة. */
@@ -126,7 +126,13 @@ self.addEventListener('fetch', (e) => {
           caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
         }
         return res;
-      }).catch(() => caches.match(req, { ignoreSearch: true }))
+      }).catch(async () => {
+        /* v10.657: لو الكاش مافيهوش الملف، الرد كان undefined → respondWith بيفشل
+           والصفحة تفضل بيضا. دلوقتي آخر حل: محاولة شبكة تانية، وإلا ٥٠٤ صريح. */
+        try { const hit = await caches.match(req, { ignoreSearch: true }); if (hit) return hit; } catch (e) {}
+        try { return await fetch(req, { cache: 'no-store' }); } catch (e) {}
+        return new Response('/* offline */', { status: 504, headers: { 'content-type': 'text/javascript' } });
+      })
     );
     return;
   }
