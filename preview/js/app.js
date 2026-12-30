@@ -6225,6 +6225,8 @@
     let __saveResult = 'fail';
     /* v10.541: عدّ الحقول قبل الحفظ — الحفظ بيصفّر المسودة فكانت العلامة بتسجل صفر دايمًا */
     const __saveFields = (function () { try { return Object.keys(FIELD_IDS || {}).filter(k => String((state.draft || {})[k] || '').trim()).length; } catch (e) { return null; } })();
+    /* v10.657f: الأسماء تتقاس هنا مع العدد — قبل كده كانت بتتقاس بعد الحفظ فتطلع ناقصة */
+    const __saveFieldNames = (function () { try { return Object.keys(FIELD_IDS || {}).filter(k => String((state.draft || {})[k] || '').trim()); } catch (e) { return null; } })();
     const __saveRowsBefore = (state.devices || []).length;
     const saveBtn0 = $('#btnSave');
     if (saveBtn0) { saveBtn0.disabled = true; saveBtn0.classList.add('busy'); }
@@ -6251,9 +6253,7 @@
       try {
         /* v10.541: rows بعد الحفظ — عشان «result:ok والفهرس زي ما هو» يبان في اللوج نفسه */
         /* v10.657c: أسماء الحقول مش عددها — «fields:2» مش بتقول أي حقل اتكتب */
-        let __names = null;
-        try { __names = Object.keys(FIELD_IDS || {}).filter(k => String((state.draft || {})[k] || '').trim()); } catch (e) {}
-        dlog('save.action', { deviceId: deviceId(), fields: __saveFields, fieldNames: __names, result: __saveResult, ms: Date.now() - __saveT0, rowsBefore: __saveRowsBefore, rowsAfter: (state.devices || []).length, recordId: (state.lastSavedId || null), editId: String(state.editId || '') || null });
+        dlog('save.action', { deviceId: deviceId(), fields: __saveFields, fieldNames: __saveFieldNames, result: __saveResult, ms: Date.now() - __saveT0, rowsBefore: __saveRowsBefore, rowsAfter: (state.devices || []).length, recordId: (state.lastSavedId || null), editId: String(state.editId || '') || null });
       } catch (e) {}
       saveBusy = false;
       if (saveBtn0) saveBtn0.classList.remove('busy');
@@ -6544,9 +6544,22 @@
     state.devices.unshift(rec);
     snapshot();
     localStorage.setItem('dl.lastChoices', JSON.stringify({ code: rec.code, name: rec.name, sr: rec.sr, colour: rec.colour }));
-    clearDraft();
+    /* v10.657f (قياس ٧:٢٧م): clearDraft هنا كانت بتمسح الفورم بعد ما كتبنا القيم.
+       ممنوع تتنادى بعد حفظ ناجح — الفورم يفضل على قيم السجل المحفوظ. */
+    try {
+      state.draft = Object.assign({}, state.draft, {
+        code: rec.code || '', name: rec.name || '', imei1: rec.imei1 || '', imei2: rec.imei2 || '',
+        serial: rec.serial || '', storage: rec.storage || '', ram: rec.ram || '', sr: rec.sr || '',
+        colour: rec.colour || '', barcode: rec.barcode || ''
+      });
+      Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); if (el) el.value = state.draft[k] || ''; });
+      try { refreshFields(); } catch (e) {}
+      const __nonEmpty = Object.keys(FIELD_IDS).filter((k) => String(state.draft[k] || '').trim());
+      try { dlog('form_kept_after_save', { id: String(rec.id || '').slice(0, 10), via: 'new', kept: __nonEmpty }); } catch (e) {}
+    } catch (e) {}
     resetTransientState();
-    if (repeatOn()) applyLastChoices();
+    /* ممنوع applyLastChoices بعد الحفظ — بيكتب قيم جهاز تاني فوق السجل اللي لسه اتحفظ */
+    if (repeatOn() && !state.lastSavedId) applyLastChoices();
     state.camAutoDone = false;
     /* v10.267: الشيت يتقفل فورًا، وإعادة تشغيل الكاميرا ورفع اللوج بعد الحفظ والتوست */
     /* v10.529a: علامة إن الحفظ نجح — بعدها أي فشل فك للصورة المحفوظة مايطلعش تنبيه كاذب */
