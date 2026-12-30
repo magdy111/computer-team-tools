@@ -3962,6 +3962,14 @@
         /* v10.649 (بلاغ ٤:٢٤): «اخترت لون ومارضيش يتغيّر» — بنسجل النتيجة **بعد** الكتابة،
            والفرق عن السجل المحفوظ، عشان نعرف اللمسة وصلت ولا لأ. */
         try {
+          /* v10.657c (قياس الرقابة ٧:٠٠م): اختيار لون بعد حفظ كان بيسيب edit=false،
+             فالحفظ ماكانش بيكتب اللون على السجل. القاعدة: لمس أي حقل بعد حفظ =
+             تعديل على آخر سجل محفوظ في الجلسة. */
+          if (!state.editId && state.lastSavedId && (state.devices || []).some((x) => String(x.id) === String(state.lastSavedId))) {
+            state.editId = state.lastSavedId;
+            try { setSaveLabel(); } catch (e) {}
+            try { dlog('edit_auto_from_pick', { id: String(state.lastSavedId).slice(0, 10) }); } catch (e) {}
+          }
           const __rec = (state.devices || []).find((x) => String(x.id) === String(state.editId));
           dlog('colour_applied', { canon: canon, field: String(($('#fColour') || {}).value || ''), draft: String(state.draft.colour || ''),
             stored: String((__rec && __rec.colour) || ''), chips: document.querySelectorAll('#colourChips button[data-col]').length });
@@ -6170,6 +6178,22 @@
     /* v10.657 (بلاغ ٦:٤٣م): حقل كان له قيمة محفوظة وبقى فاضي = فقدان بيانات.
        الحفظ يترفض ويقول أنهي حقل، بدل ما يكتب سجل ناقص. */
     try {
+      /* v10.657b (قياس الرقابة ٦:٥٩م): الحارس كان بيعتمد على editId، والسيناريو اللي
+         كسر البيانات بيحفظ كسجل جديد فالحارس ماكانش بيشتغل. بقى يعتمد على **آخر سجل
+         محفوظ في الجلسة** كمان، فبيشتغل في الحالتين. */
+      const __base = (state.editId
+        ? (state.devices || []).find((x) => String(x.id) === String(state.editId))
+        : (state.lastSavedSnap || null)) || null;
+      if (__base) {
+        const __lost2 = ['imei1', 'imei2', 'serial', 'code', 'name', 'barcode', 'colour'].filter((k) =>
+          String(__base[k] || '').trim() && !String((state.draft || {})[k] || '').trim());
+        if (__lost2.length && !state.newPhoto) {
+          try { dlog('save_refused', { why: 'field_wiped', fields: __lost2.join(','), via: state.editId ? 'edit' : 'snapshot' }); } catch (e) {}
+          toast(T('saveFieldLost') + ' ' + __lost2.join(' · '), true);
+          try { actOp('btnSave', false, 'حقل اتمسح — الحفظ مرفوض'); } catch (e) {}
+          return;
+        }
+      }
       if (state.editId) {
         const __cur2 = (state.devices || []).find((x) => String(x.id) === String(state.editId)) || null;
         if (__cur2) {
@@ -6194,7 +6218,17 @@
     const saveBtn0 = $('#btnSave');
     if (saveBtn0) { saveBtn0.disabled = true; saveBtn0.classList.add('busy'); }
     /* v10.344: أي خطأ غير متوقع في الحفظ يبان للمستخدم — ممنوع الحفظ الصامت */
-    try { await saveDeviceInner(); __saveResult = 'ok'; state.savedLock = true; try { dlog('saved_lock_on', {}); } catch (e) {} }
+    try {
+      await saveDeviceInner();
+      __saveResult = 'ok';
+      state.savedLock = true;
+      try {
+        const __snap = {};
+        ['imei1', 'imei2', 'serial', 'code', 'name', 'barcode', 'colour'].forEach((k) => { __snap[k] = String((state.draft || {})[k] || ''); });
+        state.lastSavedSnap = __snap;
+      } catch (e) {}
+      try { dlog('saved_lock_on', {}); } catch (e) {}
+    }
     catch (e) {
       try { dlog('save_throw', { m: String((e && e.message) || e).slice(0, 80) }); } catch (er) {}
       try { actOp('btnSave', false, 'خطأ: ' + String((e && e.message) || e).slice(0, 50)); } catch (er) {}
@@ -6205,7 +6239,10 @@
       /* v10.534: save.action — deviceId · fields · result · ms */
       try {
         /* v10.541: rows بعد الحفظ — عشان «result:ok والفهرس زي ما هو» يبان في اللوج نفسه */
-        dlog('save.action', { deviceId: deviceId(), fields: __saveFields, result: __saveResult, ms: Date.now() - __saveT0, rowsBefore: __saveRowsBefore, rowsAfter: (state.devices || []).length, recordId: (state.lastSavedId || null) });
+        /* v10.657c: أسماء الحقول مش عددها — «fields:2» مش بتقول أي حقل اتكتب */
+        let __names = null;
+        try { __names = Object.keys(FIELD_IDS || {}).filter(k => String((state.draft || {})[k] || '').trim()); } catch (e) {}
+        dlog('save.action', { deviceId: deviceId(), fields: __saveFields, fieldNames: __names, result: __saveResult, ms: Date.now() - __saveT0, rowsBefore: __saveRowsBefore, rowsAfter: (state.devices || []).length, recordId: (state.lastSavedId || null), editId: String(state.editId || '') || null });
       } catch (e) {}
       saveBusy = false;
       if (saveBtn0) saveBtn0.classList.remove('busy');
