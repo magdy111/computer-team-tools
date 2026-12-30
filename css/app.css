@@ -3145,9 +3145,8 @@ html:not(.app-ready) .dnav,html:not(.app-ready) #sheetBody{visibility:hidden !im
 #progBadge{box-sizing:border-box;width:50px;height:20px;min-height:0;padding:0;display:inline-flex;
   align-items:center;justify-content:center;font-size:12px !important;line-height:1}
 
-/* v10.620 (m03 — قياس التصميم ٤:٠٣): البادج أول عنصر في صف الهيدر، فمكانه بيتحدد من
-   بادينج الهيدر نفسه مش من هامش. تثبيت البادينج inline على ١٦px بيحط البادج على x=16. */
-.topbar{padding-inline:16px}
+/* v10.621: تراجع — البادينج ١٦ اتشال لأنه كسر هيدر ٣٧٥ (overflow ١٠px وتغطية البراند).
+   البادينج هيتظبط بعد ما زرار اللغة وشريط التعلّم يخرجوا من الهيدر. */
 
 /* v10.620 (REG-302): الإطار قبل الجاهزية. بنخفي الهيدر والكارت والتابات لحد ما
    `app-ready` يتضاف، وفيه أمان: بعد ٣ ثواني الظهور يرجع لوحده حتى لو الجافاسكريبت وقع. */
