@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.622';
+  const APP_VERSION = 'v10.623';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -10586,16 +10586,9 @@
           }
         });
         const okL = (v) => { try { return luhn(v); } catch (e) { return false; } };
-        /* v10.620 (تصحيح الريج ٣:٢٦): خانة الـIMEI اللي كل مرشحيها فشلوا في Luhn **تفضل فاضية**
-           ومتتملاش من رقم الخانة التانية. على ٠٠٤ ده كان بيحوّل 0/2 لرقم واحد في خانتين. */
-        const __allBad = (k) => {
-          try {
-            const ks = Object.keys(iv[k] || {});
-            if (!ks.length) return false;
-            return !ks.some((v) => { try { return luhn(v); } catch (e) { return false; } });
-          } catch (e) { return false; }
-        };
-        const __bad1 = __allBad('imei1'), __bad2 = __allBad('imei2');
+        /* v10.623: حارس «كل المرشحين فشلوا في Luhn» اتشال — كان بيمنع القيمة من الوصول
+           للخانة على علب كتير (القراية ناجحة والقيمة تضيع). القيمة الغلط بتتمنع في
+           validateOcrFields و«مش متأكد»، مش بحجب خانة كاملة. */
         ['imei1', 'imei2'].forEach((k, ix) => {
           const bandV = imeiVals[ix] || '';
           const curV = out.fields[k] || '';
