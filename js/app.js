@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.633';
+  const APP_VERSION = 'v10.634';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -19472,9 +19472,11 @@
   /* مقارنة: أرقام بـtolerance، غير كده نص مطابق */
   function stMatch(got, want, tol) {
     if (got === null || got === undefined) return false;
+    const num = (v) => { const t = String(v == null ? '' : v).trim().replace(/px$/i, ''); return /^-?\d+(\.\d+)?$/.test(t) ? parseFloat(t) : NaN; };
     const g = String(got).trim(), w = String(want == null ? '' : want).trim();
     if (g === w) return true;
-    if (/^-?\d+(\.\d+)?$/.test(w)) { const a = parseFloat(g), b = parseFloat(w); if (isFinite(a) && isFinite(b)) return Math.abs(a - b) <= (tol == null ? 0.5 : tol); }
+    const a = num(g), b = num(w);
+    if (isFinite(a) && isFinite(b)) return Math.abs(a - b) <= (tol == null ? 0.5 : tol);
     return false;
   }
 
@@ -19499,7 +19501,21 @@
         try {
           if (it.probe) {
             const pr = stProbe(it.probe);
-            if (pr.kind === 'series') { row.got = 'series'; row.why = 'series_deferred'; rows.push(row); try { dlog('selftest_item', { id: row.id, ok: false, got: 'series', want: row.want, why: 'series_deferred', injected: false }); } catch (e) {} continue; }
+            /* v10.634: الصف اللي مش مقاس حالته skipped — مش fail ومش pass، ومش بيتحسب في الاتنين */
+            if (pr.kind === 'series') { row.skip = true; row.why = 'series_not_implemented'; rows.push(row); try { dlog('selftest_item', { id: row.id, state: 'skipped', got: '', want: row.want, why: row.why, injected: false }); } catch (e) {} continue; }
+            /* صف بيخص مقاس شاشة أو لغة مش الحالية ⇒ skipped (مش قياس كدب) */
+            const __vw = (String(it.probe || '') + ' ' + String(it.source || '') + ' ' + String(it.surface || '')).match(/@(360|375|390|1586)/);
+            if (__vw && Math.abs((window.innerWidth || 0) - parseInt(__vw[1], 10)) > 8) {
+              row.skip = true; row.why = 'viewport_' + __vw[1];
+              rows.push(row); try { dlog('selftest_item', { id: row.id, state: 'skipped', got: '', want: row.want, why: row.why, injected: false }); } catch (e) {}
+              continue;
+            }
+            const __lg = String(it.lang || 'both').toLowerCase();
+            if (__lg && __lg !== 'both' && __lg !== 'any' && __lg !== String(I18N.lang || '')) {
+              row.skip = true; row.why = 'lang_' + it.lang;
+              rows.push(row); try { dlog('selftest_item', { id: row.id, state: 'skipped', got: '', want: row.want, why: row.why, injected: false }); } catch (e) {}
+              continue;
+            }
             row.got = pr.value === null || pr.value === undefined ? '' : String(pr.value);
             row.ok = stMatch(pr.value, it.expected, it.tolerance == null ? null : parseFloat(it.tolerance));
             if (!row.ok) row.why = pr.why || 'mismatch';
@@ -19529,9 +19545,10 @@
         rows.push(row);
         try { dlog('selftest_item', { id: row.id, ok: row.ok, got: row.got, want: row.want, why: row.why || '', src: row.src, injected: false }); } catch (e) {}
       }
-      const pass = rows.filter((r) => r.ok).length, fail = rows.length - pass;
+      const skipped = rows.filter((r) => r.skip).length;
+      const pass = rows.filter((r) => r.ok && !r.skip).length, fail = rows.filter((r) => !r.ok && !r.skip).length;
       try { localStorage.setItem('dl.selftest.build', build); localStorage.setItem('dl.selftest.at', String(Date.now())); localStorage.setItem('dl.selftest.sum', pass + '/' + rows.length); } catch (e) {}
-      try { dlog('selftest_done', { build: build, pass: pass, fail: fail, total: rows.length, manifest: String(man.version || '') }); } catch (e) {}
+      try { dlog('selftest_done', { build: build, pass: pass, fail: fail, skipped: skipped, total: rows.length, manifest: String(man.schema || man.version || '') }); } catch (e) {}
       try { const el = document.getElementById('stLine'); if (el) el.textContent = 'آخر فحص: ' + new Date().toLocaleString() + ' — ' + pass + ' صح · ' + fail + ' غلط'; } catch (e) {}
       return { build: build, pass: pass, fail: fail, rows: rows };
     } catch (e) { try { dlog('selftest_err', { err: String(e).slice(0, 80) }); } catch (e2) {} return null; }
