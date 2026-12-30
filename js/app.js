@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.621';
+  const APP_VERSION = 'v10.622';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -10533,25 +10533,9 @@
         if (pBest && pW >= 2) { if (!out.fields.imei1) out.fields.imei1 = pBest; else if (!out.fields.imei2) out.fields.imei2 = pBest; }
       }
       if (v2 && v2 !== v1) out.fields.imei2 = v2; else out.fields.imei2 = '';
-      /* v10.620 (قرار مجدي ٠١:٤٩): ترتيب الخانتين بالموضع — الأعلى تحت الباركود = IMEI 1،
-         ولو الاتنين على نفس السطر فاللي على الشمال = IMEI 1. الترتيب مش باللي اتقرا الأول.
-         مانبدّلش غير لما المواضع تكون معروفة ومختلفة بفرق واضح. */
-      try {
-        const __p1 = out.fields.imei1 && out.imeiPos ? out.imeiPos[out.fields.imei1] : null;
-        const __p2 = out.fields.imei2 && out.imeiPos ? out.imeiPos[out.fields.imei2] : null;
-        if (__p1 && __p2 && out.fields.imei1 !== out.fields.imei2) {
-          const __dy = __p1.y - __p2.y;
-          const __dx = __p1.x - __p2.x;
-          const __swap = (__dy > 6) || (Math.abs(__dy) <= 6 && __dx > 20);
-          if (__swap) {
-            const __t = out.fields.imei1;
-            out.fields.imei1 = out.fields.imei2;
-            out.fields.imei2 = __t;
-            try { markMeta('imei1', null, 'image', 'slot_swap'); } catch (e) {}
-          }
-          dlog('imei_slot_pos', { dy: Math.round(__dy), dx: Math.round(__dx), swap: __swap });
-        }
-      } catch (e) {}
+      /* v10.621: ترتيب الخانتين بالموضع **اتشال**. القاعدة كانت بتقلب IMEI 1 وIMEI 2
+         على علب زي ٠٠٧ (المقاس على ٦١٩: الخانتين متبادلتين، وعلى ٦١٨ كانوا صح).
+         رقم متبادل يبان صح — أخطر من فاضي. رجعنا لترتيب القراية. */
       dlog('imei_votes', { vals: vals, imei1: out.fields.imei1, imei2: out.fields.imei2 });
     } catch (e) {}
     /* v10.295: كود سامسونج الكامل (SM-A376BDGWMEA) أدق من المختصر (SM-A576B/DS) —

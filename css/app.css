@@ -3147,15 +3147,3 @@ html:not(.app-ready) .dnav,html:not(.app-ready) #sheetBody{visibility:hidden !im
 
 /* v10.621: تراجع — البادينج ١٦ اتشال لأنه كسر هيدر ٣٧٥ (overflow ١٠px وتغطية البراند).
    البادينج هيتظبط بعد ما زرار اللغة وشريط التعلّم يخرجوا من الهيدر. */
-
-/* v10.620 (REG-302): الإطار قبل الجاهزية. بنخفي الهيدر والكارت والتابات لحد ما
-   `app-ready` يتضاف، وفيه أمان: بعد ٣ ثواني الظهور يرجع لوحده حتى لو الجافاسكريبت وقع. */
-html:not(.app-ready) .topbar,
-html:not(.app-ready) #fieldsCard,
-html:not(.app-ready) .tabbar,
-html:not(.app-ready) .dnav{visibility:hidden}
-html:not(.app-ready) body{animation:__dl_reveal_failsafe 0s linear 3s forwards}
-@keyframes __dl_reveal_failsafe{to{visibility:visible}}
-html:not(.app-ready) body{visibility:hidden}
-html:not(.app-ready) body::after{content:'';position:fixed;inset:0;background:rgb(10,14,18);z-index:9999;animation:__dl_gone 0s linear 3s forwards}
-@keyframes __dl_gone{to{opacity:0;visibility:hidden}}
