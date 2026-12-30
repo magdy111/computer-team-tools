@@ -6429,9 +6429,26 @@
         if (ix >= 0) state.devices[ix] = upd;
         snapshot();
         learnPairs(upd);
-        endEdit(false);
+        /* v10.657e (قياس ٧:١٧م): الفورم كان بيتفضّى بعد الحفظ، فأي تعديل بعده
+           يبقى على فورم فاضي والحارس يرفضه. القاعدة: بعد الحفظ الفورم يعرض السجل
+           المحفوظ، وeditId يفضل عليه. */
+        try {
+          state.draft = Object.assign({}, state.draft, {
+            code: upd.code || '', name: upd.name || '', imei1: upd.imei1 || '', imei2: upd.imei2 || '',
+            serial: upd.serial || '', storage: upd.storage || '', ram: upd.ram || '', sr: upd.sr || '',
+            colour: upd.colour || '', barcode: upd.barcode || ''
+          });
+          Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); if (el) el.value = state.draft[k] || ''; });
+          state.editId = upd.id;
+          state.newPhoto = false;
+          state.savedLock = true;
+          const __snap2 = {};
+          ['imei1', 'imei2', 'serial', 'code', 'name', 'barcode', 'colour'].forEach((k) => { __snap2[k] = String(state.draft[k] || ''); });
+          state.lastSavedSnap = __snap2;
+          try { dlog('form_kept_after_save', { id: String(upd.id).slice(0, 10) }); } catch (e) {}
+          try { refreshFields(); } catch (e) {}
+        } catch (e) {}
         state.forceDup = false;
-        clearDraft();
         resetTransientState();
         /* v10.435: الشيت المفتوح يتعاد رسمه من السجل بعد الحفظ — كان بيفضل بقيم وقت الفتح */
         try {
@@ -6486,6 +6503,17 @@
       await DB.add(rec);
       addOk = true;
       try { state.lastSavedId = rec.id || null; } catch (e) {}   /* v10.541: للسجل في اللوج */
+      /* v10.657e: بعد أول حفظ كمان الفورم يفضل على قيم السجل — مش يتفضّى */
+      try {
+        state.editId = rec.id || '';
+        state.newPhoto = false;
+        state.savedLock = true;
+        const __snap3 = {};
+        ['imei1', 'imei2', 'serial', 'code', 'name', 'barcode', 'colour'].forEach((k) => { __snap3[k] = String((state.draft || {})[k] || ''); });
+        state.lastSavedSnap = __snap3;
+        try { dlog('form_kept_after_save', { id: String(rec.id || '').slice(0, 10), via: 'new' }); } catch (e) {}
+        try { setSaveLabel(); } catch (e) {}
+      } catch (e) {}
       try { mlCaptureSample(rec); } catch (e) {}
     } catch (e) {
       const reason = String((e && (e.name + ' ' + e.message)) || e);
