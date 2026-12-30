@@ -1,0 +1,40 @@
+{
+ "id": "apple",
+ "name": {
+  "ar": "آبل",
+  "en": "Apple"
+ },
+ "aliases": [
+  "iphone",
+  "ipad",
+  "apple"
+ ],
+ "codePatterns": [
+  "^A\\d{4}$"
+ ],
+ "nameLine": "^iphone\\b",
+ "memory": {
+  "sep": [
+   "/",
+   "|"
+  ],
+  "order": "storage"
+ },
+ "colour": {
+  "extra": [
+   "desert titanium",
+   "natural titanium",
+   "blue titanium",
+   "black titanium",
+   "white titanium"
+  ]
+ },
+ "label": {
+  "aspect": [
+   1.4,
+   1.9
+  ],
+  "mm": null,
+  "note": "مقاس الملصق بالمليمتر غير متوفر — بنستخدم نسبة أبعاد تقريبية"
+ }
+}
