@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.623';
+  const APP_VERSION = 'v10.624';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -8191,7 +8191,12 @@
         const d = dig(f[k]);
         let okL = false; try { okL = d.length === 15 && luhn(d); } catch (e) { okL = false; }
         const seen = d && rawUp.indexOf(d) >= 0 ? cnt(d) : 0;
-        if (!okL || seen < 2) { try { dlog('reject_imei_check', { field: k, len: d.length, luhn: okL, seen: seen }); } catch (e) {} delete f[k]; return; }
+        /* v10.623 (الريج ٥:١٣): عدّاد «seen» بيطلع صفر لما النص الخام لسه ما اتجمعش،
+           فكان بيرمي قيم صحيحة (٠٠٣: القيمتين صح وLuhn سليم واترمت). القاعدة:
+           لو النص الخام فاضي ⇒ القيمة تفضل ومعلّمة «مش متأكد»؛ العدّ محتاج نص يعدّ عليه. */
+        if (!okL) { try { dlog('reject_imei_check', { field: k, len: d.length, luhn: okL, seen: seen }); } catch (e) {} delete f[k]; return; }
+        if (rawUp && seen < 1) { try { dlog('reject_imei_check', { field: k, len: d.length, luhn: okL, seen: seen }); } catch (e) {} delete f[k]; return; }
+        if (!rawUp) { try { state.unsure = state.unsure || {}; state.unsure[k] = true; } catch (e) {} }
         f[k] = d;
       });
       if (f.imei1 && f.imei2 && String(f.imei1) === String(f.imei2)) {
@@ -8202,13 +8207,23 @@
         const sv = String(f.serial).toUpperCase().replace(/[^A-Z0-9]/g, '');
         const seen = sv && rawUp.indexOf(sv) >= 0 ? cnt(sv) : 0;
         /* v10.619 (أمر مجدي ١:٠٦): السيريال محتاج تأكيد أقوى من نص واحد — أقل من ٣ ظهورات ⇒ فاضي */
-        if (!serialShapeOk(sv) || seen < 3) { try { dlog('reject_serial', { len: sv.length, seen: seen }); } catch (e) {} delete f.serial; }
-        else f.serial = sv;
+        /* v10.624: قراءة ناقصة مش قراءة غلط — السيريال القصير بيتحفظ معلّم مش بيترمى. */
+        if (!serialShapeOk(sv)) { try { dlog('reject_serial', { len: sv.length, seen: seen }); } catch (e) {} delete f.serial; }
+        else {
+          f.serial = sv;
+          if (!rawUp || seen < 1) { try { state.unsure = state.unsure || {}; state.unsure.serial = true; dlog('serial_short', { len: sv.length, seen: seen }); } catch (e) {} }
+        }
       }
       if (f.model) {
         const mv = String(f.model).toUpperCase().replace(/\s+/g, '');
         const seen = mv && rawUp.indexOf(mv.replace(/[^A-Z0-9]/g, '')) >= 0 ? cnt(mv.replace(/[^A-Z0-9]/g, '')) : 0;
-        if (!codeShapeOk(mv) || seen < 1) { try { dlog('reject_code_shape', { code: mv.slice(0, 16), seen: seen }); } catch (e) {} delete f.model; }
+        /* v10.624: كود شكله كود بس مش في الكاتالوج ⇒ يتحفظ معلّم «مش متأكد» مش يترمى.
+           اللي شكله مش كود أصلًا (IPHONE17PROMAX / A000) هو اللي بيترمى. */
+        if (!codeShapeOk(mv)) { try { dlog('reject_code_shape', { code: mv.slice(0, 16), seen: seen }); } catch (e) {} delete f.model; }
+        else {
+          let __known = false; try { __known = !!(codeInCatalog && codeInCatalog(mv)); } catch (e) {}
+          if (!__known || !rawUp || seen < 1) { try { state.unsure = state.unsure || {}; state.unsure.code = true; } catch (e) {} }
+        }
       }
     } catch (e) {}
   }
@@ -19395,7 +19410,7 @@
        عشان «مش موجود» مايتكررش مرتين في نفس الصف. */
     try {
       const __clearPh = () => {
-        ['#fName', '#fImei1', '#fImei2', '#fSerial', '#fBarcode', '#fCode', '#fSR', '#fStorage', '#fRam', '#fColour']
+        ['#fName', '#fImei1', '#fImei2', '#fSerial', '#fBarcode', '#fCode', '#fSR', '#fStorage', '#fRam', '#fColour', '#fColourFix']
           .forEach((sel) => { const el = document.querySelector(sel); if (el && el.placeholder) el.placeholder = ''; });
       };
       __clearPh();

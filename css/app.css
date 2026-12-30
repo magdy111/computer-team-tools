@@ -3147,3 +3147,8 @@ html:not(.app-ready) .dnav,html:not(.app-ready) #sheetBody{visibility:hidden !im
 
 /* v10.621: تراجع — البادينج ١٦ اتشال لأنه كسر هيدر ٣٧٥ (overflow ١٠px وتغطية البراند).
    البادينج هيتظبط بعد ما زرار اللغة وشريط التعلّم يخرجوا من الهيدر. */
+
+/* v10.623 (m08 — التصميم ٥:١٠): «مش موجود» كان بيتكتب من تلات مصادر: span.slotph،
+   input.placeholder، وbutton.fab::after. الـpseudo-element مش بيتحسب في عدّ النصوص،
+   وده اللي خلّى العدّ يقول ١ والشاشة توري ٢. النص الفاضي بقى من span.slotph بس. */
+button.fab::after{content:none !important}
