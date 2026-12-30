@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.632';
+  const APP_VERSION = 'v10.633';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -19444,6 +19444,40 @@
   /* v10.632: مشغّل الفحص في الخلفية — بيقرا مانيفست ويشغّله ويسجّل النتيجة.
      مفيش سيلكتورات مكتوبة هنا: كل حاجة من المانيفست (property · selector · expected · source).
      مفيش شاشة ومفيش تفاعل. النتيجة في اللوج + سطر واحد للقراءة في الإعدادات. */
+  /* v10.633: probe parser — بيحوّل سطر المانيفست لقيمة مقاسة.
+     الأنواع: css:sel|prop · exists:sel · count:sel · text:sel · attr:sel|name · series:sel|prop|every|for */
+  function stProbe(probe) {
+    const p = String(probe || '');
+    const i = p.indexOf(':');
+    if (i < 0) return { kind: 'bad', value: null, why: 'no_kind' };
+    const kind = p.slice(0, i).trim(), rest = p.slice(i + 1);
+    const parts = rest.split('|');
+    const sel = (parts[0] || '').trim();
+    if (!sel) return { kind: kind, value: null, why: 'no_selector' };
+    if (kind === 'series') {
+      return { kind: kind, value: null, series: { sel: sel, prop: (parts[1] || '').trim(), every: parseInt(parts[2], 10) || 200, dur: parseInt(parts[3], 10) || 3000 } };
+    }
+    let el = null;
+    try { el = document.querySelector(sel); } catch (e) { return { kind: kind, value: null, why: 'bad_selector' }; }
+    if (kind === 'count') { try { return { kind: kind, value: document.querySelectorAll(sel).length }; } catch (e) { return { kind: kind, value: null, why: 'bad_selector' }; } }
+    if (!el) return { kind: kind, value: null, why: 'not_found' };
+    try {
+      if (kind === 'exists') return { kind: kind, value: el.getBoundingClientRect().width > 0 || el.getBoundingClientRect().height > 0 };
+      if (kind === 'text') return { kind: kind, value: String(el.textContent || '').trim().slice(0, 80) };
+      if (kind === 'attr') return { kind: kind, value: el.getAttribute((parts[1] || '').trim()) };
+      if (kind === 'css') return { kind: kind, value: String(getComputedStyle(el)[(parts[1] || '').trim()] || '') };
+    } catch (e) { return { kind: kind, value: null, why: 'error' }; }
+    return { kind: kind, value: null, why: 'unknown_kind' };
+  }
+  /* مقارنة: أرقام بـtolerance، غير كده نص مطابق */
+  function stMatch(got, want, tol) {
+    if (got === null || got === undefined) return false;
+    const g = String(got).trim(), w = String(want == null ? '' : want).trim();
+    if (g === w) return true;
+    if (/^-?\d+(\.\d+)?$/.test(w)) { const a = parseFloat(g), b = parseFloat(w); if (isFinite(a) && isFinite(b)) return Math.abs(a - b) <= (tol == null ? 0.5 : tol); }
+    return false;
+  }
+
   async function selfTestRun(force) {
     try {
       const build = String(window.__webBuild || '');
@@ -19456,12 +19490,23 @@
         const r = await fetch('selftest.json?b=' + encodeURIComponent(build), { cache: 'no-store' });
         if (r.ok) man = await r.json();
       } catch (e) { man = null; }
-      if (!man || !Array.isArray(man.items)) { try { dlog('selftest_skip', { why: 'no_manifest', build: build }); } catch (e) {} return null; }
+      const __rows = man && (man.rows || man.items);
+      if (!__rows || !Array.isArray(__rows)) { try { dlog('selftest_skip', { why: 'no_manifest', build: build }); } catch (e) {} return null; }
       const rows = [];
       const near = (a, b, tol) => { const x = parseFloat(a), y = parseFloat(b); return isFinite(x) && isFinite(y) && Math.abs(x - y) <= (tol == null ? 1 : tol); };
-      for (const it of man.items) {
+      for (const it of __rows) {
         const row = { id: String(it.property || it.id || ''), ok: false, got: '', want: String(it.expected == null ? '' : it.expected), src: String(it.source || '') };
         try {
+          if (it.probe) {
+            const pr = stProbe(it.probe);
+            if (pr.kind === 'series') { row.got = 'series'; row.why = 'series_deferred'; rows.push(row); try { dlog('selftest_item', { id: row.id, ok: false, got: 'series', want: row.want, why: 'series_deferred', injected: false }); } catch (e) {} continue; }
+            row.got = pr.value === null || pr.value === undefined ? '' : String(pr.value);
+            row.ok = stMatch(pr.value, it.expected, it.tolerance == null ? null : parseFloat(it.tolerance));
+            if (!row.ok) row.why = pr.why || 'mismatch';
+            rows.push(row);
+            try { dlog('selftest_item', { id: row.id, ok: row.ok, got: row.got, want: row.want, why: row.why || '', src: row.src, injected: false }); } catch (e) {}
+            continue;
+          }
           const el = it.selector ? document.querySelector(it.selector) : null;
           if (!el) { row.why = 'not_found'; }
           else {
