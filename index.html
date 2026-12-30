@@ -1,6 +1,13 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>/* v10.638 (أمر مجدي ١٢:٠٩): فلاش اللغة. القيمة المخزّنة بتتحط على <html> قبل أي CSS
+   أو رسم، فأول paint بيطلع باللغة الصح — مفيش تحوّل بعد الرسم. */
+(function(){try{var l=localStorage.getItem("imeilog.lang");if(l!=="ar"&&l!=="en")l="ar";
+var h=document.documentElement;h.lang=l;h.dir=(l==="ar")?"rtl":"ltr";h.setAttribute("data-lang",l);
+/* سطر القفل: أول قيمة لازم تكون المخزّنة، وصفر تحوّل بعد كده */
+window.__langLog={first:h.lang,stored:l,changes:0};
+try{new MutationObserver(function(){if(h.lang!==l){window.__langLog.changes++;}}).observe(h,{attributes:true,attributeFilter:["lang","dir"]});}catch(e){}}catch(e){}})();</script>
 <script>/* v10.534: مفيش شاشة تفضل على «—» أكتر من ١٠ ثواني على أي شبكة.
    السكربت ده في أول الهيد قبل أي CSS — لو حطينا مكانه جوه البودي، تحميل الـCSS
    بيوقف تنفيذه وبيوقف تحليل الصفحة معاه (ده اللي كان بيخلي readyState يفضل loading). */
@@ -52,9 +59,10 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
       <h1 id="appTitle">DeviceLog</h1>
       <p id="appSub">—</p>
     </div>
-    <button id="btnLang" type="button" hidden aria-hidden="true">EN</button>
+    <!-- v10.638: #btnLang المخفي اتشال — زرار مش مستخدم بيثبّت لغة غلط -->
   </div>
   <button class="learnpill" id="learnPill" type="button" hidden aria-pressed="false"><i class="lpdot"></i><span id="learnPillTxt">تعلّم شغال</span></button>
+  <span class="chip ok syncchip" id="syncChip" title="حالة الرفع للسيرفر">● متصل</span>
   <div class="topactions">
     <button class="langbtn iconbtn" id="btnSearch" type="button" aria-label="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button>
     <button class="langbtn iconbtn bellbtn" id="btnBell" type="button" aria-label="Notifications" hidden><svg width="18" height="18"><use href="#i-bell"/></svg><i class="bellbadge" id="bellBadge" hidden></i></button>
@@ -642,13 +650,13 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script defer src="js/i18n.js?v=637"></script>
-<script defer src="js/db.js?v=637"></script>
-<script defer src="js/label.js?v=637"></script>
-<script defer src="js/xlsx.js?v=637"></script>
-<script defer src="js/scan.js?v=637"></script>
-<script defer src="js/brands.js?v=637"></script>
-<script defer src="js/ocr.js?v=637"></script>
-<script defer src="js/app.js?v=637"></script>
+<script defer src="js/i18n.js?v=638"></script>
+<script defer src="js/db.js?v=638"></script>
+<script defer src="js/label.js?v=638"></script>
+<script defer src="js/xlsx.js?v=638"></script>
+<script defer src="js/scan.js?v=638"></script>
+<script defer src="js/brands.js?v=638"></script>
+<script defer src="js/ocr.js?v=638"></script>
+<script defer src="js/app.js?v=638"></script>
 </body>
 </html>

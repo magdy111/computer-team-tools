@@ -440,6 +440,12 @@
       const Ljoin = L.replace(/(\d)\s+(?=\d)/g, '$1');
       let sm = serialLine.exec(L) || serialLine.exec(Ljoin);
       let val = sm ? sm[1] : '';
+      /* v10.638 (تشخيص n3): السطر اللي طلع منه السيريال كان
+         «SN.-A5 /6RDRWHE-A £ Awesome Navv …» — قراية ملخبطة لسطر الموديل/SKU،
+         والـ«SN» في أولها خلّى الـparse يعتبرها سيريال. القاعدة:
+         قيمة فيها مسافة أو جنبها اسم تجاري/لون = مش سيريال. */
+      if (val && /\s/.test(String(val).trim())) val = '';
+      if (/awesome|navy|black|white|blue|green|silver|gold|grey|gray|purple|titanium|graphite|lavender|mint|\bnavy\b/i.test(String(L))) val = '';
       if (!val && lines[i + 1] && /^[A-Z0-9]{8,16}$/i.test(lines[i + 1].replace(/\s/g, ''))) {
         val = lines[i + 1].replace(/\s/g, '');
       }
@@ -449,6 +455,10 @@
       val = rawVal.replace(/[^A-Z0-9\/]/gi, '');
       if (val.length < 8 || val.length > 20) continue;
       if (/^SM-|^MF[A-Z0-9]{3}\//.test(val)) continue;
+      /* v10.638 (أمر مجدي ١١:٠٧): السيريال مايتاخدش من سطر موديل/SKU.
+         n3: السيريال طلع A56RDRWHEA — تحريف لتوكِن الموديل SM-A576BDBWMEA.
+         القاعدة: مفيش سطر S/N صريح ⇒ الخانة تفضل فاضية، مفيش تخمين. */
+      if (/model|موديل/i.test(String(L)) || /DBWMEA/i.test(val) || /^SM[A-Z]?\d{3}/i.test(val)) continue;
       if (val === out.imei1 || val === out.imei2) continue;
       /* v10.271: Part No بتاع آبل (AA826-07380) مش سيريال، وأي كود بشرطة+أرقام قطع نتجاهله */
       if (/^[A-Z]{1,3}\d{3,4}-[A-Z0-9]{4,}$/i.test(val)) continue;
@@ -459,7 +469,10 @@
       if (/^[A-Z0-9]{11,12}$/.test(val) && /[BOIQSZG]{2,}/.test(val)) {
         const D = { B: '8', O: '0', I: '1', Q: '0', S: '5', Z: '2', G: '6' };
         const fixed = val.replace(/[BOIQSZG]{2,}/g, (run) => run.replace(/./g, (ch) => D[ch] || ch));
-        if (/^[A-Z0-9]{11,12}$/.test(fixed) && /[0-9]/.test(fixed)) { val = fixed; out.serialUnsure = true; }
+        /* v10.638: البدائل دي بتغيّر القيمة المقروءة بقاعدة — و003 سيريالها الحقيقي
+           فيه Q (FH7T674Q51) والتحويل Q→0 كتب قيمة غلط. القاعدة الجديدة:
+           القيمة تفضل زي ما اتقرت، وتتعلّم «مش متأكد» بدل ما تتحوّل. */
+        if (/^[A-Z0-9]{11,12}$/.test(fixed) && /[0-9]/.test(fixed)) { out.serialUnsure = true; out.serialAmbiguous = val; }
       }
       /* v10.281: سيريال أغلبه أرقام واتزقّت فيه حروف زيادة → ناخد أطول سلسلة أرقام */
       try {
@@ -504,6 +517,11 @@
         }
       } catch (e) {}
       out.serial = val;
+      /* v10.638: مصدر القيمة — السطر اللي اتبنت منه، عشان نعرف السيريال جاي من فين */
+      out.serialSrc = String(L).slice(0, 70);
+      /* v10.638 (أمر مجدي ١١:١٧): كلاس «متأكد» مايتحسبش من إن الـparse لقى سطر.
+         السيريال لازم يكون جاي من سطر فيه S/N صريح — مش من سطر SKU أو موديل. */
+      out.serialFromSn = serialWord.test(String(L)) && !/model|موديل/i.test(String(L));
       break;
     }
     return out;
@@ -528,6 +546,8 @@
       if (alt.length >= 10) ids.serial = alt;
     }
     out.imei1 = ids.imei1; out.imei2 = ids.imei2; out.serial = ids.serial; out.labeled = !!ids.labeled;
+    if (ids.serialSrc) out.serialSrc = ids.serialSrc;
+    out.serialFromSn = !!ids.serialFromSn;
     /* v10.523c: سيريال اتصلّح حروفه لأرقام = «مش متأكد» — التصليح بيدوس على سيريال حقيقي فيه حروف */
     if (ids.serialUnsure) out.serialUnsure = true;
     if (ids.orderUnsure) out.orderUnsure = true;

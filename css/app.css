@@ -2868,7 +2868,10 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
 /* v10.598: شريط أسماء الحقول فوق الكارت كان بياكل نص الشاشة ويكرر اللي في الكارت.
    الصف كمان بياخد طول محتواه (مفيش قص). */
 @media (max-width:430px){
-  #fieldChips{display:none !important}
+  /* v10.638 (أمر مجدي ١١:١١): الشريط كان مخفي على الموبايل (v10.598) — بقى ظاهر
+     زي الديسكتوب، بارتفاع محدود وسكرول أفقي عشان ماياكلش الشاشة. */
+  #fieldChips{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;max-height:44px !important;padding-bottom:2px !important}
+  #fieldChips .fchip{flex:0 0 auto !important;white-space:nowrap !important}
   .field{height:auto !important;min-height:88px !important;max-height:none !important;overflow:visible !important;
     row-gap:8px !important;padding:10px 12px !important}
   .field .fhint{display:none !important}
@@ -3229,3 +3232,11 @@ button.fab::after{content:none !important}
 html[lang="en"] .field label,
 html[lang="en"] .field > label{width:127px !important;max-width:127px !important}
 .field label,.field > label{overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap}
+
+/* v10.638: شيب المزامنة — نفس سطر العدّاد، ظاهر دايمًا على الموبايل */
+.syncchip{display:inline-flex !important;align-items:center;gap:4px;font-size:10.5px;padding:3px 7px;border-radius:10px;white-space:nowrap;flex:none;align-self:center;width:auto !important;max-width:max-content !important}
+.syncchip.warn{color:#FFD86B;border-color:rgba(255,196,0,.42);background:rgba(255,196,0,.12)}
+@media (max-width:430px){
+  .topbar .syncchip{display:inline-flex !important;order:4;font-size:10px;padding:2px 6px}
+  .topbar .learnpill{flex:0 1 auto !important;order:3}
+}
