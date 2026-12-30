@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html data-build="3c5572ece3f8da812fa7a518e0d31fcbd83113a4" lang="ar" dir="rtl">
+<head>
+<script>/* v10.638 (أمر مجدي ١٢:٠٩): فلاش اللغة. القيمة المخزّنة بتتحط على <html> قبل أي CSS
+   أو رسم، فأول paint بيطلع باللغة الصح — مفيش تحوّل بعد الرسم. */
+(function(){try{var l=localStorage.getItem("imeilog.lang");if(l!=="ar"&&l!=="en")l="ar";
+var h=document.documentElement;h.lang=l;h.dir=(l==="ar")?"rtl":"ltr";h.setAttribute("data-lang",l);
+/* سطر القفل: أول قيمة لازم تكون المخزّنة، وصفر تحوّل بعد كده */
+window.__langLog={first:h.lang,stored:l,changes:0};
+try{new MutationObserver(function(){if(h.lang!==l){window.__langLog.changes++;}}).observe(h,{attributes:true,attributeFilter:["lang","dir"]});}catch(e){}}catch(e){}})();</script>
+<script>/* v10.534: مفيش شاشة تفضل على «—» أكتر من ١٠ ثواني على أي شبكة.
+   السكربت ده في أول الهيد قبل أي CSS — لو حطينا مكانه جوه البودي، تحميل الـCSS
+   بيوقف تنفيذه وبيوقف تحليل الصفحة معاه (ده اللي كان بيخلي readyState يفضل loading). */
+setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textContent==="—"||!e.textContent.trim()))e.textContent="بيحمّل…";}catch(x){}},10000);</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>DeviceLog</title>
+<meta name="description" content="تطبيق لتجميع أرقام IMEI من علب الهواتف بالكاميرا وتصديرها شيت إكسل.">
+<meta name="theme-color" content="#0A0E12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DeviceLog">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4.5 9V7A2.5 2.5 0 0 1 7 4.5h2M15 4.5h2A2.5 2.5 0 0 1 19.5 7v2M19.5 15v2A2.5 2.5 0 0 1 17 19.5h-2M9 19.5H7A2.5 2.5 0 0 1 4.5 17v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 12h8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-t-scan" viewBox="0 0 24 24"><path d="M4.5 9V7A2.5 2.5 0 0 1 7 4.5h2M15 4.5h2A2.5 2.5 0 0 1 19.5 7v2M19.5 15v2A2.5 2.5 0 0 1 17 19.5h-2M9 19.5H7A2.5 2.5 0 0 1 4.5 17v-2" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 12h8" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 9.5h7M8.5 14.5h4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-t-list" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1"/><path d="M8.5 9.5h7M8.5 14.5h4.5" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M20 4 4.8 10.4c-.8.3-.8 1.4 0 1.7l6 2.2 2.2 6c.3.8 1.4.8 1.7 0L20 4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M20 4 10.8 14.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-t-send" viewBox="0 0 24 24"><path d="M20 4 4.8 10.4c-.8.3-.8 1.4 0 1.7l6 2.2 2.2 6c.3.8 1.4.8 1.7 0L20 4Z" fill="none" stroke="currentColor" stroke-width="1" stroke-linejoin="round"/><path d="M20 4 10.8 14.3" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9.5" cy="8.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 19.5c0-2.8 2.5-4.8 5.5-4.8s5.5 2 5.5 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M16 5.7a3.2 3.2 0 0 1 0 5.9M17.2 15.2c1.8.5 3.1 1.9 3.1 4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-t-users" viewBox="0 0 24 24"><circle cx="9.5" cy="8.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1"/><path d="M4 19.5c0-2.8 2.5-4.8 5.5-4.8s5.5 2 5.5 4.8" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/><path d="M16 5.7a3.2 3.2 0 0 1 0 5.9M17.2 15.2c1.8.5 3.1 1.9 3.1 4.3" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 15.5V10a6 6 0 1 0-12 0v5.5L4.5 18h15L18 15.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.8 18a2.2 2.2 0 0 0 4.4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m14.5 6.5 3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1L9 4h6l1.5 2h1A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5v-8Z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12.5" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="8.5" cy="9.5" r="1.6" fill="currentColor"/><path d="m4.5 17 4.8-4.6 3.4 3.2 2.6-2.3 4.2 3.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6.5 7l1 12.5h9L17.5 7M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 6.5A2.5 2.5 0 0 0 12.5 4h-6A2.5 2.5 0 0 0 4 6.5v6A2.5 2.5 0 0 0 6.5 15" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 14.2a7.6 7.6 0 0 0 0-4.4l1.7-1.3-1.7-3-2 .8a7.6 7.6 0 0 0-3.8-2.2L13.3 2h-2.6l-.3 2.1A7.6 7.6 0 0 0 6.6 6.3l-2-.8-1.7 3 1.7 1.3a7.6 7.6 0 0 0 0 4.4L2.9 15.5l1.7 3 2-.8a7.6 7.6 0 0 0 3.8 2.2l.3 2.1h2.6l.3-2.1a7.6 7.6 0 0 0 3.8-2.2l2 .8 1.7-3-1.7-1.3Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-group" viewBox="0 0 24 24"><path d="M4 7h7M4 12h11M4 17h7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="18" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="18" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 9h16M4 14.5h16M10 9v11.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2" fill="none" stroke="#0A0E12" stroke-width="2.2" stroke-linecap="round"/><path d="M8.5 11.6v1M11.2 9.8v4.4M14 10.9v1.9M16.7 10v3" stroke="#0A0E12" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+    <div class="brand-text">
+      <h1 id="appTitle">DeviceLog</h1>
+      <p id="appSub">—</p>
+    </div>
+    <!-- v10.638: #btnLang المخفي اتشال — زرار مش مستخدم بيثبّت لغة غلط -->
+  </div>
+  <button class="learnpill" id="learnPill" type="button" hidden aria-pressed="false"><i class="lpdot"></i><span id="learnPillTxt">تعلّم شغال</span></button>
+  <span class="chip ok syncchip" id="syncChip" title="حالة الرفع للسيرفر">● متصل</span>
+  <div class="topactions">
+    <button class="langbtn iconbtn" id="btnSearch" type="button" aria-label="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button>
+    <button class="langbtn iconbtn bellbtn" id="btnBell" type="button" aria-label="Notifications" hidden><svg width="18" height="18"><use href="#i-bell"/></svg><i class="bellbadge" id="bellBadge" hidden></i></button>
+    <button class="langbtn iconbtn" id="btnSettings" type="button" aria-label="Settings"><svg width="18" height="18"><use href="#i-gear"/></svg></button>
+
+  </div>
+</header>
+
+<div class="updatebar" id="updateBar" hidden>
+  <span id="updateTxt">نسخة جديدة جاهزة</span>
+  <button type="button" id="updateNow" data-i18n="updNowBtn">تحديث التطبيق</button>
+</div>
+
+<main id="main">
+
+  <!-- ===== SCAN ===== -->
+  <section class="screen" id="screen-scan">
+    <!-- v10.99: عنصر واحد مسيطر (الكاميرا) + زر أساسي واحد + «من الصور» صغير -->
+    <div class="scanhero" id="scanHero">
+      <button class="btn hero-scan" id="btnOpenCam" type="button"><svg width="20" height="20"><use href="#i-cam"/></svg><span>امسح العلبة</span></button>
+      <label class="hero-pick" id="btnPickMain" aria-label="من الصور"><svg width="17" height="17"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileInMain" accept="image/*" multiple hidden></label>
+      <button class="btn camopen" id="btnCamFallback" type="button" hidden><svg width="18" height="18"><use href="#i-cam"/></svg><span>التقاط بكاميرا الجهاز</span></button>
+      <input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
+    </div>
+    <div class="learnhint" id="learnHint" hidden>
+      <span id="learnHintTxt">وضع التعلّم شغّال — أي حفظ بيتحفظ عينة مش سجل.</span>
+    </div>
+
+    <div class="learnstamp" id="learnStamp" hidden><span id="learnStampTxt">عينة تدريب</span></div>
+    <div class="learnnote" id="learnNoteTop" hidden></div>
+    <div id="scanFormHolder">
+    <div class="scanform" id="scanForm">
+    <div class="editbar" id="editBar" hidden><span id="editBarTxt">تعديل جهاز محفوظ</span><button type="button" id="btnCancelEdit">إلغاء التعديل</button></div>
+    <pre class="camdebug" id="camDebug" hidden></pre>
+
+    <!-- شريط التقدّم القديم: مخفي، عناصره لسه بتتحدّث من الكود -->
+    <div class="progress" id="progWrap" hidden>
+      <div class="progress-head"><span id="progTxt">اكتملت ٠ من ٣</span><span class="dots" id="progDots"><i></i><i></i><i></i></span></div>
+      <div class="bar"><span id="progBar" style="width:0%"></span></div>
+    </div>
+
+    <div class="chips fchips fchips-top" id="fieldChips"></div>
+
+    <div class="card fields" id="fieldsCard" data-split="1">
+      <div class="cardhead">
+        <span class="cardhead-t" id="fieldsCardT">بيانات الجهاز</span>
+        <span class="cnt-badge" id="progBadge">‎0 من 8</span>
+      </div>
+      <div class="field pick" data-f="name">
+        <label for="fName" id="lName">الاسم السوقي</label>
+        <input id="fName" autocomplete="off" placeholder="لم يتم التعرف" readonly>
+        <button type="button" class="pickbtn" id="namePick" aria-label="اختر من القائمة"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+        <div class="fhint" id="hName" hidden></div>
+      </div>
+      <div class="suggest" id="suggestBox" hidden>
+        <span id="suggestTxt"></span>
+        <button type="button" id="suggestUse">استخدام</button>
+      </div>
+      <div class="chipsnote" id="modelUnknown" hidden></div>
+      <div class="chipsnote" id="pickHint" hidden></div>
+      <div class="field" data-f="imei1">
+        <label for="fImei1" id="lImei1">IMEI 1</label>
+        <input id="fImei1" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف" readonly>
+        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+        <div class="fhint" id="hImei1" hidden></div>
+      </div>
+      <div class="field" data-f="imei2">
+        <label for="fImei2" id="lImei2">IMEI 2</label>
+        <input id="fImei2" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف" readonly>
+        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+        <div class="fhint" id="hImei2" hidden></div>
+      </div>
+      <div class="field" data-f="serial">
+        <label for="fSerial" id="lSerial">السيريال</label>
+        <input id="fSerial" class="mono" dir="ltr" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف" readonly>
+        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+      </div>
+      <!-- v10.561 (أوردر مجدي ٧:٣٩): الباركود وكود الموديل بعد السيريال مباشرة،
+           و«تفاصيل» اتشال خالص — مفيش حقل إلزامي مخفي جوه قسم مطوي. -->
+      <div class="field" data-f="barcode">
+        <label for="fBarcode" id="lBarcode">الباركود</label>
+        <input id="fBarcode" class="mono" dir="ltr" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف" readonly>
+        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+      </div>
+      <div class="field" data-f="code">
+        <label for="fCode" id="lCode">كود الموديل</label>
+        <input id="fCode" dir="ltr" inputmode="text" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف" readonly>
+        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+      </div>
+      <div class="field srfield" data-f="storage" data-f2="ram" id="srField">
+        <label for="fStorage" id="lSR">المساحة والرام</label>
+        <div class="srwrap">
+          <input id="fSR" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="لم يتم التعرف" aria-label="المساحة والرام">
+          <input id="fStorage" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="لم يتم التعرف" aria-label="المساحة" hidden>
+          <span class="srslash" aria-hidden="true" hidden>/</span>
+          <input id="fRam" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="لم يتم التعرف" aria-label="الرام" hidden>
+        </div>
+        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+        <div class="fhint" id="srHint" hidden></div>
+      </div>
+      <div class="chips tight" id="storageChips"></div>
+      <div class="chips tight" id="ramChips" hidden></div>
+      <div class="field" data-f="colour">
+        <label for="fColour" id="lColour">اللون</label>
+        <input id="fColour" autocomplete="off" placeholder="لم يتم التعرف">
+        <button class="fixcol" id="btnFixColour" type="button" aria-label="صحّح اللون">صحّح</button>
+        <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
+      </div>
+      <div class="chips tight" id="colourChips"></div>
+      <div class="chipsnote" id="colourNote" hidden></div>
+
+      <!-- v10.561: «تفاصيل» اتشال خالص (مفيش حاجة جواه بعد نقل الباركود والكود) -->
+    </div>
+
+    <div class="note" id="imei2Note" hidden></div>
+    <div class="err" id="scanErr" hidden></div>
+    <div class="savehint" id="saveHint" hidden></div>
+    <div class="savehint" id="unsureHint" hidden></div>
+
+    <div class="dup" id="dupWarn" hidden>
+      <div class="dup-t" id="dupTxt"></div>
+      <div class="dup-b">
+        <button type="button" id="dupOpen">افتح السجل القديم</button>
+        <button type="button" id="dupSave">حفظ على أي حال</button>
+      </div>
+    </div>
+    </div><!-- /scanform -->
+
+    <div class="actrow" id="reviewActions">
+      <button class="btn primary" id="btnSave" type="button" disabled><svg width="20" height="20"><use href="#i-check"/></svg><span id="btnSaveLbl">حفظ</span></button>
+      <button class="btn ghost" id="btnClear" type="button"><svg width="17" height="17"><use href="#i-x"/></svg><span>إلغاء</span></button>
+    </div>
+    </div><!-- /scanFormHolder -->
+
+    <!-- v10.140: الملخص والسجل في نفس الصفحة (وضع التعلّم بس) -->
+    <div class="learninline" id="learnInline" hidden>
+      <div class="lsecwrap">
+        <button class="lsecbtn" id="learnSumToggle" type="button" aria-expanded="true"><span id="learnSumInlineT">إيه اللي التطبيق اتعلمه</span><b id="learnSumCnt"></b><i class="lchev">▾</i></button>
+        <div class="lsub" id="learnSumSub">القيم اللي بتتكرر بنفس الشكل بتتعلم لوحدها، وأي تصحيح منك يغلبها — وكل قيمة مكتوب جنبها مصدرها.</div>
+        <div class="lsum" id="learnSumInline"></div>
+      </div>
+      <div class="lsecwrap">
+        <button class="lsecbtn closed" id="learnLogToggle" type="button" aria-expanded="false"><span id="learnLogInlineT">العينات السابقة</span><b id="learnLogCnt"></b><i class="lchev">▾</i></button>
+        <div class="lsub" id="learnLogSub">كل عينة بتاريخها، ومين صحّحها — على الجهاز ده.</div>
+        <div class="llog" id="learnLogInline" hidden></div>
+      </div>
+      <div class="lsecwrap">
+        <button class="lsecbtn closed" id="learnSetToggle" type="button" aria-expanded="false"><span id="learnSetT">إعدادات التعلّم</span><i class="lchev">▾</i></button>
+        <div class="lsub" id="learnSetSub">تشوف عينات الموبايل ده لوحده، أو عينات كل الأجهزة اللي بتستخدمها.</div>
+        <div class="ldevrow" id="learnDevRow" hidden>
+          <button class="ldev on" id="learnDevMine" type="button" data-dev="mine"><span id="learnDevMineT">عينات الموبايل ده</span></button>
+          <button class="ldev" id="learnDevAll" type="button" data-dev="all"><span id="learnDevAllT">كل الأجهزة</span></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== LIST ===== -->
+  <section class="screen" id="screen-list" hidden>
+    <div class="rechead" id="recTitle"></div>
+    <div class="unsynced" id="unsyncedNote" hidden></div>
+    <div class="stats" id="statsBar">
+      <div class="stat"><b id="stToday">0</b><span id="stTodayL">اليوم</span></div>
+      <div class="stat"><b id="stYest">0</b><span id="stYestL">أمس</span></div>
+      <div class="stat"><b id="stMonth">0</b><span id="stMonthL">هذا الشهر</span></div>
+    </div>
+    <div class="chips tight" id="sumBrands" hidden></div>
+    <div class="searchrow">
+      <!-- v10.489 (تصميم-٣٦): خانة بحث واحدة بس — دي بتفتح البحث الموحّد بدل حقل تاني -->
+      <button class="searchopen" id="btnSearchOpen" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>
+        <span id="searchOpenLbl">ابحث</span>
+      </button>
+      <button class="groupbtn" id="btnGroup" type="button"><svg width="16" height="16"><use href="#i-group"/></svg><span id="groupLbl">باليوم</span></button>
+    </div>
+    <div class="chips brands" id="brandChips"></div>
+    <div id="listBody"></div>
+  </section>
+
+  <!-- ===== TEAM ===== -->
+  <section class="screen" id="screen-team" hidden>
+    <div id="teamScreenBody"></div>
+  </section>
+
+  <!-- ===== SEND ===== -->
+  <section class="screen" id="screen-send" hidden>
+    <div class="card">
+      <div class="card-title" id="lPeriod">الفترة</div>
+      <div class="row2">
+        <label class="datef"><span id="lFrom">من تاريخ</span><input type="date" id="dFrom" lang="en-GB"></label>
+        <label class="datef"><span id="lTo">إلى تاريخ</span><input type="date" id="dTo" lang="en-GB"></label>
+      </div>
+      <div class="rangecap" id="rangeCap"></div>
+      <div class="chips" id="quickChips">
+        <button type="button" data-q="today" id="qToday">اليوم</button>
+        <button type="button" data-q="7d" id="q7">آخر ٧ أيام</button>
+        <button type="button" data-q="month" id="qMonth">هذا الشهر</button>
+        <button type="button" data-q="last5" id="qLast5">آخر ٥</button>
+        <button type="button" data-q="all" id="qAll">الكل</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="summary">
+        <b id="sumCount">0</b>
+        <span id="sumLabel">جهازًا في الفترة</span>
+      </div>
+      <div class="chips breakdown" id="breakdown"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" id="lCols">أعمدة الشيت</div>
+      <div class="chips cols" id="sheetCols"></div>
+      <div class="filerow">
+        <svg width="18" height="18" class="fic"><use href="#i-sheet"/></svg>
+        <div class="fimeta"><b id="fileName">IMEI-2026-12-25.xlsx</b><span id="fileMeta">—</span></div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn ghost" id="btnPreview" type="button"><svg width="17" height="17"><use href="#i-sheet"/></svg><span>معاينة الشيت</span></button>
+      <button class="btn primary" id="btnExport" type="button"><svg width="17" height="17"><use href="#i-send"/></svg><span>تصدير وإرسال</span></button>
+    </div>
+    <div class="err" id="sendErr" hidden></div>
+  </section>
+  <!-- ===== LEARNING ===== -->
+  <section class="screen" id="screen-learn" hidden>
+    <div class="lhead">
+      <button class="lback" id="learnBack" type="button">رجوع</button>
+      <b id="learnTitle">وضع التعلّم</b>
+    </div>
+    <div class="lnote" id="learnNote">—</div>
+    <div class="lacts">
+      <button class="btn primary" id="learnCam" type="button"><svg width="18" height="18"><use href="#i-cam"/></svg><span id="learnCamLbl">صوّر تيكت للتدريب</span></button>
+      <label class="btn ghost lpick" id="learnPick"><svg width="17" height="17"><use href="#i-image"/></svg><span id="learnPickLbl">من الصور</span><input type="file" id="learnFile" accept="image/*" hidden></label>
+    </div>
+    <div class="lsec"><div class="lsech" id="learnSumT">الملخص لكل موديل</div><div class="lsum" id="learnSum"></div></div>
+    <div class="lsec"><div class="lsech" id="learnLogT">سجل العينات</div><div class="llog" id="learnLog"></div></div>
+  </section>
+
+  <!-- شيت تأكيد العينة قبل الحفظ -->
+  <div class="lmodal" id="learnConfirm" hidden>
+    <div class="lcard">
+      <div class="lcardh"><b id="learnConfirmT">تأكيد العينة</b><button class="lx" id="lcClose" type="button" aria-label="إغلاق"><svg width="16" height="16"><use href="#i-x"/></svg></button></div>
+      <div class="lcbody" id="lcBody"></div>
+      <div class="lcfoot">
+        <button class="btn primary" id="lcOk" type="button"><svg width="18" height="18"><use href="#i-check"/></svg><span id="lcOkLbl">تأكيد وحفظ العينة</span></button>
+        <button class="btn ghost" id="lcBack" type="button"><span id="lcBackLbl">رجوع للتعديل</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="desk-admin" id="deskAdmin" hidden></div>
+</main>
+
+<nav class="dnav" id="dnav" hidden>   <!-- v10.620 (REG-302): مخفي في الماركب — الجافاسكريبت بس اللي بيشيله بعد ما يعرف الجلسة -->
+  <div class="dnav-brand"><span class="dnav-logo">⌗</span><div><b>DeviceLog</b><small id="dnavSub" data-i18n="dnavSub">لوحة الإدارة</small></div></div>
+  <button type="button" class="dnav-i on" data-d="reports"><span>▦</span><b data-i18n="dnavReports">نظرة عامة</b></button>
+  <button type="button" class="dnav-i" data-d="activity"><span>☰</span><b data-i18n="dnavActivity">النشاط</b></button>
+  <button type="button" class="dnav-i" data-d="members"><span>☺</span><b data-i18n="dnavMembers">الأعضاء والفروع</b></button>
+  <button type="button" class="dnav-i" data-d="reqs"><span>✉</span><b data-i18n="dnavReqs">الطلبات والشكاوي</b></button>
+  <button type="button" class="dnav-i" data-d="upload"><span>⬆</span><b data-i18n="dnavData">جمع داتا</b></button>
+  <button type="button" class="dnav-i" data-d="send"><span>▤</span><b data-i18n="dnavSheet">الشيت والتصدير</b></button>
+  <!-- v10.575 (أوردر ٨:٣٠): التابات الأربعة جوه الشريط على ١٥٨٦، تحت بنود الإدارة -->
+  <div class="dnav-tabs" id="dnavTabs">
+    <button type="button" class="dnav-tab active" data-mirror="scan"><b>مسح</b></button>
+    <button type="button" class="dnav-tab" data-mirror="list"><b>القائمة</b></button>
+    <button type="button" class="dnav-tab" data-mirror="team"><b>الفريق</b></button>
+    <button type="button" class="dnav-tab" data-mirror="send"><b>إرسال</b></button>
+  </div>
+  <div class="dnav-foot"><span class="chip ok" id="dnavState">● متصل</span><span id="dnavVer">—</span></div>
+</nav>
+
+<nav class="tabbar">
+  <button type="button" class="tab active" data-tab="scan"><svg width="18" height="18"><use href="#i-t-scan"/></svg><span id="tabScan">مسح</span></button>
+  <button type="button" class="tab" data-tab="list"><svg width="18" height="18"><use href="#i-t-list"/></svg><span id="tabList">القائمة</span></button>
+  <button type="button" class="tab" data-tab="team"><svg width="18" height="18"><use href="#i-t-users"/></svg><span id="tabTeam">الفريق</span></button>
+  <button type="button" class="tab" data-tab="send"><svg width="18" height="18"><use href="#i-t-send"/></svg><span id="tabSend">إرسال</span></button>
+</nav>
+
+<div class="sheet-modal" id="modal" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-card" id="sheetCard">
+    <div class="sheet-head">
+      <b id="sheetTitle">معاينة الشيت</b>
+      <button type="button" class="xbtn" data-close><svg width="18" height="18"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="sheet-scroll" id="sheetScroll"></div>
+    <div class="sheet-foot"><span id="sheetNote"></span><span id="scrollHint" class="scrollhint" data-i18n="scrollHint" hidden>اسحب الشيت أفقيًا ←</span></div>
+  </div>
+</div>
+
+<div class="updnotice" id="updNotice" hidden>
+  <div class="updnotice-main">
+    <b id="updNoticeT">تحديث جاي</b>
+    <span id="updNoticeB"></span>
+  </div>
+  <div class="updnotice-act">
+    <button type="button" id="updNoticeGo">تنزيل</button>
+    <button type="button" id="updNoticeX" aria-label="إغلاق">×</button>
+  </div>
+</div>
+<div class="forceupd" id="forceUpd" hidden>
+  <div class="forceupd-card">
+    <b id="forceUpdT">لازم تحدّث التطبيق</b>
+    <span id="forceUpdS"></span>
+    <span class="ferr" id="forceUpdErr" hidden></span>
+    <button type="button" class="btn primary" id="forceUpdB">تنزيل النسخة الجديدة</button>
+  </div>
+</div>
+<div class="detail-modal" id="detail" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="detail-card" id="detailCard"></div>
+</div>
+
+<div class="crop-modal" id="crop" hidden>
+  <div class="crop-bar">
+    <button type="button" id="cropCancel">إلغاء</button>
+    <button type="button" id="cropDone" class="crop-done">حفظ</button>
+    <div class="crop-zoom" id="cropZoom">
+      <button type="button" data-z="1">١×</button>
+      <button type="button" data-z="2">٢×</button>
+      <button type="button" data-z="3">٣×</button>
+      <button type="button" data-z="4">٤×</button>
+    </div>
+    <button type="button" id="cropRot" class="crop-rot" title="تدوير">↻ 90°</button>
+    <span id="cropBatch" class="crop-batch" hidden></span>
+    <button type="button" id="cropBatchStop" class="crop-batch-stop" hidden>إيقاف</button>
+    <button type="button" id="cropNext" class="crop-next" hidden>حفظ والتالي</button>
+    <button type="button" id="cropAuto" class="crop-auto on" aria-pressed="true">تلقائي</button>
+    <button type="button" id="cropZoomBtn" class="crop-auto on" aria-pressed="true">المقصوص</button>
+    <button type="button" id="cropScan">قراءة المنطقة</button>
+  </div>
+  <div class="crop-stage" id="cropStage">
+    <div class="crop-imgwrap" id="cropWrap">
+      <img id="cropImg" alt="">
+      <div class="sel" id="cropSel" hidden><i class="h tl"></i><i class="h tr"></i><i class="h bl"></i><i class="h br"></i></div>
+    </div>
+  </div>
+  <div class="crop-foot">
+    <div class="crop-foot-r">
+      <div class="crop-hint" id="cropHint">زوّم لو الباركود صغير، اسحب بإصبعك حوالين الباركود، وبعدين «قراءة المنطقة». تقدر تحدد أكتر من منطقة.</div>
+      <div class="crop-labels" id="cropLabels" hidden></div>
+      <button type="button" class="crop-whole" id="cropWhole">قراءة الصورة كاملة</button>
+    </div>
+    <div class="camchips" id="cropChips" aria-live="polite"></div>
+    <div class="chips" id="cropResults"></div>
+  </div>
+    <div class="crop-fail" id="cropFail" hidden>
+      <b id="cropFailT">لا توجد قراءة في هذه المنطقة</b>
+      <span id="cropFailB">لا يوجد باركود أو نص واضح في المنطقة المحددة. اقرأ الصورة كاملة، أو أدخل البيانات يدويًا.</span>
+      <div class="crop-fail-b">
+        <button type="button" id="cropFailWhole">اقرأ الصورة كاملة</button>
+        <button type="button" id="cropFailManual">أدخل البيانات بإيدك</button>
+        <button type="button" id="cropFailPick" hidden>اختار صورة تانية</button>
+      </div>
+    </div>
+</div>
+
+<div class="detail-modal" id="nameSheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="detail-card namesheet">
+    <div class="nsgrip" aria-hidden="true"></div>
+    <h3 id="nsTitle">اختر الاسم السوقي</h3>
+    <button class="nsbrandfield" id="nsBrandField" type="button" aria-expanded="false">
+      <span class="nsbl" id="nsBrandLabel">الماركة</span>
+      <b id="nsBrandTxt">كل الماركات</b>
+      <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="nsbrandlist" id="nsBrandList" hidden></div>
+    <input type="search" id="nsSearch" autocomplete="off" placeholder="ابحث بالاسم أو الماركة">
+    <div class="nslist" id="nsList"></div>
+    <button class="btn ghost" id="nsOwn" type="button"><span id="nsOwnLbl">اكتب بنفسك</span></button>
+  </div>
+</div>
+
+<div class="detail-modal" id="joinSheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="detail-card namesheet">
+    <div class="nsgrip" aria-hidden="true"></div>
+    <h3 id="joinTitle">اختر اسمك</h3>
+    <div class="soon" id="joinNote"></div>
+    <div class="nslist" id="joinList"></div>
+    <div class="admstat" id="joinStat" hidden></div>
+    <button class="btn ghost" id="joinRefresh" type="button"><span id="joinRefreshLbl">تحديث القائمة</span></button>
+  </div>
+</div>
+
+<div class="detail-modal" id="inviteJoin" hidden>
+  <div class="detail-card">
+    <div class="sethead plain"><h2 id="invTitle">دعوة للانضمام</h2></div>
+    <div class="admlabel" id="invEmpLbl">كود الموظف</div>
+    <input id="invEmp" type="text" autocomplete="off" placeholder="كود الموظف">
+    <div class="admstat" id="invStat" hidden></div>
+    <button class="btn primary" id="invGo" type="button"><span id="invGoLbl">انضم</span></button>
+  </div>
+</div>
+<div class="detail-modal" id="searchSheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="detail-card searchcard">
+    <div class="nsgrip" aria-hidden="true"></div>
+    <div class="shead"><h3 id="searchTitle">بحث</h3><button type="button" class="xbtn" id="searchX" aria-label="إغلاق">×</button></div>
+    <div class="mfield sfield" style="margin:0 0 10px"><input id="searchIn" type="search" autocomplete="off" placeholder="ابحث باسم الفرع أو العضو أو الكود أو IMEI"><button type="button" class="sclear" id="searchClear" aria-label="امسح">×</button></div>
+    <div id="searchOut"><div class="empty">—</div></div>
+  </div>
+</div>
+<div class="detail-modal" id="notifSheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="detail-card notifcard">
+    <div class="nsgrip" aria-hidden="true"></div>
+    <h3 id="notifTitle">التنبيهات</h3>
+    <div class="notifacts">
+      <button class="btn ghost" id="btnPushOn" type="button"><span id="btnPushOnLbl">شغّل الإشعارات</span></button>
+      <!-- v10.525a: «تحديد الكل كمقروء» اتشال — زرار معطّل دايمًا (مفيش حالة غير مقروء) = زرار بيكدب.
+           يرجع بس لو الحالة دي بقى لها معنى. -->
+      <button class="btn ghost" id="btnNotifAll" type="button" hidden><span id="btnNotifAllLbl">تحديد الكل كمقروء</span></button>
+      <button class="btn ghost danger" id="btnNotifClear" type="button"><span id="btnNotifClearLbl">مسح الكل</span></button>
+    </div>
+    <div class="notifstate" id="notifState" hidden></div>
+    <div class="notiflist" id="notifList"><div class="empty">—</div></div>
+  </div>
+</div>
+
+<div class="detail-modal" id="branchEnter" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="detail-card brcard">
+    <div class="nsgrip" aria-hidden="true"></div>
+    <h3 id="brEnterTitle">ادخل بكودك</h3>
+    <div class="soon" id="brEnterNote">اكتب كود الموظف اللي ادّاهولك مسؤول الفرع</div>
+    <div class="mfield"><label id="brEnterLbl">كود الموظف</label><input id="brEnterCode" type="text" autocomplete="off" dir="ltr" placeholder="EMP-0000"></div>
+    <div class="admstat" id="brEnterStat" hidden></div>
+    <button class="btn primary" id="brEnterGo" type="button"><span id="brEnterGoLbl">دخول</span></button>
+  </div>
+</div>
+
+<div class="detail-modal" id="branchJoin" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="detail-card brcard">
+    <div class="nsgrip" aria-hidden="true"></div>
+    <h3 id="brJoinTitle">دعوة لفرع</h3>
+    <div class="soon" id="brJoinNote"></div>
+    <div class="mfield"><label id="brJoinNameLbl">الاسم</label><input id="brJoinName" type="text" autocomplete="off"></div>
+    <div class="mfield"><label id="brJoinCodeLbl">كود الموظف</label><input id="brJoinCode" type="text" autocomplete="off" dir="ltr"></div>
+    <div class="admstat" id="brJoinStat" hidden></div>
+    <button class="btn primary" id="brJoinGo" type="button"><span id="brJoinGoLbl">ابعت الطلب لرئيس القسم</span></button>
+  </div>
+</div>
+
+<div class="detail-modal" id="brRenameSheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="detail-card brcard">
+    <div class="nsgrip" aria-hidden="true"></div>
+    <h3 id="brRenameTitle">إعادة تسمية الفرع</h3>
+    <div class="mfield"><label id="brRenameLbl">اسم الفرع</label><input id="brRenameIn" type="text" autocomplete="off"></div>
+    <div class="admstat" id="brRenameStat" hidden></div>
+    <button class="btn primary" id="brRenameOk" type="button"><span id="brRenameOkLbl">حفظ</span></button>
+  </div>
+</div>
+
+<div class="detail-modal" id="settings" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="detail-card" id="settingsCard"></div>
+</div>
+
+<div class="detail-modal" id="codeSheet" hidden>
+  <div class="sheet-backdrop" data-close id="codeSheetCancel"></div>
+  <div class="detail-card">
+    <h3 id="codeSheetTitle">تغيير كود الفريق</h3>
+    <input id="codeSheetIn" type="text" autocomplete="off" spellcheck="false" dir="ltr" placeholder="TEAM CODE">
+    <div class="admstat" id="codeSheetStat" hidden></div>
+    <button class="btn primary" id="codeSheetOk" type="button"><span id="codeSheetOkLbl">حفظ الكود</span></button>
+  </div>
+</div>
+
+<div class="detail-modal" id="memberMenu" hidden>
+  <div class="sheet-backdrop" data-close id="mmCancel"></div>
+  <div class="detail-card">
+    <h3 id="mmTitle">العضو</h3>
+    <div id="mmActions"></div>
+  </div>
+</div>
+
+<div class="detail-modal" id="admCodeSheet" hidden>
+  <div class="sheet-backdrop" data-close id="admSheetCancel"></div>
+  <div class="detail-card">
+    <h3 id="admSheetTitle">دخول بكود الإدارة</h3>
+    <input id="admSheetIn" type="password" autocomplete="off" spellcheck="false" dir="ltr" placeholder="ADMIN CODE">
+    <div class="admstat" id="admSheetStat" hidden></div>
+    <button class="btn primary" id="admSheetOk" type="button"><span id="admSheetOkLbl">اعتمد</span></button>
+  </div>
+</div>
+
+
+<!-- شاشة الكاميرا الكاملة -->
+<div class="camfull" id="camScreen" hidden>
+        <div class="camhead">
+          <button class="camhead-btn cam-back" id="camToggle" type="button"><span id="camBackLbl">رجوع</span></button>
+          <span class="camhead-t" id="camHeadTxt">الكاميرا</span>
+          <div class="camhead-b">
+            <button class="camhead-btn cam-auto" id="btnAuto" type="button" aria-pressed="false"><span id="btnAutoLbl">تلقائي</span></button>
+            <label class="camhead-btn cam-pick" id="btnPick"><svg width="15" height="15"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileIn" accept="image/*" multiple hidden></label>
+            <button class="camhead-btn" id="btnTorch" type="button" hidden><span>فلاش</span></button>
+            <button class="camhead-btn" id="btnLens" type="button" hidden><span>عدسة ٢</span></button>
+          </div>
+        </div>
+      <div class="cam" id="camWrap">
+        <video id="cam" playsinline muted autoplay></video>
+        <div class="tkframe" id="tkFrame" hidden>
+          <div class="tkbody" id="tkBody">
+          </div>
+          <span class="tkh tkh-nw" data-h="nw"></span>
+          <span class="tkh tkh-ne" data-h="ne"></span>
+          <span class="tkh tkh-sw" data-h="sw"></span>
+          <span class="tkh tkh-se" data-h="se"></span>
+          <span class="tkh tkh-n" data-h="n"></span>
+          <span class="tkh tkh-s" data-h="s"></span>
+          <span class="tkh tkh-e" data-h="e"></span>
+          <span class="tkh tkh-w" data-h="w"></span>
+        </div>
+        <img class="shotpreview" id="shotPreview" alt="" hidden>
+        <div class="shotprog" id="shotProg" hidden>
+          <div class="shotprog-l" id="shotProgL">جارٍ قراءة الصورة…</div>
+          <div class="shotprog-b"><i id="shotProgBar"></i></div>
+        </div>
+        <div class="cam-idle" id="camIdle">
+          <svg width="34" height="34"><use href="#i-cam"/></svg>
+          <span id="camIdleTxt">الكاميرا متوقفة</span>
+          <span id="camIdleTip" class="camidle-tip">قرّب الموبايل من الملصق لحد ما يبان واضح جوه الإطار.</span>
+        </div>
+        <div class="labelbox" id="camLabelBox" hidden aria-hidden="true"></div>
+        <div class="frame" aria-hidden="true"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i></div>
+        <div class="scanline" id="scanline" aria-hidden="true"></div>
+        <div class="cam-top"><span class="chip" id="camState">—</span><span class="chip steady" id="camStable" hidden>ثابت ✓</span></div>
+        <button class="camread" id="btnLiveRead" type="button" hidden><span id="btnLiveReadLbl">إعادة القراءة</span></button>
+      <div class="camhint" id="camHint" hidden></div>
+      </div>
+
+      <div class="camchips" id="camChips" aria-live="polite"></div>
+      <div class="jobcard" id="jobCard" hidden>
+        <div class="jobcard-t" id="jobTxt">جارٍ المعالجة…</div>
+        <div class="jobcard-b"><i id="jobBar"></i></div>
+        <button class="jobcard-btn" id="jobBtn" type="button" hidden>افتح النتيجة</button>
+      </div>
+
+      <div class="camctl">
+        <button class="camshutter" id="btnShot" type="button" aria-label="التقاط صورة" disabled><span class="shut-in"></span></button>
+        <div class="camshutter-lbl" id="shotLbl">صوّر العلبة</div>
+        <div class="camdevlbl" id="camDevLbl"></div>
+        <button class="btn ghost" id="btnRetake" type="button" hidden><span id="btnRetakeLbl">إعادة التصوير</span></button>
+        <button class="btn ghost" id="btnStart" type="button" hidden><span>تشغيل الكاميرا</span></button>
+      </div>
+
+      <!-- v10.99: شيت المراجعة بيطلع من تحت فوق الكاميرا -->
+      <div class="rvsheet" id="reviewSheet" hidden>
+        <div class="rvbd" id="rvBd"></div>
+        <div class="rvcard" id="rvCard">
+          <div class="rvgrip" id="rvGrip"></div>
+          <div class="rvhead"><b id="rvTitle">مراجعة البيانات</b><button class="hlp" type="button" data-help="reread" aria-label="شرح">؟</button><button class="rvreread" id="btnReread" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span id="rvRereadLbl">إعادة القراءة</span></button><span class="rvbatch" id="rvBatch" hidden></span><span class="cnt-badge" id="rvCount">‎0 من 8</span></div>
+          <div class="rvbody" id="sheetBody"></div>
+          <div class="rvfoot" id="rvFoot"></div>
+        </div>
+      </div>
+</div>
+
+<!-- v10.525b: شيت قراية الحقل من رسمة المستخدم (إطار ٢) -->
+<div class="fcsheet" id="fcSheet" hidden>
+  <div class="fcbd" data-fcclose></div>
+  <div class="fccard">
+    <div class="fchead"><b id="fcTitle">قراءة الأرقام</b><button type="button" class="fcx" id="fcClose" aria-label="إغلاق">&times;</button></div>
+    <div class="fcimgwrap" id="fcImgWrap">
+      <img id="fcImg" alt="">
+      <canvas id="fcCanvas"></canvas>
+    </div>
+    <div class="fchint" id="fcHint">ارسم على الجزء اللي فيه الرقم — القراية تبدأ من المستطيل.</div>
+    <div class="fcbtns">
+      <button type="button" class="btn ghost" id="fcClear">امسح المنطقة</button>
+      <button type="button" class="btn primary" id="fcRead">تمام، اقرأ من هنا</button>
+    </div>
+    <div class="fccard2" id="fcCard" hidden>
+      <div class="fccardtop"><span class="fcval" id="fcVal"></span><span class="fcsrc" id="fcSrc"></span></div>
+      <div class="fcempty" id="fcEmpty" hidden></div>
+      <div class="fcbtns2"><button type="button" class="btn ghost" id="fcRetry" hidden>حاول تاني</button><button type="button" class="btn ghost" id="fcEdit" hidden>عدّل الرقم</button></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script defer src="js/i18n.js?v=642"></script>
+<script defer src="js/db.js?v=642"></script>
+<script defer src="js/label.js?v=642"></script>
+<script defer src="js/xlsx.js?v=642"></script>
+<script defer src="js/scan.js?v=642"></script>
+<script defer src="js/brands.js?v=642"></script>
+<script defer src="js/ocr.js?v=642"></script>
+<script defer src="js/app.js?v=642"></script>
+</body>
+</html>

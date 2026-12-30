@@ -1,0 +1,302 @@
+{
+ "generated_at": "2026-12-30T09:20:00+02:00",
+ "generated_by": "regulator",
+ "schema": "devicelog.measure.manifest.v3",
+ "note": "المانيفست مش مربوط ببناء. التشغيل يقرا window.__app.build ويطابقه بـapp-version.json قبل تنفيذ أي صف؛ لو اختلفوا كل الصفوف مرفوضة. كل صف بيتنفّذ مرتين — عربي وإنجليزي — وبيتسجل بالحقل lang: ar | en. صف اتشغّل بلغة واحدة = نص تغطية. الصفوف نفسها محايدة للغة (expected مش بيتغير بين ar و en) إلا لو اتقال غير كده في source. كل صف بيقول على أنهي مقاس بيتقاس (size: @375/@390/@360/@1586/any) وعلى أنهي لغة (lang: ar/en/both). صفوف series بتتسجل skipped لحد ما الرانر ينفّذها — مش fail.",
+ "unmeasurable": [
+  {
+   "count": 1,
+   "what": "القراية من الصور — 12 علبة (سيريال/IMEI/كود/لون/سعة)",
+   "owner": "regulator"
+  },
+  {
+   "count": 1,
+   "what": "مقارنة الطبقات: قيم اللوج (fields/whole_fields) مقابل قيمة الخانة — اللي كشفت قص /DS",
+   "owner": "regulator"
+  },
+  {
+   "count": 1,
+   "what": "بوابة النشر: app.js المقدم = raw@build بايت-ببايت + seal أبوه build + diff app-version.json فقط",
+   "owner": "regulator"
+  }
+ ],
+ "rows": [
+  {
+   "property": "header_height",
+   "surface": "first-paint",
+   "probe": "css:.topbar|height",
+   "expected": "56px",
+   "tolerance": "0",
+   "source": "توقيع 617 (ledger 11:29م): .topbar 56 على 375/390/360",
+   "size": "@375",
+   "lang": "both"
+  },
+  {
+   "property": "row_height",
+   "surface": "fields",
+   "probe": "css:#fieldsCard .field|height",
+   "expected": "56px",
+   "tolerance": "0",
+   "source": "توقيع 617: صف .field 56",
+   "size": "@375",
+   "lang": "both"
+  },
+  {
+   "property": "card_width_375",
+   "surface": "fields",
+   "probe": "css:#fieldsCard|width",
+   "expected": "343px",
+   "tolerance": "0",
+   "source": "توقيع 617: كارت 343 @375",
+   "size": "@375",
+   "lang": "both"
+  },
+  {
+   "property": "card_radius",
+   "surface": "fields",
+   "probe": "css:#fieldsCard|border-radius",
+   "expected": "12px",
+   "tolerance": "0",
+   "source": "توقيع 617: radius 12",
+   "size": "@375",
+   "lang": "both"
+  },
+  {
+   "property": "slotph_count",
+   "surface": "fields",
+   "probe": "count:span.slotph",
+   "expected": "8",
+   "tolerance": "0",
+   "source": "REG-292أ: عنصر واحد لكل صف × 8 صفوف",
+   "size": "@375",
+   "lang": "both"
+  },
+  {
+   "property": "slotph_per_row",
+   "surface": "fields",
+   "probe": "count:#fieldsCard .field span.slotph",
+   "expected": "8",
+   "tolerance": "0",
+   "source": "REG-292أ: 8 عناصر على 8 صفوف = واحد لكل صف",
+   "size": "@375",
+   "lang": "both"
+  },
+  {
+   "property": "slotph_width",
+   "surface": "fields",
+   "probe": "css:span.slotph|width",
+   "expected": "62px",
+   "tolerance": "1",
+   "source": "توقيع 617 + قراية 630: 62x20@14px",
+   "size": "@375",
+   "lang": "both"
+  },
+  {
+   "property": "slotph_height",
+   "surface": "fields",
+   "probe": "css:span.slotph|height",
+   "expected": "20px",
+   "tolerance": "1",
+   "source": "توقيع 617 + قراية 630",
+   "size": "@375",
+   "lang": "both"
+  },
+  {
+   "property": "slotph_font",
+   "surface": "fields",
+   "probe": "css:span.slotph|font-size",
+   "expected": "14px",
+   "tolerance": "0",
+   "source": "توقيع 617 + قراية 630",
+   "size": "@375",
+   "lang": "both"
+  },
+  {
+   "property": "counter_font",
+   "surface": "header",
+   "probe": "css:.cnt-badge|font-size",
+   "expected": "12px",
+   "tolerance": "0",
+   "source": "REG-296: العدّاد 12px (كان 10px على 610)",
+   "size": "@375",
+   "lang": "both"
+  },
+  {
+   "property": "counter_in_header",
+   "surface": "header",
+   "probe": "exists:header.topbar .cnt-badge",
+   "expected": "true",
+   "tolerance": "0",
+   "source": "REG-296: العدّاد جوّه الهيدر — التصحيح: الهيدر كلاس .topbar ومفيش #topbar",
+   "size": "any",
+   "lang": "both"
+  },
+  {
+   "property": "no_fake_values",
+   "surface": "fields",
+   "probe": "text:#fImei1",
+   "expected": "",
+   "tolerance": "0",
+   "source": "REG-*: صفر قيمة وهمية — الحقول فاضية قبل أي قراية",
+   "size": "any",
+   "lang": "both"
+  },
+  {
+   "property": "no_fake_code",
+   "surface": "fields",
+   "probe": "text:#fCode",
+   "expected": "",
+   "tolerance": "0",
+   "source": "نفس البند: خانة الكود فاضية قبل القراية",
+   "size": "any",
+   "lang": "both"
+  },
+  {
+   "property": "default_lang_ar",
+   "surface": "i18n",
+   "probe": "exists:html[lang=\"ar\"]",
+   "expected": "true",
+   "tolerance": "0",
+   "source": "قراية 630: الافتراضي عربي بعد مسح imeilog.lang",
+   "size": "any",
+   "lang": "ar"
+  },
+  {
+   "property": "ready_flag",
+   "surface": "first-paint",
+   "probe": "exists:html.app-ready",
+   "expected": "true",
+   "tolerance": "0",
+   "source": "REG-302: htmlClass = sections-form touch app-ready بعد الجاهزية",
+   "size": "any",
+   "lang": "both"
+  },
+  {
+   "property": "ph_name_empty",
+   "surface": "first-paint",
+   "probe": "attr:#fName|placeholder",
+   "expected": "",
+   "tolerance": "0",
+   "source": "REG-292أ: placeholder فاضي في الحالة المستقرة (عربي وإنجليزي) — قراية 630",
+   "size": "any",
+   "lang": "both"
+  },
+  {
+   "property": "ph_imei1_empty",
+   "surface": "first-paint",
+   "probe": "attr:#fImei1|placeholder",
+   "expected": "",
+   "tolerance": "0",
+   "source": "REG-292أ — قراية 630",
+   "size": "any",
+   "lang": "both"
+  },
+  {
+   "property": "ph_imei2_empty",
+   "surface": "first-paint",
+   "probe": "attr:#fImei2|placeholder",
+   "expected": "",
+   "tolerance": "0",
+   "source": "REG-292أ — قراية 630",
+   "size": "any",
+   "lang": "both"
+  },
+  {
+   "property": "ph_serial_empty",
+   "surface": "first-paint",
+   "probe": "attr:#fSerial|placeholder",
+   "expected": "",
+   "tolerance": "0",
+   "source": "REG-292أ — قراية 630",
+   "size": "any",
+   "lang": "both"
+  },
+  {
+   "property": "ph_code_empty",
+   "surface": "first-paint",
+   "probe": "attr:#fCode|placeholder",
+   "expected": "",
+   "tolerance": "0",
+   "source": "REG-292أ — قراية 630",
+   "size": "any",
+   "lang": "both"
+  },
+  {
+   "property": "ph_colour_empty",
+   "surface": "first-paint",
+   "probe": "attr:#fColour|placeholder",
+   "expected": "",
+   "tolerance": "0",
+   "source": "REG-292أ — قراية 630 (كان بيبقى «مش موجود» في النافذة)",
+   "size": "any",
+   "lang": "both"
+  },
+  {
+   "property": "slotph_stable_series",
+   "surface": "first-paint",
+   "probe": "series:span.slotph|count|400|3000",
+   "expected": "8",
+   "tolerance": "0",
+   "source": "REG-292أ: عدد العناصر المرسومة ثابت 8 في كل عينة من 0ms لـ3000ms — أي عينة تختلف = وميض",
+   "size": "@375",
+   "lang": "both",
+   "deferred_as": "skipped"
+  },
+  {
+   "property": "ph_stable_series",
+   "surface": "first-paint",
+   "probe": "series:#fieldsCard input|placeholder-filled|400|3000",
+   "expected": "0",
+   "tolerance": "0",
+   "source": "REG-292أ: عدد الـplaceholders المليانة لازم يفضل 0 في كل عينة؛ القاعدة المركّبة: ممنوع ph>0 و drawn>0 في نفس العينة (وميض التكرار 1.1–2.7ث المقاس على 630)",
+   "size": "any",
+   "lang": "both"
+  },
+  {
+   "property": "no_overlap_title",
+   "surface": "header",
+   "probe": "overlap:#appTitle|button,[role=button],a",
+   "expected": "0",
+   "tolerance": "0",
+   "source": "m13 (مراجعة ١٠:٢٧): «DeviceLo» مقصوص لأن الزرار بيركب على العنوان — القياس: تقاطع مستطيل #appTitle مع أي عنصر تفاعلي = صفر",
+   "size": "@375",
+   "lang": "both"
+  },
+  {
+   "property": "counter_in_viewport",
+   "surface": "header",
+   "probe": "invp:#learnPill",
+   "expected": "0",
+   "tolerance": "0",
+   "source": "m03 (مراجعة ١٠:٢٧): طرف العدّاد ٣٨١ على ٣٧٥ = ٦px بره الشاشة — القياس: بكسلات خارج الشاشة = صفر",
+   "size": "@375",
+   "lang": "both"
+  }
+ ],
+ "languages": [
+  "ar",
+  "en"
+ ],
+ "runner_requirements": [
+  {
+   "issue": "series_not_executed",
+   "evidence": "on 633 the runner returns got:'series', why:'series_deferred', ok:false for both series rows",
+   "wanted": "execute the series, or record skipped (never fail)"
+  },
+  {
+   "issue": "tolerance_not_applied",
+   "evidence": "slotph_width got 61.8125px vs expected 62px with tolerance 1 -> failed",
+   "wanted": "apply tolerance numerically after parsing px"
+  },
+  {
+   "issue": "no_viewport_pin",
+   "evidence": "on a 1600px window header_height 144.797px, card_width 745px, radius 18px -> 4 rows fail for viewport reasons",
+   "wanted": "pin the viewport per row size, or skip rows whose size does not match the current viewport"
+  },
+  {
+   "issue": "missing_manifest_row_language",
+   "evidence": "default_lang_ar failed in an English session",
+   "wanted": "run lang-scoped rows only in their language"
+  }
+ ]
+}
