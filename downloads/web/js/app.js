@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.661';
+  const APP_VERSION = 'v10.662';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -6283,10 +6283,22 @@
       try { dlog('saved_lock_on', {}); } catch (e) {}
     }
     catch (e) {
-      try { dlog('save_throw', { m: String((e && e.message) || e).slice(0, 80) }); } catch (er) {}
-      try { actOp('btnSave', false, 'خطأ: ' + String((e && e.message) || e).slice(0, 50)); } catch (er) {}
-      try { toast(T('saveFailed'), true); } catch (er) {}
-      try { const rb = $('#btnRetrySave'); if (rb) rb.hidden = false; } catch (er) {}
+      const __r = e || {};
+      if (__r.dlDefer) {
+        __saveResult = 'deferred';
+        try { dlog('save_deferred', { why: String(__r.dlDefer) }); } catch (er) {}
+      } else if (__r.dlReject) {
+        __saveResult = 'rejected';
+        try { dlog('save_rejected', { code: String(__r.dlCode || ''), field: String(__r.dlField || ''), msg: String(__r.message || '').slice(0, 60) }); } catch (er) {}
+      } else if (__r.dlQuiet) {
+        __saveResult = 'fail';
+        try { dlog('save_fail_quiet', { code: String(__r.dlCode || '') }); } catch (er) {}
+      } else {
+        try { dlog('save_throw', { m: String((e && e.message) || e).slice(0, 80) }); } catch (er) {}
+        try { actOp('btnSave', false, 'خطأ: ' + String((e && e.message) || e).slice(0, 50)); } catch (er) {}
+        try { toast(T('saveFailed'), true); } catch (er) {}
+        try { const rb = $('#btnRetrySave'); if (rb) rb.hidden = false; } catch (er) {}
+      }
     }
     finally {
       /* v10.534: save.action — deviceId · fields · result · ms */
@@ -6347,7 +6359,23 @@
       if (/\s/.test(ser.trim())) d.serial = ser.trim().replace(/\s+/g, '');
     } catch (e) {}
     const errEl = $('#scanErr');
+    /* v10.662 (بلاغ تجربة الاستخدام ١٣:١١ · ٢٩/١٢): الرفض كان بيرجع return عادي،
+       والغلاف اللي برّه بيعتبر أي رجوع = نجاح، فبيسجّل result:'ok' ويحط savedLock
+       وlastSavedSnap **وهو مرفوض** — يعني الشاشة واللوج والواقع متبرمجين يختلفوا.
+       القاعدة الجديدة: الرفض بيطلع throw من نوع معروف، والغلاف بيسجّله rejected. */
+    const __rej = (code, msg, sel) => {
+      fail(msg, sel);
+      const e = new Error(String(msg || code || 'rejected'));
+      e.dlReject = true; e.dlCode = String(code || ''); e.dlField = String(sel || '');
+      return e;
+    };
+    /* مفيش حفظ لسه — بس مش فشل: شيت تكرار فتح، أو IMEI ٢ = IMEI ١ */
+    const __defer = (why) => { const e = new Error(String(why)); e.dlDefer = String(why); return e; };
+    /* فشل اتقال للمستخدم خلاص في المسار الداخلي — الغلاف يسجّله fail من غير توست تاني */
+    const __quietErr = (code) => { const e = new Error(String(code)); e.dlQuiet = true; e.dlCode = String(code); return e; };
+
     /* v10.261: IMEI 2 = IMEI 1 مش بيتسجل صامت — تحذير واضح ووقف الحفظ */
+    let __deferWhy = '';
     try {
       const a1 = String(d.imei1 || '').replace(/\D/g, ''), a2 = String(d.imei2 || '').replace(/\D/g, '');
       if (a1 && a2 && a1 === a2) {
@@ -6359,26 +6387,27 @@
         try { toast(T('imeiDupWarn'), true); } catch (e) {}
         try { showHint(T('imeiDupWarn'), 'warn'); } catch (e) {}
         try { actOp('btnSave', false, 'IMEI ٢ = IMEI ١'); } catch (e) {}
+        __deferWhy = 'imei_dup';
         return;
       }
     } catch (e) {}
+    if (__deferWhy) throw __defer(__deferWhy);
     const fail = (msg, sel) => {
       try { actOp('btnSave', false, 'مرفوض: ' + msg); } catch (e) {}
       errEl.textContent = msg; errEl.hidden = false;
       if (sel) { const f = $(sel); if (f) { try { f.scrollIntoView({ block: 'center' }); f.focus(); } catch (e) {} } }
       try { toast(msg, true); } catch (e) {}
     };
-
     const serialOnly = !d.imei1 && !d.imei2 && !!d.serial;
-    if (!d.code && !d.name && !d.serial) return fail(T('errModel'), '#fName');
+    if (!d.code && !d.name && !d.serial) throw __rej('no_model', T('errModel'), '#fName');
     if (!serialOnly) {
       /* v10.201: طول غير ١٥ = رفض برسالة فيها الطول اللي كتبه، مش قص */
       const imeiLen = (v) => String(v || '').replace(/\D/g, '').length;
-      if (d.imei1 && imeiLen(d.imei1) !== 15) return fail(T('errImeiLen', { n: num(imeiLen(d.imei1)) }), '#fImei1');
-      if (d.imei2 && imeiLen(d.imei2) !== 15) return fail(T('errImeiLen2', { n: num(imeiLen(d.imei2)) }), '#fImei2');
-      if (!d.imei1 || !luhn(d.imei1)) return fail(T('errImei1'), '#fImei1');
-      if (d.imei2 && !luhn(d.imei2)) return fail(T('errImei2'), '#fImei2');
-      if (d.imei2 && d.imei2 === d.imei1) return fail(T('errSame'), '#fImei2');
+      if (d.imei1 && imeiLen(d.imei1) !== 15) throw __rej('imei1_len', T('errImeiLen', { n: num(imeiLen(d.imei1)) }), '#fImei1');
+      if (d.imei2 && imeiLen(d.imei2) !== 15) throw __rej('imei2_len', T('errImeiLen2', { n: num(imeiLen(d.imei2)) }), '#fImei2');
+      if (!d.imei1 || !luhn(d.imei1)) throw __rej('imei1_bad', T('errImei1'), '#fImei1');
+      if (d.imei2 && !luhn(d.imei2)) throw __rej('imei2_bad', T('errImei2'), '#fImei2');
+      if (d.imei2 && d.imei2 === d.imei1) throw __rej('imei_same', T('errSame'), '#fImei2');
     }
     const conf = nameConfidence();
     /* v10.271: تعارض الاسم ملاحظة جانبية — مش يمنع الحفظ */
@@ -6391,7 +6420,7 @@
     if (dup && !state.forceDup) {
       showDupWarn(dup);
       try { actOp('btnSave', true, 'شيت التكرار فتح'); } catch (e) {}
-      return;
+      throw __defer('dup');
     }
     /* v10.50: السيرفر عنده نفس الجهاز؟ بنسأله قبل الحفظ وبنوريه التفاصيل */
     if (!state.forceDup && !state.editId && d.imei1) {
@@ -6399,7 +6428,7 @@
       let srv = null;
       try { srv = await serverImeiLookup(d.imei1); }
       catch (e) { try { dlog('srv_dup_fail', { m: String((e && e.message) || e).slice(0, 60) }); } catch (er) {} }
-      if (srv && srv.found) { showServerDupWarn(srv); try { actOp('btnSave', true, 'شيت تكرار السيرفر فتح'); } catch (e) {} return; }
+      if (srv && srv.found) { showServerDupWarn(srv); try { actOp('btnSave', true, 'شيت تكرار السيرفر فتح'); } catch (e) {} throw __defer('server_dup'); }
       if (!srv) { try { toast(T('dupCheckOffline'), true); } catch (e) {} }
     }
     hideDupWarn();
@@ -6461,7 +6490,7 @@
           try { actOp('btnSave', false, 'فشل تعديل التخزين'); } catch (er) {}
           try { toast(T('saveFailed'), true); } catch (er) {}
           const rb = $('#btnRetrySave'); if (rb) rb.hidden = false;
-          return;
+          throw __quietErr('storage_edit');
         }
         try { cover('edit_save', { id: upd.id, sr: upd.sr, colour: upd.colour, wasSr: cur.sr }); } catch (er) {}
         try { actOp('btnSave', true, 'اتعدّل'); } catch (er) {}
@@ -6569,7 +6598,7 @@
       const rb = $('#btnRetrySave');
       if (rb) rb.hidden = false;
       try { const o = logRead(); logCount(o.errors, 'save_storage'); logWrite(o); } catch (er) {}
-      return;
+      throw __quietErr('storage_add');
     }
     if (addOk) { try { const rb = $('#btnRetrySave'); if (rb) rb.hidden = true; } catch (e) {} }
     try { actOp('btnSave', true, 'اتحفظ: ' + (rec.name || rec.code || '')); } catch (e) {}
@@ -12174,18 +12203,38 @@
     try { if (cropState.multiSel) renderChoiceChips(cropState.multiSel); } catch (e) {}
     /* v10.523 (بند ٤٣): الصفوف الخام كانت أزرار بأرقام مكررة للحقول — بقت تحت «تفاصيل» مقفولة */
     const d = state.draft;
-    const items = [d.imei1, d.imei2, d.serial, d.barcode, d.code].filter(Boolean);
+    /* v10.662 (بلاغ تجربة الاستخدام ٠٩:٠١ · ٣٠/١٢): «تفاصيل القراءة» كانت بتطبع القيم
+       خام ورا بعضها بأزرار من غير اسم حقل ولا فاصل، فتطلع سطر واحد ملزوق
+       (357658257214886359022837214882RKGL…SM-A175F/DS) والقيمة الغلط مالهاش طريق
+       يتكشف. القاعدة: كل حقل في سطر باسمه وقيمته، واللي مش متأكد منه معلام. */
+    const items = [['lImei1', 'imei1', d.imei1], ['lImei2', 'imei2', d.imei2], ['lSerial', 'serial', d.serial],
+      ['lBarcode', 'barcode', d.barcode], ['lCode', 'code', d.code]]
+      .filter(it => String(it[2] == null ? '' : it[2]).trim());
     if (!items.length) return;
     const det = document.createElement('details');
     det.className = 'rawdet';
     const sum = document.createElement('summary');
     sum.textContent = T('rawDetails') + ' (' + num(items.length) + ')';
     det.appendChild(sum);
-    items.forEach(v => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = v;
-      det.appendChild(b);
+    items.forEach(([labKey, key, v]) => {
+      const row = document.createElement('div');
+      row.className = 'rawrow' + (((state.unsure || {})[key]) ? ' unsure' : '');
+      row.setAttribute('data-field', key);
+      const nm = document.createElement('span');
+      nm.className = 'rawname';
+      nm.textContent = T(labKey);
+      const vl = document.createElement('span');
+      vl.className = 'rawval';
+      vl.textContent = String(v);
+      row.appendChild(nm);
+      row.appendChild(vl);
+      if ((state.unsure || {})[key]) {
+        const u = document.createElement('span');
+        u.className = 'rawunsure';
+        u.textContent = T('unsure');
+        row.appendChild(u);
+      }
+      det.appendChild(row);
     });
     box.appendChild(det);
   }
@@ -24325,6 +24374,57 @@
       if (bd) bd.addEventListener('click', closeSearch);
     }
   }
+
+  /* v10.662 (بلاغ تجربة الاستخدام ١١:٥٣ · ٢٩/١٢): الحالة كانت بتتحسب مرة واحدة
+     (state.camFailShown) وبتفضل «بدون إذن» حتى بعد ما المستخدم يفتح الإذن من إعدادات
+     المتصفح ويرجع للتطبيق. نفس الشكل في صف الإشعارات. القاعدة: الحالة تتقرا من
+     الواقع عند كل رجوع للتطبيق، مش من آخر قيمة متخزنة. */
+  async function camPermRefresh(why) {
+    try {
+      if (Scanner.isActive()) return;
+      let st = '';
+      try {
+        if (navigator.permissions && navigator.permissions.query) {
+          const q = await navigator.permissions.query({ name: 'camera' });
+          st = String((q && q.state) || '');
+        }
+      } catch (e) { st = ''; }
+      const el = $('#camState');
+      const chip = el ? String(el.textContent || '') : '';
+      const was = String(state.camPermSeen || '');
+      const wasDenied = (was === 'denied') || !!state.camFailShown;
+      if (st) state.camPermSeen = st;
+      try { dlog('cam_perm_refresh', { why: String(why || ''), state: st, before: was, chip: chip }); } catch (e) {}
+      if (st !== 'granted') return;
+      state.camAllowed = true;
+      if (state.camFailShown) {
+        state.camFailShown = false;
+        try { dlog('cam_perm_granted_late', { why: String(why || '') }); } catch (e) {}
+      }
+      /* الكاميرا كانت مقفولة قبل كده ⇒ نحاول نشغّلها من نفسها بدل ما نطلب منه يدوس */
+      if (wasDenied) { const b = $('#btnStart'); if (b) { try { b.click(); } catch (e) {} } }
+    } catch (e) {}
+  }
+
+  function notifPermRefresh(why) {
+    try {
+      if (!('Notification' in window)) return;
+      const p = String(Notification.permission || '');
+      const before = String(pushState || '');
+      let next = '';
+      if (p === 'granted' && before !== 'notifOn' && before !== 'pushOk' && before !== 'pushWorking') next = 'notifOn';
+      else if (p === 'denied' && before !== 'pushDenied') next = 'pushDenied';
+      if (!next) return;
+      pushState = next;
+      paintPushState();
+      try { dlog('notif_perm_refresh', { why: String(why || ''), before: before, after: next }); } catch (e) {}
+    } catch (e) {}
+  }
+
+  try {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { camPermRefresh('visibility'); notifPermRefresh('visibility'); } });
+    window.addEventListener('focus', () => { camPermRefresh('focus'); notifPermRefresh('focus'); });
+  } catch (e) {}
 
   function paintPushState() {
     const el = $('#notifState');
