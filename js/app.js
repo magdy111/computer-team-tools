@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.624';
+  const APP_VERSION = 'v10.625';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -1149,7 +1149,9 @@
     const cands = samsungCandidates(c);
     for (let i = 0; i < cands.length; i++) if (modelFromCode(cands[i].base)) return cands[i].base;
     const nod = c.replace(/\/.*$/, '');
-    if (modelFromCode(nod)) return nod;
+    /* v10.625 (الريج ٦:٠٠): الكود المطبوع فيه `/DS` — لو الأساس معروف في الكاتالوج
+       بنرجّع الكود الكامل زي ما اتقرا، مش الأساس المقصوص. القصّ للمطابقة بس. */
+    if (modelFromCode(nod)) return (/\/.+$/.test(c) ? c : nod);
     return '';
   }
   /* أكواد ألوان سامسونج المؤكدة بس — أي كود مش هنا يفضل فاضي (مفيش تخمين) */

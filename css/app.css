@@ -3152,3 +3152,9 @@ html:not(.app-ready) .dnav,html:not(.app-ready) #sheetBody{visibility:hidden !im
    input.placeholder، وbutton.fab::after. الـpseudo-element مش بيتحسب في عدّ النصوص،
    وده اللي خلّى العدّ يقول ١ والشاشة توري ٢. النص الفاضي بقى من span.slotph بس. */
 button.fab::after{content:none !important}
+
+/* v10.625 (REG-365 / REG-366): عناصر الهيدر وعمود اللابل كانت بتقص نصها —
+   scrollWidth أكبر من clientWidth. الاتنين بيتقاسوا: صفر عنصر مقصوص. */
+.field > label{min-width:108px}
+.brand-text{overflow:visible}
+.brand-text h1{overflow:visible;text-overflow:clip}
