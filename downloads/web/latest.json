@@ -7,7 +7,7 @@
   {
    "path": "app-version.json",
    "size": 252,
-   "sha256": "6a9a63ccff405e9d60527fb584a9aa8a59fb6ee8592bef4f7863db8889289b6f"
+   "sha256": "12e1857806c90191780dd2ec163103907e219865e1dacd667052d2f5c68e5fd0"
   },
   {
    "path": "assets/patch.json",
@@ -187,7 +187,7 @@
   {
    "path": "index.html",
    "size": 46323,
-   "sha256": "87846506eb5c84bc2f5fbcea44ebd22023c3bae2f8b639e425a37120f1f89eda"
+   "sha256": "4c49b6409ea72b68fdff9e0c07872e4d05563ce4ada9564aa101cbcc38ee0c6d"
   },
   {
    "path": "js/app.js",
