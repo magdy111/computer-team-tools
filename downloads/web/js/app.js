@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.660';
+  const APP_VERSION = 'v10.661';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -11483,7 +11483,22 @@
       try {
         const __needCap = !out.fields.storage || !out.fields.ram;
         const __needMC = !out.fields.model || !out.fields.name || !out.fields.colour;
-        const L3 = (box && box.vw > 60 && box.vh > 40) ? box : out.label;
+        let L3 = (box && box.vw > 60 && box.vh > 40) ? box : out.label;
+        /* v10.661b (قياس ٩:٣٣م): التوسيع كان في fcTicketBox (مسار شاشة التيكت) —
+           والقراية بتمشي من هنا. بنوسّع نفس الصندوق في المسار ده كمان. */
+        if (L3 && L3.vw > 60 && L3.vh > 40) {
+          try {
+            const __sw = (still && (still.w || still.width)) || 0, __sh = (still && (still.h || still.height)) || 0;
+            const padX = Math.round(L3.vw * 0.10), padY = Math.round(L3.vh * 0.18);
+            const x0 = Math.max(0, L3.vx - padX), y0 = Math.max(0, L3.vy - padY);
+            const w0 = Math.max(60, Math.min((__sw || (x0 + L3.vw + padX)) - x0, L3.vw + padX * 2));
+            const h0 = Math.max(40, Math.min((__sh || (y0 + L3.vh + padY)) - y0, L3.vh + padY * 2));
+            if (w0 > L3.vw || h0 > L3.vh) {
+              try { dlog('box_expanded', { where: 'label_block', was: [Math.round(L3.vx), Math.round(L3.vy), Math.round(L3.vw), Math.round(L3.vh)], now: [Math.round(x0), Math.round(y0), Math.round(w0), Math.round(h0)] }); } catch (e) {}
+              L3 = Object.assign({}, L3, { vx: x0, vy: y0, vw: w0, vh: h0 });
+            }
+          } catch (e) {}
+        }
         if ((__needCap || __needMC) && L3 && L3.vw > 60 && L3.vh > 40) {
           const bx = Math.max(0, Math.round(L3.vx));
           const by = Math.max(0, Math.round(L3.vy));
@@ -20502,7 +20517,14 @@
         const b = String(window.__webBuild || '');
         if (b) document.documentElement.setAttribute('data-build', b);
         /* v10.632: الفحص في الخلفية بعد الجاهزية — مرة لكل بناء، ومفيش أي تفاعل */
-        setTimeout(() => { try { if (typeof selfTestRun === 'function') selfTestRun(false); } catch (e) {} }, 2500);
+        /* v10.661: تشغيل عند الطلب — ?selftest=1 بيتخطى «مرة في الجلسة» عشان الفرز يقدر يقيس. */
+        setTimeout(() => {
+          try {
+            const __force = /(?:^|[?&])selftest=1(?:&|$)/.test(String(location.search || ''));
+            if (__force) { try { dlog('selftest_forced', { vw: window.innerWidth || 0 }); } catch (e) {} }
+            if (typeof selfTestRun === 'function') selfTestRun(__force);
+          } catch (e) {}
+        }, 2500);
       } catch (e) {}
     };
     window.addEventListener('load', () => setTimeout(__reveal, 250));
@@ -20655,7 +20677,9 @@
             /* v10.640 (لوج ١٣:٣٧): إضافة size هنا خلّت ١٤ صف يتخطى على ٤٤١ — السيلف-تيست بقى
                «أخضر» وهو مش بيسأل. رجعنا لشرط المصدر/الـprobe بس: الصفوف اللي مصدرها
                بيقول @375 هي اللي بتتخطى (زي card_width_375)، والباقي بيتقاس على أي عرض. */
-            const __vw = (String(it.probe || '') + ' ' + String(it.source || '') + ' ' + String(it.surface || '')).match(/@(360|375|390|1586)/);
+            /* v10.661b (قياس ٩:٣٢م): صفوف الموبايل الـsize بتاعها في حقل `size` مش في
+               الـprobe/source — فكانت بتتقاس على ١٥٨٦ وتفشل ظلم. */
+            const __vw = (String(it.probe || '') + ' ' + String(it.source || '') + ' ' + String(it.surface || '') + ' ' + String(it.size || '')).match(/(?:@|\b)(360|375|390|1586)\b/);
             if (__vw && Math.abs((window.innerWidth || 0) - parseInt(__vw[1], 10)) > 8) {
               row.skip = true; row.why = 'viewport_' + __vw[1];
               rows.push(row); try { dlog('selftest_item', { id: row.id, state: 'skipped', got: '', want: row.want, why: row.why, injected: false }); } catch (e) {}
@@ -20698,7 +20722,17 @@
       }
       const skipped = rows.filter((r) => r.skip).length;
       const pass = rows.filter((r) => r.ok && !r.skip).length, fail = rows.filter((r) => !r.ok && !r.skip).length;
-      try { localStorage.setItem('dl.selftest.build', build); localStorage.setItem('dl.selftest.at', String(Date.now())); localStorage.setItem('dl.selftest.sum', pass + '/' + rows.length); } catch (e) {}
+      /* v10.661 (قياس ٩:٣٠م): النتيجة كانت بتتخزن من غير المقاس — فمش قابلة للحكم.
+         بنخزن معاها المقاس والبناء والـUA، وبنكتب ملخص في اللوج. */
+      try {
+        localStorage.setItem('dl.selftest.build', build);
+        localStorage.setItem('dl.selftest.at', String(Date.now()));
+        localStorage.setItem('dl.selftest.sum', pass + '/' + rows.length);
+        localStorage.setItem('dl.selftest.vw', String(window.innerWidth || 0) + 'x' + String(window.innerHeight || 0));
+        localStorage.setItem('dl.selftest.ua', String(navigator.userAgent || '').slice(0, 80));
+        localStorage.setItem('dl.selftest.fails', JSON.stringify(rows.filter((r) => !r.ok && !r.skip).map((r) => ({ id: r.id, got: r.got, want: r.want, why: r.why || '' }))));
+      } catch (e) {}
+      try { dlog('selftest_summary', { pass: pass, fail: fail, skip: skipped, vw: window.innerWidth || 0, vh: window.innerHeight || 0, build: String(build || '').slice(0, 12) }); } catch (e) {}
       try { localStorage.setItem('dl.selftest.rows', JSON.stringify(rows.map((r) => ({ id: r.id, ok: !!r.ok, got: String(r.got || ''), want: String(r.want || ''), skip: !!r.skip, why: String(r.why || '') })))); } catch (e) {}
       try { dlog('selftest_done', { build: build, pass: pass, fail: fail, skipped: skipped, total: rows.length, manifest: String(man.schema || man.version || '') }); } catch (e) {}
       try { const el = document.getElementById('stLine'); if (el) el.textContent = 'آخر فحص: ' + new Date().toLocaleString() + ' — ' + pass + ' صح · ' + fail + ' غلط'; } catch (e) {}
