@@ -322,7 +322,10 @@ def main():
         av['build'] = build_hash
         av['contentStamp'] = stamp
         av['builtAt'] = built
-        av.pop('manifestCommit', None)  # المانيفست والزيب بقوا في كوميت واحد؛ مفيش كوميت منفصل للمانيفست
+        # manifestCommit: الكوميت اللي المانيفست ده طالع منه. مستحيل يبقى كوميت المانيفست نفسه
+        # (الملف جزء من شجرة الكوميت، فبصمة الكوميت بتتحسب من الملف اللي جواه — دائرة)، فبيتسجل
+        # كوميت الكود اللي المانيفست بيوصفه. كوميت النشر نفسه بيتسجل في downloads/web/publish-log.json.
+        av['manifestCommit'] = build_hash
         with open(os.path.join(root, MANIFEST), 'w', encoding='utf-8') as f:
             json.dump(av, f, ensure_ascii=False, indent=1)
             f.write('\n')
@@ -358,6 +361,19 @@ def main():
             json.dump(wv, f, ensure_ascii=False, indent=1)
         open(os.path.join(root, 'downloads', 'web', 'latest.zip'), 'wb').write(open(zpath, 'rb').read())
         say('web-version.json', json.dumps(wv))
+        # سجل النشر: خارج الحزمة (downloads مستثنى منها)، فمفيش أي دائرة هنا
+        logp = os.path.join(root, 'downloads', 'web', 'publish-log.json')
+        log = []
+        if os.path.isfile(logp):
+            try:
+                log = json.load(open(logp))
+            except Exception:
+                log = []
+        log.append({'version': ver, 'build': build_hash, 'manifestCommit': build_hash,
+                    'sha256': zsha, 'size': zsize, 'publishedAt': built, 'message': msg})
+        with open(logp, 'w', encoding='utf-8') as f:
+            json.dump(log[-200:], f, ensure_ascii=False, indent=1)
+        gh.put('downloads/web/publish-log.json', logp) if gh else None
 
         # ٦) كوميت واحد للمانيفست + الزيب + web-version.json
         if gh:
