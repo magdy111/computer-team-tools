@@ -6167,6 +6167,23 @@
         return;
       }
     } catch (e) {}
+    /* v10.657 (بلاغ ٦:٤٣م): حقل كان له قيمة محفوظة وبقى فاضي = فقدان بيانات.
+       الحفظ يترفض ويقول أنهي حقل، بدل ما يكتب سجل ناقص. */
+    try {
+      if (state.editId) {
+        const __cur2 = (state.devices || []).find((x) => String(x.id) === String(state.editId)) || null;
+        if (__cur2) {
+          const __lost = ['imei1', 'imei2', 'serial', 'code', 'name', 'barcode'].filter((k) =>
+            String(__cur2[k] || '').trim() && !String((state.draft || {})[k] || '').trim());
+          if (__lost.length) {
+            try { dlog('save_refused', { why: 'field_wiped', fields: __lost.join(',') }); } catch (e) {}
+            toast(T('saveFieldLost') + ' ' + __lost.join(' · '), true);
+            try { actOp('btnSave', false, 'حقل اتمسح — الحفظ مرفوض'); } catch (e) {}
+            return;
+          }
+        }
+      }
+    } catch (e) {}
     if (saveBusy) return;                 /* v10.71: قفل على مستوى الدالة — دوسة واحدة بس */
     saveBusy = true;
     const __saveT0 = Date.now();
@@ -6177,7 +6194,7 @@
     const saveBtn0 = $('#btnSave');
     if (saveBtn0) { saveBtn0.disabled = true; saveBtn0.classList.add('busy'); }
     /* v10.344: أي خطأ غير متوقع في الحفظ يبان للمستخدم — ممنوع الحفظ الصامت */
-    try { await saveDeviceInner(); __saveResult = 'ok'; }
+    try { await saveDeviceInner(); __saveResult = 'ok'; state.savedLock = true; try { dlog('saved_lock_on', {}); } catch (e) {} }
     catch (e) {
       try { dlog('save_throw', { m: String((e && e.message) || e).slice(0, 80) }); } catch (er) {}
       try { actOp('btnSave', false, 'خطأ: ' + String((e && e.message) || e).slice(0, 50)); } catch (er) {}
@@ -8025,7 +8042,11 @@
       Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); const v = el ? String(el.value || '').trim() : ''; if (v) __carried[k] = v.slice(0, 24); });
       const __n = Object.keys(__carried).length;
       const __edit = String(state.editId || '');
-      if (__edit) { try { state.editId = ''; } catch (e) {} }
+      /* v10.657: لو لسه محصل حفظ، القراية الجديدة دي تلقائية — مايحقش تمسح وضع التعديل
+         (كانت بتخلي الحفظ اللي بعدها ينشئ سجل جديد بدل ما يعدّل). */
+      if (__edit && state.savedLock) { try { dlog('edit_kept_after_save', { editId: __edit.slice(0, 10) }); } catch (e) {} }
+      else if (__edit) { try { state.editId = ''; } catch (e) {} }
+      try { if (!state.savedLock) state.savedLock = false; } catch (e) {}
       dlog('crop_open_values', { carried: __n > 0, n: __n, keys: Object.keys(__carried), editIdWas: __edit || '', why: 'pick' });
     } catch (e) {}
     try { state.imgRead = false; } catch (e) {}
@@ -12296,6 +12317,13 @@
           readFailLog(why, { img: [img.naturalWidth || 0, img.naturalHeight || 0], box: [Math.round(sel.w), Math.round(sel.h)], ms: Date.now() - __cropT0, err: ocrErr, path: 'region' });
           /* v10.638 (أمر مجدي ١١:٢٠): سكان بدوسة واحدة — المنطقة فشلت ⇒
              بنجرّب الصورة كاملة تلقائيًا بدل ما نطلب من المستخدم يدوس تاني. */
+          if (state.savedLock) {
+            /* v10.657 (بلاغ فقدان بيانات ٦:٤٣م): بعد حفظ ناجح ممنوع قراية تلقائية
+               تانية تكتب فوق الخانات — كانت بتمسح IMEI2 والكود واللون. */
+            try { dlog('auto_whole_skipped', { why: 'saved_lock' }); } catch (e) {}
+            try { showCropFail(true); } catch (e) {}
+            return;
+          }
           if (!window.__autoWholeTried) {
             window.__autoWholeTried = true;
             try { dlog('auto_whole_fallback', { why: why }); } catch (e) {}
