@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.641';
+  const APP_VERSION = 'v10.642';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4397,6 +4397,9 @@
         const inp = f.querySelector('input');
         const empty = !String((inp && inp.value) || '').trim();
         const ab = f.querySelector('.fab');
+        /* v10.642 (لوج ١٣:٤٥): ١٣ زرار «صوّر» لـ٨ خانات — الزرار بيتضاف أكتر من مرة.
+           القاعدة: واحد بس لكل خانة، والزيادة بتتشال. */
+        try { const __all = f.querySelectorAll('.fshoot'); for (let __i = 1; __i < __all.length; __i++) __all[__i].remove(); } catch (e) {}
         const sg = f.querySelector('.fshoot');
         const isAbsent = srcOf(k) === 'absent';
         if (ab) { ab.hidden = isAbsent; ab.classList.toggle('on', isAbsent); }
@@ -24050,6 +24053,9 @@
      «لم يُقرأ بعد» تحت). دلوقتي الاتنين بيقروا من الدالة دي بالحالة نفسها. */
   let emptyMode = 'idle';
   /* v10.609: «مش موجود» عنصر حقيقي له أبعاد (كان الـplaceholder الأصلي ٠×٠ في القياس) */
+  /* v10.642 (لوج ١٣:٤٥): النص ده كان ثابت عربي، فبيظهر «مش موجود» في الواجهة الإنجليزية.
+     بقى يقرا من القاموس — ولو المفتاح مش موجود يرجع للعربي. */
+  function slotPhText() { try { const t = T('absentPh'); return (t && t !== 'absentPh') ? t : 'مش موجود'; } catch (e) { return 'مش موجود'; } }
   const SLOT_PH_TXT = 'مش موجود';
   function paintSlotPh() {
     try {
@@ -24104,7 +24110,7 @@
     }
     /* v10.609 (بلاغ مجدي ١٠:٣٧): كان الخانة الفاضية بتوري «128|8» و«Titanium Black»
        — داتا مش موجودة على الشاشة. الحالة الهادية بقت «مش موجود» بس. */
-    return SLOT_PH_TXT;
+    return slotPhText();
   }
   /* الخانات اللي بيتطبق عليها «بيقرا…» — لو القراية على خانة واحدة بس، دي هي */
   function markReadingFields(on, keys) {

@@ -3276,3 +3276,24 @@ html[lang="en"] .field > label{width:127px !important;max-width:127px !important
     width:44px !important;min-width:44px !important;height:44px !important;min-height:44px !important}
   .zoommark{min-height:44px !important;height:44px !important;min-width:44px !important;min-width:44px !important}
 }
+
+/* ===== v10.642 (لوج ١٣:٤٥ — الهيدر في ٦٤٠): العلامة اتسحقت لعرض ٠، والـchip خرج ٨px،
+   وزرار البحث ٤٤ غطّى العنوان. القاعدة: العلامة ليها أرضية، والـchip بيتقصّر، ومفيش خروج. */
+@media (max-width:480px){
+  .topbar{overflow:hidden !important;max-width:100vw !important;gap:6px !important}
+  /* الـchip مالوش مكان في صف الـ٤٤px: بيطلع بره الشاشة ويسحب العلامة لعرض ٠.
+     على العروض الضيقة بيتشال من الهيدر — الحالة نفسها ظاهرة في صف العدّادات. */
+  .topbar #syncChip{display:none !important}
+  /* progBadge كمان: ٥٠px بتطلع بره الشمال (left:-16) وتدفع الصف ٢٨px.
+     الحالة بتظهر في شريط التقدّم جوه الشاشة، مش لازم في الهيدر. */
+  .topbar #progBadge{display:none !important}
+  .topbar .brand{flex:1 1 auto !important;min-width:88px !important;overflow:hidden !important}
+  .topbar .brand-text{min-width:0 !important;overflow:hidden !important}
+  .topbar .brand-text h1,#appTitle{white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;min-width:0 !important}
+  .topbar #syncChip{max-width:64px !important;overflow:hidden !important;text-overflow:ellipsis !important;flex:0 0 auto !important}
+  .topbar .topactions{flex:0 0 auto !important;margin-inline-start:auto !important}
+}
+@media (max-width:400px){
+  .topbar #syncChip{max-width:52px !important;font-size:10px !important;padding:0 4px !important}
+  .topbar .brand{min-width:88px !important}
+}

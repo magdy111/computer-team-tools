@@ -1,9 +1,8 @@
 {
- "version": "v10.641",
- "sha256": "9994146f0d511c983e8b94d40eec677808a22acb72f60a621f1e374000fe27b7",
- "size": 6905277,
+ "version": "v10.642",
+ "sha256": "a8b99d7da25ebc4f62d01084940d69e7c84eebc9638ff555e2d9f18c47359c36",
+ "size": 6905853,
  "zip": "latest.zip",
- "build": "b879a7d2c23a59faca9874d49f24227c6dbcc4ea",
- "contentStamp": "d38efda",
- "builtAt": "2026-12-30T11:45:01Z"
+ "build": "44bdf6e",
+ "builtAt": "2026-12-30T11:49:08Z"
 }
