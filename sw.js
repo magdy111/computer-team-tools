@@ -1,5 +1,5 @@
 /* أوفلاين: تخزين التطبيق كامل على الجهاز بعد أول فتح */
-const CACHE = 'imei-log-v738';
+const CACHE = 'imei-log-v739';
 const VER = CACHE.replace(/^imei-log-/, '');
 /* v10.523r: كاش محرك الـOCR منفصل وغير مُصدَّر — كان بيتشال مع كل تحديث نسخة،
    فكل تحديث كان بيكلّف المستخدم ٨.٢ ميجا تانية على باقة محدودة. */
@@ -64,18 +64,11 @@ const ASSETS_RAW = [
 const ASSETS = ASSETS_RAW.map((u) => /\.(js|css)$/i.test(u) ? u + '?v=' + VER : u);
 
 
-/* v10.654 (لوج مجدي ٥:٥٩م: «Script .../sw.js load failed» على iOS):
-   الـinstall كان ممكن يفشل كله فيسيب الجهاز على كاش نص-مكسور وصفحة فاضية.
-   القاعدة الجديدة: الـinstall عمره ما يرمي — كل أصل بيتحمّل لوحده، والـskipWaiting
-   بيحصل مهما كانت النتيجة. */
 self.addEventListener('install', (e) => {
-  e.waitUntil((async () => {
-    try {
-      const c = await caches.open(CACHE);
-      await Promise.allSettled(ASSETS.map((u) => c.add(u)));
-    } catch (err) { /* مفيش كاش؟ الصفحة تشتغل من الشبكة */ }
-    try { await self.skipWaiting(); } catch (err) {}
-  })());
+  e.waitUntil(
+    caches.open(CACHE).then(c => Promise.all(ASSETS.map((u) => c.add(u).catch(() => null))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('message', (e) => {
@@ -83,13 +76,10 @@ self.addEventListener('message', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil((async () => {
-    try {
-      const keys = await caches.keys();
-      await Promise.allSettled(keys.filter((k) => k !== CACHE && k !== ENGINE_CACHE).map((k) => caches.delete(k)));
-    } catch (err) {}
-    try { await self.clients.claim(); } catch (err) {}
-  })());
+  e.waitUntil(
+    caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== ENGINE_CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener('fetch', (e) => {
@@ -104,29 +94,14 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
-  /* v10.654: الصفحة عمرها ما تفضل فاضية — شبكة، بعدين كاش، وبعدين صفحة إعادة تحميل.
-     قبل كده لو الكاش ناقص والشبكة فشلت، الرد كان undefined = شاشة بيضا. */
   if (req.mode === 'navigate') {
-    e.respondWith((async () => {
-      try {
-        const res = await fetch(req, { cache: 'no-store' });
-        if (res && res.ok) {
-          try { const c = await caches.open(CACHE); await c.put('./index.html', res.clone()); } catch (err) {}
-        }
+    e.respondWith(
+      fetch(req, { cache: 'reload' }).then(res => {
+        const copy = res.clone();
+        caches.open(CACHE).then(c => c.put('./index.html', copy)).catch(() => {});
         return res;
-      } catch (err) {
-        try { const hit = await caches.match('./index.html'); if (hit) return hit; } catch (err2) {}
-        try { const root = await caches.match('./'); if (root) return root; } catch (err2) {}
-        return new Response(
-          '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
-          '<body style="background:#0b1015;color:#e8eef4;font-family:system-ui;padding:24px;text-align:center">' +
-          '<p style="font-size:16px;line-height:1.7">التطبيق مش قادر يحمّل دلوقتي.<br>اتأكد من النت وجرّب تاني.</p>' +
-          '<button onclick="location.reload()" style="margin-top:12px;padding:12px 20px;border-radius:12px;border:0;background:#3dc864;color:#04120a;font-weight:700;font-size:15px">إعادة المحاولة</button>' +
-          '</body>',
-          { headers: { 'content-type': 'text/html; charset=utf-8' } }
-        );
-      }
-    })());
+      }).catch(() => caches.match('./index.html').then(r => r || caches.match('./')))
+    );
     return;
   }
 

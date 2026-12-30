@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.655';
+  const APP_VERSION = 'v10.656';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -13925,18 +13925,7 @@
       }
     }
     if (!swReg) return;
-    /* v10.654 (لوج مجدي ٥:٥٩م): `swReg.update()` بترجّع promise، وtry/catch مابيمسكهاش.
-       الرفض كان بيطلع `exception … sw.js load failed kind:"promise"` في اللوج.
-       بنمسك الـpromise نفسه، ونعيد مرة واحدة، والمرة التانية تتسجل من غير ما ترمي. */
-    try {
-      const __u = swReg.update();
-      if (__u && typeof __u.catch === 'function') {
-        __u.catch(() => {
-          try { dlog('sw_update_fail', { try: 1 }); } catch (e) {}
-          try { const __u2 = swReg.update(); if (__u2 && __u2.catch) __u2.catch(() => { try { dlog('sw_update_fail', { try: 2 }); } catch (e2) {} }); } catch (e2) {}
-        });
-      }
-    } catch (e) {}
+    try { swReg.update(); } catch (e) {}
     swReg.addEventListener('updatefound', () => {
       const nw = swReg.installing;
       if (!nw) return;
