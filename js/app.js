@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.649';
+  const APP_VERSION = 'v10.650';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -3837,12 +3837,12 @@
     /* v10.432: شرائح الاختيار نفسها بلونها الحقيقي */
     el.innerHTML = list.map(c => {
       const hx = colourHex(c);
+      let __on = false;
+      try { __on = colourCanon(c) === colourCanon(cur) || String(c).trim() === cur; } catch (e) { __on = String(c).trim() === cur; }
       const st = hx ? colourChipStyle(hx) : '';
       /* v10.649 (بلاغ ٤:٢٤): اللون المحفوظ عربي ('أسود') والقايمة إنجليزي ('Black')،
          فالمقارنة الحرفية كانت بتفشل ومفيش شيبس بيبان عليه إنه المختار — المستخدم يدوس
          على نفس اللون وميحصلش حاجة. المقارنة بقت قانونية. */
-      let __on = false;
-      try { __on = colourCanon(c) === colourCanon(cur) || String(c).trim() === cur; } catch (e) { __on = String(c).trim() === cur; }
       return '<button type="button" class="' + (__on ? 'on' : '') + (hx ? ' cbtn' : '') + '"' + (st ? ' style="' + st + '"' : '') + ' data-col="' + esc(c) + '">' + esc(c) + '</button>';
     }).join('');
     el.hidden = !list.length;
@@ -5628,7 +5628,9 @@
     const keys = [normNum(d.imei1), normNum(d.imei2), normNum(d.serial)].filter(Boolean);
     if (!keys.length) return null;
     return (state.devices || []).find(x => {
-      if (state.editId && x.id === state.editId) return false;
+      /* v10.650 (بلاغ ٤:٣٩): المقارنة الحرفية كانت بتفشل لو نوع الـid مختلف (نص/رقم)،
+         فالسجل يتقارن بنفسه ويطلع تحذير «متسجل قبل كده» في وضع التعديل. */
+      if (state.editId && String(x.id) === String(state.editId)) return false;
       const other = [normNum(x.imei1), normNum(x.imei2), normNum(x.serial)].filter(Boolean);
       return other.some(k => keys.indexOf(k) >= 0);
     }) || null;
@@ -6118,6 +6120,22 @@
         return;
       }
       if (__editing) { try { dlog('save_edit_allowed', { editId: String(state.editId || state.editingId || '').slice(0, 12), imgRead: state.imgRead === true }); } catch (e) {} }
+    } catch (e) {}
+    /* v10.650 (بلاغ ٤:٤٥): سجل من غير IMEI1 = مش جهاز، وبيلوّث بيانات الإدارة.
+       IMEI1 إلزامي — الحفظ يتوقف ويقول السبب بدل ما يكتب سجل ناقص. */
+    try {
+      const __i1 = String((state.draft || {}).imei1 || '').replace(/\D/g, '');
+      const __ed2 = !!(state.editId || state.editingId || state.editRecord);
+      const __cur = __ed2 ? ((state.devices || []).find((x) => String(x.id) === String(state.editId)) || {}) : {};
+      const __hasStored = String(__cur.imei1 || '').replace(/\D/g, '').length >= 14;
+      if ((__i1.length < 14 || !luhn(__i1)) && !__hasStored) {
+        try { dlog('save_refused', { why: 'imei1_required', len: __i1.length, editing: __ed2 }); } catch (e) {}
+        toast(T('imeiRequired'), true);
+        try { markUnsure('imei1', 'required'); } catch (e) {}
+        try { const el = $('#fImei1'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } } catch (e) {}
+        try { actOp('btnSave', false, 'IMEI1 مطلوب'); } catch (e) {}
+        return;
+      }
     } catch (e) {}
     /* v10.549 (شرط القبول ٢٩/١٢): ممنوع «حفظ ناجح بصفر حقول». السجل الفاضي مش سجل،
        وإحنا كنا بنحفظه وبنكتب ok. لو مفيش ولا قيمة، الحفظ يرفض ويقول السبب،
@@ -6723,6 +6741,8 @@
       (d.serial ? '<span class="pill mono" dir="ltr"><i class="lbl">SN</i>' + esc(d.serial) + '</span>' : '') +
       (d.code ? '<span class="pill mono" dir="ltr">' + esc(d.code) + '</span>' : '') +
       (d.dup ? '<span class="pill dup">' + esc(T('dupBadge')) + '</span>' : '') +
+      ((d.pushError && !d.dup) ? '<span class="pill badpush">' + esc(T('notPushed')) + ' · ' + esc(pushReasonText(d.pushError)) + '</span>' : '') +
+      (d.hold ? '<span class="pill hold">' + esc(T('pushOnHold')) + '</span>' : '') +
       (d.modelStatus === 'new' ? '<span class="pill newm">' + esc(T('mdlNew')) + '</span>' : '') +
       (d.modelStatus === 'unset' ? '<span class="pill unsetm">' + esc(T('mdlUnset')) + '</span>' : '') +
       (d.modelStatus === 'new' && isOwnerNow() ? '<button type="button" class="pill appr" data-approve-model="' + esc(d.name || '') + '">' + esc(T('mdlApprove')) + '</button>' : '') +
@@ -6732,6 +6752,16 @@
       '<div class="ik' + (d.imei2 ? '' : ' empty') + '"><span>IMEI 2</span><b dir="ltr">' + esc(d.imei2 || T('imeiEmpty')) + '</b></div>' +
       '</div>' +
       '</div>';
+  }
+
+  /* v10.650: سبب رفض الرفع بكلام المستخدم بدل كود السيرفر */
+  function pushReasonText(code) {
+    const c = String(code || '').toLowerCase();
+    if (c.indexOf('duplicate_imei') >= 0) return T('whyDupImei');
+    if (c.indexOf('duplicate') >= 0) return T('whyDup');
+    if (c.indexOf('unauth') >= 0 || c === '401' || c.indexOf('token') >= 0) return T('whyAuth');
+    if (c.indexOf('offline') >= 0 || c.indexOf('failed to fetch') >= 0) return T('whyNet');
+    return String(code || '').slice(0, 40) || T('whyUnknown');
   }
 
   function esc(s) {
@@ -14464,11 +14494,19 @@
                يفضل «مستني رفع» ومحدش يعرف ليه. دلوقتي: يتعلّم «مكرر»، يخرج من الطابور،
                ويبان في اللستة بعلامة. */
             if (__r.indexOf('duplicate_imei') >= 0) { d.dup = true; d.dirty = false; }
+            /* v10.650 (بلاغ ٤:٤٤): رفض متكرر بصمت = المستخدم فاكر السجل محفوظ. بعد ٥ محاولات
+               السجل بيتوقف عن المحاولة ويستنى تدخّل، ويتقاله صريح في اللستة. */
+            d.pushAttempts = (Number(d.pushAttempts) || 0) + 1;
+            if (d.pushAttempts >= 5 && d.dirty) { d.hold = true; d.dirty = false; }
             try { await DB.update(d); } catch (e) {}
           }
         } catch (e) {}
         try { dlog('push_not_accepted', { n: badIds.size, why: __why || null }); } catch (e) {}
-        try { dlog('push_result', { n: batch.length, accepted: out.accepted || 0, rejected: badIds.size, dup: dups.size, http: out.http || null, why: __why || null }); } catch (e) {}
+        try {
+          const __rmap = {};
+          (out.reasons ? Object.keys(out.reasons) : []).slice(0, 6).forEach((k) => { __rmap[String(k).slice(0, 10)] = String(out.reasons[k]).slice(0, 30); });
+          dlog('push_result', { n: batch.length, accepted: out.accepted || 0, rejected: badIds.size, dup: dups.size, http: out.http || null, why: __why || null, reasons: __rmap });
+        } catch (e) {}
         try { toast(T('pushRejected'), true); } catch (e) {}
       } else {
         try { dlog('push_result', { n: batch.length, accepted: out.accepted || 0, rejected: 0, dup: dups.size, http: out.http || null, why: null }); } catch (e) {}

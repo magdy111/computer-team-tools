@@ -3398,3 +3398,8 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
 
 /* v10.649: شارة «مكرر» للسجل اللي السيرفر رفضه بـduplicate_imei */
 .pill.dup{background:rgba(255,138,138,.14);border-color:rgba(255,138,138,.5);color:#FF8A8A}
+
+/* v10.650 — بيانات فقط: شارات حالة الرفع */
+.pill.dup{background:rgba(255,138,138,.14);border-color:rgba(255,138,138,.5);color:#FF8A8A}
+.pill.badpush{background:rgba(255,138,138,.14);border-color:rgba(255,138,138,.5);color:#FF8A8A}
+.pill.hold{background:rgba(255,196,0,.14);border-color:rgba(255,196,0,.45);color:#FFD86B}
