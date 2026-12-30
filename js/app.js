@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.658';
+  const APP_VERSION = 'v10.659';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -14259,6 +14259,9 @@
       const wb = String(window.__webBuild || localStorage.getItem('dl.webBuild') || '');
       if (wb) h['x-web-build'] = wb;
     } catch (e) {}
+    /* v10.659 (بلاغ ٨:٤٣م): السيرفر مش عارف نسخة أي حد — `x-app-version` مكانش بيتبعت
+       خالص (٢ صف بس في device_versions). بيتبعت في كل نداء من هنا. */
+    try { h['x-app-version'] = String(APP_VERSION || '').replace(/^v/i, ''); } catch (e) {}
     try { const did = deviceId(); if (did) h['x-device-id'] = did; } catch (e) {}
     const t = deviceToken();
     if (t) h['x-member-token'] = t;
@@ -14350,6 +14353,15 @@
     try { const d = await res.json(); code = (d && (d.error || d.code)) || ''; } catch (e) {}
     const err = new Error(String(res.status) + (code ? ':' + code : ''));
     err.status = res.status; err.code = code; err.where = where || 'http';
+    /* v10.659 (بلاغ ٨:٤٣م): التوكن بيضيع من المتصفح فالطلب يمشي من غيره والسيرفر يرد
+       member_token_required — والعضو يقعد شايع ٤٠٣ في السكوت. دلوقتي: شاشة الربط تاني. */
+    try {
+      const __c = String(code || '').toLowerCase();
+      if (res.status === 403 && (__c.indexOf('member_token') >= 0 || __c.indexOf('token_required') >= 0 || __c === 'unauthorized')) {
+        try { dlog('auth_required', { where: String(where || '').slice(0, 20), code: __c.slice(0, 30) }); } catch (e) {}
+        try { openDevicePinSheet(); } catch (e) {}
+      }
+    } catch (e) {}
     return err;
   }
 
