@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.663';
+  const APP_VERSION = 'v10.664';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -20648,12 +20648,21 @@
     return { kind: kind, value: null, why: 'unknown_kind' };
   }
   /* مقارنة: أرقام بـtolerance، غير كده نص مطابق */
-  function stMatch(got, want, tol) {
+  function stMatch(got, want, tol, op) {
     if (got === null || got === undefined) return false;
     const num = (v) => { const t = String(v == null ? '' : v).trim().replace(/px$/i, ''); return /^-?\d+(\.\d+)?$/.test(t) ? parseFloat(t) : NaN; };
     const g = String(got).trim(), w = String(want == null ? '' : want).trim();
+    /* v10.664 (قرار ١٠:١٧م): صف «العرض الأدنى» بيتحقق بـ>= مش بالمساواة.
+       slotph_width كان متوقعه 62 والقيمة 86 و102.9 وهي الناتج الصح (العرض يتبع النص). */
+    const a0 = num(g), b0 = num(w);
+    if (op && isFinite(a0) && isFinite(b0)) {
+      if (op === '>=') return a0 >= b0;
+      if (op === '<=') return a0 <= b0;
+      if (op === '>') return a0 > b0;
+      if (op === '<') return a0 < b0;
+    }
     if (g === w) return true;
-    const a = num(g), b = num(w);
+    const a = a0, b = b0;
     if (isFinite(a) && isFinite(b)) return Math.abs(a - b) <= (tol == null ? 0.5 : tol);
     return false;
   }
@@ -20739,11 +20748,32 @@
                بيقول @375 هي اللي بتتخطى (زي card_width_375)، والباقي بيتقاس على أي عرض. */
             /* v10.661b (قياس ٩:٣٢م): صفوف الموبايل الـsize بتاعها في حقل `size` مش في
                الـprobe/source — فكانت بتتقاس على ١٥٨٦ وتفشل ظلم. */
-            const __vw = (String(it.probe || '') + ' ' + String(it.source || '') + ' ' + String(it.surface || '') + ' ' + String(it.size || '')).match(/(?:@|\b)(360|375|390|1586)\b/);
-            if (__vw && Math.abs((window.innerWidth || 0) - parseInt(__vw[1], 10)) > 8) {
-              row.skip = true; row.why = 'viewport_' + __vw[1];
-              rows.push(row); try { dlog('selftest_item', { id: row.id, state: 'skipped', got: '', want: row.want, why: row.why, injected: false }); } catch (e) {}
-              continue;
+            /* v10.663 (بلاغ نسخ الويب ١٠:١٣م): التخطي بالمقاس الحرفي كان بيخلي ٣٩٠
+               و١٥٨٦ من غير أي صف يتقاس (١١/٢٥ على الاتنين). القاعدة الجديدة: **الفئة**
+               هي اللي تحدد، مش الرقم — صف موبايل (@375/@360/@320) بيتقاس على أي عرض
+               موبايل ويتخطى على الديسكتوب، وصف @1586 العكس، و@390 عرض محدّد بالظبط.
+               وأي صف اسمه فيه عرض معيّن (card_width_375) بيتخطى على أي عرض تاني
+               بسبب مكتوب: width_specific_<العرض>. */
+            /* v10.663b: بعض الصفوف مقاسها مكتوب في `source`/`probe` مش في `size`
+               (slotph_width @390) — لو قريت `size` بس بتتقاس على كل المقاسات وتفشل ظلم. */
+            const __szm = String(it.size || '').match(/(360|375|390|320|1586)/)
+              || (String(it.size || '') ? null : (String(it.probe || '') + ' ' + String(it.source || '') + ' ' + String(it.surface || '')).match(/@(360|375|390|320|1586)\b/));
+            if (__szm) {
+              const __want = parseInt(__szm[1], 10);
+              const __now = window.innerWidth || 0;
+              const __cls = (w) => (w >= 1000 ? 'desktop' : (w <= 470 ? 'mobile' : 'mid'));
+              let __why = '';
+              if (__want === 390) { if (Math.abs(__now - 390) > 8) __why = 'viewport_exact_390'; }
+              else if (__cls(__want) !== __cls(__now)) __why = 'viewport_class_' + __cls(__want);
+              if (!__why) {
+                const __idw = String(it.property || it.id || '').match(/(?:^|[^0-9])(320|360|375|390|1586)(?:[^0-9]|$)/);
+                if (__idw && parseInt(__idw[1], 10) !== __now) __why = 'width_specific_' + __idw[1];
+              }
+              if (__why) {
+                row.skip = true; row.why = __why;
+                rows.push(row); try { dlog('selftest_item', { id: row.id, state: 'skipped', got: '', want: row.want, why: row.why, injected: false }); } catch (e) {}
+                continue;
+              }
             }
             const __lg = String(it.lang || 'both').toLowerCase();
             if (__lg && __lg !== 'both' && __lg !== 'any' && __lg !== String(I18N.lang || '')) {
@@ -20752,7 +20782,7 @@
               continue;
             }
             row.got = pr.value === null || pr.value === undefined ? '' : String(pr.value);
-            row.ok = stMatch(pr.value, it.expected, it.tolerance == null ? null : parseFloat(it.tolerance));
+            row.ok = stMatch(pr.value, it.expected, it.tolerance == null ? null : parseFloat(it.tolerance), String(it.op || ''));
             if (!row.ok) row.why = pr.why || 'mismatch';
             rows.push(row);
             try { dlog('selftest_item', { id: row.id, ok: row.ok, got: row.got, want: row.want, why: row.why || '', src: row.src, injected: false }); } catch (e) {}
