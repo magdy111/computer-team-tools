@@ -29,7 +29,10 @@
    "tolerance": "0",
    "source": "توقيع 617 (ledger 11:29م): .topbar 56 على 375/390/360",
    "size": "@375",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "mobile"
+   ]
   },
   {
    "property": "row_height",
@@ -39,7 +42,10 @@
    "tolerance": "0",
    "source": "توقيع 617: صف .field 56",
    "size": "@375",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "mobile"
+   ]
   },
   {
    "property": "card_width_375",
@@ -49,7 +55,11 @@
    "tolerance": "0",
    "source": "توقيع 617: كارت 343 @375",
    "size": "@375",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "mobile"
+   ],
+   "width": 375
   },
   {
    "property": "card_radius",
@@ -59,7 +69,10 @@
    "tolerance": "0",
    "source": "توقيع 617: radius 12",
    "size": "@375",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "mobile"
+   ]
   },
   {
    "property": "slotph_count",
@@ -69,7 +82,10 @@
    "tolerance": "0",
    "source": "REG-292أ: عنصر واحد لكل صف × 8 صفوف",
    "size": "@375",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "slotph_per_row",
@@ -79,7 +95,10 @@
    "tolerance": "0",
    "source": "REG-292أ: 8 عناصر على 8 صفوف = واحد لكل صف",
    "size": "@375",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "slotph_width",
@@ -90,7 +109,10 @@
    "source": "قرار ٣٠/١٢: العرض الأدنى ٦٢px والنص مايتقصش — العرض يتبع النص (القياس: 86px@320 · 102.9px@390 عربي) — v10.664 (قرار ١٠:١٧م): الفحص بقى «حد أدنى >= ٦٢» مش مساواة، لأن العرض بيتبع النص (٨٦ على ٣٢٠ · ١٠٢٫٩ على ٣٩٠). الـCSS ما اتغيّرش.",
    "size": "@375",
    "lang": "both",
-   "op": ">="
+   "op": ">=",
+   "surfaces": [
+    "mobile"
+   ]
   },
   {
    "property": "slotph_height",
@@ -100,7 +122,10 @@
    "tolerance": "1",
    "source": "توقيع 617 + قراية 630",
    "size": "@375",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "slotph_font",
@@ -110,7 +135,10 @@
    "tolerance": "0",
    "source": "توقيع 617 + قراية 630",
    "size": "@375",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "counter_font",
@@ -120,7 +148,10 @@
    "tolerance": "0",
    "source": "REG-296: العدّاد 12px (كان 10px على 610)",
    "size": "@375",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "counter_in_header",
@@ -130,7 +161,10 @@
    "tolerance": "0",
    "source": "REG-296: العدّاد جوّه الهيدر — التصحيح: الهيدر كلاس .topbar ومفيش #topbar",
    "size": "any",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "no_fake_values",
@@ -140,7 +174,10 @@
    "tolerance": "0",
    "source": "REG-*: صفر قيمة وهمية — الحقول فاضية قبل أي قراية",
    "size": "any",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "no_fake_code",
@@ -150,7 +187,10 @@
    "tolerance": "0",
    "source": "نفس البند: خانة الكود فاضية قبل القراية",
    "size": "any",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "default_lang_ar",
@@ -160,7 +200,10 @@
    "tolerance": "0",
    "source": "قراية 630: الافتراضي عربي بعد مسح imeilog.lang",
    "size": "any",
-   "lang": "ar"
+   "lang": "ar",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "ready_flag",
@@ -170,7 +213,10 @@
    "tolerance": "0",
    "source": "REG-302: htmlClass = sections-form touch app-ready بعد الجاهزية",
    "size": "any",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "ph_name_empty",
@@ -180,7 +226,10 @@
    "tolerance": "0",
    "source": "REG-292أ: placeholder فاضي في الحالة المستقرة (عربي وإنجليزي) — قراية 630",
    "size": "any",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "ph_imei1_empty",
@@ -190,7 +239,10 @@
    "tolerance": "0",
    "source": "REG-292أ — قراية 630",
    "size": "any",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "ph_imei2_empty",
@@ -200,7 +252,10 @@
    "tolerance": "0",
    "source": "REG-292أ — قراية 630",
    "size": "any",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "ph_serial_empty",
@@ -210,7 +265,10 @@
    "tolerance": "0",
    "source": "REG-292أ — قراية 630",
    "size": "any",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "ph_code_empty",
@@ -220,7 +278,10 @@
    "tolerance": "0",
    "source": "REG-292أ — قراية 630",
    "size": "any",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "ph_colour_empty",
@@ -230,7 +291,10 @@
    "tolerance": "0",
    "source": "REG-292أ — قراية 630 (كان بيبقى «مش موجود» في النافذة)",
    "size": "any",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "slotph_stable_series",
@@ -241,7 +305,10 @@
    "source": "REG-292أ: عدد العناصر المرسومة ثابت 8 في كل عينة من 0ms لـ3000ms — أي عينة تختلف = وميض",
    "size": "@375",
    "lang": "both",
-   "deferred_as": "skipped"
+   "deferred_as": "skipped",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "ph_stable_series",
@@ -251,7 +318,10 @@
    "tolerance": "0",
    "source": "REG-292أ: عدد الـplaceholders المليانة لازم يفضل 0 في كل عينة؛ القاعدة المركّبة: ممنوع ph>0 و drawn>0 في نفس العينة (وميض التكرار 1.1–2.7ث المقاس على 630)",
    "size": "any",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "no_overlap_title",
@@ -261,7 +331,10 @@
    "tolerance": "0",
    "source": "m13 (مراجعة ١٠:٢٧): «DeviceLo» مقصوص لأن الزرار بيركب على العنوان — القياس: تقاطع مستطيل #appTitle مع أي عنصر تفاعلي = صفر",
    "size": "@375",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "any"
+   ]
   },
   {
    "property": "counter_in_viewport",
@@ -271,7 +344,10 @@
    "tolerance": "0",
    "source": "m03 (مراجعة ١٠:٢٧): طرف العدّاد ٣٨١ على ٣٧٥ = ٦px بره الشاشة — القياس: بكسلات خارج الشاشة = صفر",
    "size": "@375",
-   "lang": "both"
+   "lang": "both",
+   "surfaces": [
+    "any"
+   ]
   }
  ],
  "languages": [

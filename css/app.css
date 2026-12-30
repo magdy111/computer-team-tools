@@ -3457,6 +3457,15 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
 
 /* ===== v10.665 (m03): على ٣٢٠ العدّاد كان بيطلع ٣٤px بره الشاشة — البراند مش بيتقلّص
    فبيدفع الشارة. الحل: البراند يتقلّص والشارة تفضل جوّه الشاشة (مفيش دفع). ===== */
+/* v10.666 (الـ٣px العربي على ٣٧٥): الصف بيفيض ٢٫٥px فالشارة بتخرج شوية بره الـpadding.
+   الحل: البراند وعنوانه يتقلّصوا بدل ما يدفعوا الشارة — مفيش تعويض. */
+@media (max-width:480px){
+  .topbar .brand{min-width:0 !important;flex:0 1 auto !important;overflow:hidden !important}
+  .topbar .brand-text{min-width:0 !important;overflow:hidden !important}
+  .topbar .brand-text h1{min-width:0 !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
+  #progBadge{flex:0 0 auto !important}
+}
+
 @media (max-width:340px){
   .topbar{flex-wrap:nowrap !important}
   .topbar > .brand{min-width:0 !important;overflow:hidden !important}
