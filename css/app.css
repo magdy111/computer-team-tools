@@ -2922,7 +2922,7 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   .field .fshoot{display:inline-flex !important;order:0 !important;width:auto !important;min-width:48px !important;
     height:32px !important;min-height:32px !important;padding:0 8px !important;font-size:12px !important;
     border-radius:12px !important;border:1.5px solid rgba(255,255,255,.14) !important;background:transparent !important}
-  .field .fshoot::after{content:'صوّر';font-size:12px;color:rgb(180,196,210)}
+  .field .fshoot::after{content:attr(data-lbl);font-size:12px;color:rgb(180,196,210)}
   .field .fshoot svg{display:none !important}
   .topbar{min-height:56px !important;height:56px !important}
   .cnt-outside{display:none !important}
@@ -3296,4 +3296,41 @@ html[lang="en"] .field > label{width:127px !important;max-width:127px !important
 @media (max-width:400px){
   .topbar #syncChip{max-width:52px !important;font-size:10px !important;padding:0 4px !important}
   .topbar .brand{min-width:88px !important}
+}
+
+/* ===== v10.643 (صور ٦٤٢): العنوان مقطوع في اللغتين · «صوّر» عربي في EN · صف المساحة/الرام متراكب ===== */
+@media (max-width:480px){
+  /* ١) العلامة ليها حارة خاصة: خط أصغر + مساحة مضمونة، والأيقونات مابتغطيهاش */
+  .topbar .brand{flex:1 1 auto !important;min-width:124px !important;max-width:calc(100vw - 230px) !important;overflow:hidden !important}
+  .topbar .brand-text h1,#appTitle{font-size:17px !important;letter-spacing:-.2px !important;white-space:nowrap !important;
+    overflow:hidden !important;text-overflow:ellipsis !important;min-width:0 !important;max-width:100% !important}
+  .topbar .logo{width:28px !important;height:28px !important;flex:0 0 auto !important}
+  .topbar .topactions{flex:0 0 auto !important;margin-inline-start:auto !important;position:relative !important;z-index:2 !important}
+  /* ٣) صف المساحة/الرام: الليبل مايتزاحمش مع النص */
+  #fieldsCard .field > label{flex:0 0 auto !important;max-width:46% !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}
+  #fieldsCard .field > input{min-width:0 !important}
+  #fieldsCard .field .slotph{max-width:calc(100% - 120px) !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
+}
+
+/* v10.643b: على ٣٧٥–٤٠٠ البيل بيخرج من الهيدر — مكانه في الإعدادات — والعنوان ياخد مساحته كاملة */
+@media (max-width:400px){
+  .topbar #learnPill{display:none !important}
+  .topbar .brand{min-width:150px !important;max-width:calc(100vw - 160px) !important}
+  .topbar .brand-text h1,#appTitle{font-size:18px !important}
+}
+
+/* v10.643c: صف المساحة/الرام — النص الفاضي كان absolute فيتراكب مع الليبل.
+   على العروض الضيقة بقى في مسار الصف نفسه (static) فمستحيل يتراكب. */
+@media (max-width:480px){
+  #fieldsCard .field .slotph{position:static !important;transform:none !important;margin-inline-start:8px !important;
+    max-width:45% !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important;flex:0 1 auto !important}
+  #fieldsCard .field{flex-wrap:nowrap !important}
+}
+
+/* v10.643d: ترتيب الصف بعد ما النص الفاضي بقى static — الليبل الأول، بعده القيمة، والزرار أخير */
+@media (max-width:480px){
+  #fieldsCard .field > label{order:1 !important}
+  #fieldsCard .field > .slotph{order:2 !important}
+  #fieldsCard .field > input{order:3 !important}
+  #fieldsCard .field > .fshoot,#fieldsCard .field > .zoommark{order:0 !important}
 }

@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.642';
+  const APP_VERSION = 'v10.643';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -2320,7 +2320,9 @@
     }
     /* v10.530z (قرار مجدي ٢٩/١٢): الشارة بتحمل الحالة بس — «تعلّم شغال» / «تعلّم مقفول».
        ممنوع رقم في الشارة: الرقم بيخلط العيّنات بالتصحيحات بالمناطق. */
-    const pt = $('#learnPillTxt'); if (pt) pt.textContent = on ? T('learnOn') : T('learnOff');
+    const pt = $('#learnPillTxt');
+    /* v10.643: على العروض الضيقة كلمة واحدة — النص الطويل كان بيتقطع «Learnin…» */
+    if (pt) { const narrow = (window.innerWidth || 0) <= 480; pt.textContent = on ? T(narrow ? 'learnOnShort' : 'learnOn') : T(narrow ? 'learnOffShort' : 'learnOff'); }
     /* عدد العيّنات مكانه جوه شاشة التعلّم، تحت عنوان بيقول «العينات» */
     const lc = $('#learnLogCnt'); if (lc) lc.textContent = num(learnCount);
     const hb = $('#btnLearnOpen');
@@ -4439,7 +4441,9 @@
         });
         const sg = document.createElement('button');
         sg.type = 'button'; sg.className = 'fshoot'; sg.hidden = true;
-        sg.textContent = 'صوّر';
+        /* v10.643 (صور ٦٤٢): النص كان ثابت عربي في CSS — بقى من القاموس */
+        try { sg.setAttribute('data-lbl', T('shootBtn')); } catch (e) {}
+        sg.textContent = (function(){ try { return T('shootBtn'); } catch (e) { return 'صوّر'; } })();
         sg.addEventListener('click', (ev) => { ev.preventDefault(); try { window.__pickSrc = 'fileInMain'; const i = $('#fileInMain'); if (i) i.click(); } catch (e) {} });
         f.appendChild(ab); f.appendChild(sg);
       });
@@ -6496,6 +6500,14 @@
 
   /* v10.523o: عدّاد السجلات اللي لسه موصلتش السيرفر — بيظهر لما يكون فيه واحد على الأقل بس.
      نفس رقم d.dirty اللي تحذير تغيير كود الفريق بيستخدمه، فمفيش مصدرين للحقيقة. */
+  /* v10.643: نص البيل كان بيتقطع «Learnin…» — على العروض الضيقة بياخد كلمة واحدة من القاموس */
+  function paintLearnPillLabel() {
+    try {
+      const el = document.getElementById('learnPillTxt'); if (!el) return;
+      const narrow = (window.innerWidth || 0) <= 480;
+      el.textContent = narrow ? T('learnOnShort') : T('learnOn');
+    } catch (e) {}
+  }
   function paintSyncChip() {
     try {
       const c = $('#syncChip');
@@ -8390,9 +8402,25 @@
         let cn = 0;
         try { const c = conf && (conf.code !== undefined ? conf.code : conf.model); cn = (typeof c === 'number') ? c : (Number(c && c.confidence) || 0); } catch (e) { cn = 0; }
         const hasL = /[A-Z]/i.test(cv), hasD = /[0-9]/.test(cv);
-        if (cn < 0.5 || cv.length < 4 || !hasL || !hasD) {
+        /* v10.643 (لوج ١٣:٥٢): الحارس ده كان بيرمي أكواد سليمة زي X6879 لأن ثقتها ٠.
+           القاعدة الجديدة: الكتالوج أو شكل الكود الصحيح بيتغلب على الثقة — الحارس
+           بيشيل المرشّحين الضعيفين بس، مش بيفيتو كود معروف. */
+        let __known = false, __shape = false;
+        try { __known = !!(codeInCatalog && codeInCatalog(cv)); } catch (e) {}
+        try { __shape = (typeof codeShapeOk === 'function') && codeShapeOk(cv.replace(/\s+/g, '')); } catch (e) {}
+        let __catReady = false;
+        try { __catReady = !!(catalog && catalog.models && catalog.models.length); } catch (e) {}
+        const __good = __known || (__shape && cv.length >= 5 && hasL && hasD) || !__catReady;
+        /* v10.643 (لوج ١٣:٥٦): الحارس ده كان **بيمسح** الكود اللي المحرك لقاه (SM-AS76B/DS
+           وX6840B وSM-A175F/DS...) لأن ثقته ٠ — والحقل يفضل فاضي والتطبيق عارف الإجابة.
+           القاعدة: الثقة المنخفضة **مش سبب مسح**. المسح بس لما القيمة نفسها مستحيلة
+           (أقصر من ٤ أو من غير حرف ورقم). غير كده القيمة تفضل ومعلّمة «مش متأكد». */
+        if (!hasL || !hasD || cv.length < 4) {
           try { dlog('code_low_conf_reject', { v: cv.slice(0, 12), conf: cn, len: cv.length, hasL: hasL, hasD: hasD }); } catch (e) {}
           try { delete f.model; delete f.code; } catch (e) {}
+          try { markUnsure('code', 'code_shape'); } catch (e) {}
+        } else if (!__good && cn < 0.5) {
+          try { dlog('code_low_conf_kept', { v: cv.slice(0, 12), conf: cn }); } catch (e) {}
           try { markUnsure('code', 'low_confidence'); } catch (e) {}
         }
       }
@@ -9040,7 +9068,7 @@
       b.setAttribute('data-zoom', f);
       b.setAttribute('aria-label', T('fcTitle'));
       /* v10.610 (قرار التصميم ١٠:٤١): زر الصف ٤٨×٣٢ بكلمة «صوّر» بدل أيقونة ٣٤×٤٤ */
-      b.textContent = 'صوّر';
+      b.textContent = (function(){ try { return T('shootBtn'); } catch (e) { return 'صوّر'; } })();
       b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openFieldCrop(f); });
       row.appendChild(b);
     });
@@ -10643,7 +10671,11 @@
        ocrT هو المخرج الوحيد لكل تمريرات الـOCR جوه التحليل، فالسطر ده بيغطيها كلها. */
     const ocrT = (cv, opt) => { const __i = (out.passN = (out.passN || 0) + 1); const __p0 = Date.now();
       const __cw = (cv && cv.width) || 0, __ch = (cv && cv.height) || 0;
-      const __fin = (r) => { try { dlog('ocr_pass', { i: __i, ms: Date.now() - __p0, w: __cw, h: __ch, tgt: (opt && opt.target) || 0, got: r ? 1 : 0, n: (r && r.text) ? r.text.length : 0 }); } catch (e) {} return r; };
+      const __fin = (r) => { try { dlog('ocr_pass', { i: __i, ms: Date.now() - __p0, w: __cw, h: __ch, tgt: (opt && opt.target) || 0, got: r ? 1 : 0, n: (r && r.text) ? r.text.length : 0 }); } catch (e) {}
+        /* v10.643 (لوج ١٣:٥٩): النص الخام كان بيتجمع من ٣ مسارات اختيارية بس، فالحصاد
+           بيقرا مخزن فاضي في التشغيل السريع (rawLen:0). كل تمريرة بتحط نصها هنا. */
+        try { if (r && r.text) state.lastRawText = String(state.lastRawText || '') + '\n' + r.text; } catch (e) {}
+        return r; };
       return Promise.race([
       window.OCR.recognize(cv, null, opt).then((r) => {
         /* REG-200: الدوران لما بيكسب بيحل محل نص القراية المستقيمة بالكامل (ocr.js:1046) — بنسجل الزاوية عشان اللوج يفرّق بين «اتقريت غلط» و«اتقريت بس الدوران شالها» */
@@ -11760,7 +11792,7 @@
     const _prevFields = {};
     try { Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); _prevFields[k] = el ? el.value : ''; }); } catch (e) {}
     showCropFail(false);
-    try { state.scanClosed = false; state.codeCorrection = null; } catch (e) {}
+    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; } catch (e) {}
     setCropBusy(true);
     btn.textContent = T('cropBusy');
     let noLabel = false;
@@ -12255,7 +12287,7 @@
     resetReadState();
     const before = JSON.stringify(state.draft);
     showCropFail(false);
-    try { state.scanClosed = false; state.codeCorrection = null; } catch (e) {}
+    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; } catch (e) {}
     setCropBusy(true);
     const __t0 = Date.now();
     const __tick = setInterval(() => {
@@ -22557,6 +22589,25 @@
         ms: rep.ms || 0,
         at: Date.now()
       };
+      /* v10.643 (لوج ١٣:٥٠ — عقد البيانات): كل كابتشر لازم يبعت صف لكل خانة:
+         الاسم · القيمة (أو فاضي) · الثقة · الحالة. الغياب نفسه معلومة.
+         الحالات: read · empty_not_printed · empty_not_measured · rejected */
+      try {
+        const d = state.draft || {};
+        const un = state.unsure || {};
+        const why = (typeof UNSURE_WHY !== 'undefined' && UNSURE_WHY) || {};
+        const keys = ['imei1', 'imei2', 'serial', 'code', 'name', 'storage', 'ram', 'colour'];
+        const getv = (k) => (k === 'code' ? (d.code || '') : (k === 'name' ? (d.name || '') : (d[k] || '')));
+        rec.fieldRows = keys.map((k) => {
+          const v = String(getv(k) || '');
+          let st = v ? 'read' : 'empty_not_measured';
+          if (!v && state.readBudgetOut) st = 'empty_not_measured';
+          if (!v && why[k] === 'code_shape') st = 'rejected';
+          if (v && why[k] === 'low_confidence') st = 'read';
+          return { name: k, value: (k === 'imei1' || k === 'imei2' || k === 'serial') ? String(v).slice(0, 6) + '…' : String(v).slice(0, 24),
+                   confidence: (un[k] ? 0.4 : (v ? 0.9 : 0)), state: st };
+        });
+      } catch (e) { rec.fieldRows = []; }
       o.caps = (o.caps || []).slice(-19).concat([rec]);
       logWrite(o);
       /* v10.295: كل محاولة بتتبعت للسيرفر (kind:"capture") — async ومش بتعطّل الواجهة */
@@ -22593,7 +22644,7 @@
          القاعدة: true بس لو فيه حقل واحد بقيمة. وbuild لازم يتبعت — اللوجين وصلوا بلا هوية. */
       clientOk: !!(f.imei1 || f.imei2 || f.serial || f.model || f.code || f.storage || f.ram || f.name),
       build: (function () { try { return String((window.__app && window.__app.build) || (window.APP_BUILD || '')).slice(0, 40); } catch (e) { return ''; } })(),
-      stages: rec.st || {}, errors: [], events: []
+      fields: (rec.fieldRows || []), stages: rec.st || {}, errors: [], events: []
     };
     /* v10.548 (تدقيق المختبر ٢٩/١٢): التقرير كان بيبعت events:[] دايمًا، فعلامات
        crop_ocr_scale · storageReview · rotWin كانت في الباندل ومش قابلة للقياس.
@@ -24156,6 +24207,8 @@
         if (!el) return;
         const v = T(STATIC_I18N[id]);
         if (v && v !== STATIC_I18N[id]) el.textContent = v;
+        /* v10.643: البيل على العروض الضيقة بياخد كلمة واحدة بدل نص بيتقطع «Learnin…» */
+        if (id === 'learnPillTxt') { try { if ((window.innerWidth || 0) <= 480) el.textContent = T('learnOnShort'); } catch (e) {} }
       });
       /* v10.257: زرار التقريب وحروف علامة الاستفهام حسب اللغة */
       const en = (I18N && I18N.lang) === 'en';
