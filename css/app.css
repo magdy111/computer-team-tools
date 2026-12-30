@@ -3168,3 +3168,11 @@ button.fab::after{content:none !important}
 /* v10.630 (m08 إنجليزي): مسار اللغة الإنجليزية بيرجّع النص في input.placeholder،
    فبيترسم «مش موجود» مرتين. منع الرسم مضمون في اللغتين — النص بيتكتب من span.slotph بس. */
 #fieldsCard input::placeholder{color:transparent !important}
+
+/* v10.635 (m13 — مقاس ٩:٤٤): العنوان مقصوص 78/94 لأن .brand-text عرضه ثابت في
+   media query بـflex. الحل: ياخد عرضه من محتواه (min-width:max-content) والقص يتشال. */
+.brand-text{overflow:visible !important}
+.brand-text h1{overflow:visible !important;text-overflow:clip !important;white-space:nowrap}
+@media (max-width:430px){
+  .brand-text{min-width:max-content !important;flex:0 0 auto !important}
+}
