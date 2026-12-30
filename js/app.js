@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.656';
+  const APP_VERSION = 'v10.657';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -1787,7 +1787,10 @@
       const v = await vr.json();
       const have = await catalogHaveVersion();
       if (Number(v.version || 0) <= Number(have.version || 0)) return;
-      const cr = await fetchT(CATALOG_URL + '?t=' + Date.now(), { cache: 'no-store' }, 7000);
+      /* v10.657h (بلاغ ٧:٥٥م): الكتالوج بياخد ٣.٤–٣.٩ ثانية على السيرفر، والمهلة كانت
+         ٧ ثواني — على شبكة موبايل بطيئة بتفوت فالواجهة تقول «فشل تحميل الكتالوج» وهو شغال.
+         المهلة بقت ٢٠ ثانية، والتحميل أصلًا في الخلفية (مش بيعلّق الواجهة). */
+      const cr = await fetchT(CATALOG_URL + '?t=' + Date.now(), { cache: 'no-store' }, 20000);
       if (!cr.ok) return;
       const d = await cr.json();
       if (!d || !Array.isArray(d.models) || !d.models.length) return;
@@ -3962,6 +3965,14 @@
         /* v10.649 (بلاغ ٤:٢٤): «اخترت لون ومارضيش يتغيّر» — بنسجل النتيجة **بعد** الكتابة،
            والفرق عن السجل المحفوظ، عشان نعرف اللمسة وصلت ولا لأ. */
         try {
+          /* v10.657c (قياس الرقابة ٧:٠٠م): اختيار لون بعد حفظ كان بيسيب edit=false،
+             فالحفظ ماكانش بيكتب اللون على السجل. القاعدة: لمس أي حقل بعد حفظ =
+             تعديل على آخر سجل محفوظ في الجلسة. */
+          if (!state.editId && state.lastSavedId && (state.devices || []).some((x) => String(x.id) === String(state.lastSavedId))) {
+            state.editId = state.lastSavedId;
+            try { setSaveLabel(); } catch (e) {}
+            try { dlog('edit_auto_from_pick', { id: String(state.lastSavedId).slice(0, 10) }); } catch (e) {}
+          }
           const __rec = (state.devices || []).find((x) => String(x.id) === String(state.editId));
           dlog('colour_applied', { canon: canon, field: String(($('#fColour') || {}).value || ''), draft: String(state.draft.colour || ''),
             stored: String((__rec && __rec.colour) || ''), chips: document.querySelectorAll('#colourChips button[data-col]').length });
@@ -6167,17 +6178,77 @@
         return;
       }
     } catch (e) {}
+    /* v10.657 (بلاغ ٦:٤٣م): حقل كان له قيمة محفوظة وبقى فاضي = فقدان بيانات.
+       الحفظ يترفض ويقول أنهي حقل، بدل ما يكتب سجل ناقص. */
+    try {
+      /* v10.657b (قياس الرقابة ٦:٥٩م): الحارس كان بيعتمد على editId، والسيناريو اللي
+         كسر البيانات بيحفظ كسجل جديد فالحارس ماكانش بيشتغل. بقى يعتمد على **آخر سجل
+         محفوظ في الجلسة** كمان، فبيشتغل في الحالتين. */
+      const __base = (state.editId
+        ? (state.devices || []).find((x) => String(x.id) === String(state.editId))
+        : (state.lastSavedSnap || null)) || null;
+      if (__base) {
+        const __lost2 = ['imei1', 'imei2', 'serial', 'code', 'name', 'barcode', 'colour'].filter((k) =>
+          String(__base[k] || '').trim() && !String((state.draft || {})[k] || '').trim());
+        if (__lost2.length && !state.newPhoto) {
+          try { dlog('save_refused', { why: 'field_wiped', fields: __lost2.join(','), via: state.editId ? 'edit' : 'snapshot' }); } catch (e) {}
+          toast(T('saveFieldLost') + ' ' + __lost2.join(' · '), true);
+          try { actOp('btnSave', false, 'حقل اتمسح — الحفظ مرفوض'); } catch (e) {}
+          return;
+        }
+      }
+      if (state.editId) {
+        const __cur2 = (state.devices || []).find((x) => String(x.id) === String(state.editId)) || null;
+        if (__cur2) {
+          const __lost = ['imei1', 'imei2', 'serial', 'code', 'name', 'barcode'].filter((k) =>
+            String(__cur2[k] || '').trim() && !String((state.draft || {})[k] || '').trim());
+          if (__lost.length) {
+            try { dlog('save_refused', { why: 'field_wiped', fields: __lost.join(',') }); } catch (e) {}
+            toast(T('saveFieldLost') + ' ' + __lost.join(' · '), true);
+            try { actOp('btnSave', false, 'حقل اتمسح — الحفظ مرفوض'); } catch (e) {}
+            return;
+          }
+        }
+      }
+    } catch (e) {}
+    /* v10.657d (قياس ٧:٠٩م: save.action {editId:null}): وضع التعديل بيتوه بين اختيار
+       اللون والحفظ. بدل ما نطارد مين بيمسحه، بنحسمه هنا: لو فيه آخر سجل محفوظ في
+       الجلسة ومفيش صورة جديدة، الحفظ ده تعديل عليه. */
+    try {
+      /* v10.657g: newPhoto كانت بتمنع الترقية (بتتحط عند فتح صورة وبتتصفّر بعد الحفظ)،
+         فالحفظ التاني كان بيعدّي كـ«جديد» والـeditId يفضل null. الحفظ نفسه معناه إن
+         الصورة بقت للسجل — فبنصفّرها هنا قبل الترقية. */
+      if (!state.editId) state.newPhoto = false;
+      if (!state.editId && state.lastSavedId
+          && (state.devices || []).some((x) => String(x.id) === String(state.lastSavedId))) {
+        state.editId = state.lastSavedId;
+        try { dlog('edit_promoted_at_save', { id: String(state.lastSavedId).slice(0, 10), len: String(state.lastSavedId).length, newPhoto: false }); } catch (e) {}
+        try { setSaveLabel(); } catch (e) {}
+      }
+    } catch (e) {}
     if (saveBusy) return;                 /* v10.71: قفل على مستوى الدالة — دوسة واحدة بس */
     saveBusy = true;
     const __saveT0 = Date.now();
     let __saveResult = 'fail';
     /* v10.541: عدّ الحقول قبل الحفظ — الحفظ بيصفّر المسودة فكانت العلامة بتسجل صفر دايمًا */
     const __saveFields = (function () { try { return Object.keys(FIELD_IDS || {}).filter(k => String((state.draft || {})[k] || '').trim()).length; } catch (e) { return null; } })();
+    /* v10.657f: الأسماء تتقاس هنا مع العدد — قبل كده كانت بتتقاس بعد الحفظ فتطلع ناقصة */
+    const __saveFieldNames = (function () { try { return Object.keys(FIELD_IDS || {}).filter(k => String((state.draft || {})[k] || '').trim()); } catch (e) { return null; } })();
     const __saveRowsBefore = (state.devices || []).length;
     const saveBtn0 = $('#btnSave');
     if (saveBtn0) { saveBtn0.disabled = true; saveBtn0.classList.add('busy'); }
     /* v10.344: أي خطأ غير متوقع في الحفظ يبان للمستخدم — ممنوع الحفظ الصامت */
-    try { await saveDeviceInner(); __saveResult = 'ok'; }
+    try {
+      await saveDeviceInner();
+      __saveResult = 'ok';
+      state.savedLock = true;
+      try {
+        const __snap = {};
+        ['imei1', 'imei2', 'serial', 'code', 'name', 'barcode', 'colour'].forEach((k) => { __snap[k] = String((state.draft || {})[k] || ''); });
+        state.lastSavedSnap = __snap;
+      } catch (e) {}
+      try { dlog('saved_lock_on', {}); } catch (e) {}
+    }
     catch (e) {
       try { dlog('save_throw', { m: String((e && e.message) || e).slice(0, 80) }); } catch (er) {}
       try { actOp('btnSave', false, 'خطأ: ' + String((e && e.message) || e).slice(0, 50)); } catch (er) {}
@@ -6188,7 +6259,8 @@
       /* v10.534: save.action — deviceId · fields · result · ms */
       try {
         /* v10.541: rows بعد الحفظ — عشان «result:ok والفهرس زي ما هو» يبان في اللوج نفسه */
-        dlog('save.action', { deviceId: deviceId(), fields: __saveFields, result: __saveResult, ms: Date.now() - __saveT0, rowsBefore: __saveRowsBefore, rowsAfter: (state.devices || []).length, recordId: (state.lastSavedId || null) });
+        /* v10.657c: أسماء الحقول مش عددها — «fields:2» مش بتقول أي حقل اتكتب */
+        dlog('save.action', { deviceId: deviceId(), fields: __saveFields, fieldNames: __saveFieldNames, result: __saveResult, ms: Date.now() - __saveT0, rowsBefore: __saveRowsBefore, rowsAfter: (state.devices || []).length, recordId: (state.lastSavedId || null), editId: String(state.editId || '') || null, mode: state.editId ? 'edit' : 'new' });
       } catch (e) {}
       saveBusy = false;
       if (saveBtn0) saveBtn0.classList.remove('busy');
@@ -6364,9 +6436,26 @@
         if (ix >= 0) state.devices[ix] = upd;
         snapshot();
         learnPairs(upd);
-        endEdit(false);
+        /* v10.657e (قياس ٧:١٧م): الفورم كان بيتفضّى بعد الحفظ، فأي تعديل بعده
+           يبقى على فورم فاضي والحارس يرفضه. القاعدة: بعد الحفظ الفورم يعرض السجل
+           المحفوظ، وeditId يفضل عليه. */
+        try {
+          state.draft = Object.assign({}, state.draft, {
+            code: upd.code || '', name: upd.name || '', imei1: upd.imei1 || '', imei2: upd.imei2 || '',
+            serial: upd.serial || '', storage: upd.storage || '', ram: upd.ram || '', sr: upd.sr || '',
+            colour: upd.colour || '', barcode: upd.barcode || ''
+          });
+          Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); if (el) el.value = state.draft[k] || ''; });
+          state.editId = upd.id;
+          state.newPhoto = false;
+          state.savedLock = true;
+          const __snap2 = {};
+          ['imei1', 'imei2', 'serial', 'code', 'name', 'barcode', 'colour'].forEach((k) => { __snap2[k] = String(state.draft[k] || ''); });
+          state.lastSavedSnap = __snap2;
+          try { dlog('form_kept_after_save', { id: String(upd.id).slice(0, 10) }); } catch (e) {}
+          try { refreshFields(); } catch (e) {}
+        } catch (e) {}
         state.forceDup = false;
-        clearDraft();
         resetTransientState();
         /* v10.435: الشيت المفتوح يتعاد رسمه من السجل بعد الحفظ — كان بيفضل بقيم وقت الفتح */
         try {
@@ -6421,6 +6510,17 @@
       await DB.add(rec);
       addOk = true;
       try { state.lastSavedId = rec.id || null; } catch (e) {}   /* v10.541: للسجل في اللوج */
+      /* v10.657e: بعد أول حفظ كمان الفورم يفضل على قيم السجل — مش يتفضّى */
+      try {
+        state.editId = rec.id || '';
+        state.newPhoto = false;
+        state.savedLock = true;
+        const __snap3 = {};
+        ['imei1', 'imei2', 'serial', 'code', 'name', 'barcode', 'colour'].forEach((k) => { __snap3[k] = String((state.draft || {})[k] || ''); });
+        state.lastSavedSnap = __snap3;
+        try { dlog('form_kept_after_save', { id: String(rec.id || '').slice(0, 10), via: 'new' }); } catch (e) {}
+        try { setSaveLabel(); } catch (e) {}
+      } catch (e) {}
       try { mlCaptureSample(rec); } catch (e) {}
     } catch (e) {
       const reason = String((e && (e.name + ' ' + e.message)) || e);
@@ -6451,9 +6551,22 @@
     state.devices.unshift(rec);
     snapshot();
     localStorage.setItem('dl.lastChoices', JSON.stringify({ code: rec.code, name: rec.name, sr: rec.sr, colour: rec.colour }));
-    clearDraft();
+    /* v10.657f (قياس ٧:٢٧م): clearDraft هنا كانت بتمسح الفورم بعد ما كتبنا القيم.
+       ممنوع تتنادى بعد حفظ ناجح — الفورم يفضل على قيم السجل المحفوظ. */
+    try {
+      state.draft = Object.assign({}, state.draft, {
+        code: rec.code || '', name: rec.name || '', imei1: rec.imei1 || '', imei2: rec.imei2 || '',
+        serial: rec.serial || '', storage: rec.storage || '', ram: rec.ram || '', sr: rec.sr || '',
+        colour: rec.colour || '', barcode: rec.barcode || ''
+      });
+      Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); if (el) el.value = state.draft[k] || ''; });
+      try { refreshFields(); } catch (e) {}
+      const __nonEmpty = Object.keys(FIELD_IDS).filter((k) => String(state.draft[k] || '').trim());
+      try { dlog('form_kept_after_save', { id: String(rec.id || '').slice(0, 10), via: 'new', kept: __nonEmpty }); } catch (e) {}
+    } catch (e) {}
     resetTransientState();
-    if (repeatOn()) applyLastChoices();
+    /* ممنوع applyLastChoices بعد الحفظ — بيكتب قيم جهاز تاني فوق السجل اللي لسه اتحفظ */
+    if (repeatOn() && !state.lastSavedId) applyLastChoices();
     state.camAutoDone = false;
     /* v10.267: الشيت يتقفل فورًا، وإعادة تشغيل الكاميرا ورفع اللوج بعد الحفظ والتوست */
     /* v10.529a: علامة إن الحفظ نجح — بعدها أي فشل فك للصورة المحفوظة مايطلعش تنبيه كاذب */
@@ -8025,7 +8138,11 @@
       Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); const v = el ? String(el.value || '').trim() : ''; if (v) __carried[k] = v.slice(0, 24); });
       const __n = Object.keys(__carried).length;
       const __edit = String(state.editId || '');
-      if (__edit) { try { state.editId = ''; } catch (e) {} }
+      /* v10.657: لو لسه محصل حفظ، القراية الجديدة دي تلقائية — مايحقش تمسح وضع التعديل
+         (كانت بتخلي الحفظ اللي بعدها ينشئ سجل جديد بدل ما يعدّل). */
+      if (__edit && state.savedLock) { try { dlog('edit_kept_after_save', { editId: __edit.slice(0, 10) }); } catch (e) {} }
+      else if (__edit) { try { state.editId = ''; } catch (e) {} }
+      try { if (!state.savedLock) state.savedLock = false; } catch (e) {}
       dlog('crop_open_values', { carried: __n > 0, n: __n, keys: Object.keys(__carried), editIdWas: __edit || '', why: 'pick' });
     } catch (e) {}
     try { state.imgRead = false; } catch (e) {}
@@ -12296,6 +12413,13 @@
           readFailLog(why, { img: [img.naturalWidth || 0, img.naturalHeight || 0], box: [Math.round(sel.w), Math.round(sel.h)], ms: Date.now() - __cropT0, err: ocrErr, path: 'region' });
           /* v10.638 (أمر مجدي ١١:٢٠): سكان بدوسة واحدة — المنطقة فشلت ⇒
              بنجرّب الصورة كاملة تلقائيًا بدل ما نطلب من المستخدم يدوس تاني. */
+          if (state.savedLock) {
+            /* v10.657 (بلاغ فقدان بيانات ٦:٤٣م): بعد حفظ ناجح ممنوع قراية تلقائية
+               تانية تكتب فوق الخانات — كانت بتمسح IMEI2 والكود واللون. */
+            try { dlog('auto_whole_skipped', { why: 'saved_lock' }); } catch (e) {}
+            try { showCropFail(true); } catch (e) {}
+            return;
+          }
           if (!window.__autoWholeTried) {
             window.__autoWholeTried = true;
             try { dlog('auto_whole_fallback', { why: why }); } catch (e) {}
@@ -20403,8 +20527,21 @@
       try { dlog('selftest_skipped_already_running', { build: String(window.__webBuild || '') }); } catch (e) {}
       return null;
     }
+    /* v10.657 (بلاغ ٦:٢٦م): هوية البناء بتوصل من checkForUpdate بعد ~٢٥٠٠ms، والفحص
+       كان بيتنادى قبلها فيرجع null ساكت ويحط stRanThisSession=true → الجلسة كلها تموت
+       بلا أثر على iOS. دلوقتي: نستنى الهوية شوية، ولو ماوصلتش مايتحسبش تشغيل. */
     stRunning = true;
     try {
+      if (!String(window.__webBuild || '')) {
+        for (let w = 0; w < 10; w++) {
+          await new Promise((r) => setTimeout(r, 400));
+          if (String(window.__webBuild || '')) break;
+        }
+      }
+      if (!String(window.__webBuild || '')) {
+        try { dlog('selftest_skip', { why: 'no_build' }); } catch (e) {}
+        return null;
+      }
       for (let i = 0; i < 6; i++) {
         const want = String(localStorage.getItem('imeilog.lang') || 'ar');
         const have = String((window.I18N && window.I18N.lang) || '');
@@ -20420,7 +20557,7 @@
   async function selfTestRunInner(force) {
     try {
       const build = String(window.__webBuild || '');
-      if (!build) return null;
+      if (!build) { try { dlog('selftest_skip', { why: 'no_build_inner' }); } catch (e) {} return null; }
       let last = '';
       try { last = String(localStorage.getItem('dl.selftest.build') || ''); } catch (e) {}
       if (!force && last === build) return null;              /* نفس البناء ⇒ مفيش إعادة */
@@ -21862,7 +21999,12 @@
       dlogBuf.push(row);
       /* v10.507: سقف على الحجم الكلي مش بس عدد السطور — بنحتفظ بالأحدث ونرمي الأقدم
          عشان كائن كبير مايملاش اللوج ويبطّأ التطبيق */
-      if (dlogBuf.length > 600) dlogBuf = dlogBuf.slice(-600);
+      if (dlogBuf.length > 600) {
+        /* v10.657: التقليص كان بيقص الأقدم بصمت — بقى مسجّل عشان نعرف إن حاجة اتمسحت */
+        const _dropped = dlogBuf.length - 600;
+        dlogBuf = dlogBuf.slice(-600);
+        try { dlogBuf.push({ t: new Date().toISOString(), ev: 'log_trim', d: { dropped: _dropped } }); } catch (e) {}
+      }
       let __ser = '';
       try { __ser = JSON.stringify(dlogBuf); } catch (e) { __ser = ''; }
       const __MAX = 200000;
@@ -22409,7 +22551,7 @@
     const team = (localStorage.getItem('dl.teamCode') || '').trim();
     const btn = $('#btnErrReport');
     const say = (t, bad) => { if (btn) { btn.textContent = t; btn.classList.toggle('bad', !!bad); } };
-    if (!team) { say(T('errNoTeam'), true); return; }
+    if (!team) { try { dlog('report_skip', { why: 'no_team' }); } catch (e) {} say(T('errNoTeam'), true); return; }
     say(T('errSending'));
     const errs = {};
     (dlogBuf || []).forEach((r) => {
@@ -23168,17 +23310,19 @@
   function errTotal(o) { let n = 0; const m = (o && o.errors) || {}; Object.keys(m).forEach((k) => { n += Number(m[k]) || 0; }); return n; }
 
   async function sendDailyLog(force, why) {
-    if (!notifReady()) return;
+    /* v10.657 (بلاغ ٦:٢٧م): كان بيرجع ساكت في ٥ حالات، فأهمها «يوم من غير تصوير =
+       مفيش تقرير خالص» ومحدش يعرف ليه. كل return بقى له سبب في اللوج. */
+    if (!notifReady()) { try { dlog('daily_skip', { why: 'notif' }); } catch (e) {} return; }
     const o0 = logRead();
     // الإرسال تلقائي دايماً — مفيش خيار للمستخدم. لو النت قطع، بنستنى ونبعت أول ما يرجع
-    if (navigator.onLine === false) return;
+    if (navigator.onLine === false) { try { dlog('daily_skip', { why: 'offline' }); } catch (e) {} return; }
     // تقرير واحد كل ٢٤ ساعة؛ لو فشل الإرسال بنحاول تاني أول ما النت يرجع
-    if (!force && o0.sentAt && Date.now() - o0.sentAt < 86400000) return;
+    if (!force && o0.sentAt && Date.now() - o0.sentAt < 86400000) { try { dlog('daily_skip', { why: 'sent_recently' }); } catch (e) {} return; }
     // فشل قبل كده؟ محاولة كل ساعة بالكتير (مفيش spam)
-    if (!force && o0.lastTry && Date.now() - o0.lastTry < 3600000) return;
+    if (!force && o0.lastTry && Date.now() - o0.lastTry < 3600000) { try { dlog('daily_skip', { why: 'recent_try' }); } catch (e) {} return; }
     dlog('report_try', { why: why || 'timer', errors: errTotal(o0) });
     const o = o0;
-    if (!o.shots && !o.saves) return;
+    if (!o.shots && !o.saves) { try { dlog('daily_skip', { why: 'no_activity' }); } catch (e) {} return; }
     const top = logTop;
     const body = {
       kind: 'daily_report',
