@@ -3406,6 +3406,7 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
 
 /* v10.651 (بلاغ ٥:٠٨): بانر التعديل كان بيركب فوق «امسح العلبة» — بقى في الفلو بمسافة،
    مفيش sticky ومفيش absolute. */
+.editbar{position:static !important;margin:0 0 10px !important;z-index:auto !important}
 /* فراغ ميت: أي شيبس مخفية ماتحجزش مساحة */
 .chips[hidden],#storageChips[hidden],#ramChips[hidden],#fieldChips[hidden]{display:none !important}
 /* ترتيب أزرار الصف واحد في اللغتين: صوّر ثم صحّح */
@@ -3420,6 +3421,7 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
 #screen-scan .field input.mono,#screen-scan .field input[dir="ltr"]{font-variant-numeric:tabular-nums}
 #colourChips{flex-wrap:wrap !important;min-width:0 !important;max-width:100% !important;overflow:visible !important}
 #colourChips button{max-width:100% !important;white-space:normal !important}
+#fieldChips{display:none !important}
 
 /* v10.651 (بلاغ ٥:١٠): في الإنجليزي الخانة كانت بتنهار لعرض ~٠ فالقيمة تختفي خالص.
    حد أدنى للعرض + الصف يلف لو مفيش مساحة. */
@@ -3428,6 +3430,7 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
 
 /* v10.651: شيبس المساحة/الرام مش مستخدمة (القيمة في #fSR) — تتشال من الفلو نهائيًا.
    كانت بتحجز ١١٢px فراغ ميت بين الصف واللون. */
+#storageChips,#ramChips{display:none !important}
 
 /* v10.651: ١٧ حرف (IMEI بمسافات) في خانة ١٣٠px — خط أصغر للأرقام على العروض الضيقة */
 @media (max-width:430px){
