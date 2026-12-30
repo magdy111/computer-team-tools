@@ -84,10 +84,10 @@
   {
    "property": "slotph_width",
    "surface": "fields",
-   "probe": "css:span.slotph|width",
+   "probe": "css:span.slotph|min-width",
    "expected": "62px",
    "tolerance": "1",
-   "source": "توقيع 617 + قراية 630: 62x20@14px",
+   "source": "قرار ٣٠/١٢: العرض الأدنى ٦٢px والنص مايتقصش — العرض يتبع النص (القياس: 86px@320 · 102.9px@390 عربي)",
    "size": "@375",
    "lang": "both"
   },
