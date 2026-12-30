@@ -445,5 +445,6 @@
   "vendor/zxingwasm/reader.js",
   "vendor/zxingwasm/zxing_reader.wasm"
  ],
- "published": "2026-12-30"
+ "published": "2026-12-30",
+ "build": "708970cf0a51cb0be878dc04e0f420067bb9202f"
 }
