@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.640';
+  const APP_VERSION = 'v10.641';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -8378,6 +8378,22 @@
     } catch (e) {}
   }
   function applyOcrFields(f, conf, silent) {
+    /* v10.641 (بيسلاين مجدي ١٣:٤٠): على صورة مهزوزة مفيش حاجة مقروءة، التطبيق كتب
+       `code = "LH5"` — قراية مخترعة، وهي أخطر من خانة فاضية. القاعدة: كود بثقة أقل من
+       ٠٫٥، أو كود من غير حرف ورقم مع بعض، أو أقصر من ٤ ⇒ الحقل فاضي ويتعلّم «مش متقاسة». */
+    try {
+      const cv = String((f && (f.model || f.code)) || '').trim();
+      if (cv) {
+        let cn = 0;
+        try { const c = conf && (conf.code !== undefined ? conf.code : conf.model); cn = (typeof c === 'number') ? c : (Number(c && c.confidence) || 0); } catch (e) { cn = 0; }
+        const hasL = /[A-Z]/i.test(cv), hasD = /[0-9]/.test(cv);
+        if (cn < 0.5 || cv.length < 4 || !hasL || !hasD) {
+          try { dlog('code_low_conf_reject', { v: cv.slice(0, 12), conf: cn, len: cv.length, hasL: hasL, hasD: hasD }); } catch (e) {}
+          try { delete f.model; delete f.code; } catch (e) {}
+          try { markUnsure('code', 'low_confidence'); } catch (e) {}
+        }
+      }
+    } catch (e) {}
     if (__guardDrop('applyOcrFields')) return;
     try { validateOcrFields(f); } catch (e) {}
     try {
