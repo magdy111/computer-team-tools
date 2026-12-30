@@ -2944,7 +2944,9 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
 
 /* v10.606: هيدر ٥٦ · شرائح الشيبس مخفية قبل أي قراية · صفر سكرول */
 @media (max-width:430px){
-  .topbar{height:56px !important;min-height:56px !important;max-height:56px !important;padding:0 12px !important}
+  /* v10.665 (m03 · أرقام التصميم على ٣٧٥): الحافة كانت ١٢px والصح ١٦ (عربي left=16 ·
+     إنجليزي right=359). الـpadding هو المصدر — بقى ١٦ زي --pad. */
+  .topbar{height:56px !important;min-height:56px !important;max-height:56px !important;padding:0 var(--pad) !important}
   .topbar .brand-text p{display:none !important}
   #storageChips:empty,#ramChips:empty,#colourChips:empty{display:none !important}
   #storageChips,#ramChips,#colourChips{margin:0 !important}
@@ -3257,7 +3259,7 @@ html[lang="en"] .field > label{width:127px !important;max-width:127px !important
    نفس الارتفاع لحد ٤٨٠، والـchip مايلفّش. */
 @media (max-width:480px){
   .topbar{display:flex !important;align-items:center !important;gap:8px !important;flex-wrap:nowrap !important;
-    height:56px !important;min-height:56px !important;max-height:56px !important;padding:0 12px !important;overflow:hidden !important}
+    height:56px !important;min-height:56px !important;max-height:56px !important;padding:0 var(--pad) !important;overflow:hidden !important}
   .topbar .brand{min-width:0 !important;flex:1 1 auto !important;overflow:hidden !important}
   .topbar .brand-text p{display:none !important}
   .topbar .learnpill{flex:0 0 auto !important;order:-1 !important}
@@ -3374,6 +3376,16 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{padding:8px 0 calc(var(--t
 
 /* ===== v10.647c (قياس ١٥:١٥): الزرار كان تحت التاب بار (review 638–786 · tabbar 605–667)
    وقيمة المساحة/الرام ٢٠px بس. الحل: الزرار ثابت فوق التاب بار، والقيمة تاخد مساحتها. ===== */
+/* ===== v10.665 (قرار ١٠:٢٥م): صف الباركود هو الوحيد اللي مالوش زرار «صوّر»، فقاعدة
+   order:0 كانت بتحط الليبل في أول الصف — ليبله كان على ٢٣٨/٢٩ وإخوته على ١٨٢/٨٥ (٥٦px فرق).
+   الحل: **مساحة محجوزة** بنفس عرض الزرار (عنصر فاضي، order:0) — مفيش margin ولا translate
+   ولا padding، فمفيش تعويض بإزاحة وهتشتغل في اللغتين بنفس الشكل. */
+@media (max-width:480px){
+  #fieldsCard .field[data-f="barcode"]::before{
+    content:'';order:0;flex:0 0 auto;width:48px;height:32px;visibility:hidden;pointer-events:none;
+  }
+}
+
 @media (max-width:480px){
   #fieldsCard .field > .srwrap{flex:0 1 auto !important;min-width:0 !important;max-width:44% !important}
   #fieldsCard .field .slotph{flex:1 1 auto !important;min-width:86px !important;max-width:none !important}
@@ -3441,4 +3453,14 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
 /* v10.651: ١٧ حرف (IMEI بمسافات) في خانة ١٣٠px — خط أصغر للأرقام على العروض الضيقة */
 @media (max-width:430px){
   #screen-scan .field input.mono,#screen-scan .field input[dir="ltr"]{font-size:11px !important;letter-spacing:0 !important}
+}
+
+/* ===== v10.665 (m03): على ٣٢٠ العدّاد كان بيطلع ٣٤px بره الشاشة — البراند مش بيتقلّص
+   فبيدفع الشارة. الحل: البراند يتقلّص والشارة تفضل جوّه الشاشة (مفيش دفع). ===== */
+@media (max-width:340px){
+  .topbar{flex-wrap:nowrap !important}
+  .topbar > .brand{min-width:0 !important;overflow:hidden !important}
+  .topbar .brand-text{min-width:0 !important;overflow:hidden !important}
+  .topbar .brand-text h1{white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}
+  #progBadge{margin-inline-start:4px !important;flex:0 0 auto !important}
 }
