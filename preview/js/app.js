@@ -21875,7 +21875,12 @@
       dlogBuf.push(row);
       /* v10.507: سقف على الحجم الكلي مش بس عدد السطور — بنحتفظ بالأحدث ونرمي الأقدم
          عشان كائن كبير مايملاش اللوج ويبطّأ التطبيق */
-      if (dlogBuf.length > 600) dlogBuf = dlogBuf.slice(-600);
+      if (dlogBuf.length > 600) {
+        /* v10.657: التقليص كان بيقص الأقدم بصمت — بقى مسجّل عشان نعرف إن حاجة اتمسحت */
+        const _dropped = dlogBuf.length - 600;
+        dlogBuf = dlogBuf.slice(-600);
+        try { dlogBuf.push({ t: new Date().toISOString(), ev: 'log_trim', d: { dropped: _dropped } }); } catch (e) {}
+      }
       let __ser = '';
       try { __ser = JSON.stringify(dlogBuf); } catch (e) { __ser = ''; }
       const __MAX = 200000;
@@ -22422,7 +22427,7 @@
     const team = (localStorage.getItem('dl.teamCode') || '').trim();
     const btn = $('#btnErrReport');
     const say = (t, bad) => { if (btn) { btn.textContent = t; btn.classList.toggle('bad', !!bad); } };
-    if (!team) { say(T('errNoTeam'), true); return; }
+    if (!team) { try { dlog('report_skip', { why: 'no_team' }); } catch (e) {} say(T('errNoTeam'), true); return; }
     say(T('errSending'));
     const errs = {};
     (dlogBuf || []).forEach((r) => {
@@ -23181,17 +23186,19 @@
   function errTotal(o) { let n = 0; const m = (o && o.errors) || {}; Object.keys(m).forEach((k) => { n += Number(m[k]) || 0; }); return n; }
 
   async function sendDailyLog(force, why) {
-    if (!notifReady()) return;
+    /* v10.657 (بلاغ ٦:٢٧م): كان بيرجع ساكت في ٥ حالات، فأهمها «يوم من غير تصوير =
+       مفيش تقرير خالص» ومحدش يعرف ليه. كل return بقى له سبب في اللوج. */
+    if (!notifReady()) { try { dlog('daily_skip', { why: 'notif' }); } catch (e) {} return; }
     const o0 = logRead();
     // الإرسال تلقائي دايماً — مفيش خيار للمستخدم. لو النت قطع، بنستنى ونبعت أول ما يرجع
-    if (navigator.onLine === false) return;
+    if (navigator.onLine === false) { try { dlog('daily_skip', { why: 'offline' }); } catch (e) {} return; }
     // تقرير واحد كل ٢٤ ساعة؛ لو فشل الإرسال بنحاول تاني أول ما النت يرجع
-    if (!force && o0.sentAt && Date.now() - o0.sentAt < 86400000) return;
+    if (!force && o0.sentAt && Date.now() - o0.sentAt < 86400000) { try { dlog('daily_skip', { why: 'sent_recently' }); } catch (e) {} return; }
     // فشل قبل كده؟ محاولة كل ساعة بالكتير (مفيش spam)
-    if (!force && o0.lastTry && Date.now() - o0.lastTry < 3600000) return;
+    if (!force && o0.lastTry && Date.now() - o0.lastTry < 3600000) { try { dlog('daily_skip', { why: 'recent_try' }); } catch (e) {} return; }
     dlog('report_try', { why: why || 'timer', errors: errTotal(o0) });
     const o = o0;
-    if (!o.shots && !o.saves) return;
+    if (!o.shots && !o.saves) { try { dlog('daily_skip', { why: 'no_activity' }); } catch (e) {} return; }
     const top = logTop;
     const body = {
       kind: 'daily_report',
