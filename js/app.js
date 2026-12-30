@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.630';
+  const APP_VERSION = 'v10.631';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -19426,7 +19426,14 @@
       __clearPh();
       document.addEventListener('click', () => setTimeout(__clearPh, 60), true);
     } catch (e) {}
-    const __reveal = () => { try { document.documentElement.classList.add('app-ready'); } catch (e) {} };
+    const __reveal = () => {
+      try {
+        document.documentElement.classList.add('app-ready');
+        /* v10.631: الهاش مقروء من الصفحة نفسها — كل قياس ينسب لبناء حقيقي */
+        const b = String(window.__webBuild || localStorage.getItem('dl.webBuild') || '');
+        if (b) document.documentElement.setAttribute('data-build', b);
+      } catch (e) {}
+    };
     window.addEventListener('load', () => setTimeout(__reveal, 250));
     setTimeout(__reveal, 1500);
   } catch (e) {}
@@ -23534,5 +23541,5 @@
     } catch (e) {}
   }
 
-  window.__app = { ago, paintEmptyStates, applyLastChoices, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead };
+  window.__app = { get build() { try { return String(window.__webBuild || (document.documentElement.getAttribute('data-build') || '')); } catch (e) { return ''; } }, ago, paintEmptyStates, applyLastChoices, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead };
 })();
