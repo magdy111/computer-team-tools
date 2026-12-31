@@ -15,7 +15,9 @@
   "color_aliases": "printed colour word -> the catalogue colour it means (used when the box prints a short word)",
   "color_source": "page the colours were read from when it differs from spec_source",
   "code_source": "page the model code was read from when it is not the spec_source page",
-  "note": "free-text remark about the row"
+  "note": "free-text remark about the row",
+  "name_aliases": "other names the same device is sold or recorded under",
+  "code_conflicts": "top level: model codes that two or more catalogue rows could claim; each entry lists the rows and the page the code came from"
  },
  "caveats": [
   "storage/ram hold the single variant printed in the source listing (the top variant); other variants are added by the app when the user reads a different value.",
@@ -19839,7 +19841,10 @@
    ],
    "code": "CPH2831",
    "spec_source": "https://www.oppo.com/au/smartphones/series-a/a6-5g/specs/",
-   "note": "device is the OPPO A6 5G (CPH2831); row name kept as-is pending approval to rename"
+   "note": "device is the OPPO A6 5G (CPH2831); row name kept as-is, A6 5G carried as name_aliases",
+   "name_aliases": [
+    "A6 5G"
+   ]
   },
   {
    "brand": "Apple",
@@ -19884,6 +19889,42 @@
    ],
    "code": "A2296",
    "spec_source": "https://www.gsmarena.com/apple_iphone_se_(2020)-10170.php"
+  }
+ ],
+ "code_conflicts": [
+  {
+   "code": "MTN-AN00",
+   "rows": [
+    {
+     "brand": "Honor",
+     "name": "X70 Pro Max"
+    },
+    {
+     "brand": "Honor",
+     "name": "X70 Refresh"
+    }
+   ],
+   "sources": [
+    "https://www.honor.com/cn/phones/honor-x70-new/spec/"
+   ],
+   "note": "Honor China spec page for X70 Refresh prints MTN-AN00; the code is already on X70 Pro Max. Not added to X70 Refresh until the two can be told apart."
+  },
+  {
+   "code": "2604FRK1EC",
+   "rows": [
+    {
+     "brand": "Xiaomi",
+     "name": "Redmi K90 Ultra"
+    },
+    {
+     "brand": "Xiaomi",
+     "name": "Redmi K90 Max"
+    }
+   ],
+   "sources": [
+    "https://www.mi.com/prod/redmi-k90-max/specs"
+   ],
+   "note": "mi.com spec page for Redmi K90 Max prints 2604FRK1EC as the network-licence model; the code is already on Redmi K90 Ultra. Not added to K90 Max."
   }
  ]
 }
