@@ -13,7 +13,9 @@
   "announced": "month + year from the source",
   "source": "page the row was read from",
   "color_aliases": "printed colour word -> the catalogue colour it means (used when the box prints a short word)",
-  "color_source": "page the colours were read from when it differs from spec_source"
+  "color_source": "page the colours were read from when it differs from spec_source",
+  "code_source": "page the model code was read from when it is not the spec_source page",
+  "note": "free-text remark about the row"
  },
  "caveats": [
   "storage/ram hold the single variant printed in the source listing (the top variant); other variants are added by the app when the user reads a different value.",
@@ -8909,7 +8911,12 @@
     "8GB",
     "12GB"
    ],
-   "spec_source": "https://www.gsmarena.com/oneplus_turbo_6x_5g-14712.php"
+   "spec_source": "https://www.gsmarena.com/oneplus_turbo_6x_5g-14712.php",
+   "model_codes": [
+    "PYS110"
+   ],
+   "code": "PYS110",
+   "code_source": "https://www.oneplus.com/cn/turbo-6x/specs"
   },
   {
    "brand": "OnePlus",
@@ -8943,7 +8950,12 @@
     "8GB",
     "12GB"
    ],
-   "spec_source": "https://www.gsmarena.com/oneplus_turbo_6x_pro_5g-14711.php"
+   "spec_source": "https://www.gsmarena.com/oneplus_turbo_6x_pro_5g-14711.php",
+   "model_codes": [
+    "PYR110"
+   ],
+   "code": "PYR110",
+   "code_source": "https://www.oneplus.com/cn/turbo-6x-pro/specs"
   },
   {
    "brand": "OnePlus",
@@ -15253,7 +15265,12 @@
     "6GB",
     "8GB"
    ],
-   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_note_17_pro_refresh_5g_(china)-15042.php"
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_note_17_pro_refresh_5g_(china)-15042.php",
+   "model_codes": [
+    "2607DRA18C"
+   ],
+   "code": "2607DRA18C",
+   "code_source": "https://www.mi.com/prod/redmi-note-17-pro-new/specs"
   },
   {
    "brand": "Xiaomi",
@@ -19802,12 +19819,14 @@
    ],
    "variant_flags": [],
    "announced": "2026",
-   "source": "",
+   "source": "https://www.oppo.com/au/smartphones/series-a/a6-5g/specs/",
    "colors": [
-    "Aurora Gold"
+    "Aurora Gold",
+    "Sapphire Black"
    ],
    "colorsAr": [
-    "ذهبي"
+    "ذهبي",
+    "أسود ياقوتي"
    ],
    "storages": [
     "256GB"
@@ -19819,7 +19838,8 @@
     "CPH2831"
    ],
    "code": "CPH2831",
-   "spec_source": ""
+   "spec_source": "https://www.oppo.com/au/smartphones/series-a/a6-5g/specs/",
+   "note": "device is the OPPO A6 5G (CPH2831); row name kept as-is pending approval to rename"
   },
   {
    "brand": "Apple",
