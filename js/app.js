@@ -8687,6 +8687,14 @@
   /* v10.181: تصفير كامل لحالة القراءة — ممنوع أي نتيجة قديمة تفضل على الشاشة */
   function resetReadState() {
     try {
+      /* v10.706 (تشخيص ١٠:٣٩ — «السيريال بيسقط في التشغيل التاني»): `serialPassOff` علم
+         على مستوى الملف، بيتحط true لو تمريرة سيريال واحدة عدّت ٣ ثواني، وبيتقرأ في أول
+         `serialSecondPass` بعده — فقراية واحدة بطيئة **بتقفل تمريرة السيريال لباقي الجلسة**،
+         وكل قراية بعدها ترجع off_slow بلا سيريال. ده تفسير السقوط في التشغيل التاني.
+         و`window.__imeiKnown` كان بيفضل من الجهاز السابق، فـserialIsImei يرمي سيريال
+         الجهاز الجديد. الاتنين بيتصفّروا مع كل قراية جديدة. */
+      serialPassOff = false;
+      try { window.__imeiKnown = []; } catch (e) {}
       state.draft = state.draft || {};
       Object.keys(FIELD_IDS).forEach((k) => {
         state.draft[k] = '';
@@ -13026,7 +13034,19 @@
       if ((__confusable || !__sn) && !__snOk16) {
         try { window.__imeiKnown = [out.fields.imei1, out.fields.imei2].filter(Boolean); } catch (e) { try { dlog('err_r12958', { e: String(e).slice(0, 140) }); } catch (_x) {} }
         const __sn2 = await snSecondOpinion(still, __sn);
-        if (__sn2) { out.fields.serial = __sn2; out.fields.serialFromSn = true; try { markMeta('serial', null, 'image', 'serial_second'); } catch (e) { try { dlog('err_r12960', { e: String(e).slice(0, 140) }); } catch (_x) {} } }
+        /* v10.707 (قرار مجدي ١٠:٣٩): السقف ٣ ثواني على خنق ٦× مش كفاية — فلو الرأي التاني
+           رجع فاضي والسيريال لسه فاضي، الحقل يتعلّم «مش متأكد» بدل ما يفضل فاضي بلا سبب. */
+        try {
+          if (!__sn2 && !String((out.fields || {}).serial || '')) {
+            state.unsure = state.unsure || {}; state.unsure.serial = true;
+            dlog('serial_second_empty', { cur: String(__sn || '').slice(0, 16) });
+          }
+        } catch (e) { try { dlog('err_serial_second_empty', { e: String(e).slice(0, 120) }); } catch (_x) {} }
+        /* v10.708: قيمة الرأي التاني ممنوعة تتكتب من غير فحص شكل — القياس طلّع
+           `QCEEEAECNINNANA` (١٦ حرف بلا رقم) في خانة السيريال. لازم حرف ورقم. */
+        const __sn2ok = !!__sn2 && /[A-Z]/.test(String(__sn2).toUpperCase()) && /[0-9]/.test(String(__sn2)) && String(__sn2).length >= 8 && String(__sn2).length <= 16;
+        if (__sn2 && !__sn2ok) { try { dlog('serial_second_rejected', { v: String(__sn2).slice(0, 20) }); } catch (e) {} }
+        if (__sn2 && __sn2ok) { out.fields.serial = __sn2; out.fields.serialFromSn = true; try { markMeta('serial', null, 'image', 'serial_second'); } catch (e) { try { dlog('err_r12960', { e: String(e).slice(0, 140) }); } catch (_x) {} } }
       }
     } catch (e) { try { dlog('err_r12962', { e: String(e).slice(0, 140) }); } catch (_x) {} }
     /* v10.675g: خانة IMEI فاضية والتانية معروفة → شريط مرساة على صندوق الملصق */
@@ -15080,7 +15100,7 @@
             const __d = state.draft || {};
             if (__d.imei1 && __d.imei2 && __d.serial && (__d.code || __d.name)) {
               out.fields = Object.assign({}, out.fields, { imei1: __d.imei1, imei2: __d.imei2, serial: __d.serial, model: __d.code || out.fields.model });
-              try { dlog('fast_done', { ms: Date.now() - t0, fields: 'imei1,imei2,serial,code' }); } catch (e) { try { dlog('err_r14993', { e: String(e).slice(0, 140) }); } catch (_x) {} }
+              try { dlog('fast_done', { ms: Date.now() - __t0, fields: 'imei1,imei2,serial,code' }); } catch (e) { try { dlog('err_fast_done', { e: String(e).slice(0, 140) }); } catch (_x) {} }
               return out;
             }
           } catch (e) { try { dlog('err_r14996', { e: String(e).slice(0, 140) }); } catch (_x) {} }
