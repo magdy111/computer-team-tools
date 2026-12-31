@@ -11684,7 +11684,9 @@
       try {
         const seg = ln.replace(/^.*?s\s*[\/\\'’`"]?\s*n\s*[:：\-.]?\s*/i, '')
           .split(/\b(EAN|D\/?N|VC|IMEI|MADE|MODEL|COLOR|COLOUR)\b/i)[0];
-        const digRun = String(seg).replace(/[^0-9]/g, '');
+        /* v10.680: المحرك بيحط مسافات وعلامات تنصيص جوه الرقم (`1 53857057 300259" 4`).
+           القاعدة: نشيل كل الفواصل وناخد الأرقام بس — من غير حشو ولا تخمين. */
+        const digRun = String(seg).replace(/[\s'\"’‘`´.,:;|/\\\-]/g, '').replace(/[^0-9]/g, '');
         if (digRun.length >= 11 && digRun.length <= 16 && !serialIsImei(digRun)) {
           try { dlog('serial_digit_run', { v: digRun.slice(0, 20), len: digRun.length }); } catch (e) {}
           cands.push(digRun);
@@ -11785,28 +11787,50 @@
       const strips = [];
       const N = 8, sh = Math.max(24, Math.round((H / N) * 1.6)), step = Math.max(1, Math.round((H - sh) / (N - 1)));
       for (let i = 0; i < N; i++) { const y0 = i * step; if (y0 + sh > H) break; strips.push({ y0, h: sh }); }
-      let hit = -1, hitText = '';
+      /* v10.680c (قياس ٧:٣٦ — hit=702 كان نص تسويقي مش سطر SN): الشريط بيتختار بالنقاط:
+         لازم لافتة SN **و** رقم ٨+ أرقام جنبها. الأعلى نقاطًا بيفوز (أطول رقم). */
+      let hit = -1, hitText = '', bestScore = -1;
       for (const st2 of strips) {
-        if (Date.now() - t0 > 5000) break;
+        if (Date.now() - t0 > 9000) break;
         try {
           const cv = cropCanvas(src, 0, st2.y0, W, st2.h, Math.min(2.5, Math.max(1, 1500 / Math.max(1, W))));
           const o = await Promise.race([window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: 1500 }).catch(() => null), new Promise((r) => setTimeout(() => r(null), 3000))]);
           const txt = String((o && o.text) || '');
-          const up = txt.toUpperCase();
-          if (SN_LBL.test(txt)) { hit = st2.y0; hitText = txt; break; }
+          if (!SN_LBL.test(txt)) continue;
+          const dig = (txt.replace(/[^0-9]/g, '').match(/\d{8,20}/g) || []).sort((a, b) => b.length - a.length)[0] || '';
+          const sc = dig.length;
+          /* عند التعادل ناخد الشريط الأبعد (سطر SN تحت النص التسويقي عادة) */
+          if (sc >= bestScore) { bestScore = sc; hit = st2.y0; hitText = txt; }
         } catch (e) {}
       }
+      if (hit >= 0 && bestScore < 8) { try { dlog('serial_second', { why: 'weak_strip', hit: hit, score: bestScore }); } catch (e) {} hit = -1; }
       if (hit < 0) { try { dlog('serial_second', { why: 'no_line', cur: cur.slice(0, 12) }); } catch (e) {} return ''; }
       /* إعادة قراءة الشريط بدقة ٣x */
-      const cv2 = cropCanvas(src, 0, Math.max(0, hit - Math.round(sh * 0.2)), W, Math.min(H - hit, Math.round(sh * 1.1)), Math.min(3, Math.max(1.5, 2400 / Math.max(1, W))));
+      /* v10.680 (قياس مجدي ٧:٣٠): 2.5x هو اللي جاب الـ١٦ رقم صح على ٠٢٣؛ 3.5x قلب رقم،
+         و1.56x (اللي كان شغال) كان بيقصّر. الدقة بقت ٢.٥x على الأقل. */
+      /* v10.680d (قياس ٧:٣٨ — الرقم طلع 4538570573002594: أول رقم اتاخد من السطر اللي فوق):
+         القص بقى على الشريط نفسه بالظبط، مش ممتد لفوق. */
+      /* v10.680e: القص الأوسع هو الأقرب (١٥ من ١٦ صح) — الضيق بيقص أول رقم من السطر */
+      const cv2 = cropCanvas(src, 0, Math.max(0, hit - Math.round(sh * 0.2)), W, Math.min(H - hit, Math.round(sh * 1.1)), Math.min(3.2, Math.max(2.5, 2600 / Math.max(1, W))));
       const o2 = await Promise.race([window.OCR.recognize(cv2, null, { rotations: false, confirm: false, target: 2400 }).catch(() => null), new Promise((r) => setTimeout(() => r(null), 3500))]);
       const t2 = String((o2 && o2.text) || '');
-      const pick = serialFromLines(t2.split(/\n+/)) || '';
+      let pick = serialFromLines(t2.split(/\n+/)) || '';
+      /* v10.680b: لو الملقّط مارجّعش حاجة من النص عالي الدقة، بناخد أرقام الكتلة بعد «SN»
+         زي ما هي (شيل الفواصل بس) — ده اللي بيدي الـ١٦ رقم على ٠٢٣. */
+      if (!pick) {
+        try {
+          const m = t2.match(/s\s*[\/\\'’`"]?\s*n\s*[:：\-.]?([\s\S]{0,60})/i);
+          if (m) {
+            const dig = String(m[1]).split(/\b(EAN|D\/?N|VC|IMEI|MADE)\b/i)[0].replace(/[^0-9]/g, '');
+            if (dig.length >= 11 && dig.length <= 16 && !serialIsImei(dig)) { pick = dig; try { dlog('serial_second_dig', { v: dig.slice(0, 20), len: dig.length }); } catch (e) {} }
+          }
+        } catch (e) {}
+      }
       const apple = (function () { try { return String((state.draft || {}).brandProfile || '') === 'apple' || /apple/i.test(String((state.draft || {}).name || '')); } catch (e) { return false; } })();
       /* أبجدية آبل: مفيش O ولا I في سيريالاتها — O هنا مقروءة 0 بالضرورة */
       let fixed = String(pick || '').toUpperCase();
       if (apple) fixed = fixed.replace(/O/g, '0').replace(/I/g, '1');
-      try { dlog('serial_second', { cur: cur.slice(0, 16), pick: fixed.slice(0, 16), same: !!fixed && fixed === cur, ms: Date.now() - t0, apple: apple ? 1 : 0 }); } catch (e) {}
+      try { dlog('serial_second', { cur: cur.slice(0, 16), pick: fixed.slice(0, 16), same: !!fixed && fixed === cur, ms: Date.now() - t0, apple: apple ? 1 : 0, hit: hit, sh: sh, len2: t2.length, snip2: t2.replace(/\s+/g, ' ').slice(0, 90), snip1: String(hitText || '').replace(/\s+/g, ' ').slice(0, 60) }); } catch (e) {}
       if (!fixed) return '';
       if (fixed === cur) { try { delete state.unsure.serial; } catch (e) {} return fixed; }   /* اتفاق ⇒ ثقة */
       /* اختلاف: القيمة الجديدة من قراءة أدق — تتكتب معلّمة */
