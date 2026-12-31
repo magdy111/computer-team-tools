@@ -11854,6 +11854,9 @@
       const k = Math.min(1, 2200 / Math.max(W, H));
       cv.width = Math.round(W * k); cv.height = Math.round(H * k);
       cv.getContext('2d').drawImage(still.src, 0, 0, W, H, 0, 0, cv.width, cv.height);
+      /* v10.706 (٠١٨ — جدول ١٢ تركيبة): الشحذ هو اللي بيخلّي حروف السطر الرمادية تظهر
+         في نص الـOCR. من غير شحذ، سطر SN بيتقرا ٦ أرقام من ١٧. */
+      try { if (typeof sharpenGray === 'function') sharpenGray(cv, 1); } catch (e) {}
       const r = await window.OCR.recognize(cv, null, { rotations: true, confirm: false, target: Math.min(2400, Math.max(1400, cv.width)) });
       const text = String((r && r.text) || '');
       out.text = text.slice(0, 300);
@@ -13986,6 +13989,8 @@
           const iwB = img.naturalWidth || 0, ihB = img.naturalHeight || 0;
           const sB = cropState.sel || { x: 0, y: 0, w: iwB, h: ihB };
           if (iwB > 1 && sB.w > 10) {
+            /* v10.707b (تراجع مقاس): ١٨٠٠ خلّى ٠٢٣ تطلع X6885 تاني — الكود مش بيتقرا على
+               المقياس الأقل. رجعنا ٢٢٠٠. السرعة تتظبط من مكان تاني، مش من دقة الكود. */
             const kB = Math.min(3, 2200 / Math.max(1, sB.w));
             const cvB = cropCanvas(img, sB.x, sB.y, sB.w, sB.h, kB);
             const tB0 = Date.now();
