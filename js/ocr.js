@@ -1093,6 +1093,26 @@
     return { text: d.text || '', words: ws, scale: scale, skew: pre.skew || 0 };
   }
 
+
+  /* v10.685 (تدريب ٨:٤٤ — Tesseract docs: PSM 7 «single text line» + whitelist للأرقام):
+     قراية سطر مفرد (سطر SN) بالوضع الصح بدل PSM 6 (bloc) اللي بيحاول يفهم صفحة كاملة.
+     الفرق على سطر صغير بأرقام متصلة كبير: PSM 6 بيقسّم السطر كتل، PSM 7 بيقراه سطر واحد. */
+  async function recognizeLine(canvas, onProgress, opts) {
+    const pre = preprocess(canvas, (opts && opts.target) || 2000);
+    const w = await getWorker(onProgress);
+    const prevPsm = '6';
+    try {
+      await w.setParameters({
+        tessedit_pageseg_mode: '7',
+        tessedit_char_whitelist: (opts && opts.digitsOnly) ? '0123456789' : '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ:/-. ',
+        preserve_interword_spaces: '1'
+      });
+      const r = await w.recognize(pre.canvas);
+      return { text: (r && r.data && r.data.text) || '', conf: (r && r.data && r.data.confidence) || 0, rot: 0 };
+    } finally {
+      try { await w.setParameters({ tessedit_pageseg_mode: prevPsm, tessedit_char_whitelist: '' }); } catch (e) {}
+    }
+  }
   async function recognize(canvas, onProgress, opts) {
     const pre = preprocess(canvas, opts && opts.target);
     const w = await getWorker(onProgress);
@@ -1320,6 +1340,7 @@
     } catch (e) { return ''; }
   }
   window.OCR = {
+    recognizeLine: recognizeLine,
     colourFromLine: colourFromLine,
     colourFromText: colourFromText,
     recognize: recognize,

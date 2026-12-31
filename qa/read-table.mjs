@@ -22,7 +22,8 @@ const WAIT_WHOLE = Number(get('whole-wait', 32000));
 const DIR = get('dir', '');
 const GLOB = get('glob', '');
 const OUT = get('out', '');
-const CPU = Number(get('cpu', 0)) || 0;   /* خنق المعالج — 6x ≈ آيفون بطيء */
+const CPU = Number(get('cpu', 0)) || 0;
+const BUDGET = Number(get('budget', 6000)) || 6000;   /* ميزانية القراية (web.dev: performance budget) */   /* خنق المعالج — 6x ≈ آيفون بطيء */
 let files = argv.filter((a, i) => !a.startsWith('--') && !(i > 0 && argv[i - 1].startsWith('--')));
 if (DIR) {
   const re = new RegExp('^' + (GLOB || '.*').replace(/\*/g, '.*') + '$');
@@ -52,7 +53,19 @@ for (const f of files) {
   try {
     p = await b.newPage();
     await p.setViewport({ width: 375, height: 760 });
-    if (CPU) { try { await p.emulateCPUThrottling(CPU); } catch (e) {} }
+    /* v10.685 (تدريب): معايرة الخنق — بنقيس سرعة الجهاز بمهمة مرجعية ثابتة،
+       وبعدين نختار معامل الخنق اللي يوصّله لسرعة جهاز مرجعي (آيفون بطيء ≈ 1/6).
+       قبل كده كان 6x رقم ثابت مش معاير، فأرقام الجلسات مش قابلة للمقارنة. */
+    let cal = 0;
+    try {
+      const REF_MS = 900;   /* مرجع: نفس المهمة على آيفون بطيء */   /* المرجع: مهمة ٣٠٠ms على جهاز بطيء معروف */
+      const probe = () => p.evaluate(() => { const t0 = performance.now(); let x = 0; for (let i = 0; i < 2e7; i++) x += Math.sqrt(i); return performance.now() - t0; });
+      const base = await probe();
+      cal = Math.max(1, Math.min(8, Math.round((REF_MS / Math.max(1, base)) * 10) / 10));
+      if (CPU) cal = CPU;
+      try { await p.emulateCPUThrottling(cal); } catch (e) {}
+      console.log('# calibrated cpu x' + cal + ' (probe ' + Math.round(base) + 'ms, ref ' + REF_MS + 'ms)');
+    } catch (e) {}
     await p.goto(URL_, { waitUntil: 'domcontentloaded' });
     await new Promise((r) => setTimeout(r, 8000));
     /* ---- المسار ١: analyzeStill (الصورة زي ما هي) ---- */
@@ -89,9 +102,13 @@ for (const f of files) {
       try { const dl = JSON.parse(localStorage.getItem('dl.dlog') || '[]'); stg = dl.filter((x) => /whole_stages|whole_done|read\.fail|read_ok|scan_deadline|budget|serial_pad_choice|imei_band_done/.test(String(x.ev))).slice(-6).map((x) => x.ev + ' ' + JSON.stringify(x.d || {}).slice(0, 90)); } catch (e) {}
       return { build: document.documentElement.getAttribute('data-build') || '', fields: FIELDS(window.__app.state), log: logTail(), stages: stg };
       }, FIELDS.toString(), logTail.toString());
-      whole = Object.assign(whole, r.build ? { build: r.build } : {}, r.fields, { log: r.log, stages: r.stages, cpu: CPU });
+      /* ميزانية صريحة: القراية اللي تعديها بتتعلّم FAIL بدل ما تعدي بصمت */
+      let readMs = 0;
+      try { const st = (r.stages || []).join(' '); const m = st.match(/"ms":(\d+)/); if (m) readMs = Number(m[1]); } catch (e) {}
+      whole = Object.assign(whole, r.build ? { build: r.build } : {}, r.fields, { log: r.log, stages: r.stages, cpu: CPU, ms: readMs, over: readMs > BUDGET });
     } catch (e) { whole.error = String(e).slice(0, 120); }
     rows.push(whole);
+    console.log('    budget ' + BUDGET + 'ms → ' + (whole.ms ? whole.ms + 'ms ' + (whole.over ? 'FAIL' : 'OK') : 'n/a'));
     const line = (x) => [x.image, x.path, x.serial || '—', x.imei1 || '—', x.imei2 || '—', x.colour || '—', x.storage || '—', x.ram || '—', x.code || '—', (x.build || '').slice(0, 10)].join(' | ');
     console.log('| ' + line(whole) + ' |');
   } catch (e) { console.error(name, 'FAIL', String(e).slice(0, 160)); }

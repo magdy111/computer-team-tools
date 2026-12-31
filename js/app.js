@@ -11880,6 +11880,8 @@
           const hh = Math.min(H - y0, Math.round(baseH * pd.k));
           if (hh < 20) continue;
           const cv = cropCanvas(src, 0, y0, W, hh, Math.min(3.2, Math.max(2.5, 2600 / Math.max(1, W))));
+          /* v10.685b: PSM 7 على سطر الـSN جربته ورجّع ١٢ رقم بدل ١٦ (أسوأ من PSM 6 على
+             الصورة دي) — فالوضع رجع PSM 6، والدالة موجودة للتجربة على صور تانية. */
           const o = await Promise.race([window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: 2600 }).catch(() => null), new Promise((r) => setTimeout(() => r(null), 3500))]);
           const tx = String((o && o.text) || '');
           let dig = '';
