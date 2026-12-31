@@ -1,18 +1,18 @@
 {
- "assetsVersion": 10681,
- "minAssetsVersion": 10681,
- "appVersion": "v10.681",
- "generatedAt": "2026-12-31T11:50:49Z",
+ "assetsVersion": 10682,
+ "minAssetsVersion": 10682,
+ "appVersion": "v10.682",
+ "generatedAt": "2026-12-31T16:50:12Z",
  "patch": {
-  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10681.zip",
-  "size": 751144,
-  "sha256": "c3456007db93eb07cef1257c23f2780550f9b6731d6c4e8b86d9fa833d697daf"
+  "url": "https://magdy111.github.io/computer-team-tools/downloads/assets-10682.zip",
+  "size": 768229,
+  "sha256": "98d58b43428ec592c0f8da4638b6308ec0e96cf79fdab3a959cb9477eb2c4ac8"
  },
  "files": [
   {
    "path": "app-version.json",
-   "sha256": "94f9d0e55d640edc2066af3760ca0fa47831dbc63cfa95e90c931b6204a44d2a",
-   "size": 252
+   "sha256": "130b336634219ad5021e045025b9217f3ef3e05534570342d9a5fbd10dd13584",
+   "size": 334
   },
   {
    "path": "catalog/phones.json",
@@ -36,8 +36,8 @@
   },
   {
    "path": "index.html",
-   "sha256": "86c585088c62b709cb8fecaa9527d3adb82f8e8dbf62900eeda8930d317004b2",
-   "size": 47105
+   "sha256": "7968ac434018d1bc11fd3dbe253e75de225eb4ce46d06183553f4f0a4b4b136d",
+   "size": 47243
   },
   {
    "path": "ml-config.json",
@@ -46,8 +46,8 @@
   },
   {
    "path": "js/app.js",
-   "sha256": "68da27588e56c36ca8ae97d374c83701c908a58dc6773adec44da3c866558a1d",
-   "size": 1538896
+   "sha256": "fbb642326b83a5a01dcf301821bd215f57a3fd2f47d9d5611d56259712c93e42",
+   "size": 1597756
   },
   {
    "path": "js/bcworker.js",
@@ -66,8 +66,8 @@
   },
   {
    "path": "js/i18n.js",
-   "sha256": "baefb31af6cbbc99c27aaf604f6840ae244663e24883bde9483204614d58d47e",
-   "size": 160404
+   "sha256": "85f49bac26a0b10a4969132a53929771a7c960b8d02d08b4fd1b0fdf64e4bedf",
+   "size": 160654
   },
   {
    "path": "js/label.js",
@@ -91,7 +91,7 @@
   },
   {
    "path": "sw.js",
-   "sha256": "52d94e21c5d276b404cb588908ef67ca1c2daeb7653f3922337a948f2abf6266",
+   "sha256": "69e4174307c725ae75fc1cbd22ab0f4bb195d998c1eedb990e0057e255d278f3",
    "size": 7549
   },
   {

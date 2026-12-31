@@ -1,0 +1,292 @@
+{
+ "schema": "devicelog.ground-truth.v2",
+ "built": "2026-12-31T16:40+02:00",
+ "source": "ground-truth-11.md (قراءة بالعين على قصّات مكبّرة 4×–14× من local/fix/) + gt-values.json + colour-map.md",
+ "read_method": "كل حقل اتقرأ بالعين على اللابل من قصّات مكبّرة. مفيش استنتاج ومفيش تخمين. أي حقل مش مقروء 100% معلّم uncertain مع السبب.",
+ "path": {
+  "url": "https://magdy111.github.io/computer-team-tools/",
+  "viewport": "375x667 (frame.html?w=375&h=667 أو context 375x667 · is_mobile · has_touch · locale ar-EG)",
+  "auth": "مش مسجّل دخول · مش بيحفظ · صفر كتابة على السيرفر",
+  "upload": "input#fileInMain — الصورة الأصلية 1536×2048 من local/fix/ (مش مضغوطة)",
+  "read_button": "زر نصه «قراءة المنطقة» (مسار القصّة) — مش «قراءة الصورة كاملة»",
+  "wait": "15 ثانية بعد الضغط (القراية بتخلص 12–15 ث)",
+  "fields_dom": "#fImei1 · #fImei2 · #fSerial · #fCode · #fName · #fStorage · #fRam · #fColour",
+  "counter": "regex /\\d+\\s*من\\s*\\d+/ على innerText (بادج العدّاد)",
+  "between_reads": "اضغط «إلغاء» جوه #crop ثم #btnClear — 1.2 ث",
+  "build_probe": "app-version.json?cb=<ts> (الهاش الكامل) + dlog converge_ok",
+  "log": "localStorage['dl.dlog'] — أحداث crop_region · serial_set · serial_full · read.result · unsure_why",
+  "reference_script": "/workspace/devicelog/serial-in-session.py (جلسة واحدة · 5 علب) · live-coldwarm.py · live-fullcorr.py"
+ },
+ "colour_expected_ar": {
+  "003": "فضي",
+  "004": "أسود",
+  "007": "أزرق",
+  "018": "NIGHT PULSE (يفضل إنجليزي — قرار الأب)",
+  "151": "أزرق فاتح"
+ },
+ "boxes": {
+  "003": {
+   "image": "local/fix/box-003-f883ab27.jpg",
+   "image_md5": "51219a14f417cf71f4db5581e00c6097",
+   "name": {
+    "value": "iPhone 17 Pro Max",
+    "confidence": "certain",
+    "note": "مطبوع على اللابل"
+   },
+   "code": {
+    "value": "A3526",
+    "confidence": "certain",
+    "note": "مطبوع Model A3526"
+   },
+   "sku": {
+    "value": "MFYM4AF/A",
+    "confidence": "certain"
+   },
+   "colour_printed": {
+    "value": "Silver",
+    "confidence": "certain"
+   },
+   "colour_expected_ar": {
+    "value": "فضي",
+    "confidence": "certain"
+   },
+   "storage": {
+    "value": "256",
+    "confidence": "certain",
+    "note": "256GB"
+   },
+   "ram": {
+    "value": null,
+    "confidence": "certain",
+    "note": "الآيفون مابيطبعش رام — الخانة المفروض تفضل فاضية/«مش موجود»"
+   },
+   "imei1": {
+    "value": "350782283979101",
+    "confidence": "certain"
+   },
+   "imei2": {
+    "value": "350782283815057",
+    "confidence": "certain"
+   },
+   "serial": {
+    "value": "FH7T674Q51",
+    "confidence": "certain"
+   },
+   "barcode": {
+    "value": "19595063871",
+    "confidence": "uncertain",
+    "note": "UPC 1 95950 63871 — آخر رقم مقصوص من تحت، مش متأكد منه"
+   }
+  },
+  "004": {
+   "image": "local/fix/box-004-samsung.jpg",
+   "image_md5": "8d5a0c79d7b2927fb5ffac78cbce7f19",
+   "name": {
+    "value": null,
+    "confidence": "certain",
+    "note": "اسم تسويقي غير مطبوع على اللابل — أي اسم يكتبه التطبيق لازم يتعلّم «مش متأكد»"
+   },
+   "code": {
+    "value": "SM-A077F/DS",
+    "confidence": "certain"
+   },
+   "sku": {
+    "value": "SM-A077FZKDEGY",
+    "confidence": "certain"
+   },
+   "colour_printed": {
+    "value": "Black",
+    "confidence": "certain"
+   },
+   "colour_expected_ar": {
+    "value": "أسود",
+    "confidence": "certain"
+   },
+   "storage": {
+    "value": "64",
+    "confidence": "certain"
+   },
+   "ram": {
+    "value": "4",
+    "confidence": "certain"
+   },
+   "imei1": {
+    "value": "350444220552687",
+    "confidence": "certain"
+   },
+   "imei2": {
+    "value": "353683310552688",
+    "confidence": "certain"
+   },
+   "serial": {
+    "value": "R9KIB049GMT",
+    "confidence": "certain",
+    "note": "الحرف الرابع I (آي) مش L — اتأكد على تكبير 6×–14× ومقارنة مع L في n2 (gt/crops/004-vs-n2-serial.png)"
+   },
+   "barcode": {
+    "value": "8806099449582",
+    "confidence": "certain"
+   }
+  },
+  "007": {
+   "image": "local/fix/box-007-8882d5a6.jpg",
+   "image_md5": "f79b8fdedf3b05684bb65b0afb3bdd9c",
+   "name": {
+    "value": "iPhone 15",
+    "confidence": "certain"
+   },
+   "code": {
+    "value": "A3090",
+    "confidence": "certain"
+   },
+   "sku": {
+    "value": "MTP43AA/A",
+    "confidence": "certain"
+   },
+   "colour_printed": {
+    "value": "Blue",
+    "confidence": "certain"
+   },
+   "colour_expected_ar": {
+    "value": "أزرق",
+    "confidence": "certain"
+   },
+   "storage": {
+    "value": "128",
+    "confidence": "certain"
+   },
+   "ram": {
+    "value": null,
+    "confidence": "certain",
+    "note": "آيفون — مفيش رام مطبوع"
+   },
+   "imei1": {
+    "value": "357205925733150",
+    "confidence": "certain"
+   },
+   "imei2": {
+    "value": "357205925776571",
+    "confidence": "certain"
+   },
+   "serial": {
+    "value": "HDF03GVVJ6",
+    "confidence": "certain"
+   },
+   "barcode": {
+    "value": "195949036446",
+    "confidence": "certain",
+    "note": "UPC 1 95949 03644 6"
+   }
+  },
+  "018": {
+   "image": "local/fix/box-018-caca0f6f.jpg",
+   "image_md5": "ee7a6270feb265e699d7475b234e04ae",
+   "name": {
+    "value": null,
+    "confidence": "certain",
+    "note": "مفيش اسم تسويقي مطبوع — لوجو Infinix بس"
+   },
+   "code": {
+    "value": "X6895B",
+    "confidence": "certain",
+    "note": "D/N: P6N19 · VC:160364 — التطبيق بيقرا PON19"
+   },
+   "sku": {
+    "value": null,
+    "confidence": "certain",
+    "note": "غير مطبوع"
+   },
+   "colour_printed": {
+    "value": "NIGHT PULSE",
+    "confidence": "certain"
+   },
+   "colour_expected_ar": {
+    "value": "NIGHT PULSE",
+    "confidence": "decided",
+    "note": "يفضل إنجليزي زي ما هو — مش في الليكسيكون (قرار الأب)"
+   },
+   "storage": {
+    "value": "256",
+    "confidence": "certain"
+   },
+   "ram": {
+    "value": "8",
+    "confidence": "certain",
+    "note": "بادج 256+8 Bd"
+   },
+   "imei1": {
+    "value": "352590730137654",
+    "confidence": "certain"
+   },
+   "imei2": {
+    "value": "352590735177911",
+    "confidence": "certain"
+   },
+   "serial": {
+    "value": "171093764M100762",
+    "confidence": "uncertain",
+    "note": "الباركود بيغطي وسط السيريال. المقروء 1710937…64M100762. gt-values.json فيه القيمة كاملة وground-truth-11.md بيقول غير مقروء — القيمة المفترضة مش حقيقة مؤكدة"
+   },
+   "barcode": {
+    "value": "4894947121807",
+    "confidence": "certain"
+   }
+  },
+  "151": {
+   "image": "local/fix/box-151-961ead75.jpg",
+   "image_md5": "456cf519789f26e29f3adc625350e2f7",
+   "name": {
+    "value": null,
+    "confidence": "certain",
+    "note": "غير مطبوع"
+   },
+   "code": {
+    "value": "SM-A175F/DS",
+    "confidence": "certain",
+    "note": "التطبيق بيقرا SM-A175F/ ناقص DS"
+   },
+   "sku": {
+    "value": "SM-A175FLBOMEA",
+    "confidence": "certain"
+   },
+   "colour_printed": {
+    "value": "Light Blue",
+    "confidence": "certain"
+   },
+   "colour_expected_ar": {
+    "value": "أزرق فاتح",
+    "confidence": "certain"
+   },
+   "storage": {
+    "value": "256",
+    "confidence": "certain"
+   },
+   "ram": {
+    "value": "8",
+    "confidence": "certain"
+   },
+   "imei1": {
+    "value": "357658257214886",
+    "confidence": "certain"
+   },
+   "imei2": {
+    "value": "359022837214882",
+    "confidence": "certain"
+   },
+   "serial": {
+    "value": "RKGL101MHTR",
+    "confidence": "certain"
+   },
+   "barcode": {
+    "value": "8806097657699",
+    "confidence": "certain"
+   }
+  }
+ },
+ "gate_rules": {
+  "verdict": "match | mismatch | unknown | not_measured",
+  "empty_is_not_match": "خانة فاضية = not_measured مش ✓",
+  "uncertain_gt": "أي حقل confidence=uncertain مايتحسبش mismatch — يتحسب unknown",
+  "serial_separate": "السيريال عمود منفصل عن الحاكم (code · imei1 · imei2)"
+ }
+}

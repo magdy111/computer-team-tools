@@ -1,13 +1,13 @@
 {
- "version": "v10.681",
- "sha256": "e48548f5cdfeecdfead5e43667d6e577a8cee661147e32e050f473648450c8a1",
- "size": 7458196,
- "count": 82,
+ "version": "v10.682",
+ "sha256": "122edc6941dec004e8c40cc6988077ffafd14ea154c4f8cc09966f2a9de98c92",
+ "size": 7493604,
+ "count": 87,
  "files": [
   {
    "path": "app-version.json",
-   "size": 334,
-   "sha256": "97418c99e18b9216ebb53b6f67e503f8f3d2bc7bfb2f149a73a6801a0502d51f"
+   "size": 385,
+   "sha256": "1a319f3043e476135ad688ada577b01a680ff45d3bd11d6b633bcad5d323245e"
   },
   {
    "path": "app.css",
@@ -16,13 +16,13 @@
   },
   {
    "path": "app.js",
-   "size": 1580790,
-   "sha256": "1d20ef8c48a12f2b3bfc97de25bff74415f99124584255c21fdceab80f0770b5"
+   "size": 1587877,
+   "sha256": "8f38c78c0d7a5143f07ccbb944efd4da64b652f612cf4d07bec16020ee5df50c"
   },
   {
    "path": "assets/patch.json",
    "size": 3703,
-   "sha256": "8d71f4cb8d4a0724c5ecfae47a960d378e40a8a87e6e818d6a004cedc16ec119"
+   "sha256": "6e5f7951505c11fe83a96e61990f4ca8018ca325ed7090b53b16b35b460b41fb"
   },
   {
    "path": "brands/apple.json",
@@ -196,13 +196,13 @@
   },
   {
    "path": "index.html",
-   "size": 47105,
-   "sha256": "d47695edd68a14af028a5232dab329b8a08f1e12e59cb74945f25765e9b9b5cf"
+   "size": 47243,
+   "sha256": "78a017639c8bcddfd70edee49b53ec3667b791fdb07a31dd23c4c4c755c847d6"
   },
   {
    "path": "js/app.js",
-   "size": 1538896,
-   "sha256": "68da27588e56c36ca8ae97d374c83701c908a58dc6773adec44da3c866558a1d"
+   "size": 1597756,
+   "sha256": "fbb642326b83a5a01dcf301821bd215f57a3fd2f47d9d5611d56259712c93e42"
   },
   {
    "path": "js/app.js.bak-before-crop-restructure",
@@ -231,8 +231,8 @@
   },
   {
    "path": "js/i18n.js",
-   "size": 160404,
-   "sha256": "baefb31af6cbbc99c27aaf604f6840ae244663e24883bde9483204614d58d47e"
+   "size": 160654,
+   "sha256": "85f49bac26a0b10a4969132a53929771a7c960b8d02d08b4fd1b0fdf64e4bedf"
   },
   {
    "path": "js/i18n.js.orig",
@@ -256,8 +256,8 @@
   },
   {
    "path": "js/photos.js",
-   "size": 13549,
-   "sha256": "aea0e4f0ce53d75a692ecbcb3f2672176908938b24ad2449d21ca7989e072941"
+   "size": 13588,
+   "sha256": "ea0c4b7fbf2f667092b6add1009338ea61f64a539389dadfa00d4774a09bbef4"
   },
   {
    "path": "js/scan.js",
@@ -280,9 +280,34 @@
    "sha256": "8271c9e9911af43e5b654e8976fb1b768fbcaf9bc5cb6254358fef3e92d2d0e4"
   },
   {
+   "path": "photos.js",
+   "size": 13588,
+   "sha256": "ea0c4b7fbf2f667092b6add1009338ea61f64a539389dadfa00d4774a09bbef4"
+  },
+  {
+   "path": "qa/blank-box.jpg",
+   "size": 30627,
+   "sha256": "f1dca427aac66bfb3d8247a6442d54e7f7043a37ad27b1e076359c57ed44658c"
+  },
+  {
+   "path": "qa/ground-truth-5.json",
+   "size": 8429,
+   "sha256": "13fb875695d46c8741074d91507e91c4561ded7f01660f95105114efd6fb7e8b"
+  },
+  {
+   "path": "qa/no-leak.mjs",
+   "size": 4292,
+   "sha256": "c719c4a07056a5d8cfd4d84a1d75d8ae17031eaa49e241f528d1bec93850d1c2"
+  },
+  {
    "path": "qa/read-table.mjs",
    "size": 6233,
    "sha256": "93b5ddc2184a01bfe385b1496993a709327714b4188d14e9c6e6d8e75391f6a6"
+  },
+  {
+   "path": "qa/serial-in-session.mjs",
+   "size": 5533,
+   "sha256": "b2d8a38f674d20b6a3c63921a243743420e6e2882cb24b8e4b859624aec84298"
   },
   {
    "path": "qa/ui-allow.json",
@@ -312,7 +337,7 @@
   {
    "path": "sw.js",
    "size": 7549,
-   "sha256": "52d94e21c5d276b404cb588908ef67ca1c2daeb7653f3922337a948f2abf6266"
+   "sha256": "69e4174307c725ae75fc1cbd22ab0f4bb195d998c1eedb990e0057e255d278f3"
   },
   {
    "path": "tac/apple.json",
@@ -471,7 +496,12 @@
   "js/xlsx.js",
   "manifest.webmanifest",
   "ml-config.json",
+  "photos.js",
+  "qa/blank-box.jpg",
+  "qa/ground-truth-5.json",
+  "qa/no-leak.mjs",
   "qa/read-table.mjs",
+  "qa/serial-in-session.mjs",
   "qa/ui-allow.json",
   "qa/ui-baseline.json",
   "qa/ui-baseline.mjs",
@@ -500,7 +530,7 @@
   "vendor/zxingwasm/zxing_reader.wasm"
  ],
  "published": "2026-12-27",
- "build": "fedbe8708e49409f4d3882ececcbbc4cf37035ff",
- "contentStamp": "d8d7200",
- "builtAt": "2026-12-31T11:51:17Z"
+ "build": "49a3d606b67af31732cd58a9aa53c3d09ae51ad4",
+ "contentStamp": "791f5e9",
+ "builtAt": "2026-12-31T16:50:40Z"
 }
