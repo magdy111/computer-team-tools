@@ -9427,7 +9427,7 @@
           let __base = '';
           try { for (let __L = mv.length - 1; __L >= 5; __L--) { const __p = mv.slice(0, __L); if (codeInCatalog(__p)) { __base = __p; break; } } } catch (e) { __base = ''; }
           if (__base) { f.model = __base; try { dlog('code_base_cut', { from: mv.slice(0, 18), to: __base }); } catch (e) {} }
-          else { try { dlog('reject_code_shape', { code: mv.slice(0, 16), seen: seen, catReady: !!(catalog && catalog.models && catalog.models.length) }); } catch (e) {} f.model = mv; try { markUnsure('code', 'code_shape'); } catch (e) {} try { window.__rejectedCodes = window.__rejectedCodes || {}; window.__rejectedCodes[String(mv).toUpperCase()] = 1; } catch (e) {} }
+          else { try { dlog('code_shape_reject', { stage: 'parse_shape', code: mv.slice(0, 16), seen: seen, catReady: !!(catalog && catalog.models && catalog.models.length) }); } catch (e) {} f.model = mv; try { markUnsure('code', 'code_shape'); } catch (e) {} try { window.__rejectedCodes = window.__rejectedCodes || {}; window.__rejectedCodes[String(mv).toUpperCase()] = 1; } catch (e) {} }
         }
         else {
           let __known = false; try { __known = !!(codeInCatalog && codeInCatalog(mv)); } catch (e) {}
@@ -13965,9 +13965,16 @@
          صفر حقول = فشل بسبب مكتوب + رسالة للمستخدم، مش ok. */
       /* v10.536 (REG-17): «الحقول المطلوبة» مش «أي حقل». imei1 + السعة + كود الموديل
          هي اللي الشيت محتاجها. لو واحدة ناقصة، القراية مش ناجحة — حتى لو الاسم اتقرا. */
-      const __need = ['imei1', 'storage', 'code'];
+      /* v10.678b (لوج الجهاز: read.ok=1 · read.fail=2 · read_result_skipped=3): حقل واحد
+         مش مقروء (code) كان بيوقّف القراية كلها وتتسجل فاشلة. القاعدة: الكود والسعة مش
+         شرط لنجاح القراية — يتعلّموا «اكتبه» والقراية تكمّل بباقي الحقول. */
+      const __need = ['imei1'];
       const __d = state.draft || {};
       const __missing = __need.filter((k) => !String(__d[k] || '').trim());
+      try {
+        const __gaps = ['storage', 'code'].filter((k) => !String((state.draft || {})[k] || '').trim());
+        if (__gaps.length) { try { state.unsure = state.unsure || {}; __gaps.forEach((k) => { state.unsure[k] = true; }); } catch (e) {} dlog('read_ok_with_gaps', { gaps: __gaps.join(',') }); }
+      } catch (e) {}
       if (Number(c.fields) === 0 || __missing.length) {
         const __why = Number(c.fields) === 0 ? 'no_fields' : 'missing_required';
         try { dlog('read.fail', { reason: __why, stage: 'done', ms: Number(c.ms) || null, mime: null, missing: __missing.join(',') }); } catch (e) {}
