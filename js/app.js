@@ -8581,7 +8581,18 @@
         return false;
       }
       if (nw * nh < 0.03 || nw * nh > 0.98 || nw < 0.15 || nh < 0.05) return false;
-      cropState.sel = clampRect({ x: (box.vx / c.width) * W, y: (box.vy / c.height) * H, w: nw * W, h: nh * H }, img);
+      /* v10.684 (بلاغ ٢:١٩ — ٠٢٣ على مسار المنطقة: X6885 و«Hot 60 Pro» بدل X6886 و«Hot 60 Pro+»):
+         صندوق الملصق المكشوف بيقف عند سطر الـIMEI، وسطر اسم الموديل/الكود فوقه أو تحته بشوية،
+         فالـ«+» بيضيع والكود ييجي من الكاتالوج بالاسم. الحل الأرخص: القصّة الافتراضية تتوسّع
+         شوية (٨٪ فوق وتحت، ٦٪ يمين وشمال) عشان تشيل سطر الاسم والكود — قراية واحدة، بدون
+         ما نرجع للصورة الكاملة (٦٨ ثانية). */
+      const __px = Math.round(nw * W * 0.06);
+      const __pyUp = Math.round(nh * H * 0.22), __pyDn = Math.round(nh * H * 0.10);
+      cropState.sel = clampRect({
+        x: (box.vx / c.width) * W - __px, y: (box.vy / c.height) * H - __pyUp,
+        w: nw * W + __px * 2, h: nh * H + __pyUp + __pyDn
+      }, img);
+      try { dlog('sel_expanded', { pad: [__px, __pyUp, __pyDn], sel: [Math.round(cropState.sel.w), Math.round(cropState.sel.h)] }); } catch (e) {}
       renderSel();
       /* v10.200: أكتر من ملصق → أزرار اختيار، وبعدين الباركود يدقّق الاختيار */
       try {
@@ -13910,6 +13921,56 @@
           }
         }
       } catch (e) { try { dlog('err_code_full', { m: String(e).slice(0, 80) }); } catch (_z) {} }
+      /* v10.684 (بلاغ ٢:١٩ — قياس مباشر على ٠٢٣): الكود المطبوع X6886 **موجود في الصورة**
+         وبيتقرا في ٠.٧ ثانية من شريط صغير، بس القصّة كانت بتتصغّر لـ١٤٥٠ بكسل فالكود يضيع،
+         والاسم «Hot 60 Pro+» مش بيتقرا أصلًا على المقياس ده (بيطلع x6886 Infinix CORAL).
+         القاعدة: (١) شريط الكود يتقرا بمقياس أكبر شوية — ثانية تقريبًا؛ (٢) لو الكود جاي من
+         الكاتالوج بالاسم، الكود المطبوع هو اللي يحكم؛ (٣) الاسم يتجاب من الكاتالوج **بالكود**
+         (X6886 ⇒ Hot 60 Pro+) لأن الكود مطبوع ومش غامض، عكس الاسم المقطوع. */
+      try {
+        const __dd = state.draft || (state.draft = {});
+        /* v10.684b: بنشغّلها على مسار المنطقة **دايمًا** — الاعتماد على علم `codeFromCatalog`
+           ما اشتغلش (الكتّاب بيحطّه وبعدين بيتصفّر). الحكم بقى من النص نفسه:
+           لو الكود الحالي **مطبوع** في الشريط يبقى سليم؛ لو مش موجود والقراية طلعت كود
+           مطبوع تاني، يبقى اللي عندنا تخمين والصح هو المطبوع. */
+        if (true) {
+          const iwB = img.naturalWidth || 0, ihB = img.naturalHeight || 0;
+          const sB = cropState.sel || { x: 0, y: 0, w: iwB, h: ihB };
+          if (iwB > 1 && sB.w > 10) {
+            const kB = Math.min(3, 2200 / Math.max(1, sB.w));
+            const cvB = cropCanvas(img, sB.x, sB.y, sB.w, sB.h, kB);
+            const tB0 = Date.now();
+            const rB = await withReadTimeout(window.OCR.recognize(cvB, null, { rotations: false, confirm: false, target: 2200 }), 'code_band', 7000);
+            const tB = String((rB && rB.text) || '');
+            const cands = (tB.match(/\b[A-Z]{1,3}\d{3,5}[A-Z]?\b/g) || [])
+              .map((x) => x.toUpperCase()).filter((x, i, a2) => a2.indexOf(x) === i && codeShapeOk(x));
+            const msB = Date.now() - tB0;
+            try { dlog('code_band', { ms: msB, cands: cands.slice(0, 4), cur: String(__dd.code || '').slice(0, 12) }); } catch (e) {}
+            const curU = String(__dd.code || '').toUpperCase();
+            const curPrinted = !!curU && tB.toUpperCase().replace(/[^A-Z0-9]/g, '').indexOf(curU.replace(/[^A-Z0-9]/g, '')) >= 0;
+            if (cands.length && !curPrinted) {
+              const rc = cands[0];
+              if (rc !== curU) {
+                const wasCode = String(__dd.code || '');
+                setDraftField('code', rc);
+                __dd.codeFromCatalog = false;
+                try { if (state.unsure) delete state.unsure.code; } catch (e) {}
+                try { dlog('code_from_band', { was: wasCode.slice(0, 12), now: rc.slice(0, 12), ms: msB }); } catch (e) {}
+                /* الاسم من الكاتالوج بالكود — الكود مطبوع، والاسم هو اللي بيتقطع */
+                try {
+                  const hitN = modelFromCode(rc);
+                  const nmN = hitN ? (typeof hitN === 'string' ? hitN : (hitN.name || hitN.model || '')) : '';
+                  if (nmN && String(nmN).trim() !== String(__dd.name || '').trim()) {
+                    setDraftField('name', String(nmN).trim());
+                    try { dlog('name_from_code', { code: rc, name: String(nmN).slice(0, 20) }); } catch (e) {}
+                  }
+                } catch (e) {}
+                try { refreshFields(); } catch (e) {}
+              }
+            }
+          }
+        }
+      } catch (e) { try { dlog('err_code_band', { m: String(e).slice(0, 70) }); } catch (_z) {} }
       /* v10.675e: الحقول اللي القراية نفسها وصلت لها ممنوع تضيع في نهاية المسار */
       try {
         const sn = state.__readSnap || null;
