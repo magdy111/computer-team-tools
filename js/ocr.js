@@ -1302,10 +1302,18 @@
             for (const k of fam.keys) {
               const re = new RegExp('(^|[^a-z\u0600-\u06FF])' + k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^a-z\u0600-\u06FF])', 'i');
               const m = re.exec(low);
-              if (m && (!best || m.index < best.i)) best = { ar: fam.ar, i: m.index };
+              if (m && (!best || m.index < best.i)) best = { ar: fam.ar, i: m.index, k: k };
             }
           }
-          if (best) return best.ar;
+          if (best) {
+            /* v10.680g (قاعدة مجدي: اللون يتنقل زي ما هو مطبوع — CORAL TIDES مش «مرجاني»):
+               بنرجّع النص المطبوع على السطر نفسه، والتعريب للعرض بس. */
+            try {
+              const raw = String(ln).replace(/^.*?(colou?r|اللون)\s*[:：]?\s*/i, '').split(/[|,;\/]/)[0].trim();
+              if (raw && raw.length >= 3 && raw.length <= 28) return raw.toUpperCase();
+            } catch (e) {}
+            return String(best.k || best.ar).toUpperCase();
+          }
         }
       }
       return '';
