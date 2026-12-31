@@ -339,10 +339,10 @@
   {
    "property": "counter_in_viewport",
    "surface": "header",
-   "probe": "invp:#learnPill",
+   "probe": "invp:#progBadge",
    "expected": "0",
    "tolerance": "0",
-   "source": "m03 (مراجعة ١٠:٢٧): طرف العدّاد ٣٨١ على ٣٧٥ = ٦px بره الشاشة — القياس: بكسلات خارج الشاشة = صفر",
+   "source": "m03 (مراجعة ١٠:٢٧): طرف العدّاد ٣٨١ على ٣٧٥ = ٦px بره الشاشة — القياس: بكسلات خارج الشاشة = صفر — v10.667 (١١:١٤م): الصف كان بيقيس #learnPill (شيب التعلم) مش العدّاد. العدّاد هو #progBadge.",
    "size": "@375",
    "lang": "both",
    "surfaces": [

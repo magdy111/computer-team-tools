@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.666';
+  const APP_VERSION = 'v10.667';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -4436,6 +4436,11 @@
         if (k === 'storage' || k === 'ram') v = v.replace(/[^\d]/g, '').slice(0, 4);
         if (el.value !== v) el.value = v;
         state.draft[k] = v;
+        /* v10.667 (REG-402): كتابة المستخدم في imei1/imei2 = تأكيد صريح ⇒ الحفظ يتفتح */
+        if (k === 'imei1' || k === 'imei2') { try { state.imeiSlotUnconfirmed = false; try { dlog('imei_slot_confirmed', { field: k }); } catch (e) {} } catch (e) {} }
+        /* v10.667 (REG-440): المستخدم كتب القيمة بنفسه = أكّدها ⇒ العلامة تتشال
+           فتنزل في التصدير اللي بعده. */
+        try { if (state.unsure && state.unsure[k]) { state.unsure[k] = false; try { dlog('field_confirmed_by_user', { field: k }); } catch (e) {} } } catch (e) {}
         /* v10.533: الخانة اللي المستخدم كتبها بإيده بس هي اللي محمية من التعبئة الآلية.
            قبل كده الحماية كانت على «أي خانة فيها قيمة»، فكانت بتمنع القراية الجديدة
            كمان — وده سبب ضياع المساحة/الرام على الصور الكبيرة. */
@@ -4637,6 +4642,27 @@
           try { dlog('reject_code_not_in_text', { code: String(v).slice(0, 16) }); } catch (e) {}
           return;
         }
+        /* v10.667 (REG-395): نص الـOCR ممكن يكون فيه نفس الغلطة (F اتقرا 6)، فمقارنة
+           الكود بالنص مش بتمسكها. بنقارن بموديل الـTAC من الـIMEI — مصدر مستقل. */
+        try {
+          const __i1 = String((state.draft || {}).imei1 || '').replace(/\D/g, '');
+          const __tm = (__i1.length >= 8 && typeof tacModel === 'function') ? String(tacModel(__i1) || '') : '';
+          const norm = (x) => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+          /* v10.667 (REG-395): الحروف المتشابهة بتتطبّع قبل المقارنة — F↔6 · O↔0 ·
+             I↔1 · B↔8 · S↔5. «A0776» و«A077F» بيبقوا نفس الكود مش موديلين. */
+          const fold = (x) => norm(x).replace(/[6O0]/g, '0').replace(/[1I]/g, '1').replace(/[8B]/g, '8').replace(/[5S]/g, '5').replace(/[F]/g, '6');
+          if (__tm && norm(__tm) && norm(__tm) !== norm(cv)) {
+            const __same = fold(__tm) === fold(cv);
+            try { dlog('code_tac_mismatch', { code: norm(cv).slice(0, 14), tac: norm(__tm).slice(0, 14), diff: __same ? 'lookalike' : 'real' }); } catch (e) {}
+            if (__same) {
+              /* نفس الكود بغلطة حرف متشابه ⇒ نكتب كود الـTAC الصحيح معلّم */
+              try { setDraftField('code', String(__tm)); } catch (e) {}
+              try { markUnsure('code', 'code_tac_fixed'); } catch (e) {}
+            } else {
+              try { markUnsure('code', 'code_unverified'); } catch (e) {}
+            }
+          }
+        } catch (e) {}
       }
     } catch (e) {}
     /* k ممكن يتغيّر جوّه (نقل IMEI الوحيد لخانة ١) */
@@ -5248,7 +5274,7 @@
     const _dl = (v) => String(v || '').replace(/\D/g, '').length;
     const _imeiBad1 = !!d.imei1 && (_dl(d.imei1) !== 15 || !luhn(d.imei1));
     const _imeiBad2 = !!d.imei2 && (_dl(d.imei2) !== 15 || !luhn(d.imei2));
-    $('#btnSave').disabled = !anyInput || _imeiBad1 || _imeiBad2 || !!state.dupBlock;
+    $('#btnSave').disabled = !anyInput || _imeiBad1 || _imeiBad2 || !!state.dupBlock || !!state.imeiSlotUnconfirmed;
     /* v10.245: سطر بيقول الناقص قبل ما يدوس حفظ — الزرار المقفول مش بيقول حاجة لوحده */
     try {
       const sh = $('#saveHint');
@@ -5296,6 +5322,68 @@
       state.camAutoDone = true;
     }
     setSaveLabel();
+    try { renderSlotSure(); } catch (e) {}
+  }
+
+  /* v10.667 (قرار ١١:٥٨م): قفل «مفيش تخمين» لازم يتحل **بنقرة واحدة** — المستخدم
+     يشوف الرقمين ويختار ترتيبهم، مش يكتبهم بإيده. القفل مؤقت لحد ما نشوف عدّاده. */
+  function renderSlotSure() {
+    try {
+      let bar = document.getElementById('slotSure');
+      const cands = (state.imeiCands || []).filter(Boolean);
+      /* v10.667 (١٢:٠١م): الشريط يظهر بس بعد **قراية حقيقية** — مش على سجل لسه ماتقراش. */
+      const __readDone = (state.imgRead === true) || !!(state.draft || {}).imei1;
+      if (!state.imeiSlotUnconfirmed || cands.length < 2 || !__readDone) { if (bar) bar.remove(); return; }
+      /* v10.667 (١٢:٠٤م): الشريط فوق خانة IMEI 1 مباشرة — بيخص الـIMEI مش السيريال. */
+      const host = document.querySelector('#fieldsCard .field[data-f="imei1"]');
+      if (!host || !host.parentNode) return;
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'slotSure';
+        bar.className = 'slotsure';
+        host.parentNode.insertBefore(bar, host);
+      } else if (bar.nextSibling !== host) {
+        host.parentNode.insertBefore(bar, host);
+      }
+      bar.innerHTML = '';
+      const t = document.createElement('span');
+      t.className = 'slotsure-t';
+      t.textContent = T('slotSureAsk');
+      bar.appendChild(t);
+      /* v10.667: الرقمين في سطر منفصل جوّه <bdi> — النص المختلط (عربي + أرقام لاتينية)
+         كان بيتقلب بالـbidi فالمستخدم يقرا «IMEI 2 = …» قبل «IMEI 1 = …». */
+      const seen = document.createElement('span');
+      seen.className = 'slotsure-seen';
+      const b1 = document.createElement('bdi'); b1.textContent = '…' + String(cands[0] || '').slice(-4);
+      const b2 = document.createElement('bdi'); b2.textContent = '…' + String(cands[1] || '').slice(-4);
+      seen.appendChild(document.createTextNode(T('slotSureSeen') + ' '));
+      seen.appendChild(b1);
+      seen.appendChild(document.createTextNode(' · '));
+      seen.appendChild(b2);
+      bar.appendChild(seen);
+      const tail = (v) => '…' + String(v || '').slice(-4);
+      const mk = (label, first, second, order) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'slotsure-b';
+        b.textContent = label;
+        b.addEventListener('click', () => {
+          try {
+            state.draft.imei1 = first; state.draft.imei2 = second;
+            const e1 = $('#fImei1'), e2 = $('#fImei2');
+            if (e1) e1.value = first; if (e2) e2.value = second;
+            state.imeiSlotUnconfirmed = false;
+            try { delete (state.unsure || {}).imei1; delete (state.unsure || {}).imei2; } catch (e) {}
+            try { dlog('imei_slot_resolved', { order: order }); } catch (e) {}
+            try { refreshFields(); } catch (e) {}
+            try { toast(T('slotSureDone')); } catch (e) {}
+          } catch (e) {}
+        });
+        bar.appendChild(b);
+      };
+      mk(T('slotSureAsIs'), cands[0], cands[1], 'as_is');
+      mk(T('slotSureSwap'), cands[1], cands[0], 'swap');
+    } catch (e) {}
   }
 
   function lastChoices() {
@@ -6167,6 +6255,297 @@
     return want;
   }
 
+  /* ---------- قصّة الملصق (v10.667 · قرار مجدي ١:٥٥ص) ----------
+     قصّة واحدة للملصق وقت الحفظ · صندوق الملصق المكتشف · أقصى عرض ١٠٠٠px · جودة ٠٫٩.
+     الرفع على مسار باينري منفصل عن /push — السجل نفسه يفضل نصي بحت (toPushRec مايتغيرش).
+     الحفظ يخلص ويعرض «تم» فورًا؛ الرفع بيكمّل في الخلفية والعدّاد بيوري المستني. */
+  let photoPendN = -1;
+
+  function photoStore() { try { if (window.DL_PHOTO && window.DL_PHOTO.off) return null; return window.PhotoStore || null; } catch (e) { return null; } }
+
+  function initPhotos() {
+    const ps = photoStore();
+    if (!ps) { try { dlog('photo_skip', { why: 'no_module' }); } catch (e) {} return; }
+    try {
+      ps.configure({
+        /* base ممكن يتبدل للقياس بس (window.DL_PHOTO) — الإنتاج بياخد SYNC_BASE */
+        base: (window.DL_PHOTO && window.DL_PHOTO.base) || SYNC_BASE,
+        path: (window.DL_PHOTO && window.DL_PHOTO.path) || undefined,   /* المسار من السيرفر */
+        headers: () => authHeaders({}),
+        log: dlog
+      });
+    } catch (e) {}
+    try {
+      ps.onChange((detail) => {
+        try { updatePhotoPend(); } catch (e) {}
+        try { if (detail && detail.type === 'uploaded' && detail.recId) photoMarkUploaded(detail); } catch (e) {}
+        try { photoSpaceRefresh(); } catch (e) {}
+      });
+    } catch (e) {}
+    const pv = $('#pvClose');
+    if (pv) pv.addEventListener('click', () => { const b = $('#photoView'); if (b) b.hidden = true; const im = $('#pvImg'); if (im) { im.hidden = true; im.removeAttribute('src'); } });
+    const btn = $('#photoRetry');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        try { dlog('photo_retry_tap', {}); } catch (e) {}
+        try { ps.flush(); } catch (e) {}
+      });
+    }
+    updatePhotoPend();
+    try { ps.schedule(0); } catch (e) {}
+  }
+
+  async function photoMarkUploaded(detail) {
+    const id = String((detail && detail.recId) || '');
+    if (!id) return;
+    const d = (state.devices || []).find((x) => String(x.id) === id);
+    if (!d) { try { dlog('photo_key_norec', { id: id.slice(0, 10) }); } catch (e) {} return; }
+    d.photoKey = String(detail.key || id);
+    d.photoKB = Number(detail.kb) || 0;
+    d.photoUploaded = true;
+    try { await DB.update(d); } catch (e) {}
+    try { dlog('photo_key_saved', { id: id.slice(0, 10), key: d.photoKey.slice(0, 12) }); } catch (e) {}
+    try { if (!$('#detail').hidden && state.detailId === id) openDetail(id); } catch (e) {}
+  }
+
+  function updatePhotoPend() {
+    const ps = photoStore();
+    if (!ps) return;
+    ps.count().then((n) => {
+      const el = $('#photoPend'), tx = $('#photoPendTxt');
+      if (!el || !tx) return;
+      const k = Number(n) || 0;
+      if (k === photoPendN) return;
+      photoPendN = k;
+      el.hidden = k <= 0;
+      if (k > 0) {
+        /* صيغة العدد: ١ صورة · صورتين · ٣ صور — النص بيتبني على الرقم */
+        const key = k === 1 ? 'photoPendingOne' : k === 2 ? 'photoPendingTwo' : 'photoPendingTxt';
+        tx.innerHTML = (k > 2 ? '<bdi>' + num(k) + '</bdi> ' : '') + esc(T(key));
+      }
+      try { dlog('photo_pending_shown', { n: k }); } catch (e) {}
+    }).catch(() => {});
+  }
+
+  /* مسح الأصل — بيتنده **بعد** ما القصّة تتكتب وتتقري من التخزين بس.
+     لو القصّة فشلت، الدالة دي مبتتنداش والأصل بيفضل زي ما هو. */
+  function dropOriginalPhoto(recId) {
+    let dropped = [];
+    try {
+      const st = lastStill;
+      if (st) {
+        dropped.push('still');
+        try {
+          const s0 = st.src;
+          if (s0 && typeof s0.src === 'string' && s0.src.indexOf('blob:') === 0) URL.revokeObjectURL(s0.src);
+        } catch (e) {}
+        lastStill = null;
+      }
+    } catch (e) {}
+    try { if (cropState && cropState.previewStill) { cropState.previewStill = null; dropped.push('preview'); } } catch (e) {}
+    try { if (readPasses && readPasses.length) { readPasses = []; dropped.push('passes'); } } catch (e) {}
+    try { dlog('photo_original_dropped', { id: String(recId || '').slice(0, 10), what: dropped.join(',') || 'none' }); } catch (e) {}
+    return dropped;
+  }
+
+  /* ---------- مساحة الجهاز (v10.667 · قرار مجدي ٢:٠٢ص) ----------
+     ليمت ١٠٠ ميجا للتطبيق على الجهاز. العدّاد بيتحسب وبيظهر — مفيش مسح من غير ما حد يعرف.
+     الليمت مايمسحش أي حاجة لسه مرفعتش: الأقدم **المرفوع** بس هو اللي بيتشال. */
+  const PHOTO_LIMIT_MB = 100;
+  let photoSpaceCache = null;
+
+  function bytesOfDataUrl(u) { try { return Math.round(String(u || '').length * 0.75); } catch (e) { return 0; } }
+
+  async function photoUsage() {
+    const ps = photoStore();
+    let queue = 0, qn = 0;
+    try { if (ps && ps.bytes) queue = await ps.bytes(); if (ps && ps.count) qn = await ps.count(); } catch (e) {}
+    let thumbs = 0, tn = 0;
+    try {
+      (state.devices || []).forEach((d) => {
+        if (!d || !d.thumb) return;
+        thumbs += bytesOfDataUrl(d.thumb); tn++;
+      });
+    } catch (e) {}
+    let origin = 0;
+    try { if (navigator.storage && navigator.storage.estimate) { const e2 = await navigator.storage.estimate(); origin = Number(e2 && e2.usage) || 0; } } catch (e) {}
+    /* المستخدم بيسأل عن «التطبيق على الجهاز» — بناخد الأكبر بين تقدير المتصفح ومجموع اللي إحنا عارفينه */
+    const used = Math.max(origin, queue + thumbs);
+    /* الليمت بيتقرا من الإعداد؛ window.DL_PHOTO.limitMB للقياس بس */
+    const limMb = Number((window.DL_PHOTO && window.DL_PHOTO.limitMB) || PHOTO_LIMIT_MB) || PHOTO_LIMIT_MB;
+    return { used: used, origin: origin, queue: queue, queueN: qn, thumbs: thumbs, thumbsN: tn, limit: limMb * 1024 * 1024, limitMb: limMb };
+  }
+
+  function paintPhotoSpace(u) {
+    const el = $('#photoSpaceTxt');
+    if (!el) return;
+    if (!u) return;
+    const mb = (b) => String(Math.round((Number(b) || 0) / (1024 * 1024)));
+    el.innerHTML = esc(T('spaceLabel')) + ' <bdi>' + num(mb(u.used)) + ' ' + esc(T('spaceOf')) + ' ' + num(u.limitMb || PHOTO_LIMIT_MB) + '</bdi>';
+    const over = u.used > u.limit;
+    el.classList.toggle('over', over);
+  }
+
+  async function photoPrune(u) {
+    if (!u || u.used <= u.limit) return 0;
+    const ps = photoStore();
+    const inQueue = new Set();
+    try { if (ps) (await ps.all()).forEach((x) => inQueue.add(String(x.recId))); } catch (e) {}
+    /* المرشح: بريفيو سجل **مرفوع ومتزامن**، ومش ليه قصّة في الطابور */
+    const cands = (state.devices || [])
+      .filter((d) => d && d.thumb && d.dirty !== true && !inQueue.has(String(d.id)) && !d.thumbPruned)
+      .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+    let freed = 0;
+    for (const d of cands) {
+      if (u.used - freed <= u.limit) break;
+      const b = bytesOfDataUrl(d.thumb);
+      d.thumb = ''; d.thumbPruned = true;
+      try { await DB.update(d); } catch (e) {}
+      freed += b;
+      try { dlog('photo_thumb_pruned', { id: String(d.id || '').slice(0, 10), kb: Math.round(b / 1024) }); } catch (e) {}
+    }
+    if (!freed) { try { dlog('space_full_unprunable', { usedMb: Math.round(u.used / 1048576) }); } catch (e) {} }
+    return freed;
+  }
+
+  async function photoSpaceRefresh() {
+    try {
+      const u = await photoUsage();
+      paintPhotoSpace(u);
+      photoSpaceCache = u;
+      return u;
+    } catch (e) { return null; }
+  }
+
+  /* «شوف الصورة» — تنزيل القصّة الكاملة من السيرفر عند الطلب */
+  async function showPhoto(id) {
+    const d = (state.devices || []).find((x) => String(x.id) === String(id));
+    if (!d) return;
+    const key = d.photoKey || '';
+    const box = $('#photoView'), img = $('#pvImg'), st = $('#pvState');
+    if (!box || !img) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) { toast(T('photoNeedNet'), true); try { dlog('photo_view_offline', {}); } catch (e) {} return; }
+    if (!key) { toast(T('photoNotFound'), true); return; }
+    box.hidden = false;
+    if (st) { st.hidden = false; st.textContent = T('photoLoading'); }
+    img.hidden = true;
+    const ps = photoStore();
+    let r = { err: 'nomodule' };
+    try { r = await ps.fetchImage(key); } catch (e) { r = { err: 'ex' }; }
+    if (r && r.blob) {
+      try { if (window.__pvUrl) URL.revokeObjectURL(window.__pvUrl); } catch (e) {}
+      const url = URL.createObjectURL(r.blob);
+      window.__pvUrl = url;
+      img.src = url; img.hidden = false;
+      if (st) st.hidden = true;
+      try { dlog('photo_view_ok', { kb: Math.round((r.bytes || 0) / 1024) }); } catch (e) {}
+    } else {
+      const why = String((r && r.err) || '');
+      if (st) { st.hidden = false; st.textContent = (why === 'offline') ? T('photoNeedNet') : T('photoNotFound'); }
+      try { dlog('photo_view_fail', { why: why.slice(0, 30) }); } catch (e) {}
+    }
+  }
+
+  /* ---------- خطة القصّة (v10.667 · قاعدة مجدي ٢:٠٤ص) ----------
+     قصّة بتقطع قيمة = دليل بيضلّل. القاعدة: لو مش متأكدين إن الإطار شامل كل القيم،
+     بنرفع **الصورة الكاملة** بعرض ١٤٠٠ — مش قصّة مقطوعة.
+     التغطية الحقيقية (كل قيمة جوّه الإطار) لسه مش قابلة للإثبات هندسيًا: محرك الـOCR
+     بيرجّع نص وثقة بس، من غير مستطيلات سطور (بلوكر مبلّغ عنه). فالمعيار هنا محافظ:
+     مساحة الصندوق + عدد حواف الصورة اللي بيلمسها (صندوق لامس أكتر من حافة = مقصوص). */
+  function photoPlan(still) {
+    const W = Number(still && still.w) || 0, H = Number(still && still.h) || 0;
+    const full = { x: 0, y: 0, w: W, h: H };
+    /* v10.667 (بلاغ مجدي ٢:٠٧ص — «القص من مكان تاني»): لو المستخدم عدّل التحديد بإيده،
+       **تحديده هو** اللي بيتقص — مش صندوق الكاشف. الكاشف كان بيقص مكان مختلف عن اللي
+       المستخدم شايفه ومظبوط عليه، وده اللي بيخلي القصّة تغلط عند زووم ١ كمان. */
+    try {
+      const sel = (typeof cropState !== 'undefined' && cropState && cropState.sel) ? cropState.sel : null;
+      const ci = $('#cropImg');
+      const sameImg = !!(ci && ci.naturalWidth && ci.naturalWidth === W && ci.naturalHeight === H);
+      if (sel && sameImg && sel.w >= 8 && sel.h >= 8) {
+        const r = {
+          x: Math.max(0, Math.min(W - 1, Number(sel.x) || 0)),
+          y: Math.max(0, Math.min(H - 1, Number(sel.y) || 0)),
+          w: Math.min(W, Number(sel.w) || 0),
+          h: Math.min(H, Number(sel.h) || 0)
+        };
+        if (r.w >= 8 && r.h >= 8) {
+          return { rect: r, source: 'manual', expanded: false, conf: 1, frac: Math.round((r.w * r.h) / (W * H) * 100) / 100, touch: 0, why: 'user_box' };
+        }
+      }
+    } catch (e) {}
+    let box = null;
+    try { box = labelBoxStill(still); } catch (e) { box = null; }
+    if (!box || !W || !H) return { rect: full, source: 'full', expanded: false, conf: 0, why: 'no_box' };
+    const r = {
+      x: Number(box.x != null ? box.x : box.vx) || 0,
+      y: Number(box.y != null ? box.y : box.vy) || 0,
+      w: Number(box.w != null ? box.w : box.vw) || 0,
+      h: Number(box.h != null ? box.h : box.vh) || 0
+    };
+    if (r.w < 8 || r.h < 8) return { rect: full, source: 'full', expanded: false, conf: 0, why: 'box_small' };
+    const frac = (r.w * r.h) / (W * H);
+    const touch = (r.x <= 2 ? 1 : 0) + (r.y <= 2 ? 1 : 0) + (r.x + r.w >= W - 2 ? 1 : 0) + (r.y + r.h >= H - 2 ? 1 : 0);
+    const conf = Math.round(Math.max(0, Math.min(1, frac)) * (touch ? 0.5 : 1) * 100) / 100;
+    if (frac < 0.06 || frac > 0.95 || touch > 1) {
+      return { rect: full, source: 'full', expanded: false, conf: conf, frac: Math.round(frac * 100) / 100, touch: touch, why: 'box_weak' };
+    }
+    /* توسيع بهامش ٤٪ حول الملصق — مش قص تاني */
+    const mx = Math.round(r.w * 0.04), my = Math.round(r.h * 0.04);
+    const ex = { x: Math.max(0, r.x - mx), y: Math.max(0, r.y - my), w: 0, h: 0 };
+    ex.w = Math.min(W - ex.x, r.w + mx * 2);
+    ex.h = Math.min(H - ex.y, r.h + my * 2);
+    return { rect: ex, source: 'label', expanded: true, conf: conf, frac: Math.round(frac * 100) / 100, touch: touch, why: 'ok' };
+  }
+
+  /* الصورة اللي المستخدم شايفها على الشاشة هي المرجع — مش أي مرجع تاني في الذاكرة.
+     (كان بياخد lastStill، ولو اختلف عن #cropImg القص بيحصل من صورة غير المعروضة.) */
+  function photoSourceStill() {
+    try {
+      const ci = $('#cropImg');
+      if (ci && ci.naturalWidth && String(ci.src || '') && !$('#crop').hidden) {
+        return { src: ci, w: ci.naturalWidth, h: ci.naturalHeight, fromScreen: true };
+      }
+    } catch (e) {}
+    return lastStill || (cropState && cropState.previewStill) || null;
+  }
+
+  function photoQueueFor(rec) {
+    const ps = photoStore();
+    if (!ps) return;
+    const st = photoSourceStill();
+    if (!st || !st.src) {
+      try { dlog('photo_skip', { why: 'no_still', id: String(rec.id || '').slice(0, 10) }); } catch (e) {}
+      return;
+    }
+    const plan = photoPlan(st);
+    try { dlog('photo_plan', { crop_source: plan.source, crop_expanded: plan.expanded, conf: plan.conf, frac: plan.frac, touch: plan.touch, why: plan.why }); } catch (e) {}
+    const t0 = Date.now();
+    ps.enqueue({ recId: rec.id, still: st, rect: plan.rect, meta: { model: rec.name || '', crop_source: plan.source } })
+      .then(async (it) => {
+        if (!it) {
+          try { dlog('photo_skip', { why: 'enqueue_null' }); } catch (e) {}
+          try { dlog('photo_keep_original', { why: 'enqueue_null' }); } catch (e) {}
+          return;
+        }
+        try { dlog('photo_queued', { id: String(rec.id || '').slice(0, 10), w: it.w, h: it.h, kb: Math.round((it.bytes || 0) / 1024), ms: Date.now() - t0 }); } catch (e) {}
+        updatePhotoPend();
+        /* الأصل يتمسح بعد ما القصّة تتأكد من التخزين — مش على أمل إنها اتحفظت */
+        let ok = false;
+        try { ok = await ps.verify(it.id); } catch (e) { ok = false; }
+        if (!ok) {
+          try { dlog('photo_keep_original', { why: 'verify_failed', id: String(it.id) }); } catch (e) {}
+          return;
+        }
+        try { dlog('photo_stored_verified', { id: String(it.id), kb: Math.round((it.bytes || 0) / 1024), rec: String(rec.id || '').slice(0, 10) }); } catch (e) {}
+        dropOriginalPhoto(rec.id);
+      })
+      .catch((e) => {
+        try { dlog('photo_queue_fail', { m: String((e && e.message) || e).slice(0, 60) }); } catch (er) {}
+        try { dlog('photo_keep_original', { why: 'queue_fail' }); } catch (er) {}
+      });
+  }
+
   async function saveDevice() {
     /* v10.488: تحت الحد الأدنى = مفيش حفظ — رسالة عربية واضحة */
     try {
@@ -6516,6 +6895,8 @@
         if (ix >= 0) state.devices[ix] = upd;
         snapshot();
         learnPairs(upd);
+        /* v10.667: تعديل بصورة جديدة = قصّة جديدة لنفس السجل */
+        try { if (state.newPhoto === true) photoQueueFor(upd); } catch (e) {}
         /* v10.657e (قياس ٧:١٧م): الفورم كان بيتفضّى بعد الحفظ، فأي تعديل بعده
            يبقى على فورم فاضي والحارس يرفضه. القاعدة: بعد الحفظ الفورم يعرض السجل
            المحفوظ، وeditId يفضل عليه. */
@@ -6568,6 +6949,9 @@
       colourManual: !!state.colourFixed,
       colourRead: (state.colourFixed && state.colourFixed.read) || '',
       colourUnsure: !!((state.unsure || {}).colour),
+      /* v10.667 (REG-440 · قرار مجدي ١:٠٢ص): الحقول اللي عليها «مش متأكد» بتتسجل مع
+         السجل — عشان التصدير يطلعها **فاضية** (مش مخمّنة)، والقيمة تفضل في التطبيق. */
+      unsureFields: Object.keys(state.unsure || {}).filter((k) => state.unsure[k]),
       barcode: (d.barcode || '').trim(),
       shopBarcode: (d.shopBarcode || '').trim(),
       createdAt: new Date().toISOString(),
@@ -6602,6 +6986,9 @@
         try { setSaveLabel(); } catch (e) {}
       } catch (e) {}
       try { mlCaptureSample(rec); } catch (e) {}
+      /* v10.667: القصّة تتولد وقت الحفظ — بعد ما السجل اتخزن، ومن غير ما الحفظ يستنى الرفع */
+      try { photoQueueFor(rec); } catch (e) {}
+      try { photoSpaceRefresh().then((u) => photoPrune(u)).then(() => photoSpaceRefresh()); } catch (e) {}
     } catch (e) {
       const reason = String((e && (e.name + ' ' + e.message)) || e);
       dlog('save_fail', { reason: reason.slice(0, 80) });
@@ -6954,9 +7341,13 @@
         const mdl = di.model ? ' · ' + esc(di.model) : '';
         const when = di.date ? ' · ' + esc(String(di.date).slice(0, 10)) : '';
         const lbl = T('dupBadge') + mdl + ' · ' + who + when;
-        return di.recordId
+        const __dupBtn = di.recordId
           ? '<button type="button" class="pill dup" data-open-dup="' + esc(di.recordId) + '">' + lbl + '</button>'
           : '<span class="pill dup">' + lbl + '</span>';
+        /* v10.667 (REG-412 · ١١:٣٨م): مسار duplicate_ok كان مبني في جسم الرفع بس
+           مفيش أي حاجة بتحط dupAck — يعني مسار ميت والسجل مرفوض أبدي. الزرار ده
+           بيقفل الفجوة: المستخدم يعلّمه كمكرر مقصود فيترفع معلَّم بدل رفض. */
+        return __dupBtn + (d.dupAck ? '' : '<button type="button" class="pill ackdup" data-dup-ack="' + esc(d.id) + '">' + esc(T('dupAckBtn')) + '</button>');
       })() : '') +
       ((d.pushError && !d.dup) ? '<span class="pill badpush">' + esc(T('notPushed')) + ' · ' + esc(pushReasonText(d.pushError)) + '</span>' : '') +
       (d.hold ? '<span class="pill hold">' + esc(T('pushOnHold')) + '</span>' : '') +
@@ -7032,6 +7423,25 @@
           const id = b.getAttribute('data-open-dup');
           try { dlog('dup_open', { id: String(id).slice(0, 12) }); } catch (e) {}
           if (id) { try { openDetail(id); } catch (e) {} }
+        });
+      });
+    } catch (e) {} }, 0);
+    /* v10.667: «علّمه كمكرر وارفعه» — dupAck ⇒ duplicate_ok:true في الرفع */
+    setTimeout(() => { try {
+      document.querySelectorAll('#listBody [data-dup-ack]').forEach((b) => {
+        if (b.dataset.wiredAck) return;
+        b.dataset.wiredAck = '1';
+        b.addEventListener('click', async (ev) => {
+          ev.stopPropagation();
+          const id = b.getAttribute('data-dup-ack');
+          const d = (state.devices || []).find((x) => String(x.id) === String(id));
+          if (!d) return;
+          d.dupAck = true; d.dirty = true; d.hold = false; d.pushAttempts = 0; d.pushError = '';
+          try { await DB.update(d); } catch (e) {}
+          try { dlog('dup_ack', { id: String(id).slice(0, 12) }); } catch (e) {}
+          try { toast(T('dupAckToast')); } catch (e) {}
+          try { renderList(); } catch (e) {}
+          try { syncNow(null, null, true); } catch (e) {}
         });
       });
     } catch (e) {} }, 0);
@@ -7391,6 +7801,7 @@
       '<div class="drow">' +
       '<button class="btn ghost" id="dEdit" type="button"><svg width="16" height="16"><use href="#i-pen"/></svg><span>' + esc(T('dEdit')) + '</span></button>' +
       '<button class="btn ghost" id="dCopy" type="button"><svg width="16" height="16"><use href="#i-copy"/></svg><span>' + esc(T('dCopy')) + '</span></button>' +
+      (d.photoKey ? '<button class="btn ghost" id="dPhoto" type="button"><svg width="16" height="16"><use href="#i-image"/></svg><span>' + esc(T('dPhoto')) + '</span></button>' : '') +
       '<button class="btn ghost" id="dReview" type="button"><span>' + esc(T('backToReview')) + '</span></button>' +
       '<button class="btn ghost" id="dDel" type="button" style="color:#FF8A8A"><svg width="16" height="16"><use href="#i-trash"/></svg><span>' + esc(T('dDelete')) + '</span></button>' +
       '</div>' +
@@ -7399,6 +7810,8 @@
 
     const ed = $('#dEdit');
     if (ed) ed.addEventListener('click', () => { $('#detail').hidden = true; startEdit(d); });
+    const dph = $('#dPhoto');
+    if (dph) dph.addEventListener('click', () => { try { showPhoto(d.id); } catch (e) {} });
     $('#dCopy').addEventListener('click', async () => {
       const txt = [d.imei1, d.imei2].filter(Boolean).join('\n');
       try { await navigator.clipboard.writeText(txt); toast(T('dCopied')); } catch (e) { toast(T('dCopied')); }
@@ -7537,19 +7950,39 @@
      القاعدة واحدة في كل مكان: ١٥ رقم بلا مسافات ولا شرطات. */
   function imeiOut(v) { return String(v == null ? '' : v).replace(/[^0-9]/g, ''); }
   function sheetRows(rows) {
-    return rows.map(d => [
-      modelCell(d),
-      srCell(d),
-      colourEn(d.colour) || '',
-      /* v10.611 (REG-287): صيغة IMEI واحدة في الشيت — أرقام لاتينية متصلة بلا مسافات */
-      imeiOut(d.imei1),
-      imeiOut(d.imei2),
-      d.serial || '',
-      d.barcode || '',
-      fmtDMY(d.createdAt),
-      d.savedBy || '',
-      memberCodeOf(d)
-    ]);
+    /* v10.667 (REG-440): أي حقل معلّم «مش متأكد» على السجل ⇒ خليته **فاضية** في الشيت.
+       مفيش تخمين ومفيش نجمة: يا مؤكد يا فاضي. القيمة نفسها بتفضل في التطبيق واللوج. */
+    const ufOf = (d) => {
+      const a = Array.isArray(d && d.unsureFields) ? d.unsureFields : [];
+      if (d && d.colourUnsure === true && a.indexOf('colour') < 0) return a.concat(['colour']);
+      return a;
+    };
+    return rows.map(d => {
+      const uf = ufOf(d);
+      const hide = (k, v) => (uf.indexOf(k) >= 0 ? '' : v);
+      let sr = srCell(d);
+      if (uf.indexOf('storage') >= 0 || uf.indexOf('ram') >= 0) {
+        const parts = String(sr || '').split('|');
+        /* v10.667: لو السعة اتشالت، الرام تفضل لوحدها من غير فاصل «|» في الأول */
+        const keep = [];
+        if (uf.indexOf('storage') < 0 && String(parts[0] || '').trim()) keep.push(String(parts[0]).trim());
+        if (uf.indexOf('ram') < 0 && String(parts[1] || '').trim()) keep.push(String(parts[1]).trim());
+        sr = keep.join('|');
+      }
+      return [
+        modelCell(d),
+        sr,
+        hide('colour', colourEn(d.colour) || ''),
+        /* v10.611 (REG-287): صيغة IMEI واحدة في الشيت — أرقام لاتينية متصلة بلا مسافات */
+        hide('imei1', imeiOut(d.imei1)),
+        hide('imei2', imeiOut(d.imei2)),
+        hide('serial', d.serial || ''),
+        hide('barcode', d.barcode || ''),
+        fmtDMY(d.createdAt),
+        d.savedBy || '',
+        memberCodeOf(d)
+      ];
+    });
   }
 
   function renderSend() {
@@ -7744,6 +8177,9 @@
   function applyCropZoom() {
     try {
       if (cropState.noZoom) { const w0 = $('#cropWrap'); if (w0) w0.style.transform = ''; return; }
+      /* v10.667: الزووم بيتجمّد أثناء السحب — كان بيتغيّر في نص الإيماءة (التحديد بقى ١×١
+         فالزووم اتشال) والصورة كانت بتنط تحت صباع المستخدم، فالإحداثيات تختلف من حدث لحدث */
+      if (cropState.freeze) return;
       const wrap = $('#cropWrap'), img = $('#cropImg'), sel = cropState.sel;
       if (!wrap) return;
       if (!cropZoomOn || !sel || !img || !img.naturalWidth) {
@@ -7820,13 +8256,22 @@
     }
   }
 
+  /* v10.667 (بلاغ مجدي ٢:٠٤ص — «القص غلط حتى لما بعدّل الحدود بإيدي»):
+     التحويل كان بياخد dispScale = clientWidth/naturalWidth، وده **مش** مقياس الصورة
+     المعروضة لما #cropWrap يبقى عليه transform:scale (زووم applyCropZoom). المقياس
+     الحقيقي هو عرض المستطيل المرسوم على الشاشة (getBoundingClientRect) ÷ عرض الصورة
+     الأصلية — لأنه بيشمل الزووم وdevicePixelRatio وobject-fit. النتيجة قبل الإصلاح:
+     سحب ٤٠ بكسل كان بيحرّك التحديد ٦٣٢ بكسل في الصورة.
+     المقاييس بتتحسب لكل حدث من الـrect الحالي — مش من قيمة مخزنة. */
   function pointerToNatural(e) {
     const img = $('#cropImg');
     const rect = img.getBoundingClientRect();
-    const s = dispScale() || 1;
+    const nw = img.naturalWidth || 1, nh = img.naturalHeight || 1;
+    const sx = (rect.width > 0 ? rect.width / nw : dispScale()) || 1;
+    const sy = (rect.height > 0 ? rect.height / nh : dispScale()) || 1;
     return {
-      x: Math.max(0, Math.min(img.naturalWidth, (e.clientX - rect.left) / s)),
-      y: Math.max(0, Math.min(img.naturalHeight, (e.clientY - rect.top) / s))
+      x: Math.max(0, Math.min(nw, (e.clientX - rect.left) / sx)),
+      y: Math.max(0, Math.min(nh, (e.clientY - rect.top) / sy))
     };
   }
 
@@ -9065,6 +9510,30 @@
         if (f.imei1 && !d.imei1) setDraftField('imei1', f.imei1);
         if (f.imei2 && !d.imei2) setDraftField('imei2', f.imei2);
       }
+    } else if (f.imei1 && f.imei2 && !f.labeled) {
+      /* v10.667 (REG-402): ملصق فيه رقمين **من غير ترقيم** — الإسناد بالترتيب بيحط
+         رقم في خانة شكلها عادي وهو مش متأكد. القاعدة: الأول يتحفظ «محتاج تأكيد»
+         في imei1، والتاني مايتكتبش خالص (imei2 تفضل فاضية معلّمة). */
+      if (!d.imei1) { setDraftField('imei1', f.imei1); filled.push('IMEI 1'); }
+      try { markUnsure('imei1', 'unlabeled_order'); } catch (e) {}
+      try { markUnsure('imei2', 'unlabeled_order'); } catch (e) {}
+      /* v10.667 (REG-402 · spec): عدد توكنات IMEI الشكلية في النص الخام. n>=2 ⇒
+         ممنوع التخمين: القيمة تتحفظ معلّمة والحفظ يتوقف لحد تأكيد المستخدم. */
+      let __nImei = 0;
+      try {
+        const __raw = String(state.lastRawText || '');
+        const __cand = __raw.match(/\d[\d\s\-]{13,20}/g) || [];
+        __cand.forEach((t) => { const dd = t.replace(/\D/g, ''); if (dd.length === 15 && luhn(dd)) __nImei++; });
+      } catch (e) {}
+      if (__nImei >= 2) {
+        try { state.imeiSlotUnconfirmed = true; state.imeiCands = [String(f.imei1), String(f.imei2)]; } catch (e) {}
+        try {
+          const __c = Number(localStorage.getItem('dl.slotLockN') || 0) + 1;
+          localStorage.setItem('dl.slotLockN', String(__c));
+          dlog('imei_slot_unconfirmed', { n: __nImei, model: String((state.draft || {}).name || (state.draft || {}).code || '').slice(0, 24), count: __c });
+        } catch (e) {}
+      }
+      try { dlog('imei_slot_unlabeled', { n: __nImei, first: String(f.imei1).slice(-4), second: String(f.imei2).slice(-4) }); } catch (e) {}
     } else {
       if (f.imei1 && !d.imei1 && f.imei1 !== d.imei2) { setDraftField('imei1', f.imei1); filled.push('IMEI 1'); }
       if (f.imei2 && !d.imei2 && f.imei2 !== (d.imei1 || f.imei1)) { setDraftField('imei2', f.imei2); filled.push('IMEI 2'); }
@@ -9718,7 +10187,9 @@
         x1: (wd.x1 / sc) / k, y1: (wd.y1 / sc) / k, t: String(wd.t || '')
       });
       const O = ws.map(toOrig);
-      const ANCHOR = /^(?:IMEI|IMEI1|IMEI2|S\/N|SN|SERIAL|MODEL|MODELNO|COLOR|COLOUR|EID|SKU|UPC|RAM|ROM)\b|^\d{14,15}$|^\d{2,4}\s*(?:GB|TB)$/i;
+      /* v10.667 (REG-408): ملصق 004 بيكتب «4GB | 64GB» (رام | سعة) في سطر واحد —
+         الشكل ده ماكانش داخل، فالصف كان بيتفلت. */
+      const ANCHOR = /^(?:IMEI|IMEI1|IMEI2|S\/N|SN|SERIAL|MODEL|MODELNO|COLOR|COLOUR|EID|SKU|UPC|RAM|ROM)\b|^\d{14,15}$|^\d{2,4}\s*(?:GB|TB)$|^\d{2,4}\s*(?:GB|TB)\s*[|/]\s*\d{2,4}\s*(?:GB|TB)$/i;
       const anchors = O.filter((w) => ANCHOR.test(w.t.replace(/[^A-Za-z0-9/]/g, '')) || ANCHOR.test(w.t));
       if (!anchors.length) return null;
       /* ارتفاع السطر التقريبي من الكلمات نفسها */
@@ -11325,14 +11796,28 @@
         const ok = okL2(v);
         if (sc > b1 || (sc === b1 && ok && !v1l)) { b1 = sc; v1 = v; v1l = ok; }
       });
-      if (v1) out.fields.imei1 = v1; else if (out.fields.imei1 === v2) out.fields.imei1 = '';
+      if (v1) out.fields.imei1 = v1;
+      else if (out.fields.imei1 === v2) {
+        /* v10.667 (REG-394): كان بيمسح imei1 لما يطابق v2. ممنوع مسح بسبب تطابق —
+           القيمة تفضل وتتعلّم «محتاجة تأكيد». */
+        try { state.unsure = state.unsure || {}; state.unsure.imei1 = true; } catch (e) {}
+        try { dlog('imei1_dup_read_kept', { v: String(v2).slice(-4) }); } catch (e) {}
+      }
       /* رقم ملتبس واحد (الملصق فيه IMEI واحد مطبوع) → يملا الخانة الفاضية */
       if (!out.fields.imei1 || !out.fields.imei2) {
         let pBest = '', pW = 0;
         Object.keys(pv).forEach((v) => { if (v !== out.fields.imei1 && v !== out.fields.imei2 && pv[v] > pW) { pW = pv[v]; pBest = v; } });
         if (pBest && pW >= 2) { if (!out.fields.imei1) out.fields.imei1 = pBest; else if (!out.fields.imei2) out.fields.imei2 = pBest; }
       }
-      if (v2 && v2 !== v1) out.fields.imei2 = v2; else out.fields.imei2 = '';
+      if (v2 && v2 !== v1) out.fields.imei2 = v2;
+      else if (v2 && v2 === v1) {
+        /* v10.667 (REG-394): قراءتين بنفس الرقم = «مفيش رقم تاني متأكد منه»،
+           مش «مفيش رقم». الخانة تفضل فاضية **ومعلّمة محتاجة قراية** بدل ما تتقفل. */
+        out.fields.imei2 = '';
+        out.imei2NeedsRead = true;
+        try { markUnsure('imei2', 'imei_dup_read'); } catch (e) {}
+        try { dlog('imei2_dup_read_kept', { v: String(v1).slice(-4) }); } catch (e) {}
+      } else out.fields.imei2 = '';
       /* v10.621: ترتيب الخانتين بالموضع **اتشال**. القاعدة كانت بتقلب IMEI 1 وIMEI 2
          على علب زي ٠٠٧ (المقاس على ٦١٩: الخانتين متبادلتين، وعلى ٦١٨ كانوا صح).
          رقم متبادل يبان صح — أخطر من فاضي. رجعنا لترتيب القراية. */
@@ -11597,8 +12082,19 @@
           if (!out.fields.storage && pr.storage) { out.fields.storage = pr.storage; markMeta('storage', rawBox, 'image', 'raw_parse'); }
           if (!out.fields.ram && pr.ram) { out.fields.ram = pr.ram; markMeta('ram', rawBox, 'image', 'raw_parse'); }
           dlog('capacity_parsed', { storage: pr.storage || '', ram: pr.ram || '', from: 'rawText', len: __rt.length });
+          if (pr.srCombined) { try { dlog('sr_combined_line', { raw: pr.srCombined.raw, ram: pr.srCombined.ram, storage: pr.srCombined.storage }); } catch (e) {} }
         }
       }
+      /* v10.667 (REG-408ب · علبة 023): السعة مش على الاستيكر خالص. القاعدة:
+         ممنوع خانة سعة/رام تفضل فاضية من غير علامة «إدخال مطلوب». */
+      try {
+        ['storage', 'ram'].forEach((k) => {
+          if (!String((out.fields || {})[k] || '').trim()) {
+            try { markUnsure(k, 'input_required'); } catch (e) {}
+            try { dlog('field_input_required', { field: k }); } catch (e) {}
+          }
+        });
+      } catch (e) {}
     } catch (e) {}
       try { dlog('stage', { k: 'colour_in', ms: Date.now() - __t0 }); } catch (e) {}
     /* v10.619: معجم الألوان بيتطبق هنا — بعد ما النص الخام اتجمع كامل من كل المسارات. */
@@ -13669,6 +14165,7 @@
         e.preventDefault();
         return;
       }
+      try { cropState.freeze = true; } catch (err) {}
       if (onHandle && cropState.sel) { mode = 'resize'; startPt = p; orig = Object.assign({}, cropState.sel); }
       else if (inside) { mode = 'move'; startPt = p; orig = Object.assign({}, cropState.sel); }
       else {
@@ -13702,6 +14199,7 @@
       try { if (e && e.pointerId != null) livePointers.delete(e.pointerId); } catch (err) {}
       if (mode === 'pan') { try { wrap.style.cursor = ''; } catch (err) {} }
       mode = ''; startPt = null; panScreen = null; panScroll = null;
+      try { cropState.freeze = false; applyCropZoom(); } catch (err) {}
     };
     wrap.addEventListener('pointerup', end);
     wrap.addEventListener('pointercancel', end);
@@ -14829,6 +15327,8 @@
   }
 
   async function pushDirty(code, cfg, opts) {
+    /* v10.667: ٤٢٩ = مفيش رفع قبل ما المدة تخلص */
+    if (rateLimitedNow()) { try { dlog('push_skip_rate_limited', { waitSec: Math.max(1, Math.round((rateUntil - Date.now()) / 1000)) }); } catch (e) {} return 0; }
     const suppressDupNote = !!(opts && opts.silentDup);
     /* v10.543 (توسيع REG-161): السجل اللي اتسجل قبل الدخول مالوش اسم. بنكمّله من العضو
        الحالي **قبل** الرفع، ويتحفظ، عشان مايفضلش «سجّله: غير معروف» للأبد. */
@@ -15430,6 +15930,14 @@
     /* ممنوع أي /pull أو /push قبل ما الجهاز يبقى معتمد */
     if (joinState === 'pending') { if (!silent) toast(T('joinPendingMsg'), true); return; }
     if (joinState === 'rejected') { if (!silent) toast(T('joinRejectedMsg'), true); return; }
+    /* v10.667: ٤٢٩ = مفيش مزامنة قبل ما المدة تخلص (كان بيضرب السيرفر ٢٠ مرة على نفس الرفض) */
+    if (rateLimitedNow()) {
+      const left = Math.max(1, Math.round((rateUntil - Date.now()) / 1000));
+      try { dlog('sync_skip_rate_limited', { waitSec: left }); } catch (e) {}
+      if (!silent) { try { toast(T('syncBusy'), true); } catch (e) {} }
+      try { actOp('btnSync', null, 'السيرفر طلب انتظار'); } catch (e) {}
+      return;
+    }
     attempt = attempt || 0;
     const codeEl = $('#teamCode');
     const nameEl = $('#teamName');
@@ -15611,6 +16119,8 @@
   }
 
   function autoSync() {
+    /* v10.667: مفيش مزامنة تلقائية أثناء انتظار ٤٢٩ */
+    if (rateLimitedNow()) { try { dlog('autosync_skip_rate_limited', {}); } catch (e) {} return; }
     if (previewOn()) return;
     /* v10.393: المزامنة التلقائية بتبدأ بعد الدخول بكود الموظف بس — مش بمجرد كود التيم */
     if (!deviceLinked()) return;
@@ -18357,6 +18867,34 @@
     return new Response(text, { status: 200, headers: { 'content-type': 'application/json' } });
   }
 
+  /* ---------- ٤٢٩ (v10.667 · بلاغ ٢:١٠ص من اللوج الكامل) ----------
+     السيرفر رفض مرة → العميل حاول ٢٠ مرة → ٢١–٢٤ صف خطأ للرفض الواحد.
+     ٤٢٩ معناها «استنى» مش «حاول تاني»: مفيش إعادة محاولة على ٤٢٩، بنقرا retry-after
+     وبنقفل الطلبات للمدة دي، وبنسجّل **حدث واحد** لكل فترة انتظار (مش صف لكل محاولة). */
+  let rateUntil = 0, rateSeen = 0, rateLoggedFor = 0;
+  function rateLimitedNow() { return Date.now() < rateUntil; }
+  function rateLimitedUntil() { return rateUntil; }
+  function noteRateLimit(res, url) {
+    let secs = 0;
+    try {
+      const ra = res && res.headers && res.headers.get ? res.headers.get('retry-after') : '';
+      if (ra) {
+        const n = Number(ra);
+        secs = isFinite(n) && n > 0 ? n : Math.max(1, Math.round((Date.parse(ra) - Date.now()) / 1000) || 0);
+      }
+    } catch (e) { secs = 0; }
+    const wait = secs > 0 ? Math.min(3600, secs) : 60;   /* مفيش retry-after = دقيقة انتظار */
+    rateSeen++;
+    const until = Date.now() + wait * 1000;
+    if (until > rateUntil) rateUntil = until;
+    /* حدث واحد لكل فترة — مش صف لكل محاولة */
+    if (rateLoggedFor !== rateUntil) {
+      rateLoggedFor = rateUntil;
+      try { dlog('http_429', { retryAfter: secs || null, waitSec: wait, url: String(url || '').replace(/^https?:\/\/[^/]+/, '').slice(0, 40) }); } catch (e) {}
+    }
+    return wait;
+  }
+
   /* v10.87: أي fetch بيرجع رد (حتى 404) = الشبكة شغالة — مش محتاجين بروب */
   (function hookFetch() {
     if (typeof window === 'undefined' || !window.fetch || window.fetch.__dlHooked) return;
@@ -18366,7 +18904,11 @@
         const url = String(typeof input === 'string' ? input : ((input && input.url) || ''));
         if (previewOn() && /^https?:/i.test(url)) return Promise.resolve(previewMockResponse(url, init));
       } catch (e) {}
-      return of.apply(this, arguments).then((res) => { try { netMark(); } catch (e) {} return res; });
+      return of.apply(this, arguments).then((res) => {
+        try { netMark(); } catch (e) {}
+        try { if (res && res.status === 429) noteRateLimit(res, url); } catch (e) {}
+        return res;
+      });
     };
     w.__dlHooked = true;
     try { window.fetch = w; } catch (e) {}
@@ -18417,9 +18959,18 @@
         try { dlog('net_retry_stop', { n: netRetryN }); } catch (e) {}
         return;
       }
+      /* ٤٢٩ = وقف فورًا. مفيش محاولة تانية قبل ما المدة تخلص. */
+      if (rateLimitedNow()) {
+        clearTimeout(netRetryTimer); netRetryTimer = 0;
+        netRetryN = 0;
+        try { dlog('net_retry_stop', { why: '429', waitSec: Math.max(1, Math.round((rateUntil - Date.now()) / 1000)) }); } catch (e) {}
+        netRetryTimer = setTimeout(() => { netRetryTimer = 0; startNetRetry(); }, Math.max(1000, rateUntil - Date.now()));
+        return;
+      }
       const ok = await netProbe();
       if (!ok) { netRetryTimer = setTimeout(__step, __backoff[Math.min(netRetryN - 1, __backoff.length - 1)] * 1000); return; }
       clearTimeout(netRetryTimer); netRetryTimer = 0;
+      netRetryN = 0;   /* v10.667: عدّاد المحاولات يتصفّر بعد نجاح — مش يفضل يعدّ لحد ٢٠ على طول اليوم */
       netOkAt = Date.now();
       netDown(false);
       try { await withTimeout(loadCatalog(), 6000, 'catalog'); } catch (e) {}
@@ -20169,6 +20720,7 @@
          على طول — قبل أي تاب أو قسم. مجدي قال «مش عارف ابعت لوج»، وكان مدفون في تاب
          «الأخطاء» وفي «الأدوات». النسختين التانيتين زي ما هما. */
       '<button class="btn" id="btnLogTop" type="button" style="width:100%;margin:2px 0 10px"><span>' + esc(T('logNow')) + '</span></button>' +
+      '<button class="btn" id="btnLogFull" type="button" style="width:100%;margin:0 0 10px"><span>' + esc(T('logFullDl')) + '</span></button>' +
       /* ١) القراءة والتعلّم */
       settingsGroup(T('setGroupRead'),
         '<label class="setrow"><span>' + esc(T('torchAssist')) + '</span><span class="sw' + (torchAssistOn() ? ' on' : '') + '"><input type="checkbox" id="swTorch"' + (torchAssistOn() ? ' checked' : '') + '><i></i></span></label>' +
@@ -20327,6 +20879,26 @@
     });
     $('#btnCloseSettings').addEventListener('click', closeSettings);
     try { const __lt = $('#btnLogTop'); if (__lt) __lt.addEventListener('click', () => { sendLogNow(__lt); }); } catch (e) {}
+    /* v10.667 (طلب مجدي ٢:٠٩ص): تنزيل اللوج الكامل — ملف gzip لكل جلسة في مجلد التنزيلات */
+    try {
+      const __lf = $('#btnLogFull');
+      if (__lf) __lf.addEventListener('click', async () => {
+        const lbl = __lf.textContent;
+        __lf.disabled = true;
+        try { __lf.textContent = T('logFullWait'); } catch (e) {}
+        try {
+          const r = await window.LogStore.download();
+          const n = Number(r && r.files) || 0;
+          if (!n) { toast(T('logFullEmpty'), true); }
+          else {
+            const ev = (r.list || []).reduce((a, x) => a + (Number(x.events) || 0), 0);
+            toast(T('logFullDone', { f: num(n), n: num(ev) }));
+            try { dlog('log_full_export_done', { files: n, events: ev }); } catch (e) {}
+          }
+        } catch (e) { toast(T('logFullFail'), true); try { dlog('log_full_export_fail', { m: String((e && e.message) || e).slice(0, 50) }); } catch (er) {} }
+        try { __lf.disabled = false; __lf.textContent = lbl; } catch (e) {}
+      });
+    } catch (e) {}
     const pinBtn = $('#btnPinSet');
     if (pinBtn) pinBtn.addEventListener('click', () => openPinForm(pinBtn));
     const upBtn = $('#btnLogUpload');
@@ -20828,6 +21400,9 @@
             }
             row.got = pr.value === null || pr.value === undefined ? '' : String(pr.value);
             row.ok = stMatch(pr.value, it.expected, it.tolerance == null ? null : parseFloat(it.tolerance), String(it.op || ''));
+            /* v10.667 (١١:١٤م): الصف اللي بيتحقق بحد أدنى لازم `why` يقول كده — عشان
+               حد يقرا «got 86 want 62 ok» ما يفتكرها نجاح كدب. */
+            if (it.op) row.why = 'op:"' + String(it.op) + ' ' + String(it.expected) + '"';
             if (!row.ok) row.why = pr.why || 'mismatch';
             rows.push(row);
             try { dlog('selftest_item', { id: row.id, ok: row.ok, got: row.got, want: row.want, why: row.why || '', src: row.src, injected: false }); } catch (e) {}
@@ -22070,6 +22645,11 @@
     try { applyDataI18n(); } catch (e) {}
     try { learnPullStart(); } catch (e) {}
     try { learnQueueStart(); } catch (e) {}
+    /* v10.667: طابور قصص الملصق — يكمل الرفع المستني من جلسة سابقة */
+    try { initPhotos(); } catch (e) {}
+    /* v10.667: اللوج الكامل — جلسة جديدة لكل تشغيل، ملف لكل جلسة */
+    try { if (window.LogStore) LogStore.init({ log: dlog, version: APP_VERSION }); } catch (e) {}
+    try { setTimeout(() => { photoSpaceRefresh().then((u) => photoPrune(u)).then(() => photoSpaceRefresh()); }, 3000); } catch (e) {}
     /* v10.192: تحذير مسبق مرة واحدة لو مساحة التخزين قربت تخلص */
     try {
       setTimeout(async () => {
@@ -22274,6 +22854,8 @@
         });
       }
       dlogBuf.push(row);
+      /* v10.667: نفس الحدث بيتكتب في اللوج الكامل (IndexedDB، من غير سقف ٦٠٠) */
+      try { if (window.LogStore) LogStore.add(row); } catch (e) {}
       /* v10.507: سقف على الحجم الكلي مش بس عدد السطور — بنحتفظ بالأحدث ونرمي الأقدم
          عشان كائن كبير مايملاش اللوج ويبطّأ التطبيق */
       if (dlogBuf.length > 600) {
@@ -25179,5 +25761,5 @@
     } catch (e) {}
   }
 
-  window.__app = { get build() { try { return String(window.__webBuild || (document.documentElement.getAttribute('data-build') || '')); } catch (e) { return ''; } }, ago, paintEmptyStates, applyLastChoices, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead };
+  window.__app = { get build() { try { return String(window.__webBuild || (document.documentElement.getAttribute('data-build') || '')); } catch (e) { return ''; } }, ago, paintEmptyStates, applyLastChoices, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead, cropDbg: { fitCrop, renderSel, applyCropZoom, pointerToNatural, state: cropState, dispScale }, photoSpace: () => photoUsage(), photoPrune: () => photoSpaceRefresh().then((u)=>photoPrune(u)).then(()=>photoSpaceRefresh()), showPhoto };
 })();

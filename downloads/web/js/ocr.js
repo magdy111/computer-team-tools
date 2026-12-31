@@ -588,6 +588,23 @@
         if (small <= 24 && big >= 32) { ram = ram || String(small); storage = storage || String(big); }
       }
     }
+    /* v10.667 (REG-408): «4GB | 64GB» — توكنين مفصولين بـ| أو / أو - (علبة 004).
+       القاعدة: الأصغر رام والأكبر سعة لما السعة ≥ 32. */
+    let __srCombined = '';
+    if (!ram || !storage) {
+      const comb = /(\d{1,4})\s*(GB|TB)\s*[|/\-–]\s*(\d{1,4})\s*(GB|TB)/i.exec(up);
+      if (comb) {
+        let a = Number(comb[1]), b = Number(comb[3]);
+        if (/TB/i.test(comb[2])) a *= 1024;
+        if (/TB/i.test(comb[4])) b *= 1024;
+        const small = Math.min(a, b), big = Math.max(a, b);
+        if (small <= 24 && big >= 32) {
+          ram = ram || String(small);
+          storage = storage || String(big);
+          __srCombined = String(comb[0]).slice(0, 24);
+        }
+      }
+    }
     // 8GB 256GB (لما خط الـ| يتشال في القراءة)
     if (!ram || !storage) {
       const adj = /(\d{1,2})\s*GB\s+(\d{2,4})\s*GB\b/.exec(up) || /(\d{2,4})\s*GB\s+(\d{1,2})\s*GB\b/.exec(up);
@@ -683,6 +700,7 @@
     if (ram && storage && Number(ram) >= Number(storage)) { ram = ''; }
     if (storage) out.storage = storage;
     if (ram) out.ram = ram;
+    if (__srCombined) out.srCombined = { raw: __srCombined, ram: String(ram || ''), storage: String(storage || '') };
     /* v10.289: آيفون مالوش رام مطبوع، وأي رقم بارت AA###-##### مش موديل */
     try {
       if (/iphone|ipad|apple/i.test(String(out.name || '') + ' ' + String(raw || ''))) out.ram = '';

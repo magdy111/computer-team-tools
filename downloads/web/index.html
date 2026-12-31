@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="8b16f156bb3672ae34b7af6a38936be369f5897d" lang="ar" dir="rtl">
+<html data-build="23078d758f3829141497324de424bfd1edabfa5f" lang="ar" dir="rtl">
 <head>
 <script>/* v10.638 (أمر مجدي ١٢:٠٩): فلاش اللغة. القيمة المخزّنة بتتحط على <html> قبل أي CSS
    أو رسم، فأول paint بيطلع باللغة الصح — مفيش تحوّل بعد الرسم. */
@@ -192,6 +192,12 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
     </div>
     </div><!-- /scanform -->
 
+    <div class="photopend" id="photoPend" hidden>
+      <svg width="16" height="16" aria-hidden="true"><use href="#i-image"/></svg>
+      <span id="photoPendTxt"></span>
+      <button type="button" id="photoRetry" data-i18n="photoRetry">جرّب الرفع تاني</button>
+    </div>
+    <div class="photospace" id="photoSpace"><span id="photoSpaceTxt"></span></div>
     <div class="actrow" id="reviewActions">
       <button class="btn primary" id="btnSave" type="button" disabled><svg width="20" height="20"><use href="#i-check"/></svg><span id="btnSaveLbl" data-i18n="actSave">حفظ</span></button>
       <button class="btn ghost" id="btnClear" type="button"><svg width="17" height="17"><use href="#i-x"/></svg><span>إلغاء</span></button>
@@ -650,13 +656,19 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script defer src="js/i18n.js?v=666"></script>
-<script defer src="js/db.js?v=666"></script>
-<script defer src="js/label.js?v=666"></script>
-<script defer src="js/xlsx.js?v=666"></script>
-<script defer src="js/scan.js?v=666"></script>
-<script defer src="js/brands.js?v=666"></script>
-<script defer src="js/ocr.js?v=666"></script>
-<script defer src="js/app.js?v=666"></script>
+<script defer src="js/i18n.js?v=667"></script>
+<script defer src="js/db.js?v=667"></script>
+<script defer src="js/label.js?v=667"></script>
+<script defer src="js/xlsx.js?v=667"></script>
+<script defer src="js/scan.js?v=667"></script>
+<script defer src="js/brands.js?v=667"></script>
+<script defer src="js/ocr.js?v=667"></script>
+<script defer src="js/logstore.js?v=667"></script>
+<script defer src="js/photos.js?v=667"></script>
+<script defer src="js/app.js?v=667"></script>
+<div class="photoview" id="photoView" hidden>
+  <div class="pvhead"><span id="pvState"></span><button type="button" id="pvClose" aria-label="إغلاق">×</button></div>
+  <img id="pvImg" alt="" hidden>
+</div>
 </body>
 </html>
