@@ -1,9 +1,9 @@
 {
- "version": "v10.666",
- "sha256": "6d5af51c2fa90778e736944e4b269dcd856bef522e6239beb4303c4cd68cfb2d",
- "size": 6911521,
+ "version": "v10.667",
+ "sha256": "653a2c7437fbdfa5279317380aa2061be03856e093d0d365990fb7bdc82a60a7",
+ "size": 6932385,
  "zip": "latest.zip",
- "build": "8b16f156bb3672ae34b7af6a38936be369f5897d",
- "contentStamp": "17ab3ae",
- "builtAt": "2026-12-30T20:49:15Z"
+ "build": "23078d758f3829141497324de424bfd1edabfa5f",
+ "contentStamp": "6acef77",
+ "builtAt": "2026-12-31T00:13:52Z"
 }
