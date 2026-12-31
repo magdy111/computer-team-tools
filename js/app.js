@@ -11697,18 +11697,13 @@
       /* v10.677 (بلاغ ٦:٥٤): التصحيح النهائي للسيريال قبل أي قبول —
          (أ) عمره ما يساوي IMEI، (ب) O/I في موضع رقمي بقوا 0/1 (٠٠٧ HDFO3GVVWJ6 → HDF03GVVJ6)،
          (ج) الأرقام المقصوصة بتتمدّ من نفس النص لو فيه مقطع أطول. */
+      /* v10.701 (قرار مجدي ٤:١٣ — «مفيش قراية متخترعة»): شيلنا تمديد السيريال.
+         كان بياخد توكن مقصوص (٦ أرقام) ويطوّله لأطول مقطع أرقام في نفس السطر — ده **تخمين
+         شكله قراية**، والرقم الغلط بيتبعت للإدارة ويعدي زي الصح. الفاضي أفضل من الغلط:
+         لو القراية قصيرة، السيريال يفضل فاضي ومتعلّم «مش مقروء». */
       try {
-        const __lines = String(state.lastRawText || '').split(/\n+/);
-        /* v10.677b: التوكن الرقمي المقصوص — خد **أطول** مقطع ١١–١٦ رقم من سطور اللافتة،
-           مش بس اللي التوكن جزء منه (قراية ٠٢٣ طلعت 159857057300 والحقيقة 1538570573002594 —
-           فرق رقم واحد في النص، فالبحث بالاحتواء مابيلاقيهوش). */
-        if (/^\d{6,16}$/.test(raw) && raw.length < 16) {
-          let best = raw;
-          for (const ln of __lines) {
-            if (!SN_LBL.test(ln) && ln.indexOf(raw) < 0) continue;
-            (ln.replace(/[^0-9]/g, '').match(/\d{11,16}/g) || []).forEach((x) => { if (x.length > best.length) best = x; });
-          }
-          if (best !== raw) { try { dlog('serial_extend', { from: raw.slice(0, 12), to: best.slice(0, 20), len: best.length }); } catch (e) {} raw = best; }
+        if (/^\d{6,16}$/.test(raw) && raw.length < 11) {
+          try { dlog('serial_no_extend', { v: raw.slice(0, 12), len: raw.length }); } catch (e) {}
         }
       } catch (e) {}
       if (raw) {
@@ -11802,14 +11797,9 @@
           /* v10.677 (بلاغ ٦:٥٤ — ٠٢٣: `153857057` تسعة أرقام والحقيقة ١٦): التوكن كان
              مقصوص عند القراية. قبل الرفض بالطول، بندوّر في نفس السطر على أطول مقطع أرقام
              (من غير مسافات) اللي التوكن جزء منه. الطول نفسه لسه شرط. */
-          if (/^\d+$/.test(v) && v.length < 11) {
-            try {
-              const lineDigits = String(src).replace(/[^0-9]/g, '');
-              const m = lineDigits.match(/\d{11,16}/g) || [];
-              const longer = m.find((x) => x.indexOf(v) >= 0);
-              if (longer) { try { dlog('serial_extend', { from: v.slice(0, 12), to: longer.slice(0, 20), len: longer.length }); } catch (e) {} v = longer; }
-            } catch (e) {}
-          }
+          /* v10.701: التمديد اتشال من هنا كمان — التوكن المقصوص بيتقرا زي ما هو، والطول
+             بيرفضه (سيريال ١١+ رقم). مفيش تخمين. */
+
           if (/^\d+$/.test(v) && (v.length < 11 || v.length > 16)) {
             try { dlog('serial_len_reject', { v: v.slice(0, 24), len: v.length }); } catch (e) {}
             return;
