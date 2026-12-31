@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.678';
+  const APP_VERSION = 'v10.681';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9355,6 +9355,30 @@
      P6N19 وD1202 (D/N). الفلتر بقى أوسع: أي كود بأرقام جوه + حروف، والتحقق
      الحقيقي إنه **موجود حرفيًا في نص الملصق**. */
   const CODE_SHAPE = [/^SM-[A-Z][0-9]{3,4}[A-Z]?(\/DS)?$/, /^X[0-9]{3,4}[A-Z]?$/, /^(CPH|RMX|XT)[0-9]{3,5}$/, /^M[0-9]{4}[A-Z0-9]{0,3}$/, /^A[0-9]{3,4}[A-Z]?$/, /^[A-Z]{1,2}[0-9]{3,5}[A-Z]?$/, /^D[0-9]{3,4}[A-Z]?$/];
+  /* v10.678c (لوج الجهاز: SM-A185GZSLEGY اترفض شكله): ده SKU مش كود — الموديل + لون/سعة.
+     بنستخرج الموديل من البادئة، وبنصلّح الحروف المتشابهة في مواضع الأرقام (S→5 · O→0 · I→1 · B→8).
+     القيمة الكاملة بتتحفظ في state.sku عشان نرجع لها لو الموديل مش في الكاتالوج. */
+  function codeFromSku(raw) {
+    const v = String(raw || '').toUpperCase().replace(/\s+/g, '');
+    const m = v.match(/^(SM-[A-Z])([A-Z0-9/]{5,})$/);
+    if (!m) return '';
+    /* الأرقام هي أول ٣–٤ خانات بعد البادئة. الحرف المتشابه (S/O/I/B) بيتحوّل لرقم **بس**
+       لو الأرقام لسه أقل من ٣ — بعد كده الحرف حرف حقيقي (SM-A576B مش SM-A5768). */
+    const tail = m[2];
+    const map = { S: '5', O: '0', I: '1', B: '8' };
+    let dig = '', i = 0;
+    while (i < tail.length && dig.length < 4) {
+      const ch = tail[i];
+      if (/[0-9]/.test(ch)) { dig += ch; i++; continue; }
+      if (dig.length >= 3) break;
+      if (map[ch]) { dig += map[ch]; i++; continue; }
+      break;
+    }
+    if (dig.length < 3) return '';
+    const letter = (tail[i] && /[A-Z]/.test(tail[i])) ? tail[i] : '';
+    const code = m[1] + dig + letter;
+    return codeShapeOk(code) ? code : '';
+  }
   function codeShapeOk(c) {
     const v = String(c || '').toUpperCase().replace(/\s+/g, '');
     if (!v) return false;
@@ -9426,8 +9450,10 @@
         if (!codeShapeOk(mv)) {
           let __base = '';
           try { for (let __L = mv.length - 1; __L >= 5; __L--) { const __p = mv.slice(0, __L); if (codeInCatalog(__p)) { __base = __p; break; } } } catch (e) { __base = ''; }
+          const __sku = codeFromSku(mv);
           if (__base) { f.model = __base; try { dlog('code_base_cut', { from: mv.slice(0, 18), to: __base }); } catch (e) {} }
-          else { try { dlog('reject_code_shape', { code: mv.slice(0, 16), seen: seen, catReady: !!(catalog && catalog.models && catalog.models.length) }); } catch (e) {} f.model = mv; try { markUnsure('code', 'code_shape'); } catch (e) {} try { window.__rejectedCodes = window.__rejectedCodes || {}; window.__rejectedCodes[String(mv).toUpperCase()] = 1; } catch (e) {} }
+          else if (__sku) { f.model = __sku; try { state.sku = mv; } catch (e) {} try { dlog('code_from_sku', { sku: mv.slice(0, 20), code: __sku }); } catch (e) {} try { markUnsure('code', 'code_from_sku'); } catch (e) {} }
+          else { try { dlog('code_shape_reject', { stage: 'parse_shape', code: mv.slice(0, 16), seen: seen, catReady: !!(catalog && catalog.models && catalog.models.length) }); } catch (e) {} f.model = mv; try { markUnsure('code', 'code_shape'); } catch (e) {} try { window.__rejectedCodes = window.__rejectedCodes || {}; window.__rejectedCodes[String(mv).toUpperCase()] = 1; } catch (e) {} }
         }
         else {
           let __known = false; try { __known = !!(codeInCatalog && codeInCatalog(mv)); } catch (e) {}
@@ -11597,7 +11623,11 @@
               const rawUp = String(state.lastRawText || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
               seen = !!rawUp && rawUp.indexOf(String(pc).toUpperCase().replace(/[^A-Z0-9]/g, '')) >= 0;
             } catch (e) {}
-            if (!seen) { try { state.unsure = state.unsure || {}; state.unsure.code = true; } catch (e) {} }
+            /* v10.680 (بلاغ ١:٤٤ — 023 طلعت X6885 بدل X6886): الكود اللي بيجي من الكتالوج
+               بالاسم مش مقروء من الليبل، ومهما كانت المطابقة قريبة فهو تخمين. يتعلّم
+               «مش متأكد» دايمًا — مش بس لما يكون مش موجود في النص. */
+            try { state.unsure = state.unsure || {}; state.unsure.code = true; } catch (e) {}
+            try { dlog('code_from_catalog_unsure', { name: String(clean).slice(0, 28), code: String(pc).slice(0, 14), seen: seen }); } catch (e) {}
             dlog('code_from_name', { name: String(clean).slice(0, 28), code: pc, seen: seen });
           } else {
             f.model = '';
@@ -13965,9 +13995,16 @@
          صفر حقول = فشل بسبب مكتوب + رسالة للمستخدم، مش ok. */
       /* v10.536 (REG-17): «الحقول المطلوبة» مش «أي حقل». imei1 + السعة + كود الموديل
          هي اللي الشيت محتاجها. لو واحدة ناقصة، القراية مش ناجحة — حتى لو الاسم اتقرا. */
-      const __need = ['imei1', 'storage', 'code'];
+      /* v10.678b (لوج الجهاز: read.ok=1 · read.fail=2 · read_result_skipped=3): حقل واحد
+         مش مقروء (code) كان بيوقّف القراية كلها وتتسجل فاشلة. القاعدة: الكود والسعة مش
+         شرط لنجاح القراية — يتعلّموا «اكتبه» والقراية تكمّل بباقي الحقول. */
+      const __need = ['imei1'];
       const __d = state.draft || {};
       const __missing = __need.filter((k) => !String(__d[k] || '').trim());
+      try {
+        const __gaps = ['storage', 'code'].filter((k) => !String((state.draft || {})[k] || '').trim());
+        if (__gaps.length) { try { state.unsure = state.unsure || {}; __gaps.forEach((k) => { state.unsure[k] = true; }); } catch (e) {} dlog('read_ok_with_gaps', { gaps: __gaps.join(',') }); }
+      } catch (e) {}
       if (Number(c.fields) === 0 || __missing.length) {
         const __why = Number(c.fields) === 0 ? 'no_fields' : 'missing_required';
         try { dlog('read.fail', { reason: __why, stage: 'done', ms: Number(c.ms) || null, mime: null, missing: __missing.join(',') }); } catch (e) {}
