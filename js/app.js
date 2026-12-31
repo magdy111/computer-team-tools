@@ -8772,6 +8772,11 @@
       state.dupId = null;
       lastCodesPos = [];
       readPasses = [];
+      /* v10.725 (تتبع ١٢:٣٩): `livePasses` مصفوفة على مستوى الملف بتتجمّع في قراية الكاميرا
+         الحية، وكانت بتتصفّر في مكان واحد بس — فتمريرات العلبة اللي قبلها بتتدمج في قراية
+         العلبة الجديدة (`mergePasses(livePasses)`) والسيريال القديم بيفضل. */
+      livePasses = [];
+      livePreview = null;
       lastStill = null;
     } catch (e) {}
     try { const sb = $('#suggestBox'); if (sb) sb.hidden = true; } catch (e) {}
@@ -9855,6 +9860,8 @@
     try {
       if (f.serial && f.serialFromSn === false) { f.serial = ''; dlog('serial_reject_source', { line: String(f.serialSrc || '').slice(0, 40) }); }
       if (f.serial && !state.serialAgree) { markUnsure('serial', 'serial_ambiguous'); dlog('serial_single_read', { v: String(f.serial).slice(0, 16) }); }
+      /* v10.724: منين جه السيريال ده — النص الحالي ولا نص قراية قديمة. */
+      try { const __t = String(state.lastRawText || ''); const __v = String(f.serial || '').toUpperCase(); dlog('serial_src_check', { v: __v.slice(0, 16), textLen: __t.length, inText: !!__v && __t.toUpperCase().replace(/[^A-Z0-9]/g, '').indexOf(__v.replace(/[^A-Z0-9]/g, '')) >= 0, head: __t.slice(0, 24) }); } catch (e) {}
     } catch (e) {}
     if (f.imeiUnsure) {
       state.unsure = state.unsure || {};
