@@ -1,0 +1,16 @@
+ba0f3ae5d5db99630196c679269ff8260cf6701b94935cacab8ff5e1601f97ce  downloads/DeviceLog-1.7.39-to-1.7.55.patch
+c646d516d87572aaa19641b21a570b28e39f795eb4d68cd31ed1372d19441d2f  downloads/DeviceLog-1.7.40-to-1.7.55.patch
+e015f7ba45e22596e60c7d97ce6a1eae2b3d16c0e61c41f2b161b4a74d85bb41  downloads/DeviceLog-1.7.41-to-1.7.55.patch
+8e4567a66926fd42e518f043ff014eb1f500ed50c564bad306b40b8c2516a728  downloads/DeviceLog-1.7.42-to-1.7.55.patch
+d966c6d86f2f34825eef10f204c1a8565ef342155b7098deebf534a309e27c52  downloads/DeviceLog-1.7.44-to-1.7.55.patch
+783ff573a6d47df236c8e981fbe67ccfac44ff42725cfd3c5147e2e8124677da  downloads/DeviceLog-1.7.45-to-1.7.55.patch
+d4912573d4e5f68aee58ef92335bbdc609a241ad2f285aaf27acef1ce976958d  downloads/DeviceLog-1.7.46-to-1.7.55.patch
+5a4546a3d3153653ea7a2fff4a28630aff4672d504012aac6345525dc17f99ed  downloads/DeviceLog-1.7.47-to-1.7.55.patch
+288954637f2d1722d44312b37d4b4b7f25ec0c9d39eacb97fb509684d34a5fa5  downloads/DeviceLog-1.7.48-to-1.7.55.patch
+caa604a0534e0c2da3a9e9dfff5ee4d8a31962ac5ca3502178109b4f530d6502  downloads/DeviceLog-1.7.49-to-1.7.55.patch
+30a4d8e60a291a7046345bee647105566acf5423e78a8994becfc377f08d68e5  downloads/DeviceLog-1.7.50-to-1.7.55.patch
+c6be95ef77893c2127df3d045dc6ccbd74be075810df422cb38f0e809305a1b3  downloads/DeviceLog-1.7.51-to-1.7.55.patch
+edb9790fda385f0316afd7167702f432d4d9c558bbc3998a9910750d0a56f289  downloads/DeviceLog-1.7.52-to-1.7.55.patch
+0706d7681805ce5795172314b9d5044a6906b41aa98ba3d996bd1e2fb3a4fbc1  downloads/DeviceLog-1.7.53-to-1.7.55.patch
+4b71eb7d62959434259849b73889d133d66f6a7361c3b2498d8611c4a36cefed  downloads/DeviceLog-1.7.55.apk
+0a75f334be47d4d93c71ea0e0cf35fb40041a16a9c4ae6bc307ff59af3ab3561  version.json
