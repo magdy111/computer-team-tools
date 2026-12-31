@@ -1,0 +1,990 @@
+{
+ "createdAt": "2026-12-31T01:35:12.398Z",
+ "base": "http://127.0.0.1:8335",
+ "results": [
+  {
+   "size": 375,
+   "lang": "ar",
+   "doc": {
+    "scrollH": 900,
+    "scrollW": 375,
+    "innerW": 375
+   },
+   "boxes": {
+    ".topbar": {
+     "x": 0,
+     "y": 0,
+     "w": 375,
+     "h": 56,
+     "display": "flex",
+     "vis": "visible",
+     "z": "70"
+    },
+    "main": {
+     "x": 0,
+     "y": 56,
+     "w": 375,
+     "h": 810,
+     "display": "block",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".screen": {
+     "x": 16,
+     "y": 56,
+     "w": 343,
+     "h": 810,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#fieldsCard": {
+     "x": 16,
+     "y": 188,
+     "w": 343,
+     "h": 506,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#fieldChips": {
+     "x": 16,
+     "y": 136,
+     "w": 343,
+     "h": 48,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#photoSpaceTxt": {
+     "x": 20,
+     "y": 770,
+     "w": 120,
+     "h": 18,
+     "display": "block",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".actrow": {
+     "x": 16,
+     "y": 793,
+     "w": 343,
+     "h": 74,
+     "display": "flex",
+     "vis": "visible",
+     "z": "35"
+    },
+    "#btnSave": {
+     "x": 16,
+     "y": 803,
+     "w": 209,
+     "h": 58,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#progBadge": {
+     "x": 16,
+     "y": 18,
+     "w": 48,
+     "h": 20,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".tabbar": {
+     "x": 0,
+     "y": 838,
+     "w": 375,
+     "h": 62,
+     "display": "flex",
+     "vis": "visible",
+     "z": "30"
+    }
+   },
+   "overlaps": [
+    ".topbar×#progBadge",
+    "main×.screen",
+    "main×#fieldsCard",
+    "main×#fieldChips",
+    "main×#photoSpaceTxt",
+    "main×.actrow",
+    "main×#btnSave",
+    "main×.tabbar",
+    ".screen×#fieldsCard",
+    ".screen×#fieldChips",
+    ".screen×#photoSpaceTxt",
+    ".screen×.actrow",
+    ".screen×#btnSave",
+    ".screen×.tabbar",
+    ".actrow×#btnSave",
+    ".actrow×.tabbar",
+    "#btnSave×.tabbar"
+   ],
+   "chips": {
+    "n": 7,
+    "hidden": 0,
+    "rows": 1
+   }
+  },
+  {
+   "size": 375,
+   "lang": "en",
+   "doc": {
+    "scrollH": 925,
+    "scrollW": 375,
+    "innerW": 375
+   },
+   "boxes": {
+    ".topbar": {
+     "x": 0,
+     "y": 0,
+     "w": 375,
+     "h": 56,
+     "display": "flex",
+     "vis": "visible",
+     "z": "70"
+    },
+    "main": {
+     "x": 0,
+     "y": 56,
+     "w": 375,
+     "h": 869,
+     "display": "block",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".screen": {
+     "x": 16,
+     "y": 56,
+     "w": 343,
+     "h": 869,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#fieldsCard": {
+     "x": 16,
+     "y": 188,
+     "w": 343,
+     "h": 565,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#fieldChips": {
+     "x": 16,
+     "y": 136,
+     "w": 343,
+     "h": 48,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#photoSpaceTxt": {
+     "x": 243,
+     "y": 829,
+     "w": 112,
+     "h": 18,
+     "display": "block",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".actrow": {
+     "x": 16,
+     "y": 852,
+     "w": 343,
+     "h": 74,
+     "display": "flex",
+     "vis": "visible",
+     "z": "35"
+    },
+    "#btnSave": {
+     "x": 150,
+     "y": 862,
+     "w": 209,
+     "h": 58,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#progBadge": {
+     "x": 314,
+     "y": 18,
+     "w": 45,
+     "h": 20,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".tabbar": {
+     "x": 0,
+     "y": 838,
+     "w": 375,
+     "h": 62,
+     "display": "flex",
+     "vis": "visible",
+     "z": "30"
+    }
+   },
+   "overlaps": [
+    ".topbar×#progBadge",
+    "main×.screen",
+    "main×#fieldsCard",
+    "main×#fieldChips",
+    "main×#photoSpaceTxt",
+    "main×.actrow",
+    "main×#btnSave",
+    "main×.tabbar",
+    ".screen×#fieldsCard",
+    ".screen×#fieldChips",
+    ".screen×#photoSpaceTxt",
+    ".screen×.actrow",
+    ".screen×#btnSave",
+    ".screen×.tabbar",
+    "#photoSpaceTxt×.tabbar",
+    ".actrow×#btnSave",
+    ".actrow×.tabbar",
+    "#btnSave×.tabbar"
+   ],
+   "chips": {
+    "n": 7,
+    "hidden": 5,
+    "rows": 1
+   }
+  },
+  {
+   "size": 390,
+   "lang": "ar",
+   "doc": {
+    "scrollH": 907,
+    "scrollW": 390,
+    "innerW": 390
+   },
+   "boxes": {
+    ".topbar": {
+     "x": 0,
+     "y": 0,
+     "w": 390,
+     "h": 56,
+     "display": "flex",
+     "vis": "visible",
+     "z": "70"
+    },
+    "main": {
+     "x": 0,
+     "y": 56,
+     "w": 390,
+     "h": 851,
+     "display": "block",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".screen": {
+     "x": 16,
+     "y": 56,
+     "w": 358,
+     "h": 851,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#fieldsCard": {
+     "x": 16,
+     "y": 188,
+     "w": 358,
+     "h": 547,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#fieldChips": {
+     "x": 16,
+     "y": 136,
+     "w": 358,
+     "h": 48,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#photoSpaceTxt": {
+     "x": 20,
+     "y": 811,
+     "w": 120,
+     "h": 18,
+     "display": "block",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".actrow": {
+     "x": 16,
+     "y": 834,
+     "w": 358,
+     "h": 74,
+     "display": "flex",
+     "vis": "visible",
+     "z": "35"
+    },
+    "#btnSave": {
+     "x": 16,
+     "y": 844,
+     "w": 219,
+     "h": 58,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#progBadge": {
+     "x": 16,
+     "y": 18,
+     "w": 48,
+     "h": 20,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".tabbar": {
+     "x": 0,
+     "y": 838,
+     "w": 390,
+     "h": 62,
+     "display": "flex",
+     "vis": "visible",
+     "z": "30"
+    }
+   },
+   "overlaps": [
+    ".topbar×#progBadge",
+    "main×.screen",
+    "main×#fieldsCard",
+    "main×#fieldChips",
+    "main×#photoSpaceTxt",
+    "main×.actrow",
+    "main×#btnSave",
+    "main×.tabbar",
+    ".screen×#fieldsCard",
+    ".screen×#fieldChips",
+    ".screen×#photoSpaceTxt",
+    ".screen×.actrow",
+    ".screen×#btnSave",
+    ".screen×.tabbar",
+    ".actrow×#btnSave",
+    ".actrow×.tabbar",
+    "#btnSave×.tabbar"
+   ],
+   "chips": {
+    "n": 7,
+    "hidden": 0,
+    "rows": 1
+   }
+  },
+  {
+   "size": 390,
+   "lang": "en",
+   "doc": {
+    "scrollH": 925,
+    "scrollW": 390,
+    "innerW": 390
+   },
+   "boxes": {
+    ".topbar": {
+     "x": 0,
+     "y": 0,
+     "w": 390,
+     "h": 56,
+     "display": "flex",
+     "vis": "visible",
+     "z": "70"
+    },
+    "main": {
+     "x": 0,
+     "y": 56,
+     "w": 390,
+     "h": 869,
+     "display": "block",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".screen": {
+     "x": 16,
+     "y": 56,
+     "w": 358,
+     "h": 869,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#fieldsCard": {
+     "x": 16,
+     "y": 188,
+     "w": 358,
+     "h": 565,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#fieldChips": {
+     "x": 16,
+     "y": 136,
+     "w": 358,
+     "h": 48,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#photoSpaceTxt": {
+     "x": 258,
+     "y": 829,
+     "w": 112,
+     "h": 18,
+     "display": "block",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".actrow": {
+     "x": 16,
+     "y": 852,
+     "w": 358,
+     "h": 74,
+     "display": "flex",
+     "vis": "visible",
+     "z": "35"
+    },
+    "#btnSave": {
+     "x": 155,
+     "y": 862,
+     "w": 219,
+     "h": 58,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#progBadge": {
+     "x": 329,
+     "y": 18,
+     "w": 45,
+     "h": 20,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".tabbar": {
+     "x": 0,
+     "y": 838,
+     "w": 390,
+     "h": 62,
+     "display": "flex",
+     "vis": "visible",
+     "z": "30"
+    }
+   },
+   "overlaps": [
+    ".topbar×#progBadge",
+    "main×.screen",
+    "main×#fieldsCard",
+    "main×#fieldChips",
+    "main×#photoSpaceTxt",
+    "main×.actrow",
+    "main×#btnSave",
+    "main×.tabbar",
+    ".screen×#fieldsCard",
+    ".screen×#fieldChips",
+    ".screen×#photoSpaceTxt",
+    ".screen×.actrow",
+    ".screen×#btnSave",
+    ".screen×.tabbar",
+    "#photoSpaceTxt×.tabbar",
+    ".actrow×#btnSave",
+    ".actrow×.tabbar",
+    "#btnSave×.tabbar"
+   ],
+   "chips": {
+    "n": 7,
+    "hidden": 5,
+    "rows": 1
+   }
+  },
+  {
+   "size": 320,
+   "lang": "ar",
+   "doc": {
+    "scrollH": 925,
+    "scrollW": 320,
+    "innerW": 320
+   },
+   "boxes": {
+    ".topbar": {
+     "x": 0,
+     "y": 0,
+     "w": 320,
+     "h": 56,
+     "display": "flex",
+     "vis": "visible",
+     "z": "70"
+    },
+    "main": {
+     "x": 0,
+     "y": 56,
+     "w": 320,
+     "h": 869,
+     "display": "block",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".screen": {
+     "x": 16,
+     "y": 56,
+     "w": 288,
+     "h": 869,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#fieldsCard": {
+     "x": 16,
+     "y": 188,
+     "w": 288,
+     "h": 565,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#fieldChips": {
+     "x": 16,
+     "y": 136,
+     "w": 288,
+     "h": 48,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#photoSpaceTxt": {
+     "x": 20,
+     "y": 829,
+     "w": 120,
+     "h": 18,
+     "display": "block",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".actrow": {
+     "x": 16,
+     "y": 852,
+     "w": 288,
+     "h": 74,
+     "display": "flex",
+     "vis": "visible",
+     "z": "35"
+    },
+    "#btnSave": {
+     "x": 16,
+     "y": 862,
+     "w": 175,
+     "h": 58,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#progBadge": {
+     "x": 16,
+     "y": 18,
+     "w": 48,
+     "h": 20,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".tabbar": {
+     "x": 0,
+     "y": 838,
+     "w": 320,
+     "h": 62,
+     "display": "flex",
+     "vis": "visible",
+     "z": "30"
+    }
+   },
+   "overlaps": [
+    ".topbar×#progBadge",
+    "main×.screen",
+    "main×#fieldsCard",
+    "main×#fieldChips",
+    "main×#photoSpaceTxt",
+    "main×.actrow",
+    "main×#btnSave",
+    "main×.tabbar",
+    ".screen×#fieldsCard",
+    ".screen×#fieldChips",
+    ".screen×#photoSpaceTxt",
+    ".screen×.actrow",
+    ".screen×#btnSave",
+    ".screen×.tabbar",
+    "#photoSpaceTxt×.tabbar",
+    ".actrow×#btnSave",
+    ".actrow×.tabbar",
+    "#btnSave×.tabbar"
+   ],
+   "chips": {
+    "n": 7,
+    "hidden": 0,
+    "rows": 1
+   }
+  },
+  {
+   "size": 320,
+   "lang": "en",
+   "doc": {
+    "scrollH": 944,
+    "scrollW": 320,
+    "innerW": 320
+   },
+   "boxes": {
+    ".topbar": {
+     "x": 0,
+     "y": 0,
+     "w": 320,
+     "h": 56,
+     "display": "flex",
+     "vis": "visible",
+     "z": "70"
+    },
+    "main": {
+     "x": 0,
+     "y": 56,
+     "w": 320,
+     "h": 888,
+     "display": "block",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".screen": {
+     "x": 16,
+     "y": 56,
+     "w": 288,
+     "h": 888,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#fieldsCard": {
+     "x": 16,
+     "y": 188,
+     "w": 288,
+     "h": 565,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#fieldChips": {
+     "x": 16,
+     "y": 136,
+     "w": 288,
+     "h": 48,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#photoSpaceTxt": {
+     "x": 188,
+     "y": 849,
+     "w": 112,
+     "h": 18,
+     "display": "block",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".actrow": {
+     "x": 16,
+     "y": 871,
+     "w": 288,
+     "h": 74,
+     "display": "flex",
+     "vis": "visible",
+     "z": "35"
+    },
+    "#btnSave": {
+     "x": 129,
+     "y": 881,
+     "w": 175,
+     "h": 58,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#progBadge": {
+     "x": 259,
+     "y": 18,
+     "w": 45,
+     "h": 20,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".tabbar": {
+     "x": 0,
+     "y": 838,
+     "w": 320,
+     "h": 62,
+     "display": "flex",
+     "vis": "visible",
+     "z": "30"
+    }
+   },
+   "overlaps": [
+    ".topbar×#progBadge",
+    "main×.screen",
+    "main×#fieldsCard",
+    "main×#fieldChips",
+    "main×#photoSpaceTxt",
+    "main×.actrow",
+    "main×#btnSave",
+    "main×.tabbar",
+    ".screen×#fieldsCard",
+    ".screen×#fieldChips",
+    ".screen×#photoSpaceTxt",
+    ".screen×.actrow",
+    ".screen×#btnSave",
+    ".screen×.tabbar",
+    "#photoSpaceTxt×.tabbar",
+    ".actrow×#btnSave",
+    ".actrow×.tabbar",
+    "#btnSave×.tabbar"
+   ],
+   "chips": {
+    "n": 7,
+    "hidden": 6,
+    "rows": 1
+   }
+  },
+  {
+   "size": 1586,
+   "lang": "ar",
+   "doc": {
+    "scrollH": 900,
+    "scrollW": 1586,
+    "innerW": 1586
+   },
+   "boxes": {
+    ".topbar": {
+     "x": 28,
+     "y": 0,
+     "w": 1280,
+     "h": 150,
+     "display": "grid",
+     "vis": "visible",
+     "z": "70"
+    },
+    "main": {
+     "x": 28,
+     "y": 150,
+     "w": 1280,
+     "h": 738,
+     "display": "block",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".screen": {
+     "x": 128,
+     "y": 160,
+     "w": 1080,
+     "h": 688,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#fieldsCard": {
+     "x": 128,
+     "y": 352,
+     "w": 1080,
+     "h": 552,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#fieldChips": {
+     "x": 128,
+     "y": 298,
+     "w": 1080,
+     "h": 46,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#photoSpaceTxt": {
+     "x": 132,
+     "y": 985,
+     "w": 120,
+     "h": 18,
+     "display": "block",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".actrow": {
+     "x": 128,
+     "y": 1015,
+     "w": 1080,
+     "h": 74,
+     "display": "flex",
+     "vis": "visible",
+     "z": "35"
+    },
+    "#btnSave": {
+     "x": 128,
+     "y": 1025,
+     "w": 673,
+     "h": 58,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#progBadge": {
+     "x": 142,
+     "y": 119,
+     "w": 50,
+     "h": 20,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".tabbar": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "display": "none",
+     "vis": "visible",
+     "z": "30"
+    }
+   },
+   "overlaps": [
+    ".topbar×#progBadge",
+    "main×.screen",
+    "main×#fieldsCard",
+    "main×#fieldChips",
+    ".screen×#fieldsCard",
+    ".screen×#fieldChips",
+    ".actrow×#btnSave"
+   ],
+   "chips": {
+    "n": 7,
+    "hidden": 0,
+    "rows": 1
+   }
+  },
+  {
+   "size": 1586,
+   "lang": "en",
+   "doc": {
+    "scrollH": 900,
+    "scrollW": 1586,
+    "innerW": 1586
+   },
+   "boxes": {
+    ".topbar": {
+     "x": 278,
+     "y": 0,
+     "w": 1280,
+     "h": 150,
+     "display": "grid",
+     "vis": "visible",
+     "z": "70"
+    },
+    "main": {
+     "x": 278,
+     "y": 150,
+     "w": 1280,
+     "h": 738,
+     "display": "block",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".screen": {
+     "x": 378,
+     "y": 160,
+     "w": 1080,
+     "h": 688,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#fieldsCard": {
+     "x": 378,
+     "y": 352,
+     "w": 1080,
+     "h": 552,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#fieldChips": {
+     "x": 378,
+     "y": 298,
+     "w": 1080,
+     "h": 46,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#photoSpaceTxt": {
+     "x": 1342,
+     "y": 985,
+     "w": 112,
+     "h": 18,
+     "display": "block",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".actrow": {
+     "x": 378,
+     "y": 1015,
+     "w": 1080,
+     "h": 74,
+     "display": "flex",
+     "vis": "visible",
+     "z": "35"
+    },
+    "#btnSave": {
+     "x": 785,
+     "y": 1025,
+     "w": 673,
+     "h": 58,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    "#progBadge": {
+     "x": 1394,
+     "y": 119,
+     "w": 50,
+     "h": 20,
+     "display": "flex",
+     "vis": "visible",
+     "z": "auto"
+    },
+    ".tabbar": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0,
+     "display": "none",
+     "vis": "visible",
+     "z": "30"
+    }
+   },
+   "overlaps": [
+    ".topbar×#progBadge",
+    "main×.screen",
+    "main×#fieldsCard",
+    "main×#fieldChips",
+    ".screen×#fieldsCard",
+    ".screen×#fieldChips",
+    ".actrow×#btnSave"
+   ],
+   "chips": {
+    "n": 7,
+    "hidden": 0,
+    "rows": 1
+   }
+  }
+ ]
+}
