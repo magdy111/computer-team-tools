@@ -8695,6 +8695,11 @@
   /* v10.181: تصفير كامل لحالة القراءة — ممنوع أي نتيجة قديمة تفضل على الشاشة */
   function resetReadState() {
     try { serialPassOff = false; } catch (e) {}   /* v10.682: القراية الجديدة بتبدأ بعلم مفتوح */
+    /* v10.702 (بلاغ المختبر ٤:١٩ — الحالة بتتسرب بين القرايتين): `__readSnap` كان بيتكتب
+       في نهاية قراية الصورة الكاملة **وميتشالش أبدًا**، وبعدين `read_snap_restore` بيرجّع
+       منه قيم فاضية في القراية اللي بعدها — يعني قراية جديدة بتاخد حقول قراية قديمة.
+       اللقطة بقت لكل قراية، ومفيش وراثة. */
+    try { state.__readSnap = null; } catch (e) {}
     try {
       state.draft = state.draft || {};
       Object.keys(FIELD_IDS).forEach((k) => {
@@ -13573,6 +13578,7 @@
     showCropFail(false);
     try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; state.imeiLabeled = { i1: '', i2: '' }; state.imeiSlotFinal = null; state.imeiSlotMode = ''; } catch (e) {}
       try { serialPassOff = false; } catch (e) {}   /* v10.682: قراية منطقة جديدة = علم السيريال مفتوح */
+      try { state.__readSnap = null; } catch (e) {}   /* v10.702: ممنوع وراثة حقول من قراية قديمة */
     setCropBusy(true);
     btn.textContent = T('cropBusy');
     let noLabel = false;
