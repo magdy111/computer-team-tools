@@ -5243,11 +5243,27 @@
         const cm = catalogFind(dd.name);
         const codes = (cm && (cm.model_codes || (cm.code ? [cm.code] : []))) || [];
         const uniq = codes.map((x) => String(x).toUpperCase()).filter((x, i, a) => a.indexOf(x) === i);
-        if (uniq.length === 1) {
+        /* v10.682 (بلاغ ١:٤٤ — ٠٢٣): اسم مقطوع = كود غلط بثقة. «Hot 60 Pro» هي قصّة
+           «Hot 60 Pro+»، والكاتالوج بيرجّع كود الموديل التاني (X6885 بدل X6886).
+           القاعدة: لو فيه موديل في الكاتالوج اسمه **بيكمّل** الاسم المقروء (زي «+»)،
+           يبقى الاسم ناقص ⇒ ممنوع ناخد كود من الكاتالوج بالاسم ده. */
+        let __ext = [];
+        try {
+          const __n = String(dd.name || '').trim().toLowerCase();
+          __ext = ((catalog && catalog.models) || []).filter((m) => {
+            const mn = String(m.name || '').trim().toLowerCase();
+            return __n && mn && mn !== __n && mn.indexOf(__n) === 0;
+          });
+        } catch (e) {}
+        if (__ext.length) {
+          try { dlog('code_from_catalog_skipped', { name: String(dd.name).slice(0, 18), why: 'name_truncated', ext: __ext.length, ex: String((__ext[0] || {}).name || '').slice(0, 18) }); } catch (e) {}
+        } else if (uniq.length === 1) {
           dd.code = uniq[0];
           const elC = $('#fCode'); if (elC) elC.value = uniq[0];
           state.unsure = state.unsure || {};
           state.unsure.code = false;
+          /* v10.682: الكود اللي جاي من الكاتالوج بالاسم **مش مقروء** — لازم يتعلّم ويظهر «مش متأكد» */
+          try { dd.codeFromCatalog = true; markUnsure('code', 'code_from_catalog'); dlog('code_from_catalog_unsure', { name: String(dd.name).slice(0, 18), code: uniq[0] }); } catch (e) {}
         }
       }
     } catch (e) {}
@@ -8667,6 +8683,7 @@
 
   /* v10.181: تصفير كامل لحالة القراءة — ممنوع أي نتيجة قديمة تفضل على الشاشة */
   function resetReadState() {
+    try { serialPassOff = false; } catch (e) {}   /* v10.682: القراية الجديدة بتبدأ بعلم مفتوح */
     try {
       state.draft = state.draft || {};
       Object.keys(FIELD_IDS).forEach((k) => {
@@ -11623,7 +11640,11 @@
               const rawUp = String(state.lastRawText || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
               seen = !!rawUp && rawUp.indexOf(String(pc).toUpperCase().replace(/[^A-Z0-9]/g, '')) >= 0;
             } catch (e) {}
-            if (!seen) { try { state.unsure = state.unsure || {}; state.unsure.code = true; } catch (e) {} }
+            /* v10.680 (بلاغ ١:٤٤ — 023 طلعت X6885 بدل X6886): الكود اللي بيجي من الكتالوج
+               بالاسم مش مقروء من الليبل، ومهما كانت المطابقة قريبة فهو تخمين. يتعلّم
+               «مش متأكد» دايمًا — مش بس لما يكون مش موجود في النص. */
+            try { state.unsure = state.unsure || {}; state.unsure.code = true; } catch (e) {}
+            try { dlog('code_from_catalog_unsure', { name: String(clean).slice(0, 28), code: String(pc).slice(0, 14), seen: seen }); } catch (e) {}
             dlog('code_from_name', { name: String(clean).slice(0, 28), code: pc, seen: seen });
           } else {
             f.model = '';
@@ -11668,7 +11689,12 @@
      القصّة الأصلية تفضل زي ما هي لكل الحقول. لو السيريال فاضي، بنعمل قراية **تانية**
      على منطقة أوسع (تحت الملصق ١٠٪ إضافية) وبناكل منها **السيريال بس**.
      لو مفيش SN فيها → السيريال يفضل فاضي. ممنوع أي حقل تاني يتلوّث من القراية دي. */
-  let serialPassOff = false;   /* لو الوقت عدّى ٣ ثواني بنقفلها ونخليها اختيارية */
+  /* v10.682 (بلاغ المختبر ٢:٠٤ — قراية بطيئة ٤٩ ثانية بقت تمنع السيريال في كل اللي بعدها، 0/2):
+     العلم ده كان على مستوى **الجلسة**: أول قراية تعدّي ٣ ثواني بتقفله، ومفيش أي سطر بيصفّره،
+     فكل قراية بعدها في نفس الجلسة ترجع فاضي. القاعدة: العلم **لكل قراية** — بيتصفّر في
+     `resetReadState()` (اللي بتشتغل أول كل قراية)، ووظيفته الوحيدة إنه يمنع محاولة تانية
+     **في نفس القراية** لو الوقت عدّى. */
+  let serialPassOff = false;   /* يمنع المحاولة التانية في نفس القراية بس — بيتصفّر مع كل قراية */
   /* v10.669 (قرار مجدي ٣:٥٦): قبول شكل السيريال —
      (أ) ٦ أرقام متصلة على الأقل، أو (ب) ٨ حروف/أرقام على الأقل وفيه ≥٢ رقم و≥٣ حروف مختلفة. */
   function serialOkShape(v) {
@@ -12047,7 +12073,7 @@
       if (__anchor && __sn) { out.serial = __sn; out.why = 'found'; }
       else out.why = !__anchor ? 'no_sn_label' : 'no_value';
     } catch (e) { out.ms = Date.now() - t0; out.why = 'err:' + String(e && e.message || e).slice(0, 40); }
-    if (out.ms > 3000) { serialPassOff = true; out.why += '_slow'; }
+    if (out.ms > 3000) { serialPassOff = true; out.why += '_slow'; }   /* v10.682: بيقفل نفس القراية بس — resetReadState بيفتحه للقراية اللي بعدها */
     try { dlog('serial_pass', { ms: out.ms, found: !!out.serial, why: out.why, region: [cw, ch] }); } catch (e) {}
     try { dlog('serial_try', { pass: 2, ms: out.ms, value: out.serial || '', why: out.why }); } catch (e) {}
     return out;
@@ -13503,6 +13529,7 @@
     try { Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); _prevFields[k] = el ? el.value : ''; }); } catch (e) {}
     showCropFail(false);
     try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; state.imeiLabeled = { i1: '', i2: '' }; state.imeiSlotFinal = null; state.imeiSlotMode = ''; } catch (e) {}
+      try { serialPassOff = false; } catch (e) {}   /* v10.682: قراية منطقة جديدة = علم السيريال مفتوح */
     setCropBusy(true);
     btn.textContent = T('cropBusy');
     let noLabel = false;
@@ -13750,8 +13777,21 @@
         const was = JSON.parse(before || '{}');
         const now = {};
         Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); now[k] = el ? String(el.value || '').trim() : ''; });
+        /* v10.682 (تحقيق ١:٥٨م): `got` كان بيتقرا هنا قبل ما يتعرّف تحت (TDZ) — يعني كل
+           قراية منطقة كانت بترمي ReferenceError في الصمت، وكل اللي تحت (الرجوع للصورة
+           الكاملة · تنبيه «مفيش ملصق» · تنبيه «لقيت كذا») كان كود ميت. */
+        const got = [];
+        if (now.imei1 && now.imei1 !== was.imei1) got.push(T('lImei1'));
+        if (now.imei2 && now.imei2 !== was.imei2) got.push(T('lImei2'));
+        if (now.serial && now.serial !== was.serial) got.push(T('lSerial'));
+        if (now.name && now.name !== was.name) got.push(T('lName'));
+        if (now.code && now.code !== was.code) got.push(T('lCode'));
+        if (now.storage && now.storage !== was.storage) got.push(T('lStorage'));
+        if (now.ram && now.ram !== was.ram) got.push(T('lRam'));
+        if (now.colour && now.colour !== was.colour) got.push(T('lColour'));
+        const anyNow = ['imei1', 'imei2', 'serial', 'name', 'code', 'storage', 'ram', 'colour'].some((k) => !!now[k]);
         /* v10.494: ممنوع نسيب الحقول فاضية بصمت — رسالة صريحة + سبب واضح */
-        if (!got.length) {
+        if (!anyNow) {
           const why = ocrErr ? 'engine_not_started'
             : (sel.w < 60 || sel.h < 40) ? 'region_small'
             : 'no_text';
@@ -13775,15 +13815,6 @@
           return;
         }
         if (noLabel) { toast(T('cropNoLabel'), true); return; }
-        const got = [];
-        if (now.imei1 && now.imei1 !== was.imei1) got.push(T('lImei1'));
-        if (now.imei2 && now.imei2 !== was.imei2) got.push(T('lImei2'));
-        if (now.serial && now.serial !== was.serial) got.push(T('lSerial'));
-        if (now.name && now.name !== was.name) got.push(T('lName'));
-        if (now.code && now.code !== was.code) got.push(T('lCode'));
-        if (now.storage && now.storage !== was.storage) got.push(T('lStorage'));
-        if (now.ram && now.ram !== was.ram) got.push(T('lRam'));
-        if (now.colour && now.colour !== was.colour) got.push(T('lColour'));
         if (got.length) toast(T('ocrFound', { x: got.join(' · ') }));
         else toast(T('cropNoRead'), true);
       } catch (e) {}
@@ -13839,6 +13870,41 @@
           try { await imeiBandFill({ src: (typeof im !== 'undefined' ? im : null), w: nw, h: nh }, { limit: 4000 }); } catch (e) {}
         }
       } catch (e) {}
+      /* v10.682 (بلاغ ١:٤٤ — ٠٢٣: X6885 بدل X6886): القصّة بتقطع سطر الاسم فيضيع الـ«+»،
+         والكود يبقى من الكاتالوج بالاسم. القاعدة: الكود المطبوع يتقري من **الصورة الكاملة**
+         حتى لو باقي الحقول جاية من القصّة. */
+      try {
+        const __dd = state.draft || (state.draft = {});
+        const __fromCat = !!__dd.codeFromCatalog;
+        if (__fromCat || !String(__dd.code || '').trim()) {
+          const iwF = img.naturalWidth || 0, ihF = img.naturalHeight || 0;
+          if (iwF > 1) {
+            const fFull = Math.max(1, Math.min(4, 2600 / Math.max(iwF, ihF)));
+            const cvF = cropCanvas(img, 0, 0, iwF, ihF, fFull);
+            const ocF = await withReadTimeout(window.OCR.recognize(cvF, null, { rotations: true, confirm: false, target: 3600 }), 'region');
+            /* الاسم المقطوع: لو الصورة الكاملة قرأت اسم **بيكمّل** المقروء (زي «+») ناخده */
+            try {
+              const __nmF = String((ocF && ocF.fields && ocF.fields.name) || '').trim();
+              const __nmC = String(__dd.name || '').trim();
+              if (__nmF && __nmC && __nmF.length > __nmC.length && normName(__nmF).indexOf(normName(__nmC)) === 0) {
+                setDraftField('name', __nmF);
+                try { dlog('name_from_full_photo', { was: __nmC.slice(0, 18), now: __nmF.slice(0, 18) }); } catch (e) {}
+              }
+            } catch (e) {}
+            const rc = String((ocF && ocF.fields && (ocF.fields.model || ocF.fields.code)) || '').toUpperCase();
+            if (rc && codeShapeOk(rc) && rc !== String(__dd.code || '').toUpperCase()) {
+              const wasCode = String(__dd.code || '');
+              setDraftField('code', rc);
+              __dd.codeFromCatalog = false;
+              try { if (state.unsure) delete state.unsure.code; } catch (e) {}
+              try { refreshFields(); } catch (e) {}
+              try { dlog('code_from_full_photo', { was: wasCode.slice(0, 12), now: rc.slice(0, 12) }); } catch (e) {}
+            } else {
+              try { dlog('code_full_photo_kept', { rc: rc.slice(0, 12), cur: String(__dd.code || '').slice(0, 12) }); } catch (e) {}
+            }
+          }
+        }
+      } catch (e) { try { dlog('err_code_full', { m: String(e).slice(0, 80) }); } catch (_z) {} }
       /* v10.675e: الحقول اللي القراية نفسها وصلت لها ممنوع تضيع في نهاية المسار */
       try {
         const sn = state.__readSnap || null;
