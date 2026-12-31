@@ -11,7 +11,9 @@
   "ram": "GB values, array",
   "variant_flags": "Pro / Pro+ / Pro Max / Ultra / NFC / FE / Lite / Neo ... as they appear in the name",
   "announced": "month + year from the source",
-  "source": "page the row was read from"
+  "source": "page the row was read from",
+  "color_aliases": "printed colour word -> the catalogue colour it means (used when the box prints a short word)",
+  "color_source": "page the colours were read from when it differs from spec_source"
  },
  "caveats": [
   "storage/ram hold the single variant printed in the source listing (the top variant); other variants are added by the app when the user reads a different value.",
@@ -10802,12 +10804,14 @@
    "colors": [
     "Gray",
     "Light Violet",
-    "Dark Green"
+    "Dark Green",
+    "Black"
    ],
    "colorsAr": [
     "رمادي",
     "بنفسجي فاتح",
-    "أخضر غامق"
+    "أخضر غامق",
+    "أسود"
    ],
    "storages": [
     "64GB",
@@ -10824,7 +10828,8 @@
     "SM-A077M/DS"
    ],
    "code": "SM-A077F",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a07s-14930.php"
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a07s-14930.php",
+   "color_source": "https://www.samsung.com/eg/smartphones/galaxy-a/galaxy-a07s-black-64gb-sm-a077fzkdegy/"
   },
   {
    "brand": "Samsung",
@@ -11137,7 +11142,15 @@
     "SM-A5760"
    ],
    "code": "SM-A576B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a57_5g-14379.php"
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a57_5g-14379.php",
+   "color_aliases": {
+    "Awesome Navy": "Navy",
+    "Awesome Gray": "Gray",
+    "Awesome Icyblue": "Icyblue",
+    "Awesome Icy Blue": "Icyblue",
+    "Awesome Lilac": "Lilac"
+   },
+   "color_source": "https://www.samsung.com/us/smartphones/galaxy-a57-5g/"
   },
   {
    "brand": "Samsung",
@@ -19752,7 +19765,10 @@
     "Sunset Orange"
    ],
    "colorsAr": [
-    "أخضر"
+    "أسود",
+    "أزرق ضبابي",
+    "أخضر نخيلي",
+    "برتقالي غروب"
    ],
    "storages": [
     "64GB",
@@ -19768,7 +19784,10 @@
     "25128RN17L"
    ],
    "code": "25128RN17A",
-   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_a7_pro-14463.php"
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_a7_pro-14463.php",
+   "color_aliases": {
+    "Green": "Palm Green"
+   }
   },
   {
    "brand": "OPPO",
