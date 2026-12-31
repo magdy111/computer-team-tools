@@ -9355,6 +9355,30 @@
      P6N19 وD1202 (D/N). الفلتر بقى أوسع: أي كود بأرقام جوه + حروف، والتحقق
      الحقيقي إنه **موجود حرفيًا في نص الملصق**. */
   const CODE_SHAPE = [/^SM-[A-Z][0-9]{3,4}[A-Z]?(\/DS)?$/, /^X[0-9]{3,4}[A-Z]?$/, /^(CPH|RMX|XT)[0-9]{3,5}$/, /^M[0-9]{4}[A-Z0-9]{0,3}$/, /^A[0-9]{3,4}[A-Z]?$/, /^[A-Z]{1,2}[0-9]{3,5}[A-Z]?$/, /^D[0-9]{3,4}[A-Z]?$/];
+  /* v10.678c (لوج الجهاز: SM-A185GZSLEGY اترفض شكله): ده SKU مش كود — الموديل + لون/سعة.
+     بنستخرج الموديل من البادئة، وبنصلّح الحروف المتشابهة في مواضع الأرقام (S→5 · O→0 · I→1 · B→8).
+     القيمة الكاملة بتتحفظ في state.sku عشان نرجع لها لو الموديل مش في الكاتالوج. */
+  function codeFromSku(raw) {
+    const v = String(raw || '').toUpperCase().replace(/\s+/g, '');
+    const m = v.match(/^(SM-[A-Z])([A-Z0-9/]{5,})$/);
+    if (!m) return '';
+    /* الأرقام هي أول ٣–٤ خانات بعد البادئة. الحرف المتشابه (S/O/I/B) بيتحوّل لرقم **بس**
+       لو الأرقام لسه أقل من ٣ — بعد كده الحرف حرف حقيقي (SM-A576B مش SM-A5768). */
+    const tail = m[2];
+    const map = { S: '5', O: '0', I: '1', B: '8' };
+    let dig = '', i = 0;
+    while (i < tail.length && dig.length < 4) {
+      const ch = tail[i];
+      if (/[0-9]/.test(ch)) { dig += ch; i++; continue; }
+      if (dig.length >= 3) break;
+      if (map[ch]) { dig += map[ch]; i++; continue; }
+      break;
+    }
+    if (dig.length < 3) return '';
+    const letter = (tail[i] && /[A-Z]/.test(tail[i])) ? tail[i] : '';
+    const code = m[1] + dig + letter;
+    return codeShapeOk(code) ? code : '';
+  }
   function codeShapeOk(c) {
     const v = String(c || '').toUpperCase().replace(/\s+/g, '');
     if (!v) return false;
@@ -9426,7 +9450,9 @@
         if (!codeShapeOk(mv)) {
           let __base = '';
           try { for (let __L = mv.length - 1; __L >= 5; __L--) { const __p = mv.slice(0, __L); if (codeInCatalog(__p)) { __base = __p; break; } } } catch (e) { __base = ''; }
+          const __sku = codeFromSku(mv);
           if (__base) { f.model = __base; try { dlog('code_base_cut', { from: mv.slice(0, 18), to: __base }); } catch (e) {} }
+          else if (__sku) { f.model = __sku; try { state.sku = mv; } catch (e) {} try { dlog('code_from_sku', { sku: mv.slice(0, 20), code: __sku }); } catch (e) {} try { markUnsure('code', 'code_from_sku'); } catch (e) {} }
           else { try { dlog('code_shape_reject', { stage: 'parse_shape', code: mv.slice(0, 16), seen: seen, catReady: !!(catalog && catalog.models && catalog.models.length) }); } catch (e) {} f.model = mv; try { markUnsure('code', 'code_shape'); } catch (e) {} try { window.__rejectedCodes = window.__rejectedCodes || {}; window.__rejectedCodes[String(mv).toUpperCase()] = 1; } catch (e) {} }
         }
         else {
