@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.677';
+  const APP_VERSION = 'v10.678';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -1550,10 +1550,11 @@
     if (!raw) return;
     const m = tacCanon(raw);
     if (d.name && !nameKnown && m && normName(m) !== normName(d.name)) {
+      /* v10.678a: `tacBusy` كان بيتقفل قبل `refreshFields()`، و`refreshFields` بينادي
+         `maybeTacFill` تاني — فلو الكتابة اترفضت الاسم ما بيتغيّرش والاتنين بيلفّوا لحد
+         ما الستاك يقع (RangeError). الحارس بيفضل مفتوح على النداء الداخلي كله. */
       tacBusy = true;
-      setDraftField('name', m);
-      tacBusy = false;
-      refreshFields();
+      try { setDraftField('name', m); refreshFields(); } finally { tacBusy = false; }
       return;
     }
     /* v10.179: اسم الكتالوج من كود الملصق يكسب دايمًا.
@@ -4634,6 +4635,18 @@
   }
   function setDraftField(k, v) {
     state.forceDup = false;
+    /* v10.678a (قياس ١٢:٤٧ — خانة الكود طلعت USBC): كود الموديل لازم يبقى فيه رقم.
+       الأشكال المقاسة على العلب كلها فيها رقم: SM-A175F/DS · X6886 · A3526 · A3090 ·
+       V2424 · RMX3938 · MFYM4AF/A. كلمة عادية ملهاش رقم مش كود. */
+    try {
+      if (k === 'code') {
+        const __cv = String(v == null ? '' : v).trim().toUpperCase();
+        if (__cv && !/[0-9]/.test(__cv)) {
+          try { dlog('code_shape_reject', { v: __cv.slice(0, 14), why: 'no_digit' }); } catch (e) {}
+          return;
+        }
+      }
+    } catch (e) {}
     /* v10.646 (لوج ١٤:٢٠ — اللون ١/١٠): ROSE GOLD كان بيطلع «وردي» لأن المطابقة كانت
        بأول كلمة في القاموس. القاعدة: مطابقة **الاسم الكامل** بس. لو اللون مش في القاموس
        بالكامل، القيمة تفضل زي ما هي مطبوعة على العلبة (إنجليزي) — مفيش تقريب. */
@@ -5191,7 +5204,14 @@
     } catch (e) {}
   }
 
+  let __refreshDepth = 0;
   function refreshFields() {
+    /* v10.678a: حارس إعادة دخول — أي دورة refresh→maybeTacFill→refresh بتتقطع عند ٤. */
+    if (__refreshDepth > 4) { try { dlog('refresh_recursion_guard', { depth: __refreshDepth }); } catch (e) {} return; }
+    __refreshDepth++;
+    try { return refreshFieldsInner(); } finally { __refreshDepth--; }
+  }
+  function refreshFieldsInner() {
     /* v10.668 (بلاغ مجدي ٢:٤٩): العلامة البرتقالية بتتحسب على **القيمة النهائية** مش على لحظة
        القراية. المسار كان بيعلّم «مش متأكد» قبل ما القيمة تتكتب، فقيمة سليمة (IMEI ١٥ رقم
        بيعدي Luhn · سيريال ١١–١٢) كانت تفضل معلامة. العلامة لازم تبقى نادرة عشان تبقى ذات معنى. */
