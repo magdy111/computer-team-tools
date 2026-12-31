@@ -3583,3 +3583,13 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
   margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
 .dev-acts .pill{flex:0 0 auto}
 .dev-pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+
+/* ===== v10.672: بانر «الجهاز مش مربوط» — مكان واحد تحت الهيدر، ظاهر على كل التابات ===== */
+.linkbanner{position:sticky;top:0;z-index:80;display:flex;align-items:center;gap:8px;
+  margin:0 0 8px;padding:8px 12px;border-radius:12px;
+  background:rgba(255,196,0,.12);border:1px solid rgba(255,196,0,.38);color:#FFD79A;
+  font-size:12px;line-height:1.5}
+.linkbanner[hidden]{display:none !important}
+.linkbanner span{flex:1 1 auto;min-width:0}
+.linkbanner button{flex:0 0 auto;border:1px solid rgba(255,196,0,.5);background:rgba(255,196,0,.16);
+  color:#FFE3AE;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer}

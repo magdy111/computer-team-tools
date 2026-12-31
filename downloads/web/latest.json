@@ -481,8 +481,8 @@
   "vendor/zxingwasm/reader.js",
   "vendor/zxingwasm/zxing_reader.wasm"
  ],
+ "published": "2026-12-27",
  "build": "f29907d09feaaee06f97d4c5b7bea625b346c88e",
  "contentStamp": "a9a19bf",
- "builtAt": "2026-12-31T02:30:12Z",
- "published": "2026-12-31"
+ "builtAt": "2026-12-31T02:30:12Z"
 }

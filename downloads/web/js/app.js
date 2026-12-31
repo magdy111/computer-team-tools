@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.670';
+  const APP_VERSION = 'v10.672';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -7225,27 +7225,6 @@
       const l = deviceIdHistory();
       if (l.indexOf(String(id)) < 0) { l.push(String(id)); localStorage.setItem('dl.deviceIds', JSON.stringify(l.slice(-20))); }
     } catch (e) {}
-  }
-  function myDeviceIds() {
-    const m = myMember() || {};
-    let key = '';
-    try { key = String(m.memberId || '') + '|' + String(deviceId()) + '|' + String((localStorage.getItem('dl.members') || '').length); } catch (e) { key = ''; }
-    if (myDevCache.set && myDevCache.key === key) return myDevCache.set;
-    const set = new Set();
-    try { const dev = deviceId(); if (dev) set.add(String(dev)); } catch (e) {}
-    try { deviceIdHistory().forEach((x) => { if (x) set.add(String(x)); }); } catch (e) {}
-    try {
-      const mid = String(m.memberId || '');
-      const names = [m.name, m.owner, m.nameEn].filter(Boolean).map(String);
-      (membersCache() || []).forEach((x) => {
-        if (!x || !x.deviceId) return;
-        const sameMember = !!mid && String(x.memberId || '') === mid;
-        const sameName = names.length > 0 && names.indexOf(String(x.owner || x.name || '')) >= 0;
-        if (sameMember || sameName) set.add(String(x.deviceId));
-      });
-    } catch (e) {}
-    myDevCache = { key: key, set: set };
-    return set;
   }
   /* v10.671 (قرار مجدي ٤:٢٤): «سجالي» = **اللي هو سجّله**. ملكية الجهاز مش دليل،
      والسجل اللي مالوش deviceId مش «بتاعي» تلقائيًا.
@@ -15357,6 +15336,41 @@
      توكن بيرجع identity:"device_unbound" — فمش بيشوف ولا بيحفظ. المسار: خانة PIN بس،
      وبعدها POST /team/pin بنفس memberId المحفوظ، ونكمّل سحب عادي. */
   let pinSheetOpen = false;
+  /* v10.672 (أمر مجدي ٤:٢٩): التوكن لما يبقى قديم، شيت الـPIN كان بيسدّ الشاشة كلها
+     ومفيش طريقة تقفله = التطبيق كله متقفل. القاعدة الجديدة: الشيت يتقفل بـ«مش دلوقتي»،
+     ويفضل **بانر ثابت** مكانه واحد (تحت الهيدر، فوق أي تاب) يقول الحقيقة:
+     «الرفع للتيم مش هيشتغل» — مش «كله تمام». الحالة بتتحفظ فتظهر بعد الـreload. */
+  const UNLINKED_KEY = 'dl.devUnlinked';
+  function unlinkedNow() { try { return localStorage.getItem(UNLINKED_KEY) === '1'; } catch (e) { return false; } }
+  function paintLinkBanner() {
+    try {
+      let el = document.getElementById('linkBanner');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'linkBanner';
+        el.className = 'linkbanner';
+        el.hidden = true;
+        el.innerHTML = '<span id="linkBannerTxt"></span><button type="button" id="linkBannerBtn"></button>';
+        const host = document.querySelector('main') || document.body;
+        host.insertBefore(el, host.firstChild);
+        const b = el.querySelector('#linkBannerBtn');
+        if (b) b.addEventListener('click', () => { try { pinSheetOpen = false; openDevicePinSheet(); } catch (e) {} });
+      }
+      const on = unlinkedNow();
+      el.hidden = !on;
+      if (on) {
+        const t = el.querySelector('#linkBannerTxt');
+        const b = el.querySelector('#linkBannerBtn');
+        if (t) t.textContent = T('linkBannerTxt');
+        if (b) b.textContent = T('linkBannerBtn');
+      }
+    } catch (e) {}
+  }
+  function setUnlinked(on) {
+    try { if (on) localStorage.setItem(UNLINKED_KEY, '1'); else localStorage.removeItem(UNLINKED_KEY); } catch (e) {}
+    try { dlog('device_link_state', { unlinked: !!on }); } catch (e) {}
+    paintLinkBanner();
+  }
   function openDevicePinSheet() {
     try {
       if (pinSheetOpen) return;
@@ -15372,6 +15386,7 @@
         '<input id="pinBindInput" type="password" inputmode="numeric" autocomplete="off" dir="ltr" style="width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid var(--line-2);background:rgba(255,255,255,.05);color:var(--text);font-size:16px;margin-bottom:10px">' +
         '<div id="pinBindStat" style="font-size:12px;color:#FF8A8A;min-height:16px;margin-bottom:8px"></div>' +
         '<button type="button" id="pinBindGo" class="btn primary" style="width:100%"><span>' + esc(T('pinBindGo')) + '</span></button>' +
+        '<button type="button" id="pinBindLater" class="btn ghost" style="width:100%;margin-top:8px"><span>' + esc(T('pinBindLater')) + '</span></button>' +
         '</div>';
       document.body.appendChild(wrap);
       const inp = document.getElementById('pinBindInput');
@@ -15399,6 +15414,7 @@
           /* نجح: التوكن اتحفظ في authHeaders/التخزين — نقفل ونكمّل سحب */
           pinSheetOpen = false;
           wrap.remove();
+          setUnlinked(false);
           try { toast(T('pinBindOk')); } catch (e) {}
           try { await syncNow($('#btnSync'), $('#syncStat')); } catch (e) {}
         } catch (e) {
@@ -15407,6 +15423,14 @@
         }
       };
       if (go) go.addEventListener('click', submit);
+      const later = document.getElementById('pinBindLater');
+      if (later) later.addEventListener('click', () => {
+        /* «مش دلوقتي»: الشيت يقفل والباقر يفضل — مفيش تطبيق مقفول */
+        pinSheetOpen = false;
+        try { wrap.remove(); } catch (e) {}
+        setUnlinked(true);
+        try { dlog('pin_sheet_dismissed', {}); } catch (e) {}
+      });
       if (inp) { inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } }); setTimeout(() => { try { inp.focus(); } catch (e) {} }, 200); }
     } catch (e) {}
   }
@@ -15414,6 +15438,7 @@
     try {
       if (d && (d.identity === 'device_unbound' || d.reason === 'device_not_bound')) {
         try { dlog('device_unbound', { why: String(d.reason || d.identity || '').slice(0, 30) }); } catch (e) {}
+        setUnlinked(true);
         openDevicePinSheet();
         return true;
       }
@@ -16393,6 +16418,7 @@
         if (me && out.you.permissions) setMember(Object.assign({}, me, { permissions: out.you.permissions }));
       }
       if (out.you && !out.you.memberId && !myMember()) setJoinPending(true);
+      if (out.you && out.you.memberId) { try { if (unlinkedNow()) setUnlinked(false); } catch (e) {} }
       const stamp = new Date().toISOString();
       localStorage.setItem('dl.lastSync', stamp);
       try { if (meId) localStorage.setItem('dl.lastMemberId', meId); } catch (e) {}
@@ -21517,6 +21543,7 @@
     const __reveal = () => {
       try {
         document.documentElement.classList.add('app-ready');
+        try { paintLinkBanner(); } catch (e) {}
         try { setTimeout(() => { diagStartup().catch(() => {}); }, 1200); } catch (e) {}
         /* v10.638 (أمر مجدي ١١:٠٩): علامة «الصفحة اترسمت» على <main> — بتتغيّر
            لأول ما أي حالة تحميل ترجع، فمش decoration بتكدب. */
