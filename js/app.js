@@ -12226,6 +12226,28 @@
   }
 
   async function serialSecondPass(still, box) {
+
+    /* v10.715 (قياس ١٠:٥٦ — السيريال جاهز عند ١ ثانية وبيوصل الخانة عند ١٨): الرقم الكامل
+       موجود على سطر SN في النص اللي التمريرة الأولى جمعته. إعادة قراءة 3x بتاخد ٧.٤ ثانية
+       عشان توصل لنفس الرقم اللي إحنا شايفينه. القاعدة: لو النص فيه رقم ١١–١٦ رقم على سطر SN،
+       نرجعه فورًا ومنعملش التمريرة الغالية. */
+    try {
+      const __raw = String(state.lastRawText || '');
+      const __cur = String((state.draft || {}).serial || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (__raw) {
+        let __best = '';
+        for (const __ln of __raw.split(/\n+/)) {
+          const __up = String(__ln || '').toUpperCase();
+          if (!SN_LBL.test(__ln) && (!__cur || __up.indexOf(__cur) < 0)) continue;
+          (String(__ln).replace(/[^0-9]/g, '').match(/\d{11,16}/g) || []).forEach((x) => { if (x.length > __best.length) __best = x; });
+        }
+        if (__best.length >= 11 && !serialIsImei(__best)) {
+          try { dlog('serial_text_extend', { from: __cur.slice(0, 12), to: __best.slice(0, 20), len: __best.length }); } catch (e) {}
+          return { serial: __best, ms: 0, why: 'text_extend' };
+        }
+        try { dlog('serial_text_extend_miss', { cur: __cur.slice(0, 12), best: __best.length }); } catch (e) {}
+      }
+    } catch (e) {}
     const out = { serial: '', ms: 0, tried: false, why: '' };
     if (serialPassOff) { out.why = 'off_slow'; return out; }
     if (!still || !still.src || !window.OCR || !window.OCR.recognize) { out.why = 'no_engine'; return out; }
