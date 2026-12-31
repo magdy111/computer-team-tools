@@ -3473,3 +3473,58 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
   .topbar .brand-text h1{white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}
   #progBadge{margin-inline-start:4px !important;flex:0 0 auto !important}
 }
+
+/* ===== v10.667: شريط تأكيد خانتَي IMEI (الملصق غير المرقّم) — نقرة واحدة = ترتيب مؤكد ===== */
+.slotsure{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 2px;padding:9px 11px;border-radius:12px;
+  background:rgba(240,196,106,.10);border:1px solid rgba(240,196,106,.35)}
+.slotsure-t{flex:1 1 100%;font-size:11.5px;font-weight:700;color:#F0C46A}
+.slotsure-b{font-size:12px;font-weight:700;padding:8px 12px;border-radius:10px;border:1px solid rgba(240,196,106,.5);
+  background:transparent;color:#F7DFA6;min-height:36px;font-family:inherit}
+.slotsure-b:active{background:rgba(240,196,106,.18)}
+
+/* ===== v10.667 (١٢:٠١م): صف الشرائح العلوي كان بيقص آخر شريحة عند الحافة (تالت لقطة).
+   الحل: يلفّ بدل ما يتقص — مفيش سكرول أفقي ولا شريحة مخفية. ===== */
+@media (max-width:480px){
+  .fchips-top{display:flex !important;flex-wrap:wrap !important;overflow-x:visible !important;gap:6px !important}
+  .fchips-top .fchip{flex:1 1 auto !important;min-width:0 !important;max-width:100% !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}
+}
+
+/* ===== v10.667 (١٢:٠١م): #fieldChips كان strip بسكرول أفقي — آخر شريحة تتقص.
+   على الموبايل بيلف بدل ما يتقص (ID + !important عشان يغلب قواعد ٢١٥٨/٢٨٨٣). ===== */
+@media (max-width:480px){
+  /* v10.667 (١٢:٠٤م): رجع سطر واحد بسكرول — ٣ سطور كانوا بياكلوا الفورم.
+     القطع بقى **باين ومقصود**: تلاشي على الحافة يقول «فيه كلام تاني». */
+  #fieldChips{flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;max-height:none !important;
+    padding-bottom:4px !important;
+    -webkit-mask-image:linear-gradient(to left, #000 0, #000 calc(100% - 22px), transparent 100%);
+    mask-image:linear-gradient(to left, #000 0, #000 calc(100% - 22px), transparent 100%);}
+  #fieldChips .fchip{flex:0 0 auto !important;white-space:nowrap !important;unicode-bidi:isolate !important}
+}
+/* v10.667: عزل الاتجاه لكل نص مختلط (عربي + أرقام لاتينية) — بديل CSS لـ<bdi> */
+.fchip,.rawval,.slotsure-seen{unicode-bidi:isolate}
+.slotsure-seen{display:block;margin:2px 0 6px;font-size:11.5px;font-weight:700;color:#E9CF95}
+
+/* v10.667: عدّاد قصص الملصق المستنية على الجهاز — بيظهر بس لما يبقى فيه حاجة مستنية.
+   ممنوع القصّة تتشال بصمت: العدد بيفضل ظاهر لحد ما السيرفر يأكد الرفع. */
+.photopend{display:flex;align-items:center;gap:8px;margin:8px 2px 0;padding:8px 10px;
+  border-radius:12px;border:1px solid rgba(255,196,107,.35);background:rgba(255,196,107,.10);
+  color:#E9CF95;font-size:12px;font-weight:700;line-height:1.35}
+.photopend[hidden]{display:none !important}
+.photopend svg{flex:0 0 auto;color:var(--warn)}
+.photopend span{flex:1 1 auto;min-width:0;unicode-bidi:isolate}
+.photopend button{flex:0 0 auto;border:1px solid rgba(255,196,107,.45);background:transparent;color:#F1DCB2;
+  font:inherit;font-weight:700;padding:5px 9px;border-radius:9px;cursor:pointer}
+.photopend button:active{background:rgba(255,196,107,.16)}
+
+/* v10.667: مساحة التطبيق — الرقم ظاهر دايمًا، والليمت ١٠٠ ميجا */
+.photospace{display:flex;justify-content:flex-end;margin:2px 4px 0;font-size:11px;font-weight:600;color:var(--muted)}
+.photospace span{unicode-bidi:isolate}
+.photospace span.over{color:#FF8A8A}
+/* v10.667: عارض القصّة الكاملة (تنزيل عند الطلب) */
+.photoview{position:fixed;inset:0;z-index:120;background:rgba(6,9,12,.94);display:flex;flex-direction:column;padding:calc(10px + var(--safe-t)) 10px calc(10px + var(--safe-b))}
+.photoview[hidden]{display:none !important}
+.photoview .pvhead{display:flex;align-items:center;gap:10px;padding:4px 2px 8px;color:#E9CF95;font-size:12px;font-weight:700}
+.photoview .pvhead span{flex:1 1 auto;unicode-bidi:isolate}
+.photoview .pvhead button{width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+.photoview img{flex:1 1 auto;min-height:0;width:100%;height:100%;object-fit:contain}
+.photoview img[hidden]{display:none !important}
