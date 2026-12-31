@@ -10786,6 +10786,34 @@
       return Math.sqrt(v2 / h);
     } catch (e) { return 0; }
   }
+  /* v10.699 (٠١٨ — الدليل من جدول ١٢ تركيبة): الرمادي + شحذ قبل القراية هو اللي خلّى
+     لافتة «SN» نفسها تظهر في النص. الشحذ نواة ٣×٣ بسيطة، والثنائية ممنوعة (بتمسح الحروف). */
+  function sharpenGray(cv, amt) {
+    try {
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      const w = cv.width, h = cv.height;
+      const id = ctx.getImageData(0, 0, w, h), d = id.data, o = new Uint8ClampedArray(d);
+      const a = Number(amt) || 1;
+      const K = [0, -a, 0, -a, 1 + 4 * a, -a, 0, -a, 0];
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          for (let c = 0; c < 3; c++) {
+            let v = 0;
+            for (let ky = -1; ky <= 1; ky++) {
+              for (let kx = -1; kx <= 1; kx++) {
+                const yy = Math.min(h - 1, Math.max(0, y + ky)), xx = Math.min(w - 1, Math.max(0, x + kx));
+                v += K[(ky + 1) * 3 + (kx + 1)] * o[(yy * w + xx) * 4 + c];
+              }
+            }
+            d[i + c] = v;
+          }
+        }
+      }
+      ctx.putImageData(id, 0, 0);
+      return cv;
+    } catch (e) { return cv; }
+  }
   function boostContrast(cv) {
     try {
       const ctx = cv.getContext('2d', { willReadFrequently: true });
@@ -11817,7 +11845,7 @@
       const k = Math.min(1, 2200 / Math.max(W, H));
       cv.width = Math.round(W * k); cv.height = Math.round(H * k);
       cv.getContext('2d').drawImage(still.src, 0, 0, W, H, 0, 0, cv.width, cv.height);
-      const r = await window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: Math.min(2400, Math.max(1400, cv.width)) });
+      const r = await window.OCR.recognize(cv, null, { rotations: true, confirm: false, target: Math.min(2400, Math.max(1400, cv.width)) });
       const text = String((r && r.text) || '');
       out.text = text.slice(0, 300);
       out.ms = Date.now() - t0;
@@ -12075,7 +12103,7 @@
       cv.width = cw; cv.height = ch;
       cv.getContext('2d').drawImage(still.src, x0, y0, cw, ch, 0, 0, cw, ch);
       out.tried = true;
-      const r = await withReadTimeout(window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: Math.min(2000, Math.max(1100, cv.width)) }), 'serial_wide', 8000);
+      const r = await withReadTimeout(window.OCR.recognize(cv, null, { rotations: true, confirm: false, target: Math.min(2000, Math.max(1100, cv.width)) }), 'serial_wide', 8000);
       const text = String((r && r.text) || '');
       out.text = text.slice(0, 400);
       const pr = (window.OCR.parse && text) ? (window.OCR.parse(text) || {}) : {};
@@ -14020,8 +14048,9 @@
                     if (yS + hEach > Math.min(ihB, sB.y + sB.h)) break;
                     const kS = Math.min(4, 3000 / Math.max(1, sB.w));
                     let cvS = cropCanvas(img, sB.x, yS, sB.w, hEach, kS);
-                    /* v10.695: تباين أعلى قبل القراية — سطر الـSN على ٠١٨ رفيع ورمادي */
+                    /* v10.699: تباين + شحذ قبل القراية — الشحذ هو اللي بيطلّع لافتة «SN» على ٠١٨ */
                     try { if (typeof boostContrast === 'function') cvS = boostContrast(cvS) || cvS; } catch (e) {}
+                    try { if (typeof sharpenGray === 'function') cvS = sharpenGray(cvS, 1) || cvS; } catch (e) {}
                     const rS = await withReadTimeout(window.OCR.recognize(cvS, null, { rotations: false, confirm: false, target: Math.min(3000, Math.round(sB.w * kS)) }), 'serial_strip', 6000);
                     const txtS = String((rS && rS.text) || '');
                     if (!/(^|[^a-z])s\s*[\/\\'’`"]?\s*n([^a-z]|$)|serial/i.test(txtS)) continue;
@@ -23339,8 +23368,14 @@
         if (codes && codes.length) {
           const bcImeis = codes.map((c) => String(c || '').replace(/\D/g, '')).filter((v) => v.length === 15 && luhn(v));
           if (bcImeis.length) {
+            /* v10.700 (أمر مجدي ٤:١٠): الباركود هو المصدر الأساسي للإيميين — ولو النص قرا
+               رقماً مختلفاً عن الباركود، القراية نفسها مش سليمة ولازم تتعلم. */
             ['imei1', 'imei2'].forEach((k) => {
               const cur = state.draft[k];
+              const txt = String((f && f[k]) || '');
+              if (txt && txt.length === 15 && bcImeis.indexOf(txt) < 0) {
+                try { state.unsure = state.unsure || {}; state.unsure[k] = true; dlog('imei_barcode_conflict', { slot: k, txt: txt.slice(-4), bc: String(bcImeis[0] || '').slice(-4) }); } catch (e) {}
+              }
               if (cur && bcImeis.indexOf(cur) >= 0) return;
               const alt = bcImeis.find((v) => v !== state.draft[k === 'imei1' ? 'imei2' : 'imei1']);
               if (alt && (!cur || bcImeis.indexOf(cur) < 0)) {
