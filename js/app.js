@@ -9037,7 +9037,7 @@
           cropState.srcImg = c0;
           /* v10.525b: الصورة الأصلية بقت محفوظة كـ«ستل» — علامة التكبير بتقص منها.
              قبل كده lastStill كان بيتحط من الكاميرا بس، فصور المعرض مالهاش صورة للقص. */
-          try { lastStill = { src: c0, w: c0.width, h: c0.height, kind: 'file' }; readPasses = []; } catch (e) {}
+          try { lastStill = { src: c0, w: c0.width, h: c0.height, kind: 'file' }; readPasses = []; state.__stillInvalid = false; } catch (e) {}
           cropState.srcIsRotated = false;
         } catch (e) { cropState.srcImg = null; }
       }
@@ -9166,6 +9166,10 @@
     if (cropState.failedOnce) return;
     cropState.failedOnce = true;
     cropState.loadFailed = true;
+    /* v10.719 (تشخيص ١٢:١٦): الصورة الجديدة فشلت في الفك، و`lastStill` فضل من العلبة اللي
+       قبلها — فالتحليل اشتغل على صورة قديمة ورجّع كود وسيريال العلبة القديمة، والفورم
+       سابها. الصورة القديمة ممنوعة تفضل صالحة بعد فشل صورة جديدة. */
+    try { lastStill = null; readPasses = []; state.__stillInvalid = true; } catch (e) {}
     try { dlog('img_decode_fail', { type: (cropState.fileType || ''), n: cropState.failCount }); } catch (e) {}
     /* v10.351: صورة تالفة = الشاشة تتقفل، رسالة واضحة، وزرار يفتح اختيار صورة تانية */
     try {
@@ -12313,6 +12317,9 @@
        بيتفضّى هنا قبل أي تمريرة. */
     try { state.lastRawText = ''; } catch (e) {}
     try { dlog('reset_caller', { where: 'analyzeStill', rawCleared: true }); } catch (e) {}
+    /* v10.718 (تشخيص ١٢:١٥): مين الصورة اللي التحليل شغال عليها فعلًا — الطول والأبعاد
+       بيفرّقوا بين العلبتين، فبنعرف إذا كانت الكانفاس قديمة. */
+    try { dlog('still_src', { len: String((still && still.src) || '').length, w: (still && still.w) || 0, h: (still && still.h) || 0, kind: (still && still.kind) || '' }); } catch (e) {}
     const __budgetT0 = Date.now();
     /* v10.548 (لوج المختبر ٢٩/١٢): قرايتين رجعوا كل الحقول فاضية بـms:0 وstages:{} —
        الشكل ده معناه إن القراية ماشتغلتش أصلًا (محرك مش جاهز) مش إنها فشلت.
@@ -14384,6 +14391,13 @@
     return payload;
   }
   async function scanWholePhoto() {
+    /* v10.719: ممنوع نحلل صورة مش متأكد إنها الجديدة. لو آخر صورة فشلت في الفك،
+       القراية ترفض وتقول — الرفض أhon من نتيجة على صورة غلط. */
+    if (state.__stillInvalid) {
+      try { dlog('read_refused_stale_image', { why: 'last_image_decode_failed' }); } catch (e) {}
+      try { toast(T('imgUnsupported'), true); } catch (e) {}
+      return;
+    }
     /* v10.525a (بند ٦٩): خريطة مصدر/منطقة لكل حقل في القراية دي */
     const __meta = {};
     /* v10.182: «قراءة الصورة كاملة» بقت: قص الملصق الأول → تصغير → OCR على القصاصة بس، بسقف زمني */
