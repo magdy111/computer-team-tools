@@ -425,7 +425,8 @@
     const hit = COLOURS.find(c => n === c.ar || n === c.en.toLowerCase() || n.indexOf(c.ar) >= 0 || n.indexOf(c.en.toLowerCase()) >= 0);
     if (!hit) return name;
     /* v10.523g: الواجهة العربية بتعرض اللون عربي — الإنجليزي للشيت المصدَّر بس (`colourEn`) */
-    if (isArUI()) return hit.ar || colourAr(hit.en) || hit.en;
+    /* v10.679 (قاعدة مجدي: اللون يتنقل زي ما هو مطبوع) — مفيش تعريب في الخانة */
+    return hit.en || hit.ar || name;
     return hit.en;
   }
 
@@ -4639,11 +4640,10 @@
        بالكامل، القيمة تفضل زي ما هي مطبوعة على العلبة (إنجليزي) — مفيش تقريب. */
     try {
       if (k === 'colour' && v) {
+        /* v10.679 (حقيقة مجدي ٧:٣٠ — علبة ٠٢٣ مكتوب عليها CORAL TIDES والتطبيق بيعرض «مرجاني»):
+           قاعدته إن اللون يتنقل **زي ما هو مطبوع**. مفيش ترجمة للعربي خالص. */
         const raw = String(v).trim().replace(/\s+/g, ' ');
-        const norm = raw.toLowerCase();
-        const exact = COLOUR_AR.find((pr) => String(pr[0]).toLowerCase() === norm);
-        if (exact) v = exact[1];
-        else if (/[A-Za-z]/.test(raw)) v = raw.toUpperCase();
+        v = raw;
       }
     } catch (e) {}
     /* v10.637: كل كتابة في خانة الكود بتتسجل بمكانها — عشان نعرف مين اللي ملّى الخانة */
@@ -9892,7 +9892,7 @@
     if (!d.colour && d.name) {
       const cs2 = catalogSpec(d.name);
       /* v10.624 (قاعدة مجدي): لون من الكتالوج بس = «مش متأكد» — ممنوع يتحط كقيمة */
-      if (cs2 && cs2.colours && cs2.colours.length === 1 && state.colourFromImage === true) { setDraftField('colour', colourAr(cs2.colours[0]) || cs2.colours[0]); filled.push(T('lColour')); }
+      if (cs2 && cs2.colours && cs2.colours.length === 1 && state.colourFromImage === true) { /* v10.679: زي ما هو مطبوع */ setDraftField('colour', cs2.colours[0]); filled.push(T('lColour')); }
       else if (cs2 && cs2.colours && cs2.colours.length === 1) { state.unsure = state.unsure || {}; state.unsure.colour = true; try { dlog('colour_catalog_only', { val: String(cs2.colours[0]).slice(0, 20) }); } catch (e) {} }
     }
     refreshFields();
@@ -11677,6 +11677,19 @@
     for (let i = 0; i < arr.length; i++) {
       const ln = String(arr[i] || '');
       if (!SN_LBL.test(ln)) continue;
+      /* v10.679 (حقيقة مجدي ٧:٣٠ — ملصق ٠٢٣): السيريال ١٦ رقم متصلة على سطر واحد
+         بصيغة «SN: 1538570573002594». الـOCR بيقطّع الرقم بمسافات (`1 53857057 300259`)،
+         فتقطيع التوكنات بيفشّل الرقم. القاعدة: بعد «SN» ناخد **كل الأرقام** لحد اللافتة
+         اللي بعدها (EAN / D/N / VC / IMEI) ونشيل المسافات، وبعدها الطول ١١–١٦. */
+      try {
+        const seg = ln.replace(/^.*?s\s*[\/\\'’`"]?\s*n\s*[:：\-.]?\s*/i, '')
+          .split(/\b(EAN|D\/?N|VC|IMEI|MADE|MODEL|COLOR|COLOUR)\b/i)[0];
+        const digRun = String(seg).replace(/[^0-9]/g, '');
+        if (digRun.length >= 11 && digRun.length <= 16 && !serialIsImei(digRun)) {
+          try { dlog('serial_digit_run', { v: digRun.slice(0, 20), len: digRun.length }); } catch (e) {}
+          cands.push(digRun);
+        } else if (serialIsImei(digRun)) { try { dlog('serial_digit_run_reject', { v: digRun.slice(0, 20), why: 'imei' }); } catch (e) {} }
+      } catch (e) {}
       [ln, String(arr[i + 1] || '')].forEach((src) => {
         const toks = String(src).replace(SN_LBL, ' ').match(/[A-Za-z0-9]{6,24}/g) || [];
         toks.forEach((t) => {
