@@ -14583,6 +14583,21 @@
               const has = Object.keys(ff).filter((k) => ff[k]);
               if (!has.length) return;
               if ((Number(state.__readGen) || 0) !== __genP) { try { dlog('stale_paint_dropped', { where: 'late_paint', gen: __genP, cur: state.__readGen }); } catch (e) {} return; }
+              /* v10.723 (قياس الرقابة: n3 بعد 151 أخدت أرقام 151 و raw15=0): لو القراية الجديدة
+                 ما طلّعتش نص لحقل هوية، الحقل يبقى فاضي — مفيش قيمة بتفضل من قراية سابقة.
+                 الباركود وإدخال العضو مصادر مسموحة؛ الوراثة مش مصدر. */
+              try {
+                ['imei1', 'imei2', 'serial', 'code'].forEach((k) => {
+                  const cov = ff[k] || (k === 'code' ? ff.model : '');
+                  const src = (typeof srcOf === 'function') ? String(srcOf(k) || '') : '';
+                  if (cov || src === 'pick' || src === 'barcode') return;
+                  const cur = String((state.draft || {})[k] || '').trim();
+                  if (!cur) return;
+                  state.draft[k] = '';
+                  const el = $(FIELD_IDS[k]); if (el) el.value = '';
+                  try { dlog('field_cleared_no_source', { field: k, was: cur.slice(0, 16), src: src || 'none' }); } catch (e) {}
+                });
+              } catch (e) {}
               try {
                 const __txt = String(state.lastRawText || '').replace(/\s+/g, ' ').trim();
                 if (__txt && __txt === state.__lastOcrText && String(state.__lastImgSig || '') !== String(state.__imgSig || '')) {
