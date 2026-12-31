@@ -250,7 +250,7 @@
           /* الحذف من الجهاز بعد تأكيد السيرفر بس */
           await del(it.id);
           log('photo_uploaded', { id: String(it.id), rec: String(it.recId || '').slice(0, 10), kb: Math.round((it.bytes || 0) / 1024), key: String(r.key || '') });
-          emit({ type: 'uploaded', recId: it.recId, key: r.key || '', kb: Math.round((it.bytes || 0) / 1024), kind: (it.meta && it.meta.kind) || '' });
+          emit({ type: 'uploaded', recId: it.recId, key: r.key || '', kb: Math.round((it.bytes || 0) / 1024) });
         } else {
           const tries = (Number(it.tries) || 0) + 1;
           it.tries = tries;
