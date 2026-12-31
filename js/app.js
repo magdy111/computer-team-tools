@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.670';
+  const APP_VERSION = 'v10.671';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -7247,16 +7247,20 @@
     myDevCache = { key: key, set: set };
     return set;
   }
+  /* v10.671 (قرار مجدي ٤:٢٤): «سجالي» = **اللي هو سجّله**. ملكية الجهاز مش دليل،
+     والسجل اللي مالوش deviceId مش «بتاعي» تلقائيًا.
+     القاعدة: (أ) memberId في السجل = معرّفي، أو (ب) savedById = معرّفي،
+     أو (ج) السجل مالوش معرّف خالص واسم اللي سجّله = اسمي.
+     أي سجل مش كده يروح تاب التيم (النطاق all) — مايختفيش من الاتنين. */
   function isMyRecord(d) {
     if (!d) return false;
-    if (!d.deviceId) return true;
-    try { if (myDeviceIds().has(String(d.deviceId))) return true; } catch (e) {}
-    try {
-      const m = myMember() || {};
-      const ids = [m.memberId, m.name, m.owner, m.nameEn].filter(Boolean).map(String);
-      const rec = [d.memberId, d.savedBy, d.savedById, d.owner].filter(Boolean).map(String);
-      for (let i = 0; i < rec.length; i++) if (ids.indexOf(rec[i]) >= 0) return true;
-    } catch (e) {}
+    const m = myMember() || {};
+    const mid = String(m.memberId || '');
+    const myIds = [mid, m.owner, m.nameEn, m.name].filter(Boolean).map(String);
+    const recIds = [d.memberId, d.savedById].filter(Boolean).map(String);
+    if (mid && recIds.indexOf(mid) >= 0) return true;
+    if (recIds.length) return false;
+    if (d.savedBy && myIds.indexOf(String(d.savedBy)) >= 0) return true;
     return false;
   }
   function inScope(d) {
