@@ -5603,6 +5603,11 @@
      من علبة اتقرت قبلها في نفس الجلسة. ممنوع أي قيمة من جهاز تظهر على جهاز تاني. */
   function beginNewRead(why) {
     try {
+      /* v10.720 (تشخيص ١٢:٢٠ — قراية ٣ عرضت حقول قراية ٢): كل قراية بتاخد رقم جيل.
+         أي كتابة متأخرة من قراية قديمة بتتشال بدل ما تتحسب على القراية الحالية. */
+      state.__readGen = (Number(state.__readGen) || 0) + 1;
+    } catch (e) {}
+    try {
       if (state.editId) return;   /* في وضع تعديل سجل محفوظ: ممنوع نمسح حاجة */
       const d = state.draft || (state.draft = {});
       Object.keys(FIELD_IDS).forEach((k) => { d[k] = ''; const el = $(FIELD_IDS[k]); if (el) el.value = ''; });
@@ -8957,6 +8962,7 @@
       if (__had) { try { toast(T('newDeviceToast')); } catch (e) {} try { dlog('new_device_start', { had: __had }); } catch (e) {} }
     } catch (e) {}
     try { state.imgRead = false; } catch (e) {}
+    try { state.__imgSig = String(file.name || '') + ':' + String(file.size || 0); } catch (e) {}
     try { beginNewRead('pick'); } catch (e) {}
     try { actOp('btnSave', false, 'صورة جديدة — الحفظ مقفول لحد القراية'); } catch (e) {}
     /* v10.523u: مسار الصور مالوش أي علاقة بالكاميرا — لا إذن ولا تشغيل */
@@ -14529,9 +14535,11 @@
       let __lastStep = '';
       try {
         const __a0 = Date.now();
+        const __gen0 = Number(state.__readGen) || 0;
         const __paint = (f) => {
           try {
             if (!f) return;
+            if ((Number(state.__readGen) || 0) !== __gen0) { try { dlog('stale_paint_dropped', { where: 'partial', gen: __gen0, cur: state.__readGen }); } catch (e) {} return; }
             const got = [];
             ['imei1', 'imei2', 'serial', 'model', 'storage', 'ram', 'colour', 'name'].forEach((k) => {
               const v = f[k]; if (!v) return;
@@ -14542,6 +14550,7 @@
             try { dlog('partial_paint', { ms: Date.now() - __a0, got: got.join(',') }); } catch (e) { try { dlog('err_r14354', { e: String(e).slice(0, 140) }); } catch (_x) {} }
           } catch (e) { try { dlog('err_r14355', { e: String(e).slice(0, 140) }); } catch (_x) {} }
         };
+        const __genP = Number(state.__readGen) || 0;
         const __stillP = analyzeStill(still, (k) => { __lastStep = k; try { dlog('still_step', { k: k, ms: Date.now() - __t0 }); } catch (e) {} }, (f) => { try { Object.assign(__partial, f || {}); } catch (e) { try { dlog('err_r14358', { e: String(e).slice(0, 140) }); } catch (_x) {} } __paint(f); }, { src: im, w: nw, h: nh, kind: 'img' });
         /* v10.693 (REG-519 · أمر مجدي ٨:٠٢ «الحقول مش بتضيع، بتتأخر»): القراية بتكمل بعد
            المهلة، ونتيجتها النهائية كانت بتترمي. دلوقتي أول ما توصل بتترسم في الفورم —
@@ -14552,6 +14561,16 @@
               const ff = (r && r.fields) || {};
               const has = Object.keys(ff).filter((k) => ff[k]);
               if (!has.length) return;
+              if ((Number(state.__readGen) || 0) !== __genP) { try { dlog('stale_paint_dropped', { where: 'late_paint', gen: __genP, cur: state.__readGen }); } catch (e) {} return; }
+              try {
+                const __txt = String(state.lastRawText || '').replace(/\s+/g, ' ').trim();
+                if (__txt && __txt === state.__lastOcrText && String(state.__lastImgSig || '') !== String(state.__imgSig || '')) {
+                  dlog('stale_engine_text', { sig: String(state.__imgSig || '').slice(0, 40), prev: String(state.__lastImgSig || '').slice(0, 40) });
+                  state.__lastOcrText = __txt; state.__lastImgSig = state.__imgSig;
+                  return;
+                }
+                state.__lastOcrText = __txt; state.__lastImgSig = state.__imgSig;
+              } catch (e) {}
               const dd = state.draft || {};
               const add = has.filter((k) => { const key = (k === 'model') ? 'code' : k; return !String(dd[key] || '').trim(); });
               if (!add.length) return;
