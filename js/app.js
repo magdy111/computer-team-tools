@@ -4654,6 +4654,13 @@
           try { dlog('reject_code_short', { v: __up.slice(0, 12), why: 'lt4' }); } catch (e) {}
           return;
         }
+        /* v10.729 (بلاغ ١٢:٤٧ — خانة الكود طلعت USBC): كود الموديل لازم يبقى فيه رقم.
+           الأشكال المقاسة على العلب: SM-A175F/DS · SM-A576B/DS · X6886 · X6895B · A3526 ·
+           A3090 · V2424 · RMX3938 · MFYM4AF/A — كلها فيها رقم. كلمة عادية ملهاش رقم مش كود. */
+        if (k === 'code' && !/[0-9]/.test(__up)) {
+          try { dlog('code_shape_reject', { v: __up.slice(0, 14), why: 'no_digit' }); } catch (e) {}
+          return;
+        }
       }
     } catch (e) {}
     /* v10.712 (قاعدة الرقابة ١٠:٤٥): الباب الواحد بياخد المصدر صريح. القيمة اللي جاية من
@@ -9872,7 +9879,7 @@
       if (f.serial && f.serialFromSn === false) { f.serial = ''; dlog('serial_reject_source', { line: String(f.serialSrc || '').slice(0, 40) }); }
       if (f.serial && !state.serialAgree) { markUnsure('serial', 'serial_ambiguous'); dlog('serial_single_read', { v: String(f.serial).slice(0, 16) }); }
       /* v10.724: منين جه السيريال ده — النص الحالي ولا نص قراية قديمة. */
-      try { const __t = String(state.lastRawText || ''); const __v = String(f.serial || '').toUpperCase(); dlog('serial_src_check', { v: __v.slice(0, 16), textLen: __t.length, inText: !!__v && __t.toUpperCase().replace(/[^A-Z0-9]/g, '').indexOf(__v.replace(/[^A-Z0-9]/g, '')) >= 0, head: __t.slice(0, 24) }); } catch (e) {}
+      try { const __t = String(state.lastRawText || ''); const __v = String(f.serial || '').toUpperCase(); const __in = !!__v && __t.toUpperCase().replace(/[^A-Z0-9]/g, '').indexOf(__v.replace(/[^A-Z0-9]/g, '')) >= 0; const __st = String((new Error()).stack || '').split('\n').slice(2, 5).map((x) => (x.trim().match(/([A-Za-z_$][\w$]*)@|at ([A-Za-z_$][\w$.]*)/) || [])[0] || '?').join('<'); dlog('serial_src_check', { v: __v.slice(0, 16), textLen: __t.length, inText: __in, gen: state.__readGen, from: __st.slice(0, 70), head: __t.slice(0, 24) }); } catch (e) {}
     } catch (e) {}
     if (f.imeiUnsure) {
       state.unsure = state.unsure || {};
@@ -14436,6 +14443,8 @@
     return payload;
   }
   async function scanWholePhoto() {
+    /* v10.730: النص اللي القراية شغالة عليه — طوله قبل وبعد التصفير، والجيل. */
+    try { dlog('whole_text_state', { at: 'entry', len: String(state.lastRawText || '').length, gen: state.__readGen, head: String(state.lastRawText || '').slice(0, 24) }); } catch (e) {}
     /* v10.719: ممنوع نحلل صورة مش متأكد إنها الجديدة. لو آخر صورة فشلت في الفك،
        القراية ترفض وتقول — الرفض أhon من نتيجة على صورة غلط. */
     if (state.__stillInvalid) {
@@ -14452,6 +14461,7 @@
     const prevFields = {};
     try { Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); prevFields[k] = el ? el.value : ''; }); } catch (e) { try { dlog('err_r14220', { e: String(e).slice(0, 140) }); } catch (_x) {} }
     resetReadState(true);
+    try { dlog('whole_text_state', { at: 'after_reset', len: String(state.lastRawText || '').length, gen: state.__readGen }); } catch (e) {}
     const before = JSON.stringify(state.draft);
     showCropFail(false);
     try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; state.imeiLabeled = { i1: '', i2: '' }; state.imeiSlotFinal = null; state.imeiSlotMode = ''; } catch (e) { try { dlog('err_r14224', { e: String(e).slice(0, 140) }); } catch (_x) {} }
