@@ -83,9 +83,9 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
     <!-- v10.99: عنصر واحد مسيطر (الكاميرا) + زر أساسي واحد + «من الصور» صغير -->
     <div class="scanhero" id="scanHero">
       <button class="btn hero-scan" id="btnOpenCam" type="button"><svg width="20" height="20"><use href="#i-cam"/></svg><span>امسح العلبة</span></button>
-      <label class="hero-pick" id="btnPickMain" aria-label="من الصور"><svg width="17" height="17"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileInMain" accept="image/*" multiple hidden></label>
+      <label class="hero-pick" id="btnPickMain" aria-label="من الصور"><svg width="17" height="17"><use href="#i-image"/></svg><span>من الصور</span><input class="filepick-vh" type="file" id="fileInMain" accept="image/*" multiple></label>
       <button class="btn camopen" id="btnCamFallback" type="button" hidden><svg width="18" height="18"><use href="#i-cam"/></svg><span>التقاط بكاميرا الجهاز</span></button>
-      <input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
+      <input class="filepick-vh" type="file" id="fileCam" accept="image/*" capture="environment">
     </div>
     <div class="learnhint" id="learnHint" hidden>
       <span id="learnHintTxt">وضع التعلّم شغّال — أي حفظ بيتحفظ عينة مش سجل.</span>
@@ -304,7 +304,7 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
     <div class="lnote" id="learnNote">—</div>
     <div class="lacts">
       <button class="btn primary" id="learnCam" type="button"><svg width="18" height="18"><use href="#i-cam"/></svg><span id="learnCamLbl">صوّر تيكت للتدريب</span></button>
-      <label class="btn ghost lpick" id="learnPick"><svg width="17" height="17"><use href="#i-image"/></svg><span id="learnPickLbl">من الصور</span><input type="file" id="learnFile" accept="image/*" hidden></label>
+      <label class="btn ghost lpick" id="learnPick"><svg width="17" height="17"><use href="#i-image"/></svg><span id="learnPickLbl">من الصور</span><input class="filepick-vh" type="file" id="learnFile" accept="image/*"></label>
     </div>
     <div class="lsec"><div class="lsech" id="learnSumT">الملخص لكل موديل</div><div class="lsum" id="learnSum"></div></div>
     <div class="lsec"><div class="lsech" id="learnLogT">سجل العينات</div><div class="llog" id="learnLog"></div></div>
@@ -570,7 +570,7 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
           <span class="camhead-t" id="camHeadTxt">الكاميرا</span>
           <div class="camhead-b">
             <button class="camhead-btn cam-auto" id="btnAuto" type="button" aria-pressed="false"><span id="btnAutoLbl">تلقائي</span></button>
-            <label class="camhead-btn cam-pick" id="btnPick"><svg width="15" height="15"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileIn" accept="image/*" multiple hidden></label>
+            <label class="camhead-btn cam-pick" id="btnPick"><svg width="15" height="15"><use href="#i-image"/></svg><span>من الصور</span><input class="filepick-vh" type="file" id="fileIn" accept="image/*" multiple></label>
             <button class="camhead-btn" id="btnTorch" type="button" hidden><span>فلاش</span></button>
             <button class="camhead-btn" id="btnLens" type="button" hidden><span>عدسة ٢</span></button>
           </div>

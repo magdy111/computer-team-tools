@@ -3600,3 +3600,7 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
   background:rgba(16,24,32,.96);border:1px solid rgba(61,220,132,.45);color:#C6F7DC;
   box-shadow:0 10px 30px -12px #000;max-width:calc(100vw - 32px);text-align:center}
 .convnote[hidden]{display:none !important}
+
+/* v10.703: input الملفات مخفي بصريًا بدل display:none — الويب-فيو على أندرويد مش بيفتح
+   منتقي الملفات من input مخفي. */
+.filepick-vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0;margin:-1px}
