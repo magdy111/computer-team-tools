@@ -1,12 +1,12 @@
 {
- "version": "v10.687",
- "cache": "imei-log-v777",
+ "version": "v10.688",
+ "cache": "imei-log-v778",
  "min": "v10.483",
- "build": "5a6655dc513a6f1f505cf1f3c6e3d642a19484fe",
- "builtAt": "2026-12-31T18:49:23Z",
- "contentStamp": "5a6655d",
- "manifestCommit": "5a6655dc513a6f1f505cf1f3c6e3d642a19484fef1e88480f41dbde0f3220088",
- "buildCommit": "5a6655dc513a6f1f505cf1f3c6e3d642a19484fe",
- "buildKind": "commit",
- "bundleSha": "5a6655dc513a6f1f505cf1f3c6e3d642a19484fef1e88480f41dbde0f3220088"
+ "build": "8084f0c3a25022ceebb30a77a901651acaaa44f2ef1f7246ff72eb2624345697",
+ "builtAt": "2026-12-31T19:33:16Z",
+ "contentStamp": "8084f0c",
+ "bundleSha": "8084f0c3a25022ceebb30a77a901651acaaa44f2ef1f7246ff72eb2624345697",
+ "manifestCommit": "8084f0c3a25022ceebb30a77a901651acaaa44f2ef1f7246ff72eb2624345697",
+ "buildCommit": "8084f0c3a25022ceebb30a77a901651acaaa44f2ef1f7246ff72eb2624345697",
+ "buildKind": "commit"
 }
