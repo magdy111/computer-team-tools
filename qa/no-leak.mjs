@@ -11,7 +11,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8402';
 const dir = path.join(process.cwd(), 'qa');
 const A = path.join(process.cwd(), 'tests', 'photos', 'box-007.jpg');
 const B = path.join(dir, 'blank-box.jpg');
-const FIELDS = ['imei1', 'imei2', 'serial', 'code', 'name', 'storage', 'ram', 'colour'];
+const FIELDS = ['imei1', 'imei2', 'serial', 'code', 'name', 'storage', 'ram', 'colour', 'barcode'];
 const fail = (m) => { console.error('FAIL: ' + m); process.exit(1); };
 
 const b = await loadPuppeteer().launch({ executablePath: CHROME, headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
@@ -43,7 +43,13 @@ async function read(file) {
     if (done) break;
   }
   await new Promise((r) => setTimeout(r, 1500));
-  return p.evaluate((fs) => { const d = (window.__app.state || {}).draft || {}; const o = {}; fs.forEach((k) => { o[k] = String(d[k] || ''); }); return o; }, FIELDS);
+  const res = await p.evaluate((fs) => { const d = (window.__app.state || {}).draft || {}; const o = {}; fs.forEach((k) => { o[k] = String(d[k] || ''); }); return o; }, FIELDS);
+  try {
+    const ev = await p.evaluate(() => { let dl = []; try { dl = JSON.parse(localStorage.getItem('dl.dlog') || '[]'); } catch (e) {}
+      return dl.filter((x) => /imei|name|recover|restore|fill_|snap|learn|knowledge/i.test(String(x.ev))).map((x) => x.ev + ' ' + JSON.stringify(x.d || {}).slice(0, 70)).slice(-25); });
+    console.log('  أحداث القراية: ' + JSON.stringify(ev, null, 0));
+  } catch (e) {}
+  return res;
 }
 
 const a = await read(A);

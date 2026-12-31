@@ -8710,6 +8710,10 @@
        منه قيم فاضية في القراية اللي بعدها — يعني قراية جديدة بتاخد حقول قراية قديمة.
        اللقطة بقت لكل قراية، ومفيش وراثة. */
     try { state.__readSnap = null; } catch (e) {}
+    /* v10.705 (اختبار qa/no-leak كشف المسار التاني): `imei_recovered` في refreshFieldsInner
+       بيرجّع الإيميين من `state.imeiSeenRun`، والقايمة كانت بتتصفّر في `scanCrop` بس —
+       فأي refreshFields بين الفتح وبداية القراية كان بيرجّع إيميين العلبة اللي قبلها. */
+    try { state.imeiSeenRun = []; state.imeiLabeled = { i1: '', i2: '' }; state.imeiSlotFinal = null; state.imeiSlotMode = ''; } catch (e) {}
     try {
       state.draft = state.draft || {};
       Object.keys(FIELD_IDS).forEach((k) => {
@@ -13880,7 +13884,9 @@
       /* v10.98: القصّ اليدوي = بيانات تدريب — نحفظ المنطقة نسبيًا لو القراءة طلعت كاملة */
       try {
         const im2 = $('#cropImg');
-        const okRead = !!(state.draft.imei1 && state.draft.name);
+        /* v10.705 (بلاغ ٤:٢٩): النجاح لازم يشمل السيريال كمان — كانت بتتعلم منطقة بتقص
+           عمود اللافتات وتعدّها ناجحة لأن فيها إيمي واسم. */
+        const okRead = !!(state.draft.imei1 && state.draft.name && state.draft.serial);
         learnRegion(sel, im2.naturalWidth || 0, im2.naturalHeight || 0, okRead);
       } catch (e) {}
       } catch (e) {
