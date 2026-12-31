@@ -12257,9 +12257,19 @@
           if (!SN_LBL.test(__ln) && (!__cur || __up.indexOf(__cur) < 0)) continue;
           (String(__ln).replace(/[^0-9]/g, '').match(/\d{11,16}/g) || []).forEach((x) => { if (x.length > __best.length) __best = x; });
         }
-        if (__best.length >= 11 && !serialIsImei(__best)) {
-          try { dlog('serial_text_extend', { from: __cur.slice(0, 12), to: __best.slice(0, 20), len: __best.length }); } catch (e) {}
+        /* v10.722 (قياس ١٢:٣٠): الرقم طلع ١٤ من ١٦ — `15985705730005` بدل `1538570573002594`.
+           سيريال رقمي قصير = قيمة غلط بتتحفظ، مش قيمة ناقصة باينة. القاعدة: رقمي ⇒ ١٥/١٦،
+           وأي مقطع أقصر مايتقبلش كنهائي هنا — بيكمّل للتمريرة الغالية ويتعلّم «مش متأكد». */
+        const __numericRun = /^\d+$/.test(__best);
+        const __want = __numericRun ? 15 : 8;
+        if (__best.length >= __want && !serialIsImei(__best)) {
+          try { dlog('serial_text_extend', { from: __cur.slice(0, 12), to: __best.slice(0, 20), len: __best.length, want: __numericRun ? '15-16' : '8+' }); } catch (e) {}
           return { serial: __best, ms: 0, why: 'text_extend' };
+        }
+        if (__best.length >= 8) {
+          try { dlog('serial_len_short', { got: __best.length, want: __numericRun ? '15-16' : '8+', v: __best.slice(0, 20), action: 'kept_weak' }); } catch (e) {}
+          try { state.unsure = state.unsure || {}; state.unsure.serial = true; } catch (e) {}
+          return { serial: __best, ms: 0, why: 'text_extend_short' };
         }
         try { dlog('serial_text_extend_miss', { cur: __cur.slice(0, 12), best: __best.length }); } catch (e) {}
       }
