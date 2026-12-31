@@ -1,18 +1,18 @@
 {
- "version": "v10.674",
- "sha256": "ddb627b7c239e277862cedf5b401fe67bcf6d573e49fff8b6583e70184fdd35f",
- "size": 6959298,
+ "version": "v10.675",
+ "sha256": "c5f58a6f19346d6a87417595bdcfb8af17e2d7968ae03f71de16734c0341d873",
+ "size": 6962629,
  "count": 80,
  "files": [
   {
    "path": "app-version.json",
    "size": 252,
-   "sha256": "a01d5505eb103c9934e278c0b62f34ce4e4ec2e1f6bdf9aa13f70a99d5e28270"
+   "sha256": "015a8c563ea809004fdded6afc49ee130ce6e77b6ec0fc94ed4295b2096b3cd4"
   },
   {
    "path": "assets/patch.json",
    "size": 3703,
-   "sha256": "44bc022a19e75d62ddf7869a05aa11cf6dddb220328d8a16c6cbc29aeed5dfd2"
+   "sha256": "933f460a018ca049e4cd4becce5ac9ee354744ebc24459eb1b8aa667aab46a3e"
   },
   {
    "path": "brands/apple.json",
@@ -187,12 +187,12 @@
   {
    "path": "index.html",
    "size": 47105,
-   "sha256": "9a8e0a15743b158070a97568fd5c7bd512970e4640b3aa536d58c0fcb0f215e7"
+   "sha256": "601a8ef5afea8fca2514e540b9721752ae44099588b6eacefe50e6311955f959"
   },
   {
    "path": "js/app.js",
-   "size": 1509448,
-   "sha256": "b8761b8da4f3f2ea22973ea4f31cb49fc58f2feebd70e31363f837a99fce14d9"
+   "size": 1522240,
+   "sha256": "dd1fefc961f3dd11e3e666fa98d473e7b7b6e65ece054a5e543a20f1a3d82e8a"
   },
   {
    "path": "js/app.js.bak-before-crop-restructure",
@@ -271,8 +271,8 @@
   },
   {
    "path": "qa/read-table.mjs",
-   "size": 6234,
-   "sha256": "115244ec48dd486d65111498e5df355ba5bc1a054e0e3dda2252dab9446c0c02"
+   "size": 6233,
+   "sha256": "93b5ddc2184a01bfe385b1496993a709327714b4188d14e9c6e6d8e75391f6a6"
   },
   {
    "path": "qa/ui-allow.json",
@@ -302,7 +302,7 @@
   {
    "path": "sw.js",
    "size": 7549,
-   "sha256": "b6d6af4286e42c95a8cd0ba661af33a20f58b15e91262df6416be6f697b446de"
+   "sha256": "53c5cbd997c83af27bf096918f783a6c4a6e2a4f43603addea4da63a469cd630"
   },
   {
    "path": "tac/apple.json",
@@ -488,7 +488,7 @@
   "vendor/zxingwasm/zxing_reader.wasm"
  ],
  "published": "2026-12-27",
- "build": "6807518981c03a1f12535c49c68a345c6d8438b6",
- "contentStamp": "04db5ef",
- "builtAt": "2026-12-31T03:13:06Z"
+ "build": "b99a799f954fca379d6f8d73b2d65a49d3bb72be",
+ "contentStamp": "8742196",
+ "builtAt": "2026-12-31T04:19:29Z"
 }

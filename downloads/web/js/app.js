@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.674';
+  const APP_VERSION = 'v10.675';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -5742,6 +5742,18 @@
     return hit;
   }
 
+  /* v10.675 (قرار مجدي ٥:١٩): نوعان من الملصقات — والملصق الواحد مش بيخدم الاتنين.
+     (أ) ملصق مرقّم: مكتوب عليه IMEI 1 وIMEI 2 → **الرقم** هو الحكم، والترتيب الفيزيائي يتجاهل.
+     (ب) ملصق غير مرقّم: رقمين متطابقين الشكل → **الترتيب** هو الحكم.
+     قبل كده كان فيه قاعدة واحدة للاتنين، فإصلاح ٠٢٣ قلب ٠٠٧. */
+  function imeiLabelMode() {
+    try {
+      const t = String(state.lastRawText || '');
+      const m1 = /IMEI\s*[-.:]?\s*1\b/i.test(t) || /IMEI1\b/i.test(t);
+      const m2 = /IMEI\s*[-.:]?\s*2\b/i.test(t) || /IMEI2\b/i.test(t);
+      return (m1 && m2) ? 'labelled' : 'ordered';
+    } catch (e) { return 'ordered'; }
+  }
   function handleCode(raw) {
     const c = classify(raw);
     if (c.kind === 'none') return;
@@ -5760,16 +5772,21 @@
         dlog('imei_slot', { slot: state.imeiSeen.indexOf(c.v) + 1, src: state.imeiSeen.indexOf(c.v) === 0 ? 'label_a' : 'label_b', raw: String(c.v).slice(-4), luhn: (function(){ try { return luhn(String(c.v)); } catch (e) { return null; } })() });
         /* v10.673 (أمر مجدي ٤:٤٠): قرار الخانة من الملصق نهائي — أول رقم = IMEI 1،
            تاني رقم = IMEI 2. قراية تانية أو retry ممنوع تنقل رقم من خانة لخانة. */
+        const __mode = imeiLabelMode();
+        if (state.imeiSlotMode !== __mode) { state.imeiSlotMode = __mode; try { dlog('imei_slot_mode', { mode: __mode, why: 'handleCode' }); } catch (e) {} }
         state.imeiSlotFinal = state.imeiSlotFinal || {};
-        if (state.imeiSeen.indexOf(c.v) === 0 && !state.imeiSlotFinal.i1) state.imeiSlotFinal.i1 = String(c.v);
-        else if (state.imeiSeen.indexOf(c.v) === 1 && !state.imeiSlotFinal.i2) state.imeiSlotFinal.i2 = String(c.v);
+        /* v10.675: في الملصق المرقّم الترتيب مالوش صوت — الرقم اللي جنب «IMEI 1» هو الحكم */
+        if (__mode === 'ordered') {
+          if (state.imeiSeen.indexOf(c.v) === 0 && !state.imeiSlotFinal.i1) state.imeiSlotFinal.i1 = String(c.v);
+          else if (state.imeiSeen.indexOf(c.v) === 1 && !state.imeiSlotFinal.i2) state.imeiSlotFinal.i2 = String(c.v);
+        }
         /* v10.673 (تشخيص ٤:٥٣ — السبب النهائي للقلب): التصويت/الدمج بيكتب imei1 قبل ما
            ترتيب الملصق يتعرف، وبعدها الترتيب بيلاقي الخانة مشغولة فيحط التاني في imei2
            → الخانتين مقلوبين. أول ما الترتيب يبقى كامل، بيتطبّق على الخانتين فورًا. */
         try {
           const f2 = state.imeiSlotFinal;
           const okL = (v) => { try { return !!v && String(v).length === 15 && luhn(String(v)); } catch (e) { return false; } };
-          if (okL(f2.i1) && okL(f2.i2) && String(f2.i1) !== String(f2.i2)) {
+          if (__mode === 'ordered' && okL(f2.i1) && okL(f2.i2) && String(f2.i1) !== String(f2.i2)) {
             const dd = state.draft || (state.draft = {});
             if (String(dd.imei1 || '') !== String(f2.i1) || String(dd.imei2 || '') !== String(f2.i2)) {
               dd.imei1 = String(f2.i1); dd.imei2 = String(f2.i2);
@@ -9656,8 +9673,16 @@
          بتقول labeled بقيم مقلوبة، والدمج بيكتبها فوق الصح. قرار الملصق نهائي:
          أي تمريرة تخالفه تتسجل ومش بتتكتب. */
       const finM = state.imeiSlotFinal || null;
-      if (finM && finM.i1 && finM.i2 && (String(f.imei1) !== String(finM.i1) || String(f.imei2) !== String(finM.i2))) {
-        try { dlog('imei_merge_blocked', { txt: String(f.imei1).slice(-4) + '/' + String(f.imei2).slice(-4), fin: String(finM.i1).slice(-4) + '/' + String(finM.i2).slice(-4) }); } catch (e) {}
+      /* v10.675c (قياس اللايف ٥:٢٧): الملقّط بيرجّع labeled:true للعلب المرقّمة، لكن
+         تمريرة القص بتحط أول رقم شافته في imei1 (ترتيب) فتقلب ٠٠٧. القاعدة: parse
+         بيقول labeled ⇒ العلامة هي الحكم، ومفيش ترتيب خالص. */
+      const __okL = (v) => { try { return !!v && String(v).length === 15 && luhn(String(v)); } catch (e) { return false; } };
+      if (__okL(f.imei1) && __okL(f.imei2) && String(f.imei1) !== String(f.imei2)) {
+        state.imeiSlotMode = 'labelled';
+        state.imeiSlotFinal = { i1: String(f.imei1), i2: String(f.imei2), mode: 'labelled' };
+        try { dlog('imei_slot_mode', { mode: 'labelled', why: 'parse_labeled', i1: String(f.imei1).slice(-4), i2: String(f.imei2).slice(-4), was: finM ? String(finM.i1).slice(-4) + '/' + String(finM.i2).slice(-4) : '' }); } catch (e) {}
+        if (String(d.imei1 || '') !== String(f.imei1)) setDraftField('imei1', String(f.imei1));
+        if (String(d.imei2 || '') !== String(f.imei2)) setDraftField('imei2', String(f.imei2));
       } else if (okCur(d.imei1) && okCur(d.imei2)) {
         if (d.imei1 !== f.imei1) setDraftField('imei1', f.imei1);
         if (d.imei2 !== f.imei2) setDraftField('imei2', f.imei2);
@@ -11645,6 +11670,70 @@
     return out;
   }
 
+
+  /* ---------- v10.675g (أمر مجدي ٦:٠٥): قراية شريطية مرساة ----------
+     لما الخانة تكون فاضية والتانية معروفة، الخط التاني على نفس الملصق (فوقه أو تحته)
+     بيتقرا بشريط أفقي ضيق جوه صندوق الملصق — مش بتوسيع الصورة كلها. الشريط بيمشي على
+     الملقّط الموجود، وأي رقم جديد لازم يعدّي Luhn ومايكونش نفس الرقم المعروف. */
+  async function imeiBandFill(still) {
+    try {
+      const d = state.draft || {};
+      const have1 = String(d.imei1 || '').replace(/\D/g, '');
+      const have2 = String(d.imei2 || '').replace(/\D/g, '');
+      if ((have1 && have2) || (!have1 && !have2)) return false;
+      const known = have1 || have2;
+      const W = Number(still && still.w) || 0, H = Number(still && still.h) || 0;
+      const src = still && still.src;
+      if (!src || !W || !H) return false;
+      /* v10.675j (قياس ٦:١٠ — سبب فشل النسخة الأولى): صندوق الملصق اللي اتلقى كان
+         ظهر العلبة (نص تسويقي فرنسي/عربي)، مش الاستيكر. فالمرساة بقت **مكان الرقم
+         المعروف نفسه**: بنمشي شرائط أفقية بعرض الصورة، نلاقي الشريط اللي فيه الرقم
+         المعروف (أو كلمة IMEI)، وبعدها نقرا الشريط اللي فوقه وتحته بدقة أعلى. */
+      const cands = [];
+      const SW = 8;                       /* ٨ شرائط متداخلة تغطي الصورة */
+      const sh = Math.max(24, Math.round((H / SW) * 1.5));
+      const stepY = Math.max(1, Math.round((H - sh) / (SW - 1)));
+      let hitIdx = -1;
+      const strips = [];
+      for (let i = 0; i < SW; i++) { const y0 = i * stepY; if (y0 + sh > H) break; strips.push({ tag: 's' + i, y0, h: sh }); }
+      for (const st2 of strips) {
+        try {
+          const cv = cropCanvas(src, 0, st2.y0, W, st2.h, Math.min(3, Math.max(1, 1500 / Math.max(1, W))));
+          const o = await window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: 1500 });
+          const txt = String((o && o.text) || '');
+          const dig = (txt.match(/\d[\d\s]{12,22}\d/g) || []).map((g) => g.replace(/\s+/g, ''));
+          const seen = dig.indexOf(known) >= 0 || new RegExp(known.slice(0, 10)).test(txt.replace(/\s+/g, ''));
+          try { dlog('imei_band_scan', { tag: st2.tag, y: st2.y0, len: txt.length, n: dig.length, known: seen ? 'yes' : '' }); } catch (e) {}
+          dig.forEach((v) => { if (v.length === 15 && luhn(v) && v !== known && cands.indexOf(v) < 0) cands.push(v); });
+          if (seen) { hitIdx = st2.y0; break; }
+          if (cands.length > 1) break;
+        } catch (e) { try { dlog('imei_band_err', { tag: st2.tag }); } catch (e2) {} }
+      }
+      /* لو لقينا مكان الرقم المعروف: نقرا اللي فوقه وتحته بدقة أعلى */
+      if (hitIdx >= 0 && cands.length !== 1) {
+        for (const dyy of [-sh, sh, -Math.round(sh / 2), Math.round(sh / 2)]) {
+          const y0 = Math.max(0, Math.min(H - 24, hitIdx + dyy));
+          try {
+            const cv = cropCanvas(src, 0, y0, W, Math.max(24, Math.round(sh * 0.7)), Math.min(3, Math.max(1.2, 2000 / Math.max(1, W))));
+            const o = await window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: 2000 });
+            const txt = String((o && o.text) || '');
+            const found = [];
+            (txt.match(/\d[\d\s]{12,22}\d/g) || []).forEach((g) => { const v = g.replace(/\s+/g, ''); if (v.length === 15 && luhn(v) && v !== known && found.indexOf(v) < 0) found.push(v); });
+            try { dlog('imei_band_near', { dy: dyy, y: y0, len: txt.length, found: found.map((v) => v.slice(-4)).join(',') }); } catch (e) {}
+            found.forEach((v) => { if (cands.indexOf(v) < 0) cands.push(v); });
+            if (cands.length > 1) break;
+          } catch (e) {}
+        }
+      }
+      if (cands.length !== 1) { try { dlog('imei_band_done', { cands: cands.length, assigned: '' }); } catch (e) {} return false; }
+      const v = cands[0];
+      if (!have1) { setDraftField('imei1', v); state.imeiSlotFinal = { i1: v, i2: have2, mode: state.imeiSlotMode || 'ordered' }; }
+      else { setDraftField('imei2', v); state.imeiSlotFinal = { i1: have1, i2: v, mode: state.imeiSlotMode || 'ordered' }; }
+      try { refreshFields(); } catch (e) {}
+      try { dlog('imei_band_done', { cands: 1, assigned: (!have1 ? 'imei1' : 'imei2'), v: v.slice(-4) }); } catch (e) {}
+      return true;
+    } catch (e) { try { dlog('imei_band_err', { why: 'outer' }); } catch (e2) {} return false; }
+  }
   /* ---------- v10.673 (أمر مجدي ٤:٣٩): توحيد النسخ ----------
      الجدول الحي قال إن ١ من ٢١ جهاز على البناء الحالي (والباقي من ٦٦٨ لـ٦٧١ ومن ١٠٤٩٠).
      يعني كل إصلاح بننشره مش واصل لأغلب الفريق. القاعدة: عند التشغيل، لو البناء الشغال
@@ -12575,6 +12664,20 @@
           why: (sf ? sf.why : '') + (sp ? '/' + sp.why : ''), full: sf ? sf.ms : 0, wide: sp ? sp.ms : 0 };
       }
     } catch (e) {}
+    /* v10.675g: خانة IMEI فاضية والتانية معروفة → شريط مرساة على صندوق الملصق */
+    try {
+      const __f = out.fields || {};
+      if ((!__f.imei1 && __f.imei2) || (__f.imei1 && !__f.imei2)) {
+        const __before = { i1: __f.imei1 || '', i2: __f.imei2 || '' };
+        try { state.draft = state.draft || {}; if (!state.draft.imei1 && __f.imei1) state.draft.imei1 = __f.imei1; if (!state.draft.imei2 && __f.imei2) state.draft.imei2 = __f.imei2; } catch (e) {}
+        const __got = await imeiBandFill(still);
+        if (__got) {
+          const dd = state.draft || {};
+          if (!__before.i1 && dd.imei1) { __f.imei1 = dd.imei1; __f.imei2 = __f.imei2 || dd.imei2; }
+          else if (!__before.i2 && dd.imei2) { __f.imei2 = dd.imei2; __f.imei1 = __f.imei1 || dd.imei1; }
+        }
+      }
+    } catch (e) {}
     return out;
   }
 
@@ -13248,7 +13351,7 @@
     const _prevFields = {};
     try { Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); _prevFields[k] = el ? el.value : ''; }); } catch (e) {}
     showCropFail(false);
-    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; } catch (e) {}
+    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; state.imeiLabeled = { i1: '', i2: '' }; state.imeiSlotFinal = null; state.imeiSlotMode = ''; } catch (e) {}
     setCropBusy(true);
     btn.textContent = T('cropBusy');
     let noLabel = false;
@@ -13577,6 +13680,19 @@
           }
         }
       } catch (e) {}
+      /* v10.675e: الحقول اللي القراية نفسها وصلت لها ممنوع تضيع في نهاية المسار */
+      try {
+        const sn = state.__readSnap || null;
+        if (sn) {
+          const dd = state.draft || (state.draft = {});
+          const back = [];
+          ['imei1', 'imei2', 'serial', 'code', 'name'].forEach((k) => {
+            const v = String(sn[k] || '').trim();
+            if (v && !String(dd[k] || '').trim()) { dd[k] = sn[k]; back.push(k); }
+          });
+          if (back.length) { try { refreshFields(); } catch (e2) {} try { dlog('read_snap_restore', { fields: back.join(',') }); } catch (e2) {} }
+        }
+      } catch (e) {}
       try { dlog('crop_end'); } catch (e) {}
     }
   }
@@ -13614,16 +13730,24 @@
          بعد «IMEI 1» — وهو بتاع IMEI 2. فالقلب كان هنا، مش في OCR ولا في التصويت.
          القاعدة: قرار الملصق (state.imeiSlotFinal) نهائي؛ النص الخام لو خالفه بيتسجل
          ومش بيتكتب. والخانتين عمرهم ما ياخدوا نفس الرقم. */
+      /* v10.675b: العلامتان ممكن يجوا في تمريرتين مختلفتين (٠٠٧: تمريرة شافت
+         «IMEI2 …» بس). بنجمّعهم على مستوى القراية، وأول ما الاتنين يكتملوا بنحسم. */
+      try {
+        state.imeiLabeled = state.imeiLabeled || { i1: '', i2: '' };
+        if (labelled.imei1) state.imeiLabeled.i1 = labelled.imei1;
+        if (labelled.imei2) state.imeiLabeled.i2 = labelled.imei2;
+        if (state.imeiLabeled.i1 && state.imeiLabeled.i2) { labelled.imei1 = state.imeiLabeled.i1; labelled.imei2 = state.imeiLabeled.i2; }
+      } catch (e) {}
       if (labelled.imei1 && labelled.imei2) {
         const fin0 = state.imeiSlotFinal || null;
         const tail = (v) => String(v || '').slice(-4);
         if (labelled.imei1 === labelled.imei2) {
           try { dlog('imei_label_dup', { v: tail(labelled.imei1) }); } catch (e) {}
-        } else if (fin0 && fin0.i1 && fin0.i2 && (String(fin0.i1) !== labelled.imei1 || String(fin0.i2) !== labelled.imei2)) {
-          try { dlog('imei_label_conflict', { fin: tail(fin0.i1) + '/' + tail(fin0.i2), txt: tail(labelled.imei1) + '/' + tail(labelled.imei2) }); } catch (e) {}
-          setDraftField('imei1', String(fin0.i1));
-          setDraftField('imei2', String(fin0.i2));
         } else {
+          /* v10.675: الملصق المرقّم — العلامة هي الحكم، والترتيب بيتلغى تمامًا */
+          state.imeiSlotFinal = { i1: labelled.imei1, i2: labelled.imei2, mode: 'labelled' };
+          state.imeiSlotMode = 'labelled';
+          try { dlog('imei_slot_mode', { mode: 'labelled', why: 'raw_markers', i1: tail(labelled.imei1), i2: tail(labelled.imei2), was: fin0 ? tail(fin0.i1) + '/' + tail(fin0.i2) : '' }); } catch (e) {}
           setDraftField('imei1', labelled.imei1);
           setDraftField('imei2', labelled.imei2);
         }
@@ -13631,6 +13755,18 @@
         /* نص واحد بس واضح؟ نكتبه ونعلّم إن الترتيب مش متأكد */
         if (labelled.imei1) setDraftField('imei1', labelled.imei1);
         if (labelled.imei2) setDraftField('imei2', labelled.imei2);
+        /* v10.675f (قياس ٦:٠٢ — ٠٠٣: العلامة قرت IMEI 2 بس وIMEI 1 ضاع):
+           الملصق مرقّم وواحد منهم اتأكد بالعلامة ⇒ التاني (لو واحد بس مختلف وعدّى Luhn)
+           هو الخانة التانية بالضرورة. مفيش تخمين: لازم يبقى مرشح واحد بس. */
+        try {
+          const known = String(labelled.imei1 || labelled.imei2 || '');
+          const others = [];
+          (state.imeiSeenRun || []).forEach((v) => { const t = String(v || '').replace(/\D/g, ''); if (t.length === 15 && t !== known && luhn(t) && others.indexOf(t) < 0) others.push(t); });
+          if (others.length === 1) {
+            if (labelled.imei2 && !labelled.imei1) { state.imeiSlotFinal = { i1: others[0], i2: labelled.imei2, mode: 'labelled' }; setDraftField('imei1', others[0]); try { dlog('imei_other_slot', { field: 'imei1', v: others[0].slice(-4), why: 'labeled_imei2' }); } catch (e) {} }
+            else if (labelled.imei1 && !labelled.imei2) { state.imeiSlotFinal = { i1: labelled.imei1, i2: others[0], mode: 'labelled' }; setDraftField('imei2', others[0]); try { dlog('imei_other_slot', { field: 'imei2', v: others[0].slice(-4), why: 'labeled_imei1' }); } catch (e) {} }
+          }
+        } catch (e) {}
         state.unsure = state.unsure || {};
         state.unsure.imei1 = true;
         state.unsure.imei2 = true;
@@ -13781,7 +13917,7 @@
     resetReadState();
     const before = JSON.stringify(state.draft);
     showCropFail(false);
-    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; } catch (e) {}
+    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; state.imeiLabeled = { i1: '', i2: '' }; state.imeiSlotFinal = null; state.imeiSlotMode = ''; } catch (e) {}
     setCropBusy(true);
     const __t0 = Date.now();
     const __tick = setInterval(() => {
@@ -14546,6 +14682,12 @@
         if (now.colour && now.colour !== was.colour) gotList.push(T('lColour'));
         if (gotList.length) toast(T('ocrFound', { x: gotList.join(' · ') }));
         else if (!(codes && codes.length) && !timedOut) toast(T('cropNoReadWhole'), true);
+        /* v10.675k: نفس الشريط المرساة على مسار «الصورة كاملة» كمان — ٠٠٣ كان بيرجع
+           IMEI 1 فاضي على المسار ده (التسجيل في analyzeStill بس كان ناقص). */
+        try { const __dd0 = state.draft || {}; if (!String(__dd0.imei1 || '') || !String(__dd0.imei2 || '')) { await imeiBandFill({ src: im, w: nw, h: nh }); } } catch (e) {}
+        /* v10.675e: لقطة للحقول اللي القراية وصلت لها — عشان نعرف نرجّعها لو أي مسار
+           لاحق (fail / restore / إعادة قراية) مسحها. ٠٠٣ و٠٠٧ بيرجعوا فاضيين بعد قراية ناجحة. */
+        try { state.__readSnap = Object.assign({}, state.draft || {}); dlog('read_snap', { keys: Object.keys(state.__readSnap).filter((k) => String(state.__readSnap[k] || '').trim()).join(',') }); } catch (e) {}
         dlog('whole_done', { ms: Date.now() - __t0, timedOut: timedOut, fields: gotList.length, codes: (codes || []).length });
       } catch (e) {}
       if (noResult) {
@@ -14556,8 +14698,15 @@
             /* v10.523b: حقول الهوية (IMEI/سيريال/كود/باركود) ممنوع ترجع من درافت قديم —
                ده كان ممكن يحفظ أرقام جهاز على جهاز تاني */
             ['imei1', 'imei2', 'serial', 'code', 'barcode'].forEach((k) => { delete pd[k]; });
-            if (!Object.keys(pd).length) throw new Error('identity-only');
-            state.draft = pd;
+            /* v10.675d (بلاغ مجدي ٥:٥٦ — ٠٠٣ و٠٠٧ بيرجعوا فاضيين على «قراءة الصورة كاملة»):
+               الاسترجاع ده كان بيمسح **اللي القراية نفسها لقيته** لأن اسمه «حقول هوية».
+               ٠٠٣ قرت IMEI 1 و2 في التمريرة، وبعدها الشرط ده رماهم ودرافت فاضي طلع.
+               القاعدة: اللي القراية الحالية لقيته يفضل، والاسترجاع بس للحقول التانية. */
+            const __keep = {};
+            ['imei1', 'imei2', 'serial', 'code', 'barcode'].forEach((k) => { const v = String((state.draft || {})[k] || '').trim(); if (v) __keep[k] = (state.draft || {})[k]; });
+            if (!Object.keys(pd).length && !Object.keys(__keep).length) throw new Error('identity-only');
+            state.draft = Object.assign({}, pd, __keep);
+            try { dlog('read_restore_keep', { kept: Object.keys(__keep).join(',') }); } catch (e3) {}
             Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); if (el) el.value = prevFields[k] || ''; });
             try { refreshFields(); } catch (e2) {}
             try { showAppliedChips(); } catch (e2) {}
@@ -14571,8 +14720,10 @@
       try {
         const pd = JSON.parse(prevDraft || '{}');
         ['imei1', 'imei2', 'serial', 'code', 'barcode'].forEach((k) => { delete pd[k]; });
+        const __keep2 = {};
+        ['imei1', 'imei2', 'serial', 'code', 'barcode'].forEach((k) => { const v = String((state.draft || {})[k] || '').trim(); if (v) __keep2[k] = (state.draft || {})[k]; });
         if (pd && Object.keys(pd).length) {
-          state.draft = pd;
+          state.draft = Object.assign({}, pd, __keep2);
           Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); if (el) el.value = prevFields[k] || ''; });
           try { refreshFields(); } catch (e2) {}
         }
