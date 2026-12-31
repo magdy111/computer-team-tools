@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.667';
+  const APP_VERSION = 'v10.668';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -102,8 +102,28 @@
 
   /* v10.523c: «؟» من غير سبب مش مفيدة — كل خانة مش متأكد بقت بتحمل سببها */
   const UNSURE_WHY = {};
+  /* v10.668 (بلاغ مجدي ٢:٤٩): العلامة البرتقالية كانت بتتحط على قيم **صحيحة** (IMEI ١٥ رقم
+     بيعدي Luhn، سيريال ١١–١٢). العلامة لازم تبقى نادرة عشان تبقى ذات معنى — فبنتحقق من
+     النمط الأول، ولو القيمة سليمة مفيش علامة. الحقول الفاضية (required) بتتفضل معلامة. */
+  function valueLooksValid(k, v) {
+    const s = String(v == null ? '' : v).replace(/[\s\-]/g, '').toUpperCase();
+    if (!s) return false;
+    if (k === 'imei1' || k === 'imei2') { const d = s.replace(/\D/g, ''); return d.length === 15 && !!luhn(d); }
+    if (k === 'serial') return /^[A-Z0-9]{8,16}$/.test(s) && (/[A-Z]/.test(s) || s.length >= 11);
+    if (k === 'code') { try { return !!validModelCode(s, 100); } catch (e) { return /^[A-Z0-9][A-Z0-9\-\/\.]{3,}$/.test(s); } }
+    if (k === 'barcode') return /^[0-9]{8,14}$/.test(s);
+    return false;
+  }
   function markUnsure(k, why) {
     try {
+      if (String(why || '') !== 'required') {
+        const v = (state.draft || {})[k];
+        if (valueLooksValid(k, v)) {
+          try { dlog('unsure_skipped_valid', { field: k, why: why || '' }); } catch (e) {}
+          try { if (state.unsure) delete state.unsure[k]; } catch (e) {}
+          return;
+        }
+      }
       state.unsure = state.unsure || {};
       state.unsure[k] = true;
       if (why) UNSURE_WHY[k] = why;
@@ -2213,14 +2233,16 @@
     if (!el) return;
     const d = state.draft;
     const lab = (id, fallback) => { const e = $(id); return e ? e.textContent.replace(/\s*\(.*$/, '').trim() : fallback; };
+    /* v10.668 (قرار مجدي ٢:٥٤): تسميات قصيرة **للشريحة بس** عشان السبعة يلفّوا في سطرين
+       على ٣٧٥. أسماء الحقول الكاملة في الكارت تحت زي ما هي. */
     const rows = [
-      { k: 'name', label: lab('#lName', T('lName')) },
+      { k: 'name', label: T('chipName') },
       { k: 'imei1', label: 'IMEI 1' },
       { k: 'imei2', label: 'IMEI 2' },
-      { k: 'serial', label: lab('#lSerial', T('lSerial')) },
-      { k: 'storage', label: T('lSR') },
-      { k: 'colour', label: lab('#lColour', T('lColour')) },
-      { k: 'code', label: T('lCode') }        /* v10.150: الكود ليه مؤشر ثقة زي الباقي */
+      { k: 'serial', label: T('chipSerial') },
+      { k: 'storage', label: T('chipSR') },
+      { k: 'colour', label: T('chipColour') },
+      { k: 'code', label: T('chipCode') }        /* v10.150: الكود ليه مؤشر ثقة زي الباقي */
     ];
     el.innerHTML = rows.map(r => {
       const conf = r.k === 'name' ? nameConfidence() : null;
@@ -2242,6 +2264,9 @@
       if (r.k === 'serial' && val && serialAmbiguous(val)) unsure = true;
       if (r.k === 'storage' && val) { const chk = srCheck(d); if (chk && !chk.ok) unsure = true; }
       if (r.k === 'code' && val) { unsure = !codeKnown(val); }   /* كود مش في الكتالوج = مش متأكد */
+      /* v10.668 (بلاغ مجدي ٢:٤٩): نفس قاعدة العلامة النادرة على الشريحة كمان — قيمة مطابقة
+         لنمط صحيح (IMEI بيعدي Luhn · سيريال ١١–١٢ · كود موديل) مالهاش علامة برتقالي. */
+      if (unsure && val) { try { if (valueLooksValid(r.k, val)) unsure = false; } catch (e) {} }
       const soft = conf && conf.level === 'single';
       const cls = !val ? 'empty' : (unsure ? 'unsure' : (soft ? 'soft' : 'ok'));
       /* v10.416: الشريط يوري «اسم الحقل · القيمة» — الأرقام الطويلة بآخر ٤ خانات */
@@ -2250,6 +2275,7 @@
         if (!s) return '';
         if (k === 'imei1' || k === 'imei2') { const dg = s.replace(/\D/g, ''); return dg.length >= 4 ? '…' + dg.slice(-4) : s; }
         if (k === 'serial') return s.length > 4 ? '…' + s.slice(-4) : s;
+        if (k === 'name') return s.length > 8 ? s.slice(0, 8) + '…' : s;   /* v10.668: الشريحة سطرين */
         if (k === 'storage') return s.replace(/\s*\|\s*/g, '/');
         return s;   /* v10.523: ممنوع قص اسم الموديل — الشيبس بيلف سطر تاني */
       };
@@ -4681,15 +4707,7 @@
     if ((k === 'imei1' || k === 'imei2') && String(v == null ? '' : v).trim()) {
       const dv = String(v).replace(/\D/g, '');
       v = dv;   /* v10.591: الرقم بيتخزن متصل — مفيش مسافات في خانة بتتاخد كوبي */
-      /* v10.595: بعض المسارات بتعيد رسم القيمة من نسخة فيها مسافات — تنظيف بعد الرسم */
-      setTimeout(() => {
-        try {
-          const el2 = $(FIELD_IDS[k]);
-          const clean = String((el2 && el2.value) || '').replace(/\s+/g, '');
-          if (el2 && el2.value !== clean) el2.value = clean;
-          if (state.draft && String(state.draft[k] || '').replace(/\s+/g, '') !== String(state.draft[k] || '')) state.draft[k] = clean;
-        } catch (e) {}
-      }, 350);
+      /* v10.668: الـsetTimeout بتاع v10.595 اتشال — الرسم مبقى بيحط مسافات، فمفيش حاجة تتشال بعده */
       if (dv.length < 14 || !luhn(dv)) {
         try { dlog('imei_luhn_fail', { field: k, v: dv.slice(0, 20), len: dv.length, retried: false }); } catch (e) {}
         try { state.src = state.src || {}; state.src[k] = 'absent'; } catch (e) {}
@@ -5095,8 +5113,12 @@
     ['imei1', 'imei2'].forEach((k) => {
       const el = $(FIELD_IDS[k]);
       if (!el || document.activeElement === el) return;
+      /* v10.668 (بلاغ الرقابة ٢:٢٧ — IMEI بمسافات في ١١/١١ علبة): الرسم كان بيجمّع
+         ٦/٦/٣ بـimeiGrouped، والتنضيف في v10.591 كان بيشيلها **بعد** الرسم بـ٣٥٠ مللي،
+         فأي رسم تاني بيرجّعها. القاعدة الجديدة: الخانة بتعرض الرقم **متصل** دايماً،
+         والتجميع (لو احتجناه) في الكوبي بس. */
       const raw = state.draft[k] || '';
-      const want = imeiGrouped(raw) || raw;
+      const want = String(raw).replace(/\s+/g, '');
       if (el.value !== want) el.value = want;
     });
     /* v10.193: عرض الأرقام عربي-هندي في الواجهة العربية — من غير ما نلمس القيمة المخزنة */
@@ -5114,6 +5136,20 @@
   }
 
   function refreshFields() {
+    /* v10.668 (بلاغ مجدي ٢:٤٩): العلامة البرتقالية بتتحسب على **القيمة النهائية** مش على لحظة
+       القراية. المسار كان بيعلّم «مش متأكد» قبل ما القيمة تتكتب، فقيمة سليمة (IMEI ١٥ رقم
+       بيعدي Luhn · سيريال ١١–١٢) كانت تفضل معلامة. العلامة لازم تبقى نادرة عشان تبقى ذات معنى. */
+    try {
+      const __u = state.unsure || {};
+      Object.keys(__u).forEach((k) => {
+        if (!__u[k]) return;
+        if (['imei1', 'imei2', 'serial', 'code', 'barcode'].indexOf(k) < 0) return;
+        if (valueLooksValid(k, (state.draft || {})[k])) {
+          delete __u[k];
+          try { dlog('unsure_cleared_valid', { field: k }); } catch (e) {}
+        }
+      });
+    } catch (e) {}
     /* v10.645: أي قيمة IMEI اتقرت وعدّت Luhn وضاعت من الدرافت بترجع هنا — الحقل مش بيفضل
        فاضي والتطبيق عارف الرقم. بتتنفّذ في كل رسم فمش معتمدة على مسار واحد. */
     try {
@@ -12713,6 +12749,15 @@
   function showAppliedChips() {
     const box = $('#cropResults');
     if (!box) return;
+    /* v10.668 (بلاغ مجدي ٢:٤٩): شاشة القص كانت بتفضل مفتوحة بعد القراية وبتغطي الشريط،
+       والمستخدم مضطر يدوس «إلغاء» عشان يشوفه. دلوقتي فيه زرار «تم» بيظهر بعد نجاح القراية
+       ويقفل الشاشة **من غير ما يمسح أي قيمة** (closeCrop مش بيمسح الدرافت). */
+    try {
+      const d0 = state.draft || {};
+      const any = ['imei1', 'imei2', 'serial', 'code', 'name'].some((k) => String(d0[k] == null ? '' : d0[k]).trim());
+      const dn = $('#cropFinish');
+      if (dn) dn.hidden = !any;
+    } catch (e) {}
     box.innerHTML = '';
     try { if (cropState.multiSel) renderChoiceChips(cropState.multiSel); } catch (e) {}
     /* v10.523 (بند ٤٣): الصفوف الخام كانت أزرار بأرقام مكررة للحقول — بقت تحت «تفاصيل» مقفولة */
@@ -14208,6 +14253,8 @@
     $$('#cropZoom button').forEach(b => b.addEventListener('click', () => setZoom(Number(b.dataset.z))));
     $('#cropFailWhole').addEventListener('click', () => { showCropFail(false); scanWholePhoto(); });
     $('#cropFailManual').addEventListener('click', () => { showCropFail(false); closeCrop(); setTimeout(() => $('#fCode').focus(), 120); });
+    /* v10.668: «تم» — يقفل شاشة القص بعد نجاح القراية من غير ما يمسح القيم */
+    try { const __cd = $('#cropFinish'); if (__cd) __cd.addEventListener('click', () => { try { dlog('crop_done_tap', { got: ['imei1','imei2','serial','code','name'].filter((k)=>String((state.draft||{})[k]||'').trim()).length }); } catch (e) {} closeCrop(); try { toast(T('cropDoneToast')); } catch (e) {} }); } catch (e) {}
     $('#cropCancel').addEventListener('click', () => {
       /* v10.267: «إلغاء» يشتغل من أول دوسة حتى لو فيه قراءة شغالة */
       state.cropAbort = true;
@@ -23907,6 +23954,38 @@
     const say = (t, bad) => { if (btn) { const sp = btn.querySelector ? (btn.querySelector('span') || btn) : btn; sp.textContent = t; if (btn.classList) btn.classList.toggle('bad', !!bad); } };
     if (navigator.onLine === false) { try { localStorage.setItem(LOG_PENDING, '1'); } catch (e) {} say(T('logNowOffline'), true); toast(T('logNowOffline'), true); return false; }
     say(T('logNowSending'));
+    /* v10.668 (REG-466 · بلاغ ٣:٢٨): اللوج كان بيتبعت **ملخص** — ٣٠٠ حدث بس بعد التقليم،
+       و١٥٠ من ٣٠٠ كانوا «تقليم لوج». القاعدة الجديدة: كل الأحداث بتتبعت، ولو الحجم كبير
+       بتتقسم **أجزاء** (part/parts) على نفس reportId — مش تتقص. */
+    const __fullEvents = await (async () => {
+      try {
+        const LS = window.LogStore;
+        if (LS && typeof LS.allEvents === 'function') { const ev = await LS.allEvents(); if (ev && ev.length) return ev; }
+      } catch (e) {}
+      return null;
+    })();
+    const __logStats = (function () {
+      try {
+        const buf = dlogBuf || [];
+        const trims = buf.filter((x) => x && (x.ev === 'log_trim' || x.ev === 'log_rotated'));
+        const dropped = trims.reduce((a, x) => a + (Number((x.d || {}).dropped) || Number((x.d || {}).droppedEvents) || 0), 0);
+        return { events: buf.length, trimmed: trims.length > 0, dropped: dropped, trimEvents: trims.length };
+      } catch (e) { return { events: 0, trimmed: false, dropped: 0, trimEvents: 0 }; }
+    })();
+    /* v10.668 (REG-466): المصدر الكامل = مخزن اللوج (IndexedDB، من غير سقف) — والذاكرة احتياطي */
+    const __allEvents = (__fullEvents && __fullEvents.length) ? __fullEvents : (dlogBuf || []);
+    const __chunks = (function (arr, maxBytes) {
+      const out = [];
+      let cur = [];
+      let sz = 0;
+      arr.forEach((e) => {
+        const b = (function () { try { return JSON.stringify(e).length; } catch (x) { return 200; } })();
+        if (cur.length && sz + b > maxBytes) { out.push(cur); cur = []; sz = 0; }
+        cur.push(e); sz += b;
+      });
+      if (cur.length) out.push(cur);
+      return out.length ? out : [[]];
+    })(__allEvents, 120000);
     const o = logRead();
     const rid = 'LG-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).slice(2, 6).toUpperCase();
     const m = myMember() || {};
@@ -23924,11 +24003,23 @@
       owner: m.name || localStorage.getItem('dl.savedBy') || '',
       memberId: m.memberId || '',
       branch: m.branchName || m.branch || '',
-      events: (dlogBuf || []).slice(-300)
+      events: __chunks[0],
+      logFull: { parts: __chunks.length, events: __logStats.events, trimmed: __logStats.trimmed, dropped: __logStats.dropped },
+      part: 1,
+      parts: __chunks.length
     };
     try {
       /* v10.262: سقف ١٠ ثواني — الزرار لازم يرد بنجاح أو فشل، مش يفضل معلّق */
-      const res = await fetchT(SYNC_BASE + '/log', { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(body) }, 10000);
+      let res = await fetchT(SYNC_BASE + '/log', { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(body) }, 10000);
+      /* v10.668 (REG-466): باقي الأجزاء — كل حدث بيوصل، مفيش تقص */
+      if (res.ok && __chunks.length > 1) {
+        for (let __pi = 1; __pi < __chunks.length; __pi++) {
+          try {
+            const __b2 = Object.assign({}, body, { events: __chunks[__pi], part: __pi + 1, parts: __chunks.length, kind: 'manual_report_part' });
+            await fetchT(SYNC_BASE + '/log', { method: 'POST', headers: authHeaders({ 'content-type': 'application/json' }), body: JSON.stringify(__b2) }, 10000);
+          } catch (e) { try { dlog('log_part_fail', { part: __pi + 1, of: __chunks.length }); } catch (er) {} }
+        }
+      }
       if (!res.ok) throw new Error('http ' + res.status);
       let d = null; try { d = await res.json(); } catch (e) { d = null; }
       const id = (d && (d.reportId || d.id || d.logId)) || rid;
@@ -25761,5 +25852,5 @@
     } catch (e) {}
   }
 
-  window.__app = { get build() { try { return String(window.__webBuild || (document.documentElement.getAttribute('data-build') || '')); } catch (e) { return ''; } }, ago, paintEmptyStates, applyLastChoices, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead, cropDbg: { fitCrop, renderSel, applyCropZoom, pointerToNatural, state: cropState, dispScale }, photoSpace: () => photoUsage(), photoPrune: () => photoSpaceRefresh().then((u)=>photoPrune(u)).then(()=>photoSpaceRefresh()), showPhoto };
+  window.__app = { get build() { try { return String(window.__webBuild || (document.documentElement.getAttribute('data-build') || '')); } catch (e) { return ''; } }, ago, paintEmptyStates, applyLastChoices, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead, showAppliedChips, cropDbg: { fitCrop, renderSel, applyCropZoom, pointerToNatural, state: cropState, dispScale }, photoSpace: () => photoUsage(), photoPrune: () => photoSpaceRefresh().then((u)=>photoPrune(u)).then(()=>photoSpaceRefresh()), showPhoto };
 })();

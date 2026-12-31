@@ -3528,3 +3528,46 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
 .photoview .pvhead button{width:34px;height:34px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font-size:20px;line-height:1;cursor:pointer}
 .photoview img{flex:1 1 auto;min-height:0;width:100%;height:100%;object-fit:contain}
 .photoview img[hidden]{display:none !important}
+
+/* v10.667 (طلب مجدي ٢:٢١ — الديسكتوب): هيدر ٦٤px · كارت ٧٠٠px · main ١٣٣٨@24 · زرار إغلاق الإعدادات ٤٤×٤٤ */
+@media (min-width:1200px){
+  .topbar{min-height:64px !important;height:64px !important;max-height:64px !important;
+    padding:6px 22px !important;align-items:center !important;gap:10px !important}
+  .topbar .brand-text h1{font-size:16px !important;line-height:1.15 !important;margin:0 !important}
+  .topbar .brand-text p{font-size:11px !important;line-height:1.15 !important;margin:0 !important}
+  .topbar .logo{width:30px !important;height:30px !important;border-radius:9px !important}
+  main{max-width:1338px !important;padding-inline:24px !important}
+  .screen{max-width:700px !important}
+  #btnCloseSettings{width:44px !important;height:44px !important;min-width:44px !important;min-height:44px !important;
+    display:inline-flex !important;align-items:center !important;justify-content:center !important;padding:0 !important}
+}
+
+/* v10.668b (بلاغ مجدي ٢:٢٣ — تراكب): «تعلّم مقفول» كان شريط ١٢٣٦×٤٤ عند y=٦٢..١٠٦،
+   يعني بيطلع بره الهيدر (٦٤) ويركب على صف التابات. على الديسكتوب بقى شيب صغير جوه الهيدر. */
+@media (min-width:1200px){
+  .topbar #learnPill{flex:0 0 auto !important;width:auto !important;max-width:220px !important;min-width:0 !important;
+    height:28px !important;min-height:28px !important;max-height:28px !important;
+    padding:0 10px !important;font-size:11.5px !important;align-self:center !important;
+    margin:0 !important;order:-1 !important}
+  .topbar{overflow:visible !important}
+  /* مسافة أمان: مفيش حاجة في الهيدر تقرب من صف التابات */
+  .screen{margin-top:8px !important}
+}
+
+/* ===== v10.668 (بلاغ مجدي ٢:٤٩): #fieldChips كان ١٢٣٧px جوه ٣٤٣ — ٥ شرائح مخفية بلا إشارة.
+   الحل: لفّ في سطرين. سكرول أفقي مخفي أسوأ من مفيش شريط: بيوهم إن اللي باين هو كل حاجة. ===== */
+@media (max-width:480px){
+  #fieldChips{display:flex !important;flex-wrap:wrap !important;
+    overflow-x:visible !important;overflow-y:visible !important;max-height:none !important;
+    gap:3px !important;padding:2px 0 3px !important;
+    -webkit-mask-image:none !important;mask-image:none !important}
+  #fieldChips .fchip{flex:0 1 auto !important;white-space:nowrap !important;
+    font-size:9px !important;padding:1px 4px !important;min-height:20px !important;
+    max-width:100% !important;letter-spacing:0 !important;line-height:1.15 !important}
+}
+
+/* v10.668: زرار «تم» في شاشة القص — يقفلها بعد نجاح القراية من غير ما يمسح */
+.crop-done{width:100%;margin-top:6px;min-height:44px;border-radius:14px;border:1px solid rgba(61,220,132,.45);
+  background:rgba(61,220,132,.16);color:#9BE9B8;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer}
+.crop-done[hidden]{display:none !important}
+.crop-done:active{background:rgba(61,220,132,.28)}

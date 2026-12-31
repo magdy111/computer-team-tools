@@ -179,6 +179,21 @@
       try { await wrap((await store('readwrite')).clear()); } catch (e) {}
       if (cur) { cur.events = []; pending = true; await flush(); }
     },
+    /* كل أحداث الجلسة الحالية (من غير سقف) — للبعت الكامل REG-466 */
+    events: () => (cur ? cur.events.slice() : []),
+    /* كل الأحداث من كل الجلسات المحفوظة، مرتبة بالوقت */
+    async allEvents() {
+      if (pending) await flush();
+      let all = [];
+      try { all = ((await wrap((await store('readonly')).getAll())) || []).sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt))); } catch (e) {}
+      const out = [];
+      all.forEach((s) => (s.events || []).forEach((e) => out.push(e)));
+      if (cur) {
+        const have = new Set(all.map((s) => s.session));
+        if (!have.has(cur.session)) cur.events.forEach((e) => out.push(e));
+      }
+      return out;
+    },
     current: () => cur ? { session: cur.session, events: cur.events.length } : null,
     debug: { gzip: gzip, bytesOf: bytesOf, CAP_BYTES: CAP_BYTES }
   };

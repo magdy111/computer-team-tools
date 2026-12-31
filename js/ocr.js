@@ -297,6 +297,15 @@
   }
   function extractIds(lines) {
     const out = { imei1: '', imei2: '', serial: '', labeled: false };
+    /* v10.668: السطور اللي لافتتها SN/Serial — أي رقم فيها سيريال، وممنوع يتحوّل IMEI
+       حتى لو طوله ١٥ وشكله زي IMEI. ده اللي كان بيودّي سيريال Note 60 في خانة IMEI. */
+    const snLines = new Set();
+    try {
+      lines.forEach((L) => {
+        const t = String(L || '');
+        if (/(^|[^A-Z])(S\s*[\/1I|]\s*N|SN|SERIAL)\s*[:：.#\-]?/i.test(t) && !/IMEI/i.test(t)) snLines.add(t);
+      });
+    } catch (e) {}
     const joined = lines.join('\n');
     let flat = joined;
     // ضوضاء شائعة جوه الأرقام: < بدل 4 و | بدل 1 (بس لما تكون بين رقمين)
@@ -362,6 +371,16 @@
       else if (LAB2.test(after)) slot = 'imei1'; // الرقم اللي بعده IMEI2 يبقى الأول
       const pref = /^(35|86|49|01)/.test(v);
       if (!pref && !luhnOk(v)) continue;
+      /* v10.668: الرقم اللي على سطر لافتته SN/Serial سيريال — مش IMEI، مهما كان شكله */
+      try {
+        const lineStart = flat.lastIndexOf('\n', m.index) + 1;
+        const lineEnd = flat.indexOf('\n', m.index);
+        const lineTxt = flat.slice(lineStart, lineEnd < 0 ? flat.length : lineEnd);
+        if (snLines.has(lineTxt) && !/IMEI/i.test(lineTxt)) {
+          out.serialFromSnLine = lineTxt.slice(0, 60);
+          continue;
+        }
+      } catch (e) {}
       found.push({ v: v, slot: slot, luhn: luhnOk(v), idx: m.index });
     }
     /* v10.281: التعيين حسب موضع النص على الملصق — اللي جنبه «IMEI 1» ياخد خانة ١،
@@ -432,7 +451,11 @@
       if (out.ambiguous) out.pool = [out.ambiguous];
     }
 
-    const serialLine = /(?:\(\s*S\s*\)|S\s*\)|\(\s*5\s*\))?\s*(?:SERIAL|SERIA1|SER1AL|SER\s*NO|S\s*[\/1I|]\s*N|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:.,\-–]{0,3}\s*([A-Z0-9][A-Z0-9\-\/ ]{6,19})/i;
+    /* v10.668 (بلاغ الفرز ٣:٢٥ — ١٠ صور Note 60 سيريال فاضي): المفتاح كان بيدوّر على
+       «S/N» بس. بقى يقبل SN · S/N · Serial · Serial No · Serial Number · Serial# ·
+       والنقطتين العادية والصينية (：). والسيريال الرقمي بالكامل مسموح — التسمية تغلب
+       على شكل الرقم (رقم ١٥–١٦ تحت لافتة SN سيريال، مش IMEI). */
+    const serialLine = /(?:\bSERIAL\s*(?:NO|NUMBER|NUM)?\b|\bSER[I1]AL\b|\bSER\s*NO\b|S\s*[\/1I|]\s*N\b|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:：.,\-–]{0,3}\s*([A-Z0-9][A-Z0-9\-\/ ]{6,19})/i;
     const serialWord = /serial|s\s*[\/1I|]\s*n\b|\bsn\b/i;
     for (let i = 0; i < lines.length; i++) {
       const L = lines[i];
@@ -588,6 +611,23 @@
         if (small <= 24 && big >= 32) { ram = ram || String(small); storage = storage || String(big); }
       }
     }
+    /* v10.667 (REG-408): «4GB | 64GB» — توكنين مفصولين بـ| أو / أو - (علبة 004).
+       القاعدة: الأصغر رام والأكبر سعة لما السعة ≥ 32. */
+    let __srCombined = '';
+    if (!ram || !storage) {
+      const comb = /(\d{1,4})\s*(GB|TB)\s*[|/\-–]\s*(\d{1,4})\s*(GB|TB)/i.exec(up);
+      if (comb) {
+        let a = Number(comb[1]), b = Number(comb[3]);
+        if (/TB/i.test(comb[2])) a *= 1024;
+        if (/TB/i.test(comb[4])) b *= 1024;
+        const small = Math.min(a, b), big = Math.max(a, b);
+        if (small <= 24 && big >= 32) {
+          ram = ram || String(small);
+          storage = storage || String(big);
+          __srCombined = String(comb[0]).slice(0, 24);
+        }
+      }
+    }
     // 8GB 256GB (لما خط الـ| يتشال في القراءة)
     if (!ram || !storage) {
       const adj = /(\d{1,2})\s*GB\s+(\d{2,4})\s*GB\b/.exec(up) || /(\d{2,4})\s*GB\s+(\d{1,2})\s*GB\b/.exec(up);
@@ -683,6 +723,7 @@
     if (ram && storage && Number(ram) >= Number(storage)) { ram = ''; }
     if (storage) out.storage = storage;
     if (ram) out.ram = ram;
+    if (__srCombined) out.srCombined = { raw: __srCombined, ram: String(ram || ''), storage: String(storage || '') };
     /* v10.289: آيفون مالوش رام مطبوع، وأي رقم بارت AA###-##### مش موديل */
     try {
       if (/iphone|ipad|apple/i.test(String(out.name || '') + ' ' + String(raw || ''))) out.ram = '';
