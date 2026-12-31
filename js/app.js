@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.675';
+  const APP_VERSION = 'v10.677';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -5146,6 +5146,23 @@
           const was = String(d.imei1 || '').slice(-4) + '/' + String(d.imei2 || '').slice(-4);
           d.imei1 = String(fin.i1); d.imei2 = String(fin.i2);
           try { dlog('imei_slot_reconciled', { was: was, to: String(fin.i1).slice(-4) + '/' + String(fin.i2).slice(-4) }); } catch (e) {}
+        }
+      } else if (fin && (okL(fin.i1) || okL(fin.i2))) {
+        /* v10.677 (بلاغ مجدي ٦:٥٤ — ٠٠٣: القرار فيه 9101 والخانة فاضية): الحسم كان
+           بيتنفّذ بس لما الخانتين مكتملين، فقرار بخانة واحدة كان بيضيع في الكتابة.
+           القاعدة: أي قيمة محسومة وعدّت Luhn تتكتب في خانتها لو فاضية. */
+        const d = state.draft || (state.draft = {});
+        if (okL(fin.i1) && !String(d.imei1 || '').trim()) {
+          d.imei1 = String(fin.i1);
+          /* v10.677 (بلاغ ٧:٠٢ — ٠٠٣: القيمة اتقرت بثقة ٠.٤ فمااتكتبتش): القيمة اللي اتقرت
+             لازم تظهر في الخانة ومعلّمة «مش متأكد» (علامة الاستفهام في التصميم)، مش تختفي. */
+          try { markUnsure('imei1', 'weak_read'); } catch (e) {}
+          try { dlog('imei_slot_single', { slot: 1, v: String(fin.i1).slice(-4), unsure: 1 }); } catch (e) {}
+        }
+        if (okL(fin.i2) && !String(d.imei2 || '').trim() && String(d.imei1 || '') !== String(fin.i2)) {
+          d.imei2 = String(fin.i2);
+          try { markUnsure('imei2', 'weak_read'); } catch (e) {}
+          try { dlog('imei_slot_single', { slot: 2, v: String(fin.i2).slice(-4), unsure: 1 }); } catch (e) {}
         }
       }
     } catch (e) {}
@@ -11570,14 +11587,34 @@
       }
     } catch (e) {}
     try {
-      const raw = String(f.serial || '');
+      try { window.__imeiKnown = [f.imei1, f.imei2].filter(Boolean); } catch (e) {}
+      let raw = String(f.serial || '');
+      /* v10.677 (بلاغ ٦:٥٤): التصحيح النهائي للسيريال قبل أي قبول —
+         (أ) عمره ما يساوي IMEI، (ب) O/I في موضع رقمي بقوا 0/1 (٠٠٧ HDFO3GVVWJ6 → HDF03GVVJ6)،
+         (ج) الأرقام المقصوصة بتتمدّ من نفس النص لو فيه مقطع أطول. */
+      try {
+        const __lines = String(state.lastRawText || '').split(/\n+/);
+        /* v10.677b: التوكن الرقمي المقصوص — خد **أطول** مقطع ١١–١٦ رقم من سطور اللافتة،
+           مش بس اللي التوكن جزء منه (قراية ٠٢٣ طلعت 159857057300 والحقيقة 1538570573002594 —
+           فرق رقم واحد في النص، فالبحث بالاحتواء مابيلاقيهوش). */
+        if (/^\d{6,16}$/.test(raw) && raw.length < 16) {
+          let best = raw;
+          for (const ln of __lines) {
+            if (!SN_LBL.test(ln) && ln.indexOf(raw) < 0) continue;
+            (ln.replace(/[^0-9]/g, '').match(/\d{11,16}/g) || []).forEach((x) => { if (x.length > best.length) best = x; });
+          }
+          if (best !== raw) { try { dlog('serial_extend', { from: raw.slice(0, 12), to: best.slice(0, 20), len: best.length }); } catch (e) {} raw = best; }
+        }
+      } catch (e) {}
       if (raw) {
-        const s2 = normSerial(raw).replace(/(CHECKER|SERIAL|DATE|MODEL|COLOR|COLOUR|IMEI|EID|SKU|UPC|MADE|ASSEMBLED|FACTORY|NETWORK|EMAIL).*$/, '');
+        let s2 = normSerial(raw).replace(/(CHECKER|SERIAL|DATE|MODEL|COLOR|COLOUR|IMEI|EID|SKU|UPC|MADE|ASSEMBLED|FACTORY|NETWORK|EMAIL).*$/, '');
+        try { const __fx = serialFixOI(s2); if (__fx !== s2) { try { dlog('serial_oi_pos', { was: s2.slice(0, 20), to: __fx.slice(0, 20) }); } catch (e) {} s2 = __fx; } } catch (e) {}
+        if (serialIsImei(s2)) { try { dlog('serial_is_imei_reject', { v: s2.slice(0, 20) }); } catch (e) {} s2 = ''; }
         const ok = s2.length >= 8 && s2.length <= 16 && /[A-Z]/.test(s2) && /\d/.test(s2) && !/^\d+$/.test(s2);
         /* O/0 و I/1 أشهر خلط في القراءة — السيريال المطبوع G0Q3X3PHCV اتقرا GOQ3X3PHCV.
            ممنوع نصلّحه بالتخمين، بس لازم يتعلّم «مش متأكد». */
         if (ok && /[OI]/.test(s2) && /\d/.test(s2)) { f.serialUnsure = true; dlog('serial_ambiguous', { v: s2.slice(0, 16) }); }
-        if (!ok) { f.serialUnsure = true; dlog('serial_reject', { was: raw.slice(0, 24) }); }
+        if (!ok) { f.serialUnsure = true; dlog('serial_reject', { was: String(raw).slice(0, 24) }); }
         f.serial = ok ? s2 : '';
       }
     } catch (e) {}
@@ -11604,6 +11641,36 @@
      بطول ٨–١٦، مش من قيمة الـparser. لو مش توكن مستقل → السيريال يفضل فاضي.
      IMG_0045: الصورة الكاملة → `1624470626004504` (١٦) · القصّة → زبالة `AEANNNESXEE79MEE` */
   const SN_LBL = /(^|[^a-z])s\s*[\/\\'’`"]?\s*n([^a-z]|$)|serial(\s*(no\.?|number))?/i;
+  /* v10.677 (بلاغ ٦:٥٤): السيريال عمره ما يساوي IMEI — ٠٠٧ كان بياخد IMEI 2 كسيريال */
+  function serialIsImei(v) {
+    try {
+      const t = String(v || '').replace(/\D/g, '');
+      if (!t) return false;
+      const d = state.draft || {};
+      const extra = Array.isArray(window.__imeiKnown) ? window.__imeiKnown : [];
+      /* v10.678b: أي سيريال أول ١٠ أرقام منه جوه IMEI = ده IMEI مقصوص، مش سيريال */
+      return [d.imei1, d.imei2].concat(extra).some((x) => {
+        const im = String(x || '').replace(/\D/g, '');
+        if (!im) return false;
+        if (im === t) return true;
+        return t.length >= 8 && (im.indexOf(t.slice(0, 8)) >= 0 || t.indexOf(im.slice(0, 8)) >= 0);
+      });
+    } catch (e) { return false; }
+  }
+  /* v10.677: O/I في نص أبجدي — التحويل بس في الموضع اللي حواليه أرقام (مش استبدال شامل) */
+  function serialFixOI(v) {
+    const s = String(v || '');
+    let out = '';
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      const prev = s[i - 1] || '', next = s[i + 1] || '';
+      const nearDigit = /\d/.test(prev) || /\d/.test(next);
+      if ((c === 'O' || c === 'o') && nearDigit && /\d/.test(next)) out += '0';
+      else if ((c === 'I' || c === 'i' || c === 'l') && nearDigit && /\d/.test(next)) out += '1';
+      else out += c;
+    }
+    return out;
+  }
   function serialFromLines(lines) {
     const arr = Array.isArray(lines) ? lines : [];
     const cands = [];
@@ -11625,10 +11692,29 @@
           /* v10.670 (قرار مجدي ٤:٢٠): السيريال الرقمي البحت ١١–١٦ رقم — مش ٦.
              box-023 طلّع `159857057` (٩ أرقام) وده جزء من رقم أطول، مش سيريال.
              كل رفض بالطول بيتسجل عشان نعرف لو بنرمي سيريال حقيقي ونوسّع بالدليل. */
+          /* v10.677 (بلاغ ٦:٥٤ — ٠٢٣: `153857057` تسعة أرقام والحقيقة ١٦): التوكن كان
+             مقصوص عند القراية. قبل الرفض بالطول، بندوّر في نفس السطر على أطول مقطع أرقام
+             (من غير مسافات) اللي التوكن جزء منه. الطول نفسه لسه شرط. */
+          /* v10.678c (٠٢٣: ١٦ رقم مطبوعة على سطرين): بنجمع أرقام سطر اللافتة والسطر اللي بعده
+             وندوّر على مقطع ١١–١٦. الرقم المطبوع متقطع مش مقصوص. */
+          if (/^\d+$/.test(v) && v.length < 16) {
+            try {
+              const joined = String(src).replace(/[^0-9]/g, '') + String(arr[i + 1] || '').replace(/[^0-9]/g, '');
+              const m = joined.match(/\d{11,16}/g) || [];
+              const longer = m.filter((x) => x.length > v.length && (x.indexOf(v) >= 0 || v.indexOf(x.slice(0, 6)) === 0)).sort((a, b) => b.length - a.length)[0];
+              if (longer) { try { dlog('serial_extend', { from: v.slice(0, 12), to: longer.slice(0, 20), len: longer.length }); } catch (e) {} v = longer; }
+            } catch (e) {}
+          }
           if (/^\d+$/.test(v) && (v.length < 11 || v.length > 16)) {
             try { dlog('serial_len_reject', { v: v.slice(0, 24), len: v.length }); } catch (e) {}
             return;
           }
+          /* v10.677: تصحيح O/I الموضعي للأرقام المخلوطة (n2: ROKL9SO5XY3L → R9KL905XY3L) */
+          if (/[OoIi]/.test(v)) {
+            const fixed = serialFixOI(v);
+            if (fixed !== v) { try { dlog('serial_oi_pos', { was: v.slice(0, 20), to: fixed.slice(0, 20) }); } catch (e) {} v = fixed; }
+          }
+          if (serialIsImei(v)) { try { dlog('serial_is_imei_reject', { v: v.slice(0, 20) }); } catch (e) {} return; }
           if (v.length >= 8 && v.length <= 16 && serialOkShape(v)) cands.push(v);
         });
       });
@@ -11671,6 +11757,50 @@
   }
 
 
+
+  /* ---------- v10.678 (أمر مجدي ٧:٢٢): رأي تاني للسيريال من نفس السطر بدقة أعلى ----------
+     القراية الأولى بتلزق/تغلط حرف في سطر الـSN (٠٠٧: W بدل V). بدل تخمين الحروف:
+     بنلاقي الشريط اللي فيه سطر الـSN، نعيد قراءته بدقة ٣x، ونقارن. الاتفاق = ثقة،
+     والاختلاف = القيمة الأدق (الأعلى دقة) مع تعليم «مش متأكد»، والدليل في اللوج. */
+  async function snSecondOpinion(still, current) {
+    try {
+      const src = still && still.src, W = Number(still && still.w) || 0, H = Number(still && still.h) || 0;
+      if (!src || !W || !H || !window.OCR || !window.OCR.recognize) return '';
+      const cur = String(current || '').toUpperCase();
+      const probe = cur.slice(0, 5);
+      const t0 = Date.now();
+      const strips = [];
+      const N = 8, sh = Math.max(24, Math.round((H / N) * 1.6)), step = Math.max(1, Math.round((H - sh) / (N - 1)));
+      for (let i = 0; i < N; i++) { const y0 = i * step; if (y0 + sh > H) break; strips.push({ y0, h: sh }); }
+      let hit = -1, hitText = '';
+      for (const st2 of strips) {
+        if (Date.now() - t0 > 5000) break;
+        try {
+          const cv = cropCanvas(src, 0, st2.y0, W, st2.h, Math.min(2.5, Math.max(1, 1500 / Math.max(1, W))));
+          const o = await Promise.race([window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: 1500 }).catch(() => null), new Promise((r) => setTimeout(() => r(null), 3000))]);
+          const txt = String((o && o.text) || '');
+          const up = txt.toUpperCase();
+          if (SN_LBL.test(txt)) { hit = st2.y0; hitText = txt; break; }
+        } catch (e) {}
+      }
+      if (hit < 0) { try { dlog('serial_second', { why: 'no_line', cur: cur.slice(0, 12) }); } catch (e) {} return ''; }
+      /* إعادة قراءة الشريط بدقة ٣x */
+      const cv2 = cropCanvas(src, 0, Math.max(0, hit - Math.round(sh * 0.2)), W, Math.min(H - hit, Math.round(sh * 1.1)), Math.min(3, Math.max(1.5, 2400 / Math.max(1, W))));
+      const o2 = await Promise.race([window.OCR.recognize(cv2, null, { rotations: false, confirm: false, target: 2400 }).catch(() => null), new Promise((r) => setTimeout(() => r(null), 3500))]);
+      const t2 = String((o2 && o2.text) || '');
+      const pick = serialFromLines(t2.split(/\n+/)) || '';
+      const apple = (function () { try { return String((state.draft || {}).brandProfile || '') === 'apple' || /apple/i.test(String((state.draft || {}).name || '')); } catch (e) { return false; } })();
+      /* أبجدية آبل: مفيش O ولا I في سيريالاتها — O هنا مقروءة 0 بالضرورة */
+      let fixed = String(pick || '').toUpperCase();
+      if (apple) fixed = fixed.replace(/O/g, '0').replace(/I/g, '1');
+      try { dlog('serial_second', { cur: cur.slice(0, 16), pick: fixed.slice(0, 16), same: !!fixed && fixed === cur, ms: Date.now() - t0, apple: apple ? 1 : 0 }); } catch (e) {}
+      if (!fixed) return '';
+      if (fixed === cur) { try { delete state.unsure.serial; } catch (e) {} return fixed; }   /* اتفاق ⇒ ثقة */
+      /* اختلاف: القيمة الجديدة من قراءة أدق — تتكتب معلّمة */
+      try { state.unsure = state.unsure || {}; state.unsure.serial = true; } catch (e) {}
+      return fixed;
+    } catch (e) { return ''; }
+  }
   /* ---------- v10.675g (أمر مجدي ٦:٠٥): قراية شريطية مرساة ----------
      لما الخانة تكون فاضية والتانية معروفة، الخط التاني على نفس الملصق (فوقه أو تحته)
      بيتقرا بشريط أفقي ضيق جوه صندوق الملصق — مش بتوسيع الصورة كلها. الشريط بيمشي على
@@ -11680,8 +11810,12 @@
       const d = state.draft || {};
       const have1 = String(d.imei1 || '').replace(/\D/g, '');
       const have2 = String(d.imei2 || '').replace(/\D/g, '');
-      if ((have1 && have2) || (!have1 && !have2)) return false;
-      const known = have1 || have2;
+      if (have1 && have2) return false;
+      /* v10.676 (بلاغ ٦:٢٧): لما القراية تفشل تمامًا (engine_timeout) مفيش رقم معروف
+         نرسي عليه. في الحالة دي بنعمل مسحة سريعة: أول رقمين ١٥ خانة بيعدّوا Luhn
+         على الشرائط → IMEI 1 وIMEI 2 بالترتيب. بسقف ٤ ثواني، ومفيش أي كتابة لو مالقيش. */
+      const rescue = !have1 && !have2;
+      const known = have1 || have2 || '\u0000';
       const W = Number(still && still.w) || 0, H = Number(still && still.h) || 0;
       const src = still && still.src;
       if (!src || !W || !H) return false;
@@ -11689,6 +11823,12 @@
          ظهر العلبة (نص تسويقي فرنسي/عربي)، مش الاستيكر. فالمرساة بقت **مكان الرقم
          المعروف نفسه**: بنمشي شرائط أفقية بعرض الصورة، نلاقي الشريط اللي فيه الرقم
          المعروف (أو كلمة IMEI)، وبعدها نقرا الشريط اللي فوقه وتحته بدقة أعلى. */
+      /* v10.676 (بلاغ ٦:٢٧ — engine_timeout على جهاز حقيقي): الحلقة دي كانت بتقدر تعدّي
+         سقف القراية كلها. السقف بقى ٤ ثواني للحلقة كلها + ٣.٥ ثانية لأي نداء محرك،
+         ومش بتشتغل أصلًا لو القراية الأساسية خدت وقتها. */
+      const __bt0 = Date.now();
+      const __bLimit = Number(arguments[1] && arguments[1].limit) || 4000;
+      const __ocrCap = (pr, ms) => Promise.race([pr.catch(() => null), new Promise((r) => setTimeout(() => r(null), ms))]);
       const cands = [];
       const SW = 8;                       /* ٨ شرائط متداخلة تغطي الصورة */
       const sh = Math.max(24, Math.round((H / SW) * 1.5));
@@ -11697,12 +11837,14 @@
       const strips = [];
       for (let i = 0; i < SW; i++) { const y0 = i * stepY; if (y0 + sh > H) break; strips.push({ tag: 's' + i, y0, h: sh }); }
       for (const st2 of strips) {
+        if (Date.now() - __bt0 > __bLimit) { try { dlog('imei_band_budget', { stage: 'scan', ms: Date.now() - __bt0 }); } catch (e) {} break; }
         try {
           const cv = cropCanvas(src, 0, st2.y0, W, st2.h, Math.min(3, Math.max(1, 1500 / Math.max(1, W))));
-          const o = await window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: 1500 });
+          const o = await __ocrCap(window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: 1500 }), 3500);
+          if (!o) { try { dlog('imei_band_skip', { tag: st2.tag, why: 'ocr_timeout' }); } catch (e) {} continue; }
           const txt = String((o && o.text) || '');
           const dig = (txt.match(/\d[\d\s]{12,22}\d/g) || []).map((g) => g.replace(/\s+/g, ''));
-          const seen = dig.indexOf(known) >= 0 || new RegExp(known.slice(0, 10)).test(txt.replace(/\s+/g, ''));
+          const seen = rescue ? (dig.length > 0) : (dig.indexOf(known) >= 0 || new RegExp(known.slice(0, 10)).test(txt.replace(/\s+/g, '')));
           try { dlog('imei_band_scan', { tag: st2.tag, y: st2.y0, len: txt.length, n: dig.length, known: seen ? 'yes' : '' }); } catch (e) {}
           dig.forEach((v) => { if (v.length === 15 && luhn(v) && v !== known && cands.indexOf(v) < 0) cands.push(v); });
           if (seen) { hitIdx = st2.y0; break; }
@@ -11712,10 +11854,12 @@
       /* لو لقينا مكان الرقم المعروف: نقرا اللي فوقه وتحته بدقة أعلى */
       if (hitIdx >= 0 && cands.length !== 1) {
         for (const dyy of [-sh, sh, -Math.round(sh / 2), Math.round(sh / 2)]) {
+          if (Date.now() - __bt0 > __bLimit) { try { dlog('imei_band_budget', { stage: 'near', ms: Date.now() - __bt0 }); } catch (e) {} break; }
           const y0 = Math.max(0, Math.min(H - 24, hitIdx + dyy));
           try {
             const cv = cropCanvas(src, 0, y0, W, Math.max(24, Math.round(sh * 0.7)), Math.min(3, Math.max(1.2, 2000 / Math.max(1, W))));
-            const o = await window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: 2000 });
+            const o = await __ocrCap(window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: 2000 }), 3500);
+            if (!o) continue;
             const txt = String((o && o.text) || '');
             const found = [];
             (txt.match(/\d[\d\s]{12,22}\d/g) || []).forEach((g) => { const v = g.replace(/\s+/g, ''); if (v.length === 15 && luhn(v) && v !== known && found.indexOf(v) < 0) found.push(v); });
@@ -11724,6 +11868,14 @@
             if (cands.length > 1) break;
           } catch (e) {}
         }
+      }
+      if (rescue) {
+        if (cands.length < 2) { try { dlog('imei_band_done', { cands: cands.length, assigned: '', rescue: 1 }); } catch (e) {} return false; }
+        setDraftField('imei1', cands[0]); setDraftField('imei2', cands[1]);
+        state.imeiSlotFinal = { i1: cands[0], i2: cands[1], mode: 'ordered' };
+        try { refreshFields(); } catch (e) {}
+        try { dlog('imei_band_rescue', { i1: String(cands[0]).slice(-4), i2: String(cands[1]).slice(-4), ms: Date.now() - __bt0 }); } catch (e) {}
+        return true;
       }
       if (cands.length !== 1) { try { dlog('imei_band_done', { cands: cands.length, assigned: '' }); } catch (e) {} return false; }
       const v = cands[0];
@@ -11748,13 +11900,20 @@
     return false;
   }
   async function purgeOldCaches() {
+    /* v10.676 (بلاغ ٦:٣٣ — sw.js load failed): الدالة دي كانت بتمسح **الكاش الشغال نفسه**
+       قبل الـreload، فالصفحة تطلب sw.js/ملفات مش موجودة في الكاش → «load failed» ومفيش
+       تحديث موجّه. وsw.js أصلًا بيمسح القديم في activate. القاعدة: مانلمسش كاش شغال. */
     try {
+      const av = await fetchT('app-version.json?t=' + Date.now(), { cache: 'no-store' }, 3000).then((r) => (r && r.ok ? r.json() : null)).catch(() => null);
+      const keep = 'imei-log-' + String((av && av.cache) || '').replace(/^imei-log-/, '');
       const keys = await caches.keys();
       for (const k of keys) {
-        /* محرك الـOCR (imei-engine-v1) بيتساب — مسحه معناه ٨ ميجا تنزيل على باقة محدودة */
-        if (/^imei-engine/.test(k)) continue;
+        if (/^imei-engine/.test(k)) continue;      /* محرك الـOCR: ٨ ميجا على باقة محدودة */
+        if (keep && k === keep) continue;          /* الكاش الشغال عمره ما يتمسح */
+        if (/^imei-log-/.test(k)) continue;        /* نسخ التطبيق بيديرها sw.js في activate */
         try { await caches.delete(k); } catch (e) {}
       }
+      try { dlog('purge_keep', { keep: keep, n: keys.length }); } catch (e) {}
     } catch (e) {}
   }
   async function convergeBuild(force) {
@@ -12664,13 +12823,23 @@
           why: (sf ? sf.why : '') + (sp ? '/' + sp.why : ''), full: sf ? sf.ms : 0, wide: sp ? sp.ms : 0 };
       }
     } catch (e) {}
+    /* v10.678: رأي تاني للسيريال — لما القيمة فيها حرف ملتبس أو الرقم مقصوص */
+    try {
+      const __sn = String((out.fields || {}).serial || '');
+      const __confusable = /[WVOISB]/.test(__sn) || (__sn.length >= 6 && __sn.length <= 12);
+      if (__confusable || !__sn) {
+        try { window.__imeiKnown = [out.fields.imei1, out.fields.imei2].filter(Boolean); } catch (e) {}
+        const __sn2 = await snSecondOpinion(still, __sn);
+        if (__sn2) { out.fields.serial = __sn2; out.fields.serialFromSn = true; try { markMeta('serial', null, 'image', 'serial_second'); } catch (e) {} }
+      }
+    } catch (e) {}
     /* v10.675g: خانة IMEI فاضية والتانية معروفة → شريط مرساة على صندوق الملصق */
     try {
       const __f = out.fields || {};
       if ((!__f.imei1 && __f.imei2) || (__f.imei1 && !__f.imei2)) {
         const __before = { i1: __f.imei1 || '', i2: __f.imei2 || '' };
         try { state.draft = state.draft || {}; if (!state.draft.imei1 && __f.imei1) state.draft.imei1 = __f.imei1; if (!state.draft.imei2 && __f.imei2) state.draft.imei2 = __f.imei2; } catch (e) {}
-        const __got = await imeiBandFill(still);
+        const __got = await imeiBandFill(still, { limit: 4000 });
         if (__got) {
           const dd = state.draft || {};
           if (!__before.i1 && dd.imei1) { __f.imei1 = dd.imei1; __f.imei2 = __f.imei2 || dd.imei2; }
@@ -13680,6 +13849,14 @@
           }
         }
       } catch (e) {}
+      /* v10.676: لو القراية خلصت ومفيش أي IMEI (engine_timeout) — مسحة إنقاذ واحدة بسقف ٤ ثواني */
+      try {
+        const __d1 = state.draft || {};
+        if (!state.__bandDone && !String(__d1.imei1 || '') && !String(__d1.imei2 || '')) {
+          state.__bandDone = true;
+          try { await imeiBandFill({ src: (typeof im !== 'undefined' ? im : null), w: nw, h: nh }, { limit: 4000 }); } catch (e) {}
+        }
+      } catch (e) {}
       /* v10.675e: الحقول اللي القراية نفسها وصلت لها ممنوع تضيع في نهاية المسار */
       try {
         const sn = state.__readSnap || null;
@@ -14684,7 +14861,18 @@
         else if (!(codes && codes.length) && !timedOut) toast(T('cropNoReadWhole'), true);
         /* v10.675k: نفس الشريط المرساة على مسار «الصورة كاملة» كمان — ٠٠٣ كان بيرجع
            IMEI 1 فاضي على المسار ده (التسجيل في analyzeStill بس كان ناقص). */
-        try { const __dd0 = state.draft || {}; if (!String(__dd0.imei1 || '') || !String(__dd0.imei2 || '')) { await imeiBandFill({ src: im, w: nw, h: nh }); } } catch (e) {}
+        /* v10.676: الشريط بيمشي بس لو فاضل وقت في ميزانية القراية (١٥ ثانية)، وبسقف ٤ ثواني */
+        try {
+          const __dd0 = state.draft || {};
+          /* v10.676: الميزانية على ٢٤ ثانية — القراية الكاملة على الصور الصعبة بتوصل ١٩ ثانية،
+             وكانت الميزانية ١٥ فالشريط ماكانش بيشتغل خالص على ٠٠٣ */
+          const __left = Math.max(0, 24000 - (Date.now() - __t0));
+          const __empty = !String(__dd0.imei1 || '') && !String(__dd0.imei2 || '');
+          if ((!String(__dd0.imei1 || '') || !String(__dd0.imei2 || '')) && (__left > 1500 || __empty)) {
+            state.__bandDone = true;
+            await imeiBandFill({ src: im, w: nw, h: nh }, { limit: __empty ? 4000 : Math.min(4000, __left) });
+          } else if (__left <= 1500) { try { dlog('imei_band_skip', { why: 'read_budget', left: __left }); } catch (e) {} }
+        } catch (e) {}
         /* v10.675e: لقطة للحقول اللي القراية وصلت لها — عشان نعرف نرجّعها لو أي مسار
            لاحق (fail / restore / إعادة قراية) مسحها. ٠٠٣ و٠٠٧ بيرجعوا فاضيين بعد قراية ناجحة. */
         try { state.__readSnap = Object.assign({}, state.draft || {}); dlog('read_snap', { keys: Object.keys(state.__readSnap).filter((k) => String(state.__readSnap[k] || '').trim()).join(',') }); } catch (e) {}
@@ -16402,7 +16590,9 @@
 
   async function teamMembers() {
     const cfg = syncCfg();
+    if (!pollGate('/team/members', 60000)) { try { return membersCache(); } catch (e) { return []; } }
     const res = await fetch(SYNC_BASE + '/team/members', { headers: authHeaders() });
+    noteRate(res, '/team/members');
     if (!res.ok) { const e = new Error(String(res.status)); e.status = res.status; throw e; }
     const data = await res.json();
     return Array.isArray(data) ? data : (data.members || []);
@@ -17486,6 +17676,7 @@
     if (localStorage.getItem('dl.deviceToken')) headers['x-member-token'] = deviceToken();
     headers['x-device-id'] = cfg.deviceId;
     if (body) headers['content-type'] = 'application/json';
+    if (!body && !pollGate('admin:' + path, 120000)) return {};   /* v10.676: مسارات الإدارة GET كل دقيقتين بالكتير */
     const res = await fetch(SYNC_BASE + path, {
       method: body ? 'POST' : 'GET',
       headers: headers,
@@ -17493,6 +17684,7 @@
     });
     let data = null;
     try { data = await res.json(); } catch (e) {}
+    noteRate(res, path);
     if (!res.ok) {
       const err = new Error((data && data.error) || String(res.status));
       err.status = res.status;
@@ -19212,7 +19404,9 @@
     if (reqTimer) clearInterval(reqTimer);
     if (!canAdmin()) return;
     const onTeam = !$('#screen-team').hidden;
-    reqTimer = setInterval(() => { if (!document.hidden) loadRequests(true); }, onTeam ? 30000 : 300000);
+    /* v10.676 (بلاغ ٦:٤١): ٣٠ ثانية على تاب التيم كانت بتضرب ١٢٠ نداء في الساعة لكل جهاز
+       وبتقفل السيرفر. بقت دقيقتين، وممنوعة أثناء التصوير. */
+    reqTimer = setInterval(() => { if (document.hidden) return; if (typeof captureBusyNow === 'function' && captureBusyNow()) return; if (rateLimitedNow()) return; loadRequests(true); }, onTeam ? 120000 : 300000);
   }
 
   function empMatch(req) {
@@ -20538,9 +20732,38 @@
     });
   }
 
+
+  /* ---------- v10.676 (بلاغ مجدي ٦:٤١): بوّابة نداءات القراءة ----------
+     /requests/mine و /admin/branch/invite و /team/members كانوا بيتندهوا ~١٩٠ مرة في
+     الجلسة (٢٥ مرة في ١٠ ثواني على كل مسار → 429 → انتظار ٣٥ ثانية → من الأول).
+     القاعدة: نداء واحد للفتح، وبعدها بس عند تحديث صريح أو رجوع للتاب. ممنوع أي نداء
+     أثناء التصوير، وممنوع أي محاولة أثناء ٤٢٩. */
+  const __getGate = new Map();
+  function pollGate(path, minMs) {
+    try {
+      if (typeof captureBusyNow === 'function' && captureBusyNow()) { try { dlog('poll_skip_capture', { p: String(path).slice(0, 40) }); } catch (e) {} return false; }
+      if (rateLimitedNow()) { try { dlog('poll_skip_rate', { p: String(path).slice(0, 40), wait: Math.max(0, Math.round((rateUntil - Date.now()) / 1000)) }); } catch (e) {} return false; }
+      const now = Date.now();
+      const last = __getGate.get(path) || 0;
+      if (now - last < minMs) { try { dlog('poll_gate_skip', { p: String(path).slice(0, 40), ms: now - last }); } catch (e) {} return false; }
+      __getGate.set(path, now);
+      return true;
+    } catch (e) { return true; }
+  }
+  function noteRate(res, path) {
+    try {
+      if (!res || res.status !== 429) return;
+      const ra = Number(res.headers && res.headers.get ? res.headers.get('retry-after') : 0) || 0;
+      const wait = Math.max(30000, ra * 1000);
+      rateUntil = Date.now() + wait;
+      try { dlog('rate_429_honoured', { p: String(path).slice(0, 40), wait: Math.round(wait / 1000) }); } catch (e) {}
+    } catch (e) {}
+  }
   async function reqCall(path, body) {
+    if (!body && !pollGate(path, 60000)) return {};      /* v10.676: نداء واحد في الدقيقة بالكتير */
     const headers = authHeaders(body ? { 'content-type': 'application/json' } : {});
     const res = await withTimeout(fetch(SYNC_BASE + path, { method: body ? 'POST' : 'GET', headers: headers, body: body ? JSON.stringify(body) : undefined }), 15000, 'req');
+    noteRate(res, path);
     let d = null;
     try { d = await withTimeout(res.json(), 5000, 'reqjson'); } catch (e) { d = null; }
     if (res.status === 404 && d && d.error === 'not_found') { const e = new Error('not_enabled'); e.code = 'not_enabled'; throw e; }
