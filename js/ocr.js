@@ -115,9 +115,16 @@
   }
 
   function preprocess(canvas, maxTarget) {
-    const cap = maxTarget || 2600;
-    const target = Math.min(cap, Math.max(1400, canvas.width * 2));
-    const scale = Math.min(4, Math.max(1, target / canvas.width));
+    /* v10.731 (مواصفة مجدي ٨:٢٣م): هدف الصورة قبل المحرك — أصغر ضلع ١٥٠٠ بكسل، وممنوع
+       تصغير (قرار ٢٥ ديسمبر). قبل كده المقاس كان محسوب من العرض لوحده، فقصّة ٦٠٠×٢٠٠
+       كانت بتدخل المحرك على ٤٦٦ بكسل ارتفاع. */
+    const cap = maxTarget || 3400;
+    const shortSide = Math.min(canvas.width, canvas.height) || 1;
+    const longSide = Math.max(canvas.width, canvas.height) || 1;
+    const byShort = 1500 / shortSide;
+    const byLong = cap / longSide;
+    const scale = Math.max(1, Math.min(4, Math.min(byShort, byLong) < 1 ? 1 : Math.min(byShort, byLong)));
+    const target = Math.round(canvas.width * scale);
     const work = document.createElement('canvas');
     work.width = Math.round(canvas.width * scale);
     work.height = Math.round(canvas.height * scale);
@@ -138,6 +145,13 @@
       rc.drawImage(work, -work.width / 2, -work.height / 2);
       return { canvas: rot, skew: skew };
     }
+    try {
+      window.OCR.lastPre = {
+        src: [canvas.width, canvas.height], out: [work.width, work.height],
+        scale: +scale.toFixed(2), skew: +Number(skew || 0).toFixed(2),
+        short: Math.min(work.width, work.height), downscaled: scale < 1
+      };
+    } catch (e) {}
     return { canvas: work, skew: skew };
   }
 
@@ -1183,7 +1197,9 @@
     lines.forEach((L, i) => {
       const t = String(L.text || '');
       const isImei = /IME|MEID|WME/i.test(t) || /(\d[\d\s]{12,20}\d)/.test(t);
-      const isSerial = /SERIAL|SERIA1|SER1AL|S\s*[\/1I|]\s*N|\bSN\b/i.test(t);
+      /* v10.731g (بلاغ n4 — serial_band anchored:false): نفس مشكلة المرساة في app.js —
+         الـOCR بيرجّع «TSN» مدموجة، والـ`\b` قبل S مش بيتحقق. بقت تقبل T قبلها. */
+      const isSerial = /SERIAL|SERIA1|SER1AL|t?\s*S\s*[\/1I|]\s*N|\bSN\b/i.test(t);
       if (!isImei && !isSerial) return;
       pick.push({ L: L, kind: isImei ? 'imei' : 'serial', i: i });
     });

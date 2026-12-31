@@ -1398,6 +1398,36 @@
     }).finally(() => clearTimeout(to));
   }
 
+  /* v10.731 (اعتماد مجدي ٨:٣٦م): مسارات /log كانت بتستخدم fetch خام (بلا مهلة ولا إلغاء)
+     وبتبعت أجسام بلا سقف، فالسيرفر يرد ٤١٣/٤٠٠ بعد ٣٥ ثانية تعلّق. من هنا: كل مسار بيمر
+     على fetchT بمهلة، وأي جسم فوق ٤٨ كيلو بيتقسم دفعات بدل ما يترفض بحجمه. */
+  const LOG_MAX_BYTES = 48 * 1024;
+  function logBytes(o) { try { return new Blob([JSON.stringify(o)]).size; } catch (e) { return 0; } }
+  async function logPost(url, headers, body, ms, extra) {
+    const cap = LOG_MAX_BYTES;
+    const size = logBytes(body);
+    if (size <= cap) return fetchT(url, { method: 'POST', headers: headers, body: JSON.stringify(body) }, ms || 15000);
+    /* تقسيم: الحقول الكبيرة (events) بتتقسم دفعات، وكل دفعة تحت السقف */
+    const arrKey = (body && Array.isArray(body.events) && body.events.length) ? 'events' : null;
+    if (!arrKey) {
+      try { dlog('log_too_big_dropped', { size: size }); } catch (e) {}
+      return null;
+    }
+    const ev = body.events;
+    let lo = 1, hi = ev.length, best = 1;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; const t = Object.assign({}, body, { events: ev.slice(0, mid), part: 1 }); if (logBytes(t) <= cap) { best = mid; lo = mid + 1; } else hi = mid - 1; }
+    const chunks = [];
+    for (let i = 0; i < ev.length; i += best) chunks.push(ev.slice(i, i + best));
+    let last = null;
+    for (let i = 0; i < chunks.length; i++) {
+      const t = Object.assign({}, body, { events: chunks[i], part: i + 1, parts: chunks.length });
+      last = await fetchT(url, { method: 'POST', headers: headers, body: JSON.stringify(t) }, ms || 15000);
+      if (!last || !last.ok) break;
+    }
+    try { dlog('log_split', { size: size, parts: chunks.length, per: best }); } catch (e) {}
+    return last;
+  }
+
   /* ---------- قاعدة TAC: أول ٨ أرقام من الـIMEI → الموديل ---------- */
   const TAC_URL = 'tac/tac.json';
   const TAC_KEY = 'dl.tac';
@@ -5238,10 +5268,29 @@
     /* v10.645: أي قيمة IMEI اتقرت وعدّت Luhn وضاعت من الدرافت بترجع هنا — الحقل مش بيفضل
        فاضي والتطبيق عارف الرقم. بتتنفّذ في كل رسم فمش معتمدة على مسار واحد. */
     try {
+      if (Number(state.imeiSeenGen || 0) !== Number(state.readGen || 0)) throw 0;
       const seen = (state.imeiSeenRun || []).map((v) => String(v || '').replace(/\D/g, '')).filter((v) => v.length === 15 && luhn(v));
       const d = state.draft || (state.draft = {});
-      if (seen.length && !d.imei1) { d.imei1 = seen[0]; try { const el = $('#fImei1'); if (el) el.value = seen[0]; } catch (e) {} try { dlog('imei_recovered', { slot: 1, tail: seen[0].slice(-4) }); } catch (e) {} }
-      if (seen.length > 1 && !d.imei2 && seen[1] !== d.imei1) { d.imei2 = seen[1]; try { const el = $('#fImei2'); if (el) el.value = seen[1]; } catch (e) {} try { dlog('imei_recovered', { slot: 2, tail: seen[1].slice(-4) }); } catch (e) {} }
+      /* v10.731h (بلاغ مجدي ٨:٤٣م — علبة بـ٣ IMEI): الاسترجاع كان بياخد seen[0] وseen[1]
+         بس، فالتالت عمره ما بيتسجل. بقى حلقة على كل اللي اتلقى بترتيبه في النص، والزيادة
+         عن الخانتين بتتحفظ في state.imeiExtra مع حدث بدل ما تختفي في السكوت. */
+      const slots = ['imei1', 'imei2'];
+      const extra = [];
+      seen.forEach((v, i) => {
+        if (i < slots.length) {
+          const k = slots[i];
+          if (!d[k] && v !== d[slots[0]] && v !== d[slots[1]]) {
+            d[k] = v;
+            try { const el = $(k === 'imei1' ? '#fImei1' : '#fImei2'); if (el) el.value = v; } catch (e) {}
+            try { dlog('imei_recovered', { slot: i + 1, tail: v.slice(-4) }); } catch (e) {}
+          }
+        } else { extra.push(v); }
+      });
+      if (extra.length) {
+        try { state.imeiExtra = extra; } catch (e) {}
+        try { dlog('imei_recovered_overflow', { n: extra.length, slot: slots.length + 1, slots: extra.map((v, i) => (slots.length + i + 1)).join(','), tails: extra.map((v) => v.slice(-4)).join(',') }); } catch (e) {}
+        try { markUnsure('imei2', 'imei_more_than_two'); } catch (e) {}
+      }
     } catch (e) {}
     try { fcMarks(); } catch (e) {}
     /* v10.301: الكود من الكتالوج لو القراءة ما جابتش كود — الكتالوج ممكن يوصل بعد القراءة،
@@ -5264,7 +5313,15 @@
             return __n && mn && mn !== __n && mn.indexOf(__n) === 0;
           });
         } catch (e) {}
-        if (__ext.length) {
+        if (__ext.length === 1 && uniq.length === 1) {
+          /* v10.731f (قرار مجدي ٨:٤٣م): الاسم المقصوص **ممنوع يملأ الخانة** — علامة «مش متأكد»
+             جوّه خانة مليانة بتتقرا كقيمة (وده اللي بياخد X6885 بدل X6886 على «Hot 60 Pro»).
+             الخانة تفضل فاضية ومعلّمة، والمرشّح بيتحفظ للتلميح تحت الخانة. */
+          state.unsure = state.unsure || {};
+          state.unsure.code = true;
+          state.codeCands = [{ code: uniq[0], model: String((__ext[0] || {}).name || '').slice(0, 24) }];
+          try { dlog('code_prefix_candidate', { name: String(dd.name).slice(0, 18), code: String(uniq[0]).slice(0, 14), ex: String((__ext[0] || {}).name || '').slice(0, 18) }); } catch (e) {}
+        } else if (__ext.length) {
           try { dlog('code_from_catalog_skipped', { name: String(dd.name).slice(0, 18), why: 'name_truncated', ext: __ext.length, ex: String((__ext[0] || {}).name || '').slice(0, 18) }); } catch (e) {}
         } else if (uniq.length === 1) {
           dd.code = uniq[0];
@@ -5830,6 +5887,7 @@
         /* v10.645: قائمة القراية الواحدة — beginNewRead بتصفّر imeiSeen في نص التشغيل،
            فالتصويت كان بيلاقيها فاضية والـIMEI يضيع. القائمة دي بتتصفّر مع القراية بس. */
         state.imeiSeenRun = state.imeiSeenRun || [];
+        state.imeiSeenGen = Number(state.readGen) || 0;
         if (state.imeiSeenRun.indexOf(c.v) < 0) state.imeiSeenRun.push(c.v);
         dlog('imei_slot', { slot: state.imeiSeen.indexOf(c.v) + 1, src: state.imeiSeen.indexOf(c.v) === 0 ? 'label_a' : 'label_b', raw: String(c.v).slice(-4), luhn: (function(){ try { return luhn(String(c.v)); } catch (e) { return null; } })() });
         /* v10.673 (أمر مجدي ٤:٤٠): قرار الخانة من الملصق نهائي — أول رقم = IMEI 1،
@@ -5892,6 +5950,8 @@
       else if (c.v !== d.imei1 && c.v !== d.imei2) { return; }
     } else if (c.kind === 'code') {
       if (/^\d+$/.test(c.v)) return;
+      /* v10.731j: `D/N: OYN14` مش كود موديل — الكود الصح X6886 في بلوك تاني على نفس الملصق */
+      if (isDistribNumber(c.v)) { try { dlog('code_dn_rejected', { v: String(c.v).slice(0, 12) }); } catch (e) {} return; }
       const isSerial = looksLikeSerial(c.v) && !looksLikeModel(c.v);
       const isModel = looksLikeModel(c.v);
       if (isSerial) {
@@ -6425,6 +6485,34 @@
      صورة تانية أو صوّر من جديد وهو لسه شغال). ده بيمسك المسارات اللي مفيهاش
      حارس محلي، زي مسار القص وapplyKnowledge. */
   let __readGuard = null;
+  /* v10.731 (إصلاح القراية التانية): المحرك واحد مشترك ومفيهوش إلغاء، فأي شغل من قراية
+     قديمة كان بيفضل في طابور tesseract ويمنع القراية الجديدة لحد ما السقف يضرب (engine_hang).
+     البوابة دي هي الإلغاء: نداء OCR من قراية اتجاوزت (readGen اتغيّر) أو عدّت ميزانيتها
+     بيرجع فورًا بدل ما ياخد دور في الطابور. */
+  function ocrGateInstall() {
+    try {
+      const O = window.OCR;
+      if (!O || typeof O.recognize !== 'function' || O.__gated) return;
+      const orig = O.recognize.bind(O);
+      O.recognize = function (cv, prog, opts) {
+        try {
+          const g = __readGuard;
+          if (g && (Number(state.readGen) || 0) !== g.gen) {
+            try { dlog('ocr_call_dropped', { at: g.at, gen: g.gen, now: Number(state.readGen) || 0 }); } catch (e) {}
+            return Promise.resolve(null);
+          }
+          const ab = Number(state.scanAbortAt) || 0;
+          if (ab && Date.now() > ab) {
+            try { dlog('ocr_call_over_budget', { over: Date.now() - ab }); } catch (e) {}
+            return Promise.resolve(null);
+          }
+        } catch (e) {}
+        return orig(cv, prog, opts);
+      };
+      O.__gated = 1;
+    } catch (e) {}
+  }
+  try { ocrGateInstall(); setTimeout(ocrGateInstall, 2000); setTimeout(ocrGateInstall, 8000); } catch (e) {}
   function __guardDrop(where) {
     if (!__readGuard) return false;
     if ((Number(state.readGen) || 0) === __readGuard.gen) return false;
@@ -6952,7 +7040,10 @@
      والسطر بيتحدد **بالمرساة S/N** نفسها من صناديق الكلمات، مش «أطول سطر».
      ولو المرساة مش ظاهرة على الزاوية المقاسة: لفة صغيرة ±٢° بخطوة ٠.٥° والزاوية اللي
      المرساة تظهر فيها هي اللي تتاخد. مفيش زاوية ⇒ مفيش كتابة. */
-  const SN_ANCHOR = /(s\s*[\/\\|]\s*n|\bS\s*N\b\s*[:.]?|serial\s*(?:no|number|#))/i;
+  /* v10.731 (بلاغ n4 — ٣/٣ سيريال فاضي): المرساة كانت بتطلب `\b` قبل S، والـOCR بيرجّع
+     «TSN RKGL401FPWH» (دمج T + S/N) فالمرساة ماكانتش بتلمس السطر خالص. بقت تقبل
+     TSN/SN/S N المدموجة، والتحقق بعدها بالشكل (serialShapeOk) مش بالمرساة. */
+  const SN_ANCHOR = /(?:t?s\s*[\/\\|]\s*n|\bT?S\s*N\b\s*[:.]?|serial\s*(?:no|number|#))/i;
 
   function rotExact(img, x, y, w, h, deg, k, margin) {
     const rad = deg * Math.PI / 180;
@@ -8806,6 +8897,10 @@
     /* v10.530y: القراية خلصت (نجحت أو فشلت) — الخانات ممنوع تفضل معلّمة
        «بيقرا…» بخط سفلي للأبد. الحالة بترجع مبنية على اللي في الدرافت. */
     if (!on) {
+      /* v10.731i (بلاغ ٠١٨ — ٢/٨ وصفر علامات): العلامة كانت مربوطة بمسار السقف بس.
+         `setCropBusy(false)` هو نقطة الخروج الوحيدة اللي كل قراية (نجحت/فشلت/سقف/صورة فاضية)
+         بتعدي عليها، فالتعليم بيحصل هنا وبس — حتمي ومش مشروط بمسار. */
+      try { if (state.readInFlight) { state.readInFlight = false; markUnfilledUnsure('busy_end'); } } catch (e) {}
       try { paintEmptyStates(state.draft && (state.draft.imei1 || state.draft.code) ? 'done' : 'idle'); } catch (e) {}
     }
   }
@@ -9326,6 +9421,21 @@
     cropState.sel = null;
     cropState.angle = 0;
     cropState.multiSel = null;
+    /* v10.731: حالة الصورة اللي قبلها ممنوع تفضل — كانفس القراية المحضّر، والصورة الأصلية،
+       والاختيار، وصندوق الملصق. أي واحدة منهم بتفضل = القراية الجديدة بتقرا العلبة القديمة. */
+    try {
+      state.photoGen = (Number(state.photoGen) || 0) + 1;
+      cropState.prepared = null;
+      cropState.srcImg = null;
+      cropState.srcIsRotated = false;
+      state.ticketBox = null;
+      state.ticketBoxSrc = '';
+      state.scanAbortAt = 0;
+      state.__readSnap = null;
+      state.imeiSeenRun = [];
+      state.imeiSeenGen = Number(state.readGen) || 0;
+      try { dlog('photo_state_reset', { gen: state.photoGen, readGen: state.imeiSeenGen }); } catch (e) {}
+    } catch (e) {}
     try { const cl = $('#cropLabels'); if (cl) { cl.hidden = true; cl.innerHTML = ''; } } catch (e) {}
     resetReadState();
     $('#cropResults').innerHTML = '';
@@ -10189,6 +10299,26 @@
        قراية واحدة = «مش متأكد» مهما كان المسار. وسطر مش بتاع S/N = مرفوض. */
     try {
       if (f.serial && f.serialFromSn === false) { f.serial = ''; dlog('serial_reject_source', { line: String(f.serialSrc || '').slice(0, 40) }); }
+      /* v10.731 (بلاغ ٠٠٣ — الصفحة الكاملة `FH7T674Q51` والقصّة `FH71674Q51`): تمريرة
+         بتقرا حرف والتانية بتقرا حرف تاني (T/1 · 0/O · 5/S · 8/B) والقيمة كانت بتتكتب
+         بثقة من غير ما حد يقارن. بنقارن كل توكن سيريال في النص الخام (كل التمريرات بتتجمع
+         في lastRawText) باللي هنكتبه: نفس الطول وفرق حرفين أو أقل = تعارض، مش قيمة. */
+      try {
+        const __s = String(f.serial || '');
+        const __raw = String(state.lastRawText || '');
+        const __toks = (__raw.match(/\b[A-Z0-9]{9,14}\b/g) || []).filter((t) => /[A-Z]/.test(t) && /\d/.test(t));
+        const __close = __toks.filter((t) => {
+          if (!__s || t === __s || t.length !== __s.length) return false;
+          let dd = 0;
+          for (let i = 0; i < t.length; i++) if (t[i] !== __s[i]) dd++;
+          return dd > 0 && dd <= 2;
+        });
+        if (__s && __close.length) {
+          state.serialConflict = __close.slice(0, 3);
+          markUnsure('serial', 'serial_ambiguous');
+          dlog('serial_conflict', { got: __s, other: __close.slice(0, 2).join(','), n: __close.length });
+        }
+      } catch (e) {}
       if (f.serial && !state.serialAgree) { markUnsure('serial', 'serial_ambiguous'); dlog('serial_single_read', { v: String(f.serial).slice(0, 16) }); }
     } catch (e) {}
     if (f.imeiUnsure) {
@@ -10306,6 +10436,8 @@
         /* v10.624: اللون ده من نص الصورة الكامل (مطابقة تقريبية) — لو مفيش سطر لون
            أكّده، الحقل بياخده وبيتعلم «مش متأكد» بدل ما يعدّي واثق. */
         try { dlog('colour_whole_text', { val: String(f.colour).slice(0, 20), lineOk: state.colourLineOk === true }); } catch (e) {}
+        /* v10.731d: اللون اللي جاي من نص الصورة الكامل من غير سطر لون مؤكِّد بيتعلّم «مش متأكد» */
+        try { if (state.colourLineOk !== true) markUnsure('colour', 'colour_whole_text'); } catch (e) {}
       }
     }
     // الرام/اللون مش مطبوعين على الملصق؟ ناخدهم من الكاتالوج لما تكون القيمة واحدة بس
@@ -12120,7 +12252,9 @@
      سطور أكتر، فاللزق بيزيد. القاعدة: السيريال يتقري **من سطر اللافتة نفسه** كتوكن مستقل
      بطول ٨–١٦، مش من قيمة الـparser. لو مش توكن مستقل → السيريال يفضل فاضي.
      IMG_0045: الصورة الكاملة → `1624470626004504` (١٦) · القصّة → زبالة `AEANNNESXEE79MEE` */
-  const SN_LBL = /(^|[^a-z])s\s*[\/\\'’`"]?\s*n([^a-z]|$)|serial(\s*(no\.?|number))?/i;
+  /* v10.731b (اختبار الوحدة على نص n4): المجموعة الأخيرة كانت بتاكل الحرف اللي بعد N
+     («TSNRKGL…» بقت «KGL…»)، فالسيريال يخرج مقصوص. بقت lookahead مش استهلاك. */
+  const SN_LBL = /(^|[^a-z]|t)s\s*[\/\\'’`"]?\s*n(?=[^a-z]|$)|serial(\s*(no\.?|number))?/i;
   /* v10.721 (بلاغ ٥:٥٦ — 007 على الفرع `HDF03GVVWJ6` ١٢ حرف والحقيقة ١١): القيمة اللي
      محتاجة تصحيح O→0/I→1 مش قراية نظيفة — بتتعلّم «مش متأكد» بدل ما تتكتب كأنها مؤكدة. */
   let __serialFixDirty = '';
@@ -13951,6 +14085,25 @@
     }
     const btn = $('#cropScan');
     const __cropT0 = Date.now();
+    /* v10.731 (قبول مجدي ٨:٣٤م — «صورة فاضية + محرك بارد = سبينر بلا أي حدث»): مسار المنطقة
+       ماكانش فيه أي سقف زمني، فلو المحرك علّق على صورة مش قابلة للقراية مفيش حدث نهائي خالص.
+       نفس قاعدة الصورة الكاملة: ٢٠ ثانية أقصى، وبعدها read_ok بما اتقرا أو read.fail صريح. */
+    try { state.readInFlight = true; } catch (e) {}
+    const __ctok = (state.scanTok = (state.scanTok || 0) + 1);
+    setTimeout(() => {
+      try { if (state.scanTok !== __ctok) return; } catch (e) { return; }
+      try { state.scanAbortAt = Date.now(); } catch (e) {}
+      try { state.scanClosed = true; } catch (e) {}
+      try {
+        const __d = state.draft || {};
+        const __has = ['imei1', 'imei2', 'serial', 'model', 'code', 'storage'].filter((k) => __d[k]);
+        const __ms = Date.now() - __cropT0;
+        if (__has.length) dlog('read_ok', { ms: __ms, got: __has.length, deadline: 1, path: 'region' });
+        else { dlog('engine_hang', { ms: __ms, path: 'region' }); readFailLog('engine_hang', { ms: __ms, path: 'region' }); showCropFail(true); }
+        try { markUnfilledUnsure('deadline'); } catch (e) {}
+      } catch (e) {}
+      try { setCropBusy(false); const b2 = $('#cropScan'); if (b2) b2.textContent = T('cropScan'); } catch (e) {}
+    }, 20000);   /* v10.731e: قرار مجدي ٨:٤٣م — ٢٠ ثانية (٢٥ مابتضيفش ولا حقل بالقياس) */
     /* v10.669: المستطيل اللي اتقرا بالنسب — عشان أي بلاغ قراية يبان من اللوج */
     try {
       const iw = (img && img.naturalWidth) || 0, ih = (img && img.naturalHeight) || 0;
@@ -14020,6 +14173,16 @@
         }
       }
       if (ocr && ocr.fields && !__stale()) applyOcrFields(ocr.fields, ocr.confidence, true);
+      /* v10.731k: السعة والرام من البادج على مسار المنطقة — قبل كده ماكانوش بيتقروا خالص */
+      try {
+        if (!__stale() && (!state.draft.storage || !state.draft.ram)) {
+          const bg = await badgeReadRegion(img, sel);
+          if (bg) {
+            if (bg.sto && !state.draft.storage) { setDraftField('storage', String(bg.sto)); }
+            if (bg.ram && !state.draft.ram) { setDraftField('ram', String(bg.ram)); }
+          }
+        }
+      } catch (e) {}
       /* v10.525s: الصندوق التلقائي ساعات بيقع على منطقة غلط (علبة آيفون: ٨٧٦×٣٧٤ على
          كلام USB-C بدل الملصق). لو القراءة مطلعش منها IMEI، بنجيب كتلة البيانات من
          الصورة الكاملة (رخيصة) ونقراها — وبعدها التحديد نفسه بيتصحح. */
@@ -14734,7 +14897,68 @@
     } catch (e) { return null; }
   }
 
+  /* v10.731d (قرار مجدي ٨:٤٠م): أي حقل من الثمانية ما اتملاش في نهاية القراية بيتعلّم
+     «مش متأكد» — في مكان واحد، مش بشروط كل حقل على حدة. حقل ناقص بعلامة مقبول؛
+     حقل ناقص بلا علامة مرفوض. */
+  /* v10.731j (حقيقة العلبة ٠٢٣): `D/N` = رقم توزيع مطبوع على الملصق، مش كود موديل.
+     أي توكن ملزوق بـ`D/N` في نص الملصق ممنوع يبقى كود — الكود من البلوك اللي فيه MODEL. */
+  function isDistribNumber(tok) {
+    try {
+      const t = String(tok || '').toUpperCase().replace(/\s+/g, '');
+      if (!t) return false;
+      const raw = String(state.lastRawText || '').toUpperCase();
+      const re = new RegExp('D\\s*[\\/\\\\]?\\s*N\\s*[:.\\s]?\\s*' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      return re.test(raw);
+    } catch (e) { return false; }
+  }
+  /* v10.731k (سبب «السعة والرام فاضلين»): قارئ البادج موجود جوه `scanWholePhoto` بس،
+     فمسار المنطقة (الزرار اللي المستخدم بيستخدمه) ماكانش بيقرا السعة ولا الرام خالص —
+     القيم كانت بتيجي من الكاتالوج لما الموديل ليه قيمة واحدة بس. ده قارئ مصغّر لنفس
+     الجرامر الأربعة (256+8 Bd · 8GB|256GB · 6GB RAM 128GB ROM · 64+4 B) على يمين أعلى
+     منطقة الملصق. */
+  async function badgeReadRegion(img, sel) {
+    try {
+      if (!window.OCR || !img || !sel || !img.naturalWidth) return null;
+      const H = img.naturalHeight || 0;
+      const RAM_OK = [2, 3, 4, 6, 8, 12, 16, 24], STO_OK = [32, 64, 128, 256, 512, 1024];
+      const boxes = [
+        { x: sel.x + sel.w * 0.55, y: sel.y, w: sel.w * 0.45, h: Math.min(sel.h * 0.35, H * 0.22) },
+        { x: sel.x + sel.w * 0.35, y: sel.y, w: sel.w * 0.65, h: Math.min(sel.h * 0.50, H * 0.28) }
+      ];
+      for (const b of boxes) {
+        if (b.w < 20 || b.h < 10) continue;
+        let cv = null;
+        try { cv = cropCanvas(img, b.x, b.y, b.w, b.h, Math.min(4, Math.max(2, 1200 / Math.max(1, b.w)))); } catch (e) { cv = null; }
+        if (!cv) continue;
+        let o = null;
+        try { o = await window.OCR.recognize(cv, null, { rotations: false, confirm: false }); } catch (e) { o = null; }
+        const t = String((o && o.text) || '').toUpperCase().replace(/\s+/g, ' ');
+        if (!t) continue;
+        let sto = '', ram = '', m = null;
+        if ((m = /(\d{1,4})\s*\+\s*(\d{1,2})\s*B[dh]?\b/.exec(t))) { sto = m[1]; ram = m[2]; }
+        else if ((m = /(\d{1,4})\s*(?:GB|G)\s*[|\/]\s*(\d{1,4})\s*(?:GB|G)/.exec(t))) { ram = m[1]; sto = m[2]; }
+        else if ((m = /(\d{1,4})\s*(?:GB|G)?\s*RAM\b/.exec(t))) { ram = m[1]; const s2 = /(\d{1,4})\s*(?:GB|G)?\s*ROM\b/.exec(t); if (s2) sto = s2[1]; }
+        if (sto && STO_OK.indexOf(Number(sto)) < 0) sto = '';
+        if (ram && RAM_OK.indexOf(Number(ram)) < 0) ram = '';
+        if (sto || ram) { try { dlog('badge_region', { raw: t.slice(0, 40), sto: sto, ram: ram }); } catch (e) {} return { sto: sto, ram: ram }; }
+      }
+      try { dlog('badge_region', { none: 1 }); } catch (e) {}
+    } catch (e) {}
+    return null;
+  }
+  function markUnfilledUnsure(why) {
+    try {
+      const d = state.draft || {};
+      state.unsure = state.unsure || {};
+      const keys = ['name', 'code', 'imei1', 'imei2', 'serial', 'storage', 'ram', 'colour'];
+      const missed = keys.filter((k) => !String(d[k] == null ? '' : d[k]).trim());
+      missed.forEach((k) => { state.unsure[k] = true; });
+      if (missed.length) { try { dlog('unsure_unfilled', { fields: missed.join(','), n: missed.length, why: why || '' }); } catch (e) {} }
+      try { refreshFields(); } catch (e) {}
+    } catch (e) {}
+  }
   function readFailLog(reason, ctx) {
+    try { if (reason && reason !== 'aborted') state.lastFailFp = String(state.curFp || ''); } catch (e) {}
     const c = ctx || {};
     /* v10.523d: التقرير كان ناقص اللي بيتاخد عليه قرار — النسخة والمنصة والموديل والمرحلة.
        الزمن بيتحسب لو مش موجود، وصفر بقى معناه «التايمر ماشتغلش» مش «مش عارفين». */
@@ -14808,8 +15032,19 @@
     /* v10.638b (عطل الواجهة): المؤقت ده كان بيفضل شغال لو القراية ما خلصتش (finally مش بيوصل)،
        فيقفل واجهة **قراية أحدث** بدأت بعده — المستخدم يشوف الشاشة بترجع لحالتها القديمة.
        التذكرة دي بتخلي المؤقت يتصرّف بس على القراية اللي أنشأته. */
+    try { state.readInFlight = true; } catch (e) {}
     const __tok = (state.scanTok = (state.scanTok || 0) + 1);
+    /* v10.731 (أمر مجدي ٨:٢٣م): ميزانية متدرجة بدل سقف صامت. ١٢ ثانية = بلاش شغل OCR جديد
+       (اللي اتقرا بيتسلّم زي ما هو)، ٢٠ ثانية = قفل القراية بحدث نهائي. النداءات اللي بتتولد
+       بعد ١٢ ثانية بترجع فورًا من بوابة المحرك، فالطابور بيفضل فاضي للقراية اللي بعدها. */
+    const __wdSoft = setTimeout(() => {
+      try { if (state.scanTok !== __tok) return; } catch (e) { return; }
+      try { state.scanAbortAt = Date.now(); } catch (e) {}
+      try { dlog('scan_stage', { stage: 'soft', ms: Date.now() - __t0 }); } catch (e) {}
+    }, 12000);
     const __wd2 = setTimeout(() => {
+      try { clearTimeout(__wdSoft); } catch (e) {}
+      try { state.scanAbortAt = Date.now(); } catch (e) {}
       try { if (state.scanTok !== __tok) return; } catch (e) { return; }
       try {
         /* v10.638 (أمر مجدي ١٢:١٤): سقف صلب ٢٠ ثانية. اللي اتقرا بيتسلّم، والتشغيل بيقفل بحدث نهائي
@@ -14819,8 +15054,16 @@
         try {
           const __seen = (state.imeiSeenRun || []).map((v) => String(v || '').replace(/\D/g, '')).filter((v) => v.length === 15 && luhn(v));
           const __dd = state.draft || (state.draft = {});
-          if (!__dd.imei1 && __seen[0]) { setDraftField('imei1', __seen[0]); dlog('imei_recovered', { slot: 1, tail: __seen[0].slice(-4) }); }
-          if (!__dd.imei2 && __seen[1] && __seen[1] !== __dd.imei1) { setDraftField('imei2', __seen[1]); dlog('imei_recovered', { slot: 2, tail: __seen[1].slice(-4) }); }
+          /* v10.731h: نفس الحلقة على كل الأرقام مش اتنين بس */
+          const __slots = ['imei1', 'imei2'];
+          const __extra = [];
+          __seen.forEach((v, i) => {
+            if (i < __slots.length) {
+              const k = __slots[i];
+              if (!__dd[k] && v !== __dd[__slots[0]] && v !== __dd[__slots[1]]) { setDraftField(k, v); dlog('imei_recovered', { slot: i + 1, tail: v.slice(-4) }); }
+            } else { __extra.push(v); }
+          });
+          if (__extra.length) { try { state.imeiExtra = __extra; dlog('imei_recovered_overflow', { n: __extra.length, slot: __slots.length + 1, tails: __extra.map((v) => v.slice(-4)).join(',') }); } catch (e) {} }
         } catch (e) {}
         const __d = state.draft || {};
         const __has = ['imei1', 'imei2', 'serial', 'model', 'storage'].filter((k) => __d[k]);
@@ -14828,6 +15071,7 @@
         if (__has.length) {
           dlog('read_ok', { ms: __ms, got: __has.length, deadline: 1, fields: __has.join(',') });
           dlog('scan_deadline', { ms: __ms, kept: __has.join(',') });
+          try { markUnfilledUnsure('deadline'); } catch (e) {}
         } else {
           dlog('engine_hang', { ms: __ms });
           readFailLog('engine_hang', { ms: __ms, path: 'whole' });
@@ -14843,7 +15087,7 @@
     try {
       const im = $('#cropImg');
       const nw = im.naturalWidth || 1, nh = im.naturalHeight || 1;
-      const __key = String(im.currentSrc || im.src || '') + '|' + nw + 'x' + nh;
+      const __key = String(im.currentSrc || im.src || '') + '|' + nw + 'x' + nh + '|' + (Number(state.photoGen) || 0);
       let base = null;
       if (cropState.prepared && cropState.prepared.key === __key && cropState.prepared.canvas) {
         base = cropState.prepared.canvas;
@@ -14857,8 +15101,11 @@
            والـ/DS اللي بيتقص. السقف بقى ٢٠٤٨ (الصورة الأصلية بلا تصغير لو ≤٢٠٤٨). */
         /* v10.638 (أمر مجدي ١٢:٠٣): ٢٠٤٨ للصفحة الكاملة بيعمل hang على n3 (٣.١MP).
            الصفحة ١٦٠٠، والقصصات بتاخد الأصل بدقته الكاملة بعدين. */
-        const __cap = __long > 1600 ? 1600 : Math.max(__long, 1400);
-        const __scale = Math.min(1, __cap / __long);
+        /* v10.731 (مواصفة مجدي ٨:٢٥م): ممنوع تصغير الصورة قبل القراية — السقف ١٦٠٠ كان
+           بيقصّ ١٥٣٦×٢٠٤٨ و٣٠٢٤×٤٠٣٢ لأقل من نصف الدقة. النسخة الأساسية بقت بمقاس الأصل،
+           والتحسين (تكبير/تباين/ميلان) بيحصل جوه preprocess. */
+        const __cap = Math.max(__long, 1400);
+        const __scale = 1;
         dlog('prep_cap', { long: __long, cap: __cap, scale: +__scale.toFixed(3) });
         base = cropCanvas(im, 0, 0, nw, nh, __scale);
         cropState.prepared = { key: __key, canvas: base };
@@ -16276,7 +16523,7 @@
       const now = Date.now();
       if (jsErrSent[key] && now - jsErrSent[key] < 60000) return;   /* مرة كل دقيقة لنفس الخطأ */
       jsErrSent[key] = now;
-      fetch(SYNC_BASE + '/log', {
+      fetchT(SYNC_BASE + '/log', {
         method: 'POST',
         headers: (function () {
           const h = { 'content-type': 'application/json', 'x-team-code': cfg.code, 'x-device-id': cfg.deviceId };
@@ -16288,8 +16535,8 @@
           kind: 'js_error', message: msg, stack: String(stack || '').slice(0, 600),
           path: path || location.pathname, ver: APP_VERSION, platform: 'web'
         }),
-        keepalive: true
-      }).catch(() => {});
+        keepalive: false
+      }, 12000).catch(() => {});
     } catch (e) {}
   }
 
@@ -22800,6 +23047,12 @@
       const at = (typeof x === 'string') ? now : (x && x.at) || 0;
       if (h && now - at < TTL) seen[h] = at;
     });
+    /* v10.731 (اعتماد مجدي ٨:٢٨م): لو آخر محاولة على نفس البصمة فشلت (صفر حقول) البصمة
+       بتتشال — إعادة تصوير نفس العلبة بعد قراية فاشلة كانت بترجع «مفيش ملف» بصمت. */
+    try {
+      const __lf = String(state.lastFailFp || '');
+      if (__lf && seen[__lf]) { delete seen[__lf]; dlog('dup_guard_released', { why: 'prev_fail' }); }
+    } catch (e) {}
     const inQueue = {};
     try { ((state.batch && state.batch.files) || []).forEach((f) => { if (f && f.__fp) inQueue[f.__fp] = 1; }); } catch (e) {}
     const out = [];
@@ -24153,6 +24406,7 @@
       if (!uniq.length) { try { toast(T('dupImage'), true); } catch (err) {} return; }
       if (uniq.length < list.length) { try { toast(T('dupImage'), true); } catch (err) {} }
       /* v10.199: الاختيار المتعدد من الشاشة الرئيسية زي الكاميرا */
+      try { state.curFp = (uniq[0] && uniq[0].__fp) || ''; state.lastFailFp = ''; } catch (e) {}
       if (uniq.length > 1) { batchStart(uniq); openCrop(uniq[0]); }
       else { state.batch = null; batchPaint(); openCrop(uniq[0]); }
     });
@@ -25160,13 +25414,9 @@
       actions: (function () { const a = actRead(); const f = a.filter((x) => x.verdict === 'fail'); return { total: a.length, fails: f.length, last: a.slice(-60) }; })()
     };
     try {
-      const res = await fetch(SYNC_BASE + '/log', {
-        method: 'POST',
-        headers: authHeaders({ 'content-type': 'application/json' }),
-        body: JSON.stringify(body)
-      });
-      if (res.ok) { say(T('errSent')); dlog('error_report_sent', { ok: 1 }); }
-      else { say(T('errFailed'), true); dlog('error_report_fail', { status: res.status }); }
+      const res = await logPost(SYNC_BASE + '/log', authHeaders({ 'content-type': 'application/json' }), body, 15000);
+      if (res && res.ok) { say(T('errSent')); dlog('error_report_sent', { ok: 1 }); }
+      else { say(T('errFailed'), true); dlog('error_report_fail', { status: res ? res.status : 0 }); }
     } catch (e) {
       say(navigator.onLine === false ? T('errOffline') : T('errFailed'), true);
       dlog('error_report_fail', { msg: String((e && e.message) || e), offline: navigator.onLine === false });
@@ -25903,7 +26153,11 @@
   async function capSend(rec) {
     const body = { kind: 'capture', report: capCompact(rec) };
     try {
-      const res = await fetch(SYNC_BASE + '/log', { method: 'POST', headers: capHeaders(), body: JSON.stringify(body), keepalive: true });
+      /* v10.731c (اعتماد مجدي ٨:٣٨م): keepalive مع جسم فوق ٤٨ كيلو بيتمنع في المتصفح قبل
+         ما الطلب يخرج (سقف keepalive = ٦٤ كيلو) — واللوجات الحقيقية ٧٦–٨٢ كيلو، فمكانش
+         بيوصل للسيرفر أصلًا. keepalive بقى بس للجسم الصغير. */
+      const __bs1 = JSON.stringify(body);
+      const res = await fetchT(SYNC_BASE + '/log', { method: 'POST', headers: capHeaders(), body: __bs1, keepalive: __bs1.length < 48 * 1024 }, 15000);
       if (!res || !res.ok) throw new Error('status');
       capFlush();
     } catch (e) { const q = capQueueRead(); q.push(body); capQueueWrite(q); }
@@ -25914,7 +26168,8 @@
     const rest = [];
     for (let i = 0; i < q.length; i++) {
       try {
-        const r = await fetch(SYNC_BASE + '/log', { method: 'POST', headers: capHeaders(), body: JSON.stringify(q[i]), keepalive: true });
+        const __bs2 = JSON.stringify(q[i]);
+        const r = await fetchT(SYNC_BASE + '/log', { method: 'POST', headers: capHeaders(), body: __bs2, keepalive: __bs2.length < 48 * 1024 }, 15000);
         if (!r || !r.ok) rest.push(q[i]);
       } catch (e) { rest.push(q[i]); }
     }
@@ -25975,12 +26230,8 @@
       deviceModel: deviceInfo().model
     };
     try {
-      const res = await fetch(SYNC_BASE + '/log', {
-        method: 'POST',
-        headers: authHeaders({ 'content-type': 'application/json' }),
-        body: JSON.stringify(body)
-      });
-      if (res.ok) { o.sentAt = Date.now(); o.errSent = errTotal(o); logWrite(o); fbReset('report'); dlog('report_sent', { ok: 1 }); }
+      const res = await logPost(SYNC_BASE + '/log', authHeaders({ 'content-type': 'application/json' }), body, 15000);
+      if (res && res.ok) { o.sentAt = Date.now(); o.errSent = errTotal(o); logWrite(o); fbReset('report'); dlog('report_sent', { ok: 1 }); }
       else {
         o.lastTry = Date.now(); logWrite(o);
         dlog('report_primary_failed', { path: 'log', status: res.status });
