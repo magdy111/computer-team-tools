@@ -455,7 +455,9 @@
        «S/N» بس. بقى يقبل SN · S/N · Serial · Serial No · Serial Number · Serial# ·
        والنقطتين العادية والصينية (：). والسيريال الرقمي بالكامل مسموح — التسمية تغلب
        على شكل الرقم (رقم ١٥–١٦ تحت لافتة SN سيريال، مش IMEI). */
-    const serialLine = /(?:\bSERIAL\s*(?:NO|NUMBER|NUM)?\b|\bSER[I1]AL\b|\bSER\s*NO\b|S\s*[\/1I|]\s*N\b|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:：.,\-–]{0,3}\s*([A-Z0-9][A-Z0-9\-\/ ]{6,19})/i;
+    /* v10.668b (صور Note 60 حقيقية): الـOCR بيقرا النقطتين كـ `’` أو `.` أو `”` —
+       والقيمة بتيجي ملزوقة أو بعد مسافات. الفواصل بقت تشمل علامات الاقتباس كلها. */
+    const serialLine = /(?:\bSERIAL\s*(?:NO|NUMBER|NUM)?\b|\bSER[I1]AL\b|\bSER\s*NO\b|S\s*[\/1I|]\s*N\b|\bS\s*[N5]\b|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:：.,\-–’'"”`]{0,3}\s*([A-Z0-9][A-Z0-9\-\/ ]{6,19})/i;
     const serialWord = /serial|s\s*[\/1I|]\s*n\b|\bsn\b/i;
     for (let i = 0; i < lines.length; i++) {
       const L = lines[i];
@@ -539,6 +541,18 @@
           if (best.length > val.length && best.length <= 22) val = best;
         }
       } catch (e) {}
+      /* v10.668b: لو الـregex الرسمي فشل (لافتة مشوّشة زي `5N’`)، بناخد أطول سلسلة
+         أرقام/حروف بعد لافتة SN في نفس السطر — القيمة الرقمية ١٤–١٧ رقم مقبولة كسيريال
+         لأن اللافتة تغلب على الشكل. */
+      if (!val) {
+        try {
+          const m2 = /(?:^|[^A-Z])(?:S\s*[N5]|S\s*[\/1I|]\s*N|SERIAL)\s*(?:NO|NUMBER)?\s*[^A-Z0-9]{0,4}([A-Z0-9]{8,20})/i.exec(String(L));
+          if (m2) {
+            const cand = m2[1].toUpperCase();
+            if (!/^SM-|^MF[A-Z0-9]{3}/.test(cand) && cand !== out.imei1 && cand !== out.imei2) val = cand;
+          }
+        } catch (e) {}
+      }
       out.serial = val;
       /* v10.638: مصدر القيمة — السطر اللي اتبنت منه، عشان نعرف السيريال جاي من فين */
       out.serialSrc = String(L).slice(0, 70);

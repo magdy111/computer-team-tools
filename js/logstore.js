@@ -146,24 +146,56 @@
       if (cur.events.length % 120 === 0) rotateIfNeeded();
     },
     /* تنزيل كل الجلسات: ملف gzip لكل جلسة */
-    async download() {
+    /* v10.669 (طلب مجدي ٣:٥٦ + ٣:٥٧): ملف واحد .txt فيه **كل الجلسات** مرتبة بالوقت،
+       سطر أول بالمحصلة، وسطر رأس لكل جلسة، وبعدها JSONL. لو عدّى ٥ ميجا يتقسم parts —
+       مفيش قص. المضغوط بقى خيار: download({gz:true}). */
+    async download(opt) {
+      const wantGz = !!(opt && opt.gz);
       if (pending) await flush();
       let all = [];
       try { all = ((await wrap((await store('readonly')).getAll())) || []).sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt))); } catch (e) {}
-      if (!all.length) return { files: 0, err: 'empty' };
-      const out = [];
-      for (const s of all) {
-        const lines = (s.events || []).map((e) => { try { return JSON.stringify(e); } catch (x) { return ''; } }).filter(Boolean);
-        const head = JSON.stringify({ session: s.session, startedAt: s.startedAt, updatedAt: s.updatedAt, events: lines.length, version: s.v });
-        const text = head + '\n' + lines.join('\n') + '\n';
-        const gz = await gzip(text);
-        const name = 'devicelog-log-' + String(s.session) + '-' + String(s.startedAt || '').slice(0, 10) + (gz ? '.jsonl.gz' : '.jsonl');
-        const blob = gz || new Blob([text], { type: 'application/x-ndjson' });
-        const ok = saveBlob(blob, name);
-        out.push({ name: name, bytes: blob.size, events: lines.length, saved: ok, gz: !!gz });
+      if (cur) {
+        const have = new Set(all.map((x) => x.session));
+        if (!have.has(cur.session)) all.push({ session: cur.session, startedAt: cur.startedAt, updatedAt: cur.updatedAt, v: cur.v, events: cur.events || [] });
       }
-      try { log('log_full_export', { files: out.length, events: out.reduce((a, x) => a + x.events, 0), bytes: out.reduce((a, x) => a + x.bytes, 0) }); } catch (e) {}
-      return { files: out.length, list: out };
+      if (!all.length) return { files: 0, err: 'empty' };
+      const parts = [];
+      let total = 0, firstT = '', lastT = '';
+      const chunks = [];
+      all.forEach((s) => {
+        const lines = (s.events || []).map((e) => { try { return JSON.stringify(e); } catch (x) { return ''; } }).filter(Boolean);
+        if (!lines.length) return;
+        (s.events || []).forEach((e) => {
+          const t = String((e && e.t) || '');
+          if (t && !firstT) firstT = t;
+          if (t) lastT = t;
+        });
+        total += lines.length;
+        chunks.push(JSON.stringify({ session: s.session, startedAt: s.startedAt, updatedAt: s.updatedAt, events: lines.length, version: s.v }) + '\n' + lines.join('\n') + '\n');
+      });
+      if (!total) return { files: 0, err: 'empty' };
+      const header = JSON.stringify({ sessions: all.length, events: total, from: firstT, to: lastT, v: String((all[0] && all[0].v) || '') }) + '\n';
+      /* تقسيم عند حدود السطور — ٥ ميجا للجزء */
+      const CAP = 5 * 1024 * 1024;
+      let buf = header, size = header.length;
+      chunks.forEach((c) => {
+        if (size + c.length > CAP && size > header.length) { parts.push(buf); buf = ''; size = 0; }
+        buf += c; size += c.length;
+      });
+      if (buf) parts.push(buf);
+      const day = String((all[all.length - 1] && all[all.length - 1].startedAt) || new Date().toISOString()).slice(0, 10);
+      const out = [];
+      for (let i = 0; i < parts.length; i++) {
+        const text = parts[i];
+        const base = 'devicelog-' + day + (parts.length > 1 ? '-part' + (i + 1) : '');
+        const gz = wantGz ? await gzip(text) : null;
+        const name = base + (gz ? '.jsonl.gz' : '.txt');
+        const blob = gz || new Blob([text], { type: 'text/plain;charset=utf-8' });
+        const ok = saveBlob(blob, name);
+        out.push({ name: name, bytes: blob.size, events: total, saved: ok, gz: !!gz });
+      }
+      try { log('log_full_export', { files: out.length, gz: wantGz, sessions: all.length, events: total, bytes: out.reduce((a, x) => a + x.bytes, 0), names: out.map((x) => x.name).slice(0, 3) }); } catch (e) {}
+      return { files: out.length, list: out, sessions: all.length, events: total };
     },
     async stats() {
       let all = [];

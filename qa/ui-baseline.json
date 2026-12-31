@@ -1,6 +1,6 @@
 {
- "createdAt": "2026-12-31T01:35:12.398Z",
- "base": "http://127.0.0.1:8335",
+ "createdAt": "2026-12-31T01:51:13.710Z",
+ "base": "http://127.0.0.1:8398",
  "results": [
   {
    "size": 375,
@@ -125,6 +125,15 @@
     "n": 7,
     "hidden": 0,
     "rows": 1
+   },
+   "card": {
+    "rowsDom": 8,
+    "rowsVisible": 8,
+    "rowsInside": 8,
+    "h": 506,
+    "items": 19,
+    "first": "name",
+    "last": "colour"
    }
   },
   {
@@ -251,6 +260,15 @@
     "n": 7,
     "hidden": 5,
     "rows": 1
+   },
+   "card": {
+    "rowsDom": 8,
+    "rowsVisible": 8,
+    "rowsInside": 8,
+    "h": 565,
+    "items": 19,
+    "first": "name",
+    "last": "colour"
    }
   },
   {
@@ -376,6 +394,15 @@
     "n": 7,
     "hidden": 0,
     "rows": 1
+   },
+   "card": {
+    "rowsDom": 8,
+    "rowsVisible": 8,
+    "rowsInside": 8,
+    "h": 547,
+    "items": 19,
+    "first": "name",
+    "last": "colour"
    }
   },
   {
@@ -502,6 +529,15 @@
     "n": 7,
     "hidden": 5,
     "rows": 1
+   },
+   "card": {
+    "rowsDom": 8,
+    "rowsVisible": 8,
+    "rowsInside": 8,
+    "h": 565,
+    "items": 19,
+    "first": "name",
+    "last": "colour"
    }
   },
   {
@@ -628,6 +664,15 @@
     "n": 7,
     "hidden": 0,
     "rows": 1
+   },
+   "card": {
+    "rowsDom": 8,
+    "rowsVisible": 8,
+    "rowsInside": 8,
+    "h": 565,
+    "items": 18,
+    "first": "name",
+    "last": "colour"
    }
   },
   {
@@ -754,6 +799,15 @@
     "n": 7,
     "hidden": 6,
     "rows": 1
+   },
+   "card": {
+    "rowsDom": 8,
+    "rowsVisible": 8,
+    "rowsInside": 8,
+    "h": 565,
+    "items": 18,
+    "first": "name",
+    "last": "colour"
    }
   },
   {
@@ -869,6 +923,15 @@
     "n": 7,
     "hidden": 0,
     "rows": 1
+   },
+   "card": {
+    "rowsDom": 8,
+    "rowsVisible": 8,
+    "rowsInside": 8,
+    "h": 552,
+    "items": 20,
+    "first": "name",
+    "last": "colour"
    }
   },
   {
@@ -984,6 +1047,15 @@
     "n": 7,
     "hidden": 0,
     "rows": 1
+   },
+   "card": {
+    "rowsDom": 8,
+    "rowsVisible": 8,
+    "rowsInside": 8,
+    "h": 552,
+    "items": 20,
+    "first": "name",
+    "last": "colour"
    }
   }
  ]

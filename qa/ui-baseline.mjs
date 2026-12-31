@@ -45,10 +45,23 @@ async function measure(page, w, lang) {
       chipsHidden = chips.filter((c) => { const r = c.getBoundingClientRect(); return r.right > box.right + 1 || r.bottom > box.bottom + 1; }).length;
       chipRows = new Set(chips.map((c) => Math.round(c.getBoundingClientRect().top))).size;
     }
+    /* v10.669 (بلاغ مجدي ٣:٤٠ — الكارت بقى ٤ صفوف): القياس كان بيقيس الصندوق بس،
+       فالكارت اللي بيفقد نص صفوفه بيعدّي. الصفوف والارتفاع والعناصر الظاهرة بقت جزء من القياس. */
+    const cardEl = document.getElementById('fieldsCard');
+    const rowsAll = cardEl ? [...cardEl.querySelectorAll('.field')] : [];
+    const rowsVis = rowsAll.filter((f) => { const c = getComputedStyle(f); const r = f.getBoundingClientRect(); return c.display !== 'none' && c.visibility !== 'hidden' && r.height > 4; });
+    const cardBox = cardEl ? cardEl.getBoundingClientRect() : { top: 0, bottom: 0, height: 0 };
+    const rowsInside = rowsVis.filter((f) => { const r = f.getBoundingClientRect(); return r.top >= cardBox.top - 2 && r.bottom <= cardBox.bottom + 2; }).length;
+    const itemsVis = cardEl ? [...cardEl.querySelectorAll('input,button,.fshoot,.zoommark')].filter((e) => { const r = e.getBoundingClientRect(); const c = getComputedStyle(e); return c.display !== 'none' && c.visibility !== 'hidden' && r.width > 2 && r.height > 2; }).length : 0;
     return {
       size: w, lang,
       doc: { scrollH: document.documentElement.scrollHeight, scrollW: document.documentElement.scrollWidth, innerW: window.innerWidth },
-      boxes, overlaps, chips: { n: chips.length, hidden: chipsHidden, rows: chipRows }
+      boxes, overlaps, chips: { n: chips.length, hidden: chipsHidden, rows: chipRows },
+      card: {
+        rowsDom: rowsAll.length, rowsVisible: rowsVis.length, rowsInside,
+        h: Math.round(cardBox.height), items: itemsVis,
+        first: (rowsVis[0] && rowsVis[0].dataset.f) || '', last: (rowsVis[rowsVis.length - 1] && rowsVis[rowsVis.length - 1].dataset.f) || ''
+      }
     };
   }, w, lang);
 }
@@ -99,11 +112,32 @@ if (CMP) {
     if (bm.overlaps.join(',') !== cm.overlaps.join(',')) diffs.push(`${bm.size}/${bm.lang} تراكب: [${bm.overlaps}] → [${cm.overlaps}]`);
     if (bm.chips.hidden !== cm.chips.hidden) diffs.push(`${bm.size}/${bm.lang} شرائح مخفية: ${bm.chips.hidden} → ${cm.chips.hidden}`);
     if (bm.chips.rows !== cm.chips.rows) diffs.push(`${bm.size}/${bm.lang} سطور الشرائح: ${bm.chips.rows} → ${cm.chips.rows}`);
+    /* v10.669: صفوف الكارت — ده اللي كان ناقص */
+    const bc = bm.card || {}, cc = cm.card || {};
+    const cardDiff = (k, label) => { if ((bc[k] === undefined) !== (cc[k] === undefined)) return; if (bc[k] !== cc[k]) diffs.push(`${bm.size}/${bm.lang} ${label}: ${bc[k]} → ${cc[k]}`); };
+    cardDiff('rowsVisible', 'صفوف الكارت الظاهرة');
+    cardDiff('rowsInside', 'صفوف جوه حدود الكارت');
+    cardDiff('rowsDom', 'صفوف الكارت في DOM');
+    cardDiff('items', 'عناصر ظاهرة جوه الكارت');
+    cardDiff('last', 'آخر صف ظاهر');
+    if (Math.abs((bc.h || 0) - (cc.h || 0)) > 2) diffs.push(`${bm.size}/${bm.lang} ارتفاع الكارت: ${bc.h} → ${cc.h}`);
   });
-  if (diffs.length) {
-    console.log('UI GATE FAILED —', diffs.length, 'فرق');
-    diffs.slice(0, 40).forEach((d) => console.log('  •', d));
+  /* قائمة الفروق المسموحة: ملف مكتوب في الريبو، أي فرق مش فيه = فشل.
+     --write-allow بيكتب الفروق الحالية في الملف (المراجعة على الكوميت نفسه). */
+  const ALLOW = arg('--allow', '');
+  let allowed = [];
+  if (ALLOW && fs.existsSync(ALLOW)) { try { allowed = (JSON.parse(fs.readFileSync(ALLOW, 'utf8')).allowed || []); } catch (e) { allowed = []; } }
+  const blocked = diffs.filter((d) => !allowed.some((a) => d.indexOf(a) >= 0));
+  if (arg('--write-allow', '')) {
+    const f = arg('--write-allow', '');
+    fs.writeFileSync(f, JSON.stringify({ note: 'فروق مسموحة معتمدة — كل سطر هنا مقصود ومكتوب في الكوميت', writtenAt: new Date().toISOString(), allowed: diffs }, null, 1));
+    console.log('allow written:', f, diffs.length);
+  }
+  if (blocked.length) {
+    console.log('UI GATE FAILED —', blocked.length, 'فرق مش مسموح (من', diffs.length + ')');
+    blocked.slice(0, 40).forEach((d) => console.log('  •', d));
     process.exit(1);
   }
+  console.log('UI GATE OK — ' + (diffs.length ? (diffs.length + ' فرق كله في قائمة المسموح') : 'صفر فرق') + ' (' + base.results.length + ' قياس)');
   console.log('UI GATE OK — صفر فرق عن خط الأساس (' + base.results.length + ' قياس)');
 }

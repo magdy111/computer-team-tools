@@ -3571,3 +3571,15 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
   background:rgba(61,220,132,.16);color:#9BE9B8;font-size:14px;font-weight:800;font-family:inherit;cursor:pointer}
 .crop-done[hidden]{display:none !important}
 .crop-done:active{background:rgba(61,220,132,.28)}
+
+/* ===== v10.669 (أمر مجدي ٣:٤٨): سبب تعطيل الحفظ لازم يبان =====
+   #saveHint كان بيتكتب جوّاه النص ويفضل مش ظاهر (display:none من قاعدة أقدم)،
+   فالمستخدم بيشوف زرار رمادي من غير سبب. القاعدة دي بتضمن ظهوره لما يكون فيه نص. */
+#saveHint:not([hidden]){display:block !important}
+
+/* ===== v10.669 (قرار مجدي ٤:٠٥): صف الأزرار منفصل عن صف شرائح البيانات =====
+   قبل كده كانوا في صف واحد بيلف، فالزرار يطلع جنب شريحة على نفس السطر. */
+.dev-acts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;
+  margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+.dev-acts .pill{flex:0 0 auto}
+.dev-pills{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
