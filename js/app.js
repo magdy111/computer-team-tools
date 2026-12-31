@@ -5899,6 +5899,23 @@
 
   function handleCodes(list) {
     (list || []).forEach(handleCode);
+    /* v10.708 (بلاغ ٤:٥٧ — «الـQR/الباركود ممكن يشيل السيريال»): اتأكد بالقياس.
+       باركود 151 بيشيل `RKGL101MHTR` (نفس الحقيقة بالحرف)، وباركود 004 بيشيل `R9KLB049GMT`.
+       فالسيريال بيتقرا من الباركود الأول (أسرع وأدق من أي OCR) لو الخانة فاضية. */
+    try {
+      const dd = state.draft || (state.draft = {});
+      if (!String(dd.serial || '').trim()) {
+        const cands = (list || []).map((c) => String(c == null ? '' : (c.raw != null ? c.raw : c)).toUpperCase().replace(/\s+/g, ''))
+          .filter((v) => v && !/^\d{12,15}$/.test(v) && /^[A-Z0-9]{8,20}$/.test(v) && /[A-Z]/.test(v) && /\d/.test(v));
+        if (cands.length) {
+          const v = cands[0];
+          setDraftField('serial', v);
+          try { markMeta('serial', null, 'barcode', 'serial_barcode'); } catch (e) {}
+          try { if (state.unsure) delete state.unsure.serial; } catch (e) {}
+          try { dlog('serial_from_barcode', { v: v.slice(0, 20) }); } catch (e) {}
+        }
+      }
+    } catch (e) { try { dlog('err_serial_barcode', { m: String(e).slice(0, 50) }); } catch (_z) {} }
     // v10.174: ترتيب رأسي — الأقرب لأعلى الملصق هو IMEI 1، واللي بعده IMEI 2
     try {
       if (lastCodesPos && lastCodesPos.length) {
