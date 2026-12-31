@@ -13946,7 +13946,14 @@
             const tB0 = Date.now();
             const rB = await withReadTimeout(window.OCR.recognize(cvB, null, { rotations: false, confirm: false, target: 2200 }), 'code_band', 7000);
             const tB = String((rB && rB.text) || '');
-            const cands = (tB.match(/\b[A-Z]{1,3}\d{3,5}[A-Z]?\b/g) || [])
+            /* v10.689 (٠٠٤: المطبوع `SM-A077F/DS` والـOCR بيقراه `SM-AO77F/OS` — حرف O بدل صفر):
+               بنلمّ صيغة الـSKU الأول ونصحّح O→0 · I→1 في الجزء الرقمي، قبل أي مرشّح تاني. */
+            const __smTok = (tB.toUpperCase().match(/SM-[A-Z0-9OIB]{4,8}(?:\/DS)?/g) || []).map((t) => {
+              const head = t.slice(0, 3), tailT = t.slice(3);
+              const fixed = tailT.replace(/O/g, '0').replace(/I/g, '1').replace(/B(?=\d)/g, '8');
+              return head + fixed;
+            }).filter((t) => /^SM-[A-Z]\d{3,4}[A-Z]?(\/DS)?$/.test(t));
+            const cands = (__smTok.length ? __smTok : (tB.match(/\b[A-Z]{1,3}\d{3,5}[A-Z]?\b/g) || []))
               .map((x) => x.toUpperCase()).filter((x, i, a2) => a2.indexOf(x) === i && codeShapeOk(x));
             const msB = Date.now() - tB0;
             try { dlog('code_band', { ms: msB, cands: cands.slice(0, 4), cur: String(__dd.code || '').slice(0, 12) }); } catch (e) {}
@@ -13961,10 +13968,26 @@
               const __anchB = __lnB.some((l) => __lblB.test(l));
               const __snB = serialFromLines(__lnB) || '';
               try { dlog('serial_band', { anchored: __anchB, got: __snB ? String(__snB).slice(-4) : '', cur: String(__dd.serial || '').slice(-4), ms: msB }); } catch (e) {}
-              if (!String(__dd.serial || '').trim() && __snB) {
-                setDraftField('serial', __snB);
-                try { markMeta('serial', null, 'image', 'serial_band'); } catch (e) {}
-                try { dlog('serial_from_band', { tail: String(__snB).slice(-4) }); } catch (e) {}
+              /* v10.688 (٠١٨: السطر موجود بس بيتقرا `sn. 171099` = ٦ أرقام مقطوعة):
+                 لو الشريط الأول ما طلّعش سيريال، نعيد قرايته بمقياس أعلى (حتى ٣٠٠٠ بكسل)
+                 — نفس مبدأ شريط الكود، والتكلفة ٢–٤ ثواني في الحالات اللي فيها SN. */
+              let __snHi = '';
+              if (!__snB && !String(__dd.serial || '').trim()) {
+                try {
+                  const kH = Math.min(3, 3000 / Math.max(1, sB.w));
+                  const cvH = cropCanvas(img, sB.x, sB.y, sB.w, sB.h, kH);
+                  const tH0 = Date.now();
+                  const rH = await withReadTimeout(window.OCR.recognize(cvH, null, { rotations: false, confirm: false, target: 3000 }), 'serial_hi', 9000);
+                  const __lnH = String((rH && rH.text) || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
+                  __snHi = serialFromLines(__lnH) || '';
+                  try { dlog('serial_hi', { ms: Date.now() - tH0, got: __snHi ? String(__snHi).slice(-4) : '', scale: +kH.toFixed(2) }); } catch (e) {}
+                } catch (e) { try { dlog('serial_hi_err', { m: String(e).slice(0, 50) }); } catch (_z) {} }
+              }
+              const __snAll = __snB || __snHi;
+              if (!String(__dd.serial || '').trim() && __snAll) {
+                setDraftField('serial', __snAll);
+                try { markMeta('serial', null, 'image', __snB ? 'serial_band' : 'serial_hi'); } catch (e) {}
+                try { dlog('serial_from_band', { tail: String(__snAll).slice(-4), src: __snB ? 'band' : 'hi' }); } catch (e) {}
               }
             } catch (e) { try { dlog('err_serial_band', { m: String(e).slice(0, 60) }); } catch (_z) {} }
             const curU = String(__dd.code || '').toUpperCase();
