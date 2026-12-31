@@ -9026,7 +9026,10 @@
     cropState.angle = 0;
     cropState.multiSel = null;
     try { const cl = $('#cropLabels'); if (cl) { cl.hidden = true; cl.innerHTML = ''; } } catch (e) {}
+    /* v10.728: قبل/بعد التصفير عند فتح صورة — عشان نعرف إذا الفورم كان معبّى والتصفير اشتغل ولا لأ */
+    try { const __b = ['imei1', 'imei2', 'serial', 'code'].map((k) => String((state.draft || {})[k] || '').slice(0, 8)).join('|'); dlog('open_crop_before_clear', { v: __b }); } catch (e) {}
     resetReadState();
+    try { const __a = ['imei1', 'imei2', 'serial', 'code'].map((k) => String((state.draft || {})[k] || '').slice(0, 8)).join('|'); dlog('open_crop_after_clear', { v: __a }); } catch (e) {}
     $('#cropResults').innerHTML = '';
     $('#cropSel').hidden = true;
     const img = $('#cropImg');
