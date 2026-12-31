@@ -6655,7 +6655,11 @@
     "8GB",
     "12GB"
    ],
-   "spec_source": "https://www.gsmarena.com/oppo_a6k-14588.php"
+   "spec_source": "https://www.gsmarena.com/oppo_a6k-14588.php",
+   "model_codes": [
+    "CPH2891"
+   ],
+   "code": "CPH2891"
   },
   {
    "brand": "OPPO",
