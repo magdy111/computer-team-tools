@@ -13983,11 +13983,50 @@
                   try { dlog('serial_hi', { ms: Date.now() - tH0, got: __snHi ? String(__snHi).slice(-4) : '', scale: +kH.toFixed(2) }); } catch (e) {}
                 } catch (e) { try { dlog('serial_hi_err', { m: String(e).slice(0, 50) }); } catch (_z) {} }
               }
-              const __snAll = __snB || __snHi;
+              /* v10.691 (٠١٨: سطر الـSN في الشريط السفلي ٠.٦–٠.٨ من **الصورة**، والقصّة
+                 مش بتوصله): لو لسه مفيش سيريال، قراية واحدة على شريط سفلي من الصورة نفسها. */
+              let __snLow = '';
+              if (!__snB && !__snHi && !String(__dd.serial || '').trim()) {
+                try {
+                  const yL = Math.round(ihB * 0.52), hL = Math.round(ihB * 0.36);
+                  const kL = Math.min(2.2, 2000 / Math.max(1, iwB));
+                  const cvL = cropCanvas(img, 0, yL, iwB, hL, kL);
+                  const tL0 = Date.now();
+                  const rL = await withReadTimeout(window.OCR.recognize(cvL, null, { rotations: false, confirm: false, target: 2000 }), 'serial_low', 9000);
+                  const __lnL = String((rL && rL.text) || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
+                  __snLow = serialFromLines(__lnL) || '';
+                  try { dlog('serial_low', { ms: Date.now() - tL0, got: __snLow ? String(__snLow).slice(-4) : '' }); } catch (e) {}
+                } catch (e) { try { dlog('serial_low_err', { m: String(e).slice(0, 50) }); } catch (_z) {} }
+              }
+              /* v10.692 (٠١٨: الرقم بيتقطع مهما كبّرنا الشريط كله): بنقسّم النص لشرايط
+                 أفقية رفيعة، نلاقي الشريط اللي فيه «SN»، ونقراه لوحده بمقياس عالي. */
+              let __snStrip = '';
+              if (!__snB && !__snHi && !__snLow && !String(__dd.serial || '').trim()) {
+                try {
+                  const tS0 = Date.now();
+                  const N = 7, y0S = Math.round(ihB * 0.40), hAll = Math.round(ihB * 0.55);
+                  const hEach = Math.max(24, Math.round(hAll / N));
+                  for (let iS = 0; iS < N; iS++) {
+                    const yS = y0S + iS * hEach;
+                    if (yS + hEach > ihB) break;
+                    const kS = Math.min(3, 2400 / Math.max(1, iwB));
+                    const cvS = cropCanvas(img, 0, yS, iwB, hEach, kS);
+                    const rS = await withReadTimeout(window.OCR.recognize(cvS, null, { rotations: false, confirm: false, target: 2400 }), 'serial_strip', 5000);
+                    const txtS = String((rS && rS.text) || '');
+                    if (!/(^|[^a-z])s\s*[\/\\'’`"]?\s*n([^a-z]|$)|serial/i.test(txtS)) continue;
+                    const lnS = txtS.split(/\n+/).map((x) => x.trim()).filter(Boolean);
+                    const vS = serialFromLines(lnS) || '';
+                    try { dlog('serial_strip_hit', { i: iS, got: vS ? String(vS).slice(-4) : '', txt: txtS.slice(0, 40) }); } catch (e) {}
+                    if (vS) { __snStrip = vS; break; }
+                  }
+                  try { dlog('serial_strip_done', { ms: Date.now() - tS0, got: __snStrip ? String(__snStrip).slice(-4) : '' }); } catch (e) {}
+                } catch (e) { try { dlog('serial_strip_err', { m: String(e).slice(0, 50) }); } catch (_z) {} }
+              }
+              const __snAll = __snB || __snHi || __snLow || __snStrip;
               if (!String(__dd.serial || '').trim() && __snAll) {
                 setDraftField('serial', __snAll);
-                try { markMeta('serial', null, 'image', __snB ? 'serial_band' : 'serial_hi'); } catch (e) {}
-                try { dlog('serial_from_band', { tail: String(__snAll).slice(-4), src: __snB ? 'band' : 'hi' }); } catch (e) {}
+                try { markMeta('serial', null, 'image', __snB ? 'serial_band' : (__snHi ? 'serial_hi' : 'serial_low')); } catch (e) {}
+                try { dlog('serial_from_band', { tail: String(__snAll).slice(-4), src: __snB ? 'band' : (__snHi ? 'hi' : 'low') }); } catch (e) {}
               }
             } catch (e) { try { dlog('err_serial_band', { m: String(e).slice(0, 60) }); } catch (_z) {} }
             const curU = String(__dd.code || '').toUpperCase();
