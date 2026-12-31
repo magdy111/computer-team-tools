@@ -26,7 +26,12 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.672';
+  const APP_VERSION = 'v10.673';
+  /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
+     قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
+     بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
+     بتتساوى دايمًا والتوحيد عمره ما اشتغل. ده البناء اللي الكود الحالي متحمّل منه. */
+  const RUN_BUILD = (function () { try { return String(document.documentElement.getAttribute('data-build') || ''); } catch (e) { return ''; } })();
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -1836,10 +1841,22 @@
 
   let __syncCatBusy = false;
   let __syncCatAt = 0;
+  /* v10.673: أي شغل بيستهلك المعالج أثناء القراية بيتخطى — النداء نفسه بيتأجل */
+  function captureBusyNow() {
+    try { if (state.syncing) return true; } catch (e) {}
+    try { if (typeof Scanner !== 'undefined' && Scanner && Scanner.isActive && Scanner.isActive()) return true; } catch (e) {}
+    try { const c = document.getElementById('crop'); if (c && !c.hidden) return true; } catch (e) {}
+    try { if (state.imgRead === false && state.draft && Object.keys(state.draft || {}).some((k) => String(state.draft[k] || '').trim())) return true; } catch (e) {}
+    return false;
+  }
   async function syncCatalog() {
     /* v10.666f (بلاغ ١٠:٤٥م: نداء واحد لكل تحميل): كان بيتنادى مرتين في الإقلاع.
        القاعدة: مرة واحدة كل ٦٠ ثانية إلا لو الطلب صريح (force). */
-    if (!arguments[0] && Date.now() - __syncCatAt < 60000) { try { dlog('catalog_throttle_skip', { ms: Date.now() - __syncCatAt }); } catch (e) {} return; }
+    /* v10.673 (أمر مجدي ٤:٤٣): السيرفر سجّل ٤٧٩٧ نداء /catalog/version في ٢.٦ ساعة
+       (~١٨٠٠/ساعة) — ده كان بيقفل الفريق. الفحص بقى عند الفتح + كل ٦ ساعات، وممنوع
+       خالص وسط تصوير أو قص أو مزامنة. الرقم لو مااتغيّرش مفيش أي حاجة تتبعه. */
+    if (!arguments[0] && Date.now() - __syncCatAt < 6 * 60 * 60 * 1000) { try { dlog('catalog_throttle_skip', { ms: Date.now() - __syncCatAt }); } catch (e) {} return; }
+    try { if (captureBusyNow()) { dlog('catalog_skip_capture', {}); return; } } catch (e) {}
     __syncCatAt = Date.now();
     /* v10.666e: نداءين متزامنين كانوا بينزلوا نفس الصفحات مرتين — قفل بسيط. */
     if (__syncCatBusy) { try { dlog('catalog_busy_skip', {}); } catch (e) {} return; }
@@ -4630,6 +4647,7 @@
       }
     } catch (e) {}
     /* v10.637: كل كتابة في خانة الكود بتتسجل بمكانها — عشان نعرف مين اللي ملّى الخانة */
+    try { if ((k === 'imei1' || k === 'imei2') && String(v || '') !== String((state.draft || {})[k] || '')) { const __ln = String((new Error()).stack || '').split('\n')[2] || ''; dlog('imei_set', { field: k, v: String(v || '').slice(-4), from: __ln.trim().slice(0, 70) }); } } catch (e) {}
     try { if (k === 'serial') { const st2 = String((new Error()).stack || '').split('\n').slice(1, 4).map(x => (x.trim().match(/([A-Za-z_$][\w$]*) \(/) || [,'?'])[1] + '@' + ((x.trim().match(/:([0-9]+):[0-9]+\)?$/) || [,'?'])[1])).join('<'); dlog('serial_set', { v: String(v).slice(0, 18), from: st2 }); } } catch (e) {}
     try { if (k === 'code') { const st = String((new Error()).stack || '').split('\n').slice(1, 4).map(x => { const m = x.trim().match(/([A-Za-z_$][\w$]*)?\s*\(?[^()]*?:(\d+):(\d+)/); return (x.trim().match(/([A-Za-z_$][\w$]*) \(/) || [,'?'])[1] + '@' + (x.trim().match(/:([0-9]+):[0-9]+\)?$/) || [,'?'])[1]; }).join('<'); dlog('code_set', { v: String(v).slice(0, 18), from: st }); } } catch (e) {}
     /* v10.620 (أوامر مجدي ١:٤٧): كود الموديل لازم يكون **موجود حرفيًا في نص الملصق**.
@@ -4649,10 +4667,16 @@
            لأن الشرط كان ٣ ظهورات — ف١١ خانة سيريال فاضية من ١٢ والقراية موجودة في
            اللوج. القاعدة: مش موجود في النص خالص ⇒ مرفوض. موجود مرة ⇒ يتحفظ معلّم
            «مش متأكد». موجود ٣+ ⇒ مؤكد. */
-        if (rawU && cntv === 0) {
+        /* v10.673 (تشخيص ٤:٤٣): الرقم اللي جه من قرار الملصق نفسه (imeiSlotFinal) ممنوع
+           ترميه البوابة — نص التمريرة اللي شافته بيتجمّع بعد الكتابة، فكان بيترمي هو
+           والباقي ياخد الخانة. ده اللي قلب ٠٢٣: ٨٥٧٢ اترمي، و٧٨١٩ ملّى IMEI 1. */
+        const __fin0 = state.imeiSlotFinal || null;
+        const __isFinal = !!(__fin0 && (String(v) === String(__fin0.i1 || '') || String(v) === String(__fin0.i2 || '')));
+        if (rawU && cntv === 0 && !__isFinal) {
           try { dlog('reject_not_in_raw', { field: k, seen: 0 }); } catch (e) {}
           return;
         }
+        if (rawU && cntv === 0 && __isFinal) { try { dlog('raw_gate_bypass_final', { field: k, v: String(v).slice(-4) }); } catch (e) {} }
         if (rawU && cntv < 3) {
           try { dlog('kept_weak_in_raw', { field: k, seen: cntv }); } catch (e) {}
           try { state.unsure = state.unsure || {}; state.unsure[k] = true; } catch (e) {}
@@ -5110,6 +5134,21 @@
     return d.slice(0, 6) + ' ' + d.slice(6, 12) + ' ' + d.slice(12);
   }
   function paintImei() {
+    /* v10.673 (تشخيص ٤:٥٥): قناة واحدة تضمن إن الخانتين مايفضلوش مقلوبين. قرار الملصق
+       (imeiSlotFinal) بيتفرض هنا — وهي آخر مكان بيرسم الـIMEI، فأي كاتب تاني مهما كان
+       مايقدرش يسيب الخانتين مقلوبين على الشاشة ولا في الدرافت. */
+    try {
+      const fin = state.imeiSlotFinal || null;
+      const okL = (v) => { try { return !!v && String(v).length === 15 && luhn(String(v)); } catch (e) { return false; } };
+      if (fin && okL(fin.i1) && okL(fin.i2) && String(fin.i1) !== String(fin.i2)) {
+        const d = state.draft || (state.draft = {});
+        if (String(d.imei1 || '') !== String(fin.i1) || String(d.imei2 || '') !== String(fin.i2)) {
+          const was = String(d.imei1 || '').slice(-4) + '/' + String(d.imei2 || '').slice(-4);
+          d.imei1 = String(fin.i1); d.imei2 = String(fin.i2);
+          try { dlog('imei_slot_reconciled', { was: was, to: String(fin.i1).slice(-4) + '/' + String(fin.i2).slice(-4) }); } catch (e) {}
+        }
+      }
+    } catch (e) {}
     ['imei1', 'imei2'].forEach((k) => {
       const el = $(FIELD_IDS[k]);
       if (!el || document.activeElement === el) return;
@@ -5719,6 +5758,27 @@
         state.imeiSeenRun = state.imeiSeenRun || [];
         if (state.imeiSeenRun.indexOf(c.v) < 0) state.imeiSeenRun.push(c.v);
         dlog('imei_slot', { slot: state.imeiSeen.indexOf(c.v) + 1, src: state.imeiSeen.indexOf(c.v) === 0 ? 'label_a' : 'label_b', raw: String(c.v).slice(-4), luhn: (function(){ try { return luhn(String(c.v)); } catch (e) { return null; } })() });
+        /* v10.673 (أمر مجدي ٤:٤٠): قرار الخانة من الملصق نهائي — أول رقم = IMEI 1،
+           تاني رقم = IMEI 2. قراية تانية أو retry ممنوع تنقل رقم من خانة لخانة. */
+        state.imeiSlotFinal = state.imeiSlotFinal || {};
+        if (state.imeiSeen.indexOf(c.v) === 0 && !state.imeiSlotFinal.i1) state.imeiSlotFinal.i1 = String(c.v);
+        else if (state.imeiSeen.indexOf(c.v) === 1 && !state.imeiSlotFinal.i2) state.imeiSlotFinal.i2 = String(c.v);
+        /* v10.673 (تشخيص ٤:٥٣ — السبب النهائي للقلب): التصويت/الدمج بيكتب imei1 قبل ما
+           ترتيب الملصق يتعرف، وبعدها الترتيب بيلاقي الخانة مشغولة فيحط التاني في imei2
+           → الخانتين مقلوبين. أول ما الترتيب يبقى كامل، بيتطبّق على الخانتين فورًا. */
+        try {
+          const f2 = state.imeiSlotFinal;
+          const okL = (v) => { try { return !!v && String(v).length === 15 && luhn(String(v)); } catch (e) { return false; } };
+          if (okL(f2.i1) && okL(f2.i2) && String(f2.i1) !== String(f2.i2)) {
+            const dd = state.draft || (state.draft = {});
+            if (String(dd.imei1 || '') !== String(f2.i1) || String(dd.imei2 || '') !== String(f2.i2)) {
+              dd.imei1 = String(f2.i1); dd.imei2 = String(f2.i2);
+              try { delete state.unsure.imei1; delete state.unsure.imei2; } catch (e) {}
+              try { refreshFields(); } catch (e) {}
+              try { dlog('imei_slot_applied', { i1: String(f2.i1).slice(-4), i2: String(f2.i2).slice(-4), at: 'handleCode' }); } catch (e) {}
+            }
+          }
+        } catch (e) {}
       } catch (e) {}
       if (!d.imei1) { setDraftField('imei1', c.v); flash('#fImei1'); }
       else if (c.v !== d.imei1 && !d.imei2) { setDraftField('imei2', c.v); flash('#fImei2'); }
@@ -9592,7 +9652,13 @@
     if (f.imei1 && f.imei2 && f.labeled) {
       const set = [f.imei1, f.imei2];
       const okCur = (v) => !v || set.indexOf(v) >= 0;
-      if (okCur(d.imei1) && okCur(d.imei2)) {
+      /* v10.673 (تشخيص ٤:٤٣): الدمج ده هو اللي كان بيقلب الخانتين — تمريرة تانية
+         بتقول labeled بقيم مقلوبة، والدمج بيكتبها فوق الصح. قرار الملصق نهائي:
+         أي تمريرة تخالفه تتسجل ومش بتتكتب. */
+      const finM = state.imeiSlotFinal || null;
+      if (finM && finM.i1 && finM.i2 && (String(f.imei1) !== String(finM.i1) || String(f.imei2) !== String(finM.i2))) {
+        try { dlog('imei_merge_blocked', { txt: String(f.imei1).slice(-4) + '/' + String(f.imei2).slice(-4), fin: String(finM.i1).slice(-4) + '/' + String(finM.i2).slice(-4) }); } catch (e) {}
+      } else if (okCur(d.imei1) && okCur(d.imei2)) {
         if (d.imei1 !== f.imei1) setDraftField('imei1', f.imei1);
         if (d.imei2 !== f.imei2) setDraftField('imei2', f.imei2);
       } else {
@@ -11522,7 +11588,15 @@
       [ln, String(arr[i + 1] || '')].forEach((src) => {
         const toks = String(src).replace(SN_LBL, ' ').match(/[A-Za-z0-9]{6,24}/g) || [];
         toks.forEach((t) => {
-          const v = t.replace(/\s+/g, '');
+          let v = t.replace(/\s+/g, '');
+          /* v10.673 (أمر مجدي ٤:٤٠): O→0 و I→1 للسيريال الرقمي. التحويل بس لما كل حروف
+             التوكن تكون O أو I — يعني الرقم رقم ومحدش غلط فيه غير في الحرفين دول. أي حرف
+             تاني = سيريال أبجدي، وممنوع نلمسه بالتخمين. */
+          if (/^[0-9OI]+$/.test(v) && /[OI]/.test(v) && /\d/.test(v)) {
+            const mapped = v.replace(/O/g, '0').replace(/I/g, '1');
+            try { dlog('serial_oi_map', { was: v.slice(0, 24), to: mapped.slice(0, 24) }); } catch (e) {}
+            v = mapped;
+          }
           /* v10.670 (قرار مجدي ٤:٢٠): السيريال الرقمي البحت ١١–١٦ رقم — مش ٦.
              box-023 طلّع `159857057` (٩ أرقام) وده جزء من رقم أطول، مش سيريال.
              كل رفض بالطول بيتسجل عشان نعرف لو بنرمي سيريال حقيقي ونوسّع بالدليل. */
@@ -11571,6 +11645,69 @@
     return out;
   }
 
+  /* ---------- v10.673 (أمر مجدي ٤:٣٩): توحيد النسخ ----------
+     الجدول الحي قال إن ١ من ٢١ جهاز على البناء الحالي (والباقي من ٦٦٨ لـ٦٧١ ومن ١٠٤٩٠).
+     يعني كل إصلاح بننشره مش واصل لأغلب الفريق. القاعدة: عند التشغيل، لو البناء الشغال
+     ≠ البناء اللي السيرفر بيقوله → نحدّث الـSW، نمسح الكاشات القديمة، ونعمل reload مرة
+     واحدة بإشعار قصير. ممنوع reload وسط تصوير أو وفيه حقول مش محفوظة — يتأجل لِما يبقى آمن. */
+  function convergeBusy() {
+    try { if (!$('#crop') || !$('#crop').hidden) return true; } catch (e) {}
+    try { if (window.Scanner && Scanner.isActive && Scanner.isActive()) return true; } catch (e) {}
+    try { if (state.syncing) return true; } catch (e) {}
+    try { if (typeof hasUnsaved === 'function' && hasUnsaved()) return true; } catch (e) {}
+    try { if (state.imgRead === false && state.draft && Object.keys(state.draft || {}).some((k) => String(state.draft[k] || '').trim())) return true; } catch (e) {}
+    return false;
+  }
+  async function purgeOldCaches() {
+    try {
+      const keys = await caches.keys();
+      for (const k of keys) {
+        /* محرك الـOCR (imei-engine-v1) بيتساب — مسحه معناه ٨ ميجا تنزيل على باقة محدودة */
+        if (/^imei-engine/.test(k)) continue;
+        try { await caches.delete(k); } catch (e) {}
+      }
+    } catch (e) {}
+  }
+  async function convergeBuild(force) {
+    if (window.__convergeRunning) return;
+    const running = String(RUN_BUILD || '');
+    let server = '';
+    try {
+      const r = await fetchT('app-version.json?t=' + Date.now() + '&r=' + Math.random(), { cache: 'no-store' }, 8000);
+      if (r && r.ok) { const j = await r.json(); server = String((j && j.build) || ''); }
+    } catch (e) {}
+    if (!server || !running || server === running) {
+      try { dlog('converge_ok', { build: running.slice(0, 10), server: server.slice(0, 10) }); } catch (e) {}
+      return;
+    }
+    if (!force && convergeBusy()) {
+      window.__convergePending = true;
+      try { dlog('converge_deferred', { from: running.slice(0, 10), to: server.slice(0, 10), why: 'busy' }); } catch (e) {}
+      return;
+    }
+    const key = 'dl.conv_' + server;
+    let tries = 0; try { tries = Number(sessionStorage.getItem(key) || 0) || 0; } catch (e) {}
+    if (tries >= 2) { try { dlog('converge_giveup', { from: running.slice(0, 10), to: server.slice(0, 10), tries: tries }); } catch (e) {} return; }
+    window.__convergeRunning = true;
+    try { dlog('converge_start', { from: running.slice(0, 10), to: server.slice(0, 10), tries: tries }); } catch (e) {}
+    try { sessionStorage.setItem(key, String(tries + 1)); } catch (e) {}
+    /* إشعار قصير — ممنوع حد يفتكر إن التطبيق وقع */
+    try {
+      let el = document.getElementById('convNote');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'convNote';
+        el.className = 'convnote';
+        el.textContent = T('convNote');
+        document.body.appendChild(el);
+      }
+      el.hidden = false;
+    } catch (e) {}
+    try { if (navigator.serviceWorker) { const regs = await navigator.serviceWorker.getRegistrations(); for (const r of regs) { try { await r.update(); } catch (e) {} } } } catch (e) {}
+    await purgeOldCaches();
+    await new Promise((r) => setTimeout(r, 600));
+    try { location.reload(); } catch (e) {}
+  }
   /* ---------- v10.669 (طلب مجدي ٣:٥٢): تشخيص واحد عند التشغيل ----------
      كل لوج جاي يقول شكل الشاشة والجهاز من غيره ما نسأل. مرة واحدة بس. */
   async function diagStartup() {
@@ -12057,41 +12194,56 @@
       /* v10.355: في حالة تعادل الأصوات، الرقم اللي بيعدّي Luhn هو الصح —
          القراءة الغلط في رقم واحد بتفشل في الـLuhn وبتكسب بالتعادل قبل كده */
       const okL2 = (v) => { try { return luhn(v); } catch (e) { return false; } };
-      let v2 = '', b2 = 0, v2l = false;
+      /* v10.673 (أمر مجدي ٤:٤٠): صوت صفر = الرقم مااتشافش في الخانة دي خالص، وممنوع
+         يتكتب فيها. قبل كده كان بيكسب لمجرد إنه عدّى Luhn (b=0 و«أول واحد») — ده اللي
+         حط نفس الرقم في الخانتين وقلب ٠٢٣. كمان: Luhn فاشل مايكسبش أبدًا. */
+      let v2 = '', b2 = 0;
       Object.keys(vals).forEach((v) => {
         const sc = vals[v].s2;
-        const ok = okL2(v);
-        if (sc > b2 || (sc === b2 && ok && !v2l)) { b2 = sc; v2 = v; v2l = ok; }
+        if (sc <= 0 || !okL2(v)) return;
+        if (sc > b2) { b2 = sc; v2 = v; }
       });
-      let v1 = '', b1 = 0, v1l = false;
+      let v1 = '', b1 = 0;
       Object.keys(vals).forEach((v) => {
         if (v === v2) return;
         const sc = vals[v].s1;
-        const ok = okL2(v);
-        if (sc > b1 || (sc === b1 && ok && !v1l)) { b1 = sc; v1 = v; v1l = ok; }
+        if (sc <= 0 || !okL2(v)) return;
+        if (sc > b1) { b1 = sc; v1 = v; }
       });
-      if (v1) out.fields.imei1 = v1;
-      else if (out.fields.imei1 === v2) {
-        /* v10.667 (REG-394): كان بيمسح imei1 لما يطابق v2. ممنوع مسح بسبب تطابق —
-           القيمة تفضل وتتعلّم «محتاجة تأكيد». */
-        try { state.unsure = state.unsure || {}; state.unsure.imei1 = true; } catch (e) {}
-        try { dlog('imei1_dup_read_kept', { v: String(v2).slice(-4) }); } catch (e) {}
-      }
+      /* v10.673 (أمر مجدي ٤:٤٠): قرار الملصق (label_a/label_b) نهائي؛ التصويت بديل بس
+         لو الملصق ماقراش. ممنوع الـretry أو دمج قراية تانية ينقل رقم بين الخانتين. */
+      const fin = (state.imeiSlotFinal || null);
+      const fin1 = fin && fin.i1 && okL2(fin.i1) ? String(fin.i1) : '';
+      const fin2 = fin && fin.i2 && okL2(fin.i2) ? String(fin.i2) : '';
+      if (fin1) out.fields.imei1 = fin1;
+      else if (v1) out.fields.imei1 = v1;
+      if (fin2 && fin2 !== out.fields.imei1) out.fields.imei2 = fin2;
+      else if (v2 && v2 !== out.fields.imei1) out.fields.imei2 = v2;
+      else if (!fin2) out.fields.imei2 = '';
       /* رقم ملتبس واحد (الملصق فيه IMEI واحد مطبوع) → يملا الخانة الفاضية */
       if (!out.fields.imei1 || !out.fields.imei2) {
         let pBest = '', pW = 0;
-        Object.keys(pv).forEach((v) => { if (v !== out.fields.imei1 && v !== out.fields.imei2 && pv[v] > pW) { pW = pv[v]; pBest = v; } });
+        Object.keys(pv).forEach((v) => { if (v !== out.fields.imei1 && v !== out.fields.imei2 && okL2(v) && pv[v] > pW) { pW = pv[v]; pBest = v; } });
         if (pBest && pW >= 2) { if (!out.fields.imei1) out.fields.imei1 = pBest; else if (!out.fields.imei2) out.fields.imei2 = pBest; }
       }
-      if (v2 && v2 !== v1) out.fields.imei2 = v2;
-      else if (v2 && v2 === v1) {
-        /* v10.667 (REG-394): قراءتين بنفس الرقم = «مفيش رقم تاني متأكد منه»،
-           مش «مفيش رقم». الخانة تفضل فاضية **ومعلّمة محتاجة قراية** بدل ما تتقفل. */
+      /* القاعدتين الأخيرتين: الخانتين عمرهم ما يبقوا نفس الرقم، وقيمة فاشلة في Luhn
+         عمرها ما تتكتب في خانة مهما كانت الثقة. */
+      if (out.fields.imei1 && out.fields.imei2 && String(out.fields.imei1) === String(out.fields.imei2)) {
         out.fields.imei2 = '';
         out.imei2NeedsRead = true;
         try { markUnsure('imei2', 'imei_dup_read'); } catch (e) {}
-        try { dlog('imei2_dup_read_kept', { v: String(v1).slice(-4) }); } catch (e) {}
-      } else out.fields.imei2 = '';
+        try { dlog('imei2_dup_read_kept', { v: String(out.fields.imei1).slice(-4) }); } catch (e) {}
+      }
+      ['imei1', 'imei2'].forEach((k) => {
+        const v = String(out.fields[k] || '');
+        if (v && !okL2(v)) {
+          out.fields[k] = '';
+          if (k === 'imei2') out.imei2NeedsRead = true;
+          try { markUnsure(k, 'imei_luhn_block'); } catch (e) {}
+          try { dlog('imei_luhn_block', { field: k, v: v.slice(-4) }); } catch (e) {}
+        }
+      });
+      dlog('imei_slot_final', { i1: String(out.fields.imei1).slice(-4), i2: String(out.fields.imei2).slice(-4), src: fin1 ? 'label' : 'vote' });
       /* v10.621: ترتيب الخانتين بالموضع **اتشال**. القاعدة كانت بتقلب IMEI 1 وIMEI 2
          على علب زي ٠٠٧ (المقاس على ٦١٩: الخانتين متبادلتين، وعلى ٦١٨ كانوا صح).
          رقم متبادل يبان صح — أخطر من فاضي. رجعنا لترتيب القراية. */
@@ -13409,6 +13561,22 @@
           refreshFields();
         }
       } catch (e) {}
+      /* v10.673 (قاعدة مجدي ٤:٤٠): قرار الملصق نهائي — بيتطبّق على الحقول في آخر القراية
+         مهما حصل في التمريرات. الرقمين لازم يكونوا صالحين ومختلفين. */
+      try {
+        const fin2 = state.imeiSlotFinal || null;
+        const okL = (v) => { try { return !!v && String(v).length === 15 && luhn(String(v)); } catch (e) { return false; } };
+        if (fin2 && okL(fin2.i1) && okL(fin2.i2) && String(fin2.i1) !== String(fin2.i2)) {
+          const dd = state.draft || (state.draft = {});
+          const changed = String(dd.imei1 || '') !== String(fin2.i1) || String(dd.imei2 || '') !== String(fin2.i2);
+          if (changed) {
+            dd.imei1 = String(fin2.i1); dd.imei2 = String(fin2.i2);
+            try { delete state.unsure.imei1; delete state.unsure.imei2; } catch (e) {}
+            try { refreshFields(); } catch (e) {}
+            try { dlog('imei_slot_applied', { i1: String(fin2.i1).slice(-4), i2: String(fin2.i2).slice(-4) }); } catch (e) {}
+          }
+        }
+      } catch (e) {}
       try { dlog('crop_end'); } catch (e) {}
     }
   }
@@ -13441,9 +13609,24 @@
         if (m1) { const v = m1[1].replace(/\s+/g, ''); if (v.length === 15 && luhn(v)) labelled.imei1 = v; }
         if (m2) { const v = m2[1].replace(/\s+/g, ''); if (v.length === 15 && luhn(v)) labelled.imei2 = v; }
       });
+      /* v10.673 (تشخيص مجدي ٤:٤٣ — ده كان سبب القلب الحقيقي): النص الخام لما بيطلع
+         «IMEI 1: IMEI 2: 7819 8572» في سطر واحد، الـregex بتاع imei1 بياخد أول رقم
+         بعد «IMEI 1» — وهو بتاع IMEI 2. فالقلب كان هنا، مش في OCR ولا في التصويت.
+         القاعدة: قرار الملصق (state.imeiSlotFinal) نهائي؛ النص الخام لو خالفه بيتسجل
+         ومش بيتكتب. والخانتين عمرهم ما ياخدوا نفس الرقم. */
       if (labelled.imei1 && labelled.imei2) {
-        setDraftField('imei1', labelled.imei1);
-        setDraftField('imei2', labelled.imei2);
+        const fin0 = state.imeiSlotFinal || null;
+        const tail = (v) => String(v || '').slice(-4);
+        if (labelled.imei1 === labelled.imei2) {
+          try { dlog('imei_label_dup', { v: tail(labelled.imei1) }); } catch (e) {}
+        } else if (fin0 && fin0.i1 && fin0.i2 && (String(fin0.i1) !== labelled.imei1 || String(fin0.i2) !== labelled.imei2)) {
+          try { dlog('imei_label_conflict', { fin: tail(fin0.i1) + '/' + tail(fin0.i2), txt: tail(labelled.imei1) + '/' + tail(labelled.imei2) }); } catch (e) {}
+          setDraftField('imei1', String(fin0.i1));
+          setDraftField('imei2', String(fin0.i2));
+        } else {
+          setDraftField('imei1', labelled.imei1);
+          setDraftField('imei2', labelled.imei2);
+        }
       } else if (labelled.imei1 || labelled.imei2) {
         /* نص واحد بس واضح؟ نكتبه ونعلّم إن الترتيب مش متأكد */
         if (labelled.imei1) setDraftField('imei1', labelled.imei1);
@@ -14690,7 +14873,7 @@
   function startVersionWatch() {
     try {
       document.addEventListener('visibilitychange', () => { if (!document.hidden) quietVersionCheck(); });
-      if (!__verPoll) __verPoll = setInterval(() => { if (!document.hidden) quietVersionCheck(); }, 5 * 60 * 1000);
+      if (!__verPoll) __verPoll = setInterval(() => { if (!document.hidden) quietVersionCheck(); }, 60 * 60 * 1000);
     } catch (e) {}
   }
 
@@ -15032,8 +15215,9 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden && resumeOnce('ver', 60000)) { checkForUpdate(); checkAppVersion(); } });
     /* v10.504: فحص نسخة دوري + عند رجوع التاب — ريفريش هادي ومؤجّل لو فيه شغل مفتوح */
     try { startVersionWatch(); } catch (e) {}
-    setInterval(checkForUpdate, 5 * 60 * 1000);
-    setInterval(checkAppVersion, 10 * 60 * 1000);
+    /* v10.673 (أمر مجدي ٤:٤٣): فحوص النسخة بقت كل ساعة — كانت كل ٥ و١٠ دقايق على ٢١ جهاز */
+    setInterval(checkForUpdate, 60 * 60 * 1000);
+    setInterval(checkAppVersion, 60 * 60 * 1000);
   }
 
   /* ---------- أخطاء JS تروح السيرفر (صف واحد لكل خطأ متكرر) ---------- */
@@ -21545,6 +21729,10 @@
         document.documentElement.classList.add('app-ready');
         try { paintLinkBanner(); } catch (e) {}
         try { setTimeout(() => { diagStartup().catch(() => {}); }, 1200); } catch (e) {}
+        /* توحيد النسخ: فحص بعد ما التطبيق يستقر، ومحاولة تانية لما يبقى آمن */
+        try { setTimeout(() => { convergeBuild().catch(() => {}); }, 3500); } catch (e) {}
+        try { document.addEventListener('visibilitychange', () => { if (!document.hidden && window.__convergePending) { window.__convergePending = false; convergeBuild().catch(() => {}); } }); } catch (e) {}
+        try { setInterval(() => { if (window.__convergePending) { window.__convergePending = false; convergeBuild().catch(() => {}); } }, 60000); } catch (e) {}
         /* v10.638 (أمر مجدي ١١:٠٩): علامة «الصفحة اترسمت» على <main> — بتتغيّر
            لأول ما أي حالة تحميل ترجع، فمش decoration بتكدب. */
         try { const _mn = document.querySelector('main'); if (_mn) _mn.setAttribute('data-device', 'ready'); } catch (e) {}
