@@ -23932,14 +23932,20 @@
     const fileInMain = $('#fileInMain');
     if (fileInMain) fileInMain.addEventListener('change', async (e) => {
       const list = e.target.files ? Array.prototype.slice.call(e.target.files) : [];
+      /* v10.733 (بلاغ ١٢:٥٦ — ملف بحجم ٠): الحجم في تلات لحظات — عند change · بعد await ·
+         بعد قراءة أول بايت. لو ٠ في الأول وبيبان بعدين يبقى سلوك منصة والحل بلوب. */
+      try { dlog('files_probe', { at: 'change', n: list.length, size: list[0] && list[0].size, type: list[0] && list[0].type, lastMod: list[0] && list[0].lastModified }); } catch (e) {}
       e.target.value = '';
       if (!list.length) return;
+      try { dlog('files_probe', { at: 'after_clear', n: list.length, size: list[0] && list[0].size }); } catch (e) {}
       prepNewPick();
       try { if (Scanner.isActive && Scanner.isActive()) Scanner.stop(); } catch (er) {}
       haptic('tap');
       /* v10.262: منع تكرار الصور ببصمة المحتوى (مش بالاسم) — مع رسالة صغيرة مش اختفاء صامت */
       let uniq = list;
       try { uniq = await dedupeFiles(list); } catch (err) { uniq = list; }
+      try { dlog('files_probe', { at: 'after_dedupe', n: uniq.length, size: uniq[0] && uniq[0].size }); } catch (e) {}
+      try { if (uniq[0]) { const __b = await uniq[0].slice(0, 1).arrayBuffer(); dlog('files_probe', { at: 'after_first_byte', size: uniq[0].size, bytes: __b.byteLength }); } } catch (e) { try { dlog('files_probe', { at: 'first_byte_failed', e: String(e).slice(0, 60) }); } catch (e2) {} }
       if (!uniq.length) { try { toast(T('dupImage'), true); } catch (err) {} return; }
       if (uniq.length < list.length) { try { toast(T('dupImage'), true); } catch (err) {} }
       /* v10.199: الاختيار المتعدد من الشاشة الرئيسية زي الكاميرا */
