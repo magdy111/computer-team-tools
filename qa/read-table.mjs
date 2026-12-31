@@ -17,8 +17,8 @@ import { loadPuppeteer, CHROME } from '/workspace/fathalla-team-tools/tests/caml
 const argv = process.argv.slice(2);
 const get = (k, d) => { const i = argv.indexOf('--' + k); return i >= 0 ? argv[i + 1] : d; };
 const URL_ = get('url', 'http://127.0.0.1:8401/index.html');
-const WAIT_STILL = Number(get('still-wait', 14000));
-const WAIT_WHOLE = Number(get('whole-wait', 26000));
+const WAIT_STILL = Number(get('still-wait', 6000));
+const WAIT_WHOLE = Number(get('whole-wait', 32000));
 const DIR = get('dir', '');
 const GLOB = get('glob', '');
 const OUT = get('out', '');
