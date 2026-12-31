@@ -13989,7 +13989,10 @@
                   /* v10.685b: الاسم من الكود ممنوع يقلب اسم مقروء لموديل تاني (شوفت A3526 ⇒
                      «iPhone 17 Pro Max»). بناخده بس لو بيكمّل الاسم الحالي أو الخانة فاضية. */
                   const __curN = normName(__dd.name || ''), __newN = normName(nmN || '');
-                  const __okN = !__curN || (__newN && (__newN.indexOf(__curN) === 0 || __curN.indexOf(__newN) === 0));
+                  /* v10.687 (قياس ٣:١٠ — 003: كود A3526 طلّع اسم «iPhone 17 Pro Max» على علبة سامسونج):
+                     الاسم من الكود **ممنوع يخترع اسم من الصفر**. بياخده بس لو الاسم الحالي موجود
+                     والجديد بيكمّله (زي «Hot 60 Pro» ⇒ «Hot 60 Pro+»). اسم فاضي يفضل فاضي. */
+                  const __okN = !!__curN && !!__newN && (__newN.indexOf(__curN) === 0 || __curN.indexOf(__newN) === 0);
                   if (nmN && __okN && String(nmN).trim() !== String(__dd.name || '').trim()) {
                     setDraftField('name', String(nmN).trim());
                     try { dlog('name_from_code', { code: rc, name: String(nmN).slice(0, 20) }); } catch (e) {}
