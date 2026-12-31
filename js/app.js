@@ -14026,8 +14026,23 @@
                     const txtS = String((rS && rS.text) || '');
                     if (!/(^|[^a-z])s\s*[\/\\'’`"]?\s*n([^a-z]|$)|serial/i.test(txtS)) continue;
                     const lnS = txtS.split(/\n+/).map((x) => x.trim()).filter(Boolean);
-                    const vS = serialFromLines(lnS) || '';
+                    let vS = serialFromLines(lnS) || '';
                     try { dlog('serial_strip_hit', { i: iS, got: vS ? String(vS).slice(-4) : '', txt: txtS.slice(0, 40) }); } catch (e) {}
+                    /* v10.696 (٠١٨ — الدليل البصري): الرقم كامل بيبان بس لما السطر يتقص لوحده
+                       ويتكبّر. بنعمل ده للشريط اللي فيه «SN»: قصّة على الجزء الشمال (النص)
+                       بمقياس أعلى + تباين، وقراية تانية. */
+                    if (!vS) {
+                      try {
+                        const xN = sB.x + sB.w * 0.08, wN = sB.w * 0.50;
+                        const kN = Math.min(6, 3200 / Math.max(1, wN));
+                        let cvN = cropCanvas(img, xN, yS, wN, hEach, kN);
+                        try { if (typeof boostContrast === 'function') cvN = boostContrast(cvN) || cvN; } catch (e) {}
+                        const rN = await withReadTimeout(window.OCR.recognize(cvN, null, { rotations: false, confirm: false, target: Math.min(3200, Math.round(wN * kN)) }), 'serial_line', 8000);
+                        const lnN = String((rN && rN.text) || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
+                        vS = serialFromLines(lnN) || '';
+                        try { dlog('serial_line_read', { i: iS, got: vS ? String(vS).slice(-4) : '', txt: String((rN && rN.text) || '').slice(0, 60) }); } catch (e) {}
+                      } catch (e) { try { dlog('serial_line_err', { m: String(e).slice(0, 50) }); } catch (_z) {} }
+                    }
                     if (vS) { __snStrip = vS; break; }
                   }
                   try { dlog('serial_strip_done', { ms: Date.now() - tS0, got: __snStrip ? String(__snStrip).slice(-4) : '' }); } catch (e) {}
