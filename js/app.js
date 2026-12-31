@@ -12326,6 +12326,17 @@
     /* v10.718 (تشخيص ١٢:١٥): مين الصورة اللي التحليل شغال عليها فعلًا — الطول والأبعاد
        بيفرّقوا بين العلبتين، فبنعرف إذا كانت الكانفاس قديمة. */
     try { dlog('still_src', { len: String((still && still.src) || '').length, w: (still && still.w) || 0, h: (still && still.h) || 0, kind: (still && still.kind) || '' }); } catch (e) {}
+    /* v10.721: بصمة من بكسلات الكانفاس — الأبعاد ما بتفرّقش بين العلبتين، فالبصمة هي اللي
+       بتثبت أنهي صورة المحرك فكّها فعلًا في كل قراية. */
+    try {
+      const __c = still && still.src;
+      if (__c && __c.getContext && __c.width > 1) {
+        const __g = __c.getContext('2d');
+        const __pts = [[0.2, 0.2], [0.5, 0.5], [0.8, 0.8], [0.3, 0.7], [0.7, 0.3]];
+        const __fp = __pts.map((xy) => { try { const d = __g.getImageData(Math.floor(__c.width * xy[0]), Math.floor(__c.height * xy[1]), 1, 1).data; return (d[0] + d[1] * 3 + d[2] * 7) % 100003; } catch (e) { return 'x'; } }).join('-');
+        dlog('still_fp', { fp: __fp, w: __c.width, h: __c.height, sig: String(state.__imgSig || '').slice(0, 40) });
+      }
+    } catch (e) {}
     const __budgetT0 = Date.now();
     /* v10.548 (لوج المختبر ٢٩/١٢): قرايتين رجعوا كل الحقول فاضية بـms:0 وstages:{} —
        الشكل ده معناه إن القراية ماشتغلتش أصلًا (محرك مش جاهز) مش إنها فشلت.
