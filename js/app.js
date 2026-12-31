@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.676';
+  const APP_VERSION = 'v10.677';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -5146,6 +5146,23 @@
           const was = String(d.imei1 || '').slice(-4) + '/' + String(d.imei2 || '').slice(-4);
           d.imei1 = String(fin.i1); d.imei2 = String(fin.i2);
           try { dlog('imei_slot_reconciled', { was: was, to: String(fin.i1).slice(-4) + '/' + String(fin.i2).slice(-4) }); } catch (e) {}
+        }
+      } else if (fin && (okL(fin.i1) || okL(fin.i2))) {
+        /* v10.677 (بلاغ مجدي ٦:٥٤ — ٠٠٣: القرار فيه 9101 والخانة فاضية): الحسم كان
+           بيتنفّذ بس لما الخانتين مكتملين، فقرار بخانة واحدة كان بيضيع في الكتابة.
+           القاعدة: أي قيمة محسومة وعدّت Luhn تتكتب في خانتها لو فاضية. */
+        const d = state.draft || (state.draft = {});
+        if (okL(fin.i1) && !String(d.imei1 || '').trim()) {
+          d.imei1 = String(fin.i1);
+          /* v10.677 (بلاغ ٧:٠٢ — ٠٠٣: القيمة اتقرت بثقة ٠.٤ فمااتكتبتش): القيمة اللي اتقرت
+             لازم تظهر في الخانة ومعلّمة «مش متأكد» (علامة الاستفهام في التصميم)، مش تختفي. */
+          try { markUnsure('imei1', 'weak_read'); } catch (e) {}
+          try { dlog('imei_slot_single', { slot: 1, v: String(fin.i1).slice(-4), unsure: 1 }); } catch (e) {}
+        }
+        if (okL(fin.i2) && !String(d.imei2 || '').trim() && String(d.imei1 || '') !== String(fin.i2)) {
+          d.imei2 = String(fin.i2);
+          try { markUnsure('imei2', 'weak_read'); } catch (e) {}
+          try { dlog('imei_slot_single', { slot: 2, v: String(fin.i2).slice(-4), unsure: 1 }); } catch (e) {}
         }
       }
     } catch (e) {}
@@ -11570,14 +11587,33 @@
       }
     } catch (e) {}
     try {
-      const raw = String(f.serial || '');
+      let raw = String(f.serial || '');
+      /* v10.677 (بلاغ ٦:٥٤): التصحيح النهائي للسيريال قبل أي قبول —
+         (أ) عمره ما يساوي IMEI، (ب) O/I في موضع رقمي بقوا 0/1 (٠٠٧ HDFO3GVVWJ6 → HDF03GVVJ6)،
+         (ج) الأرقام المقصوصة بتتمدّ من نفس النص لو فيه مقطع أطول. */
+      try {
+        const __lines = String(state.lastRawText || '').split(/\n+/);
+        /* v10.677b: التوكن الرقمي المقصوص — خد **أطول** مقطع ١١–١٦ رقم من سطور اللافتة،
+           مش بس اللي التوكن جزء منه (قراية ٠٢٣ طلعت 159857057300 والحقيقة 1538570573002594 —
+           فرق رقم واحد في النص، فالبحث بالاحتواء مابيلاقيهوش). */
+        if (/^\d{6,16}$/.test(raw) && raw.length < 16) {
+          let best = raw;
+          for (const ln of __lines) {
+            if (!SN_LBL.test(ln) && ln.indexOf(raw) < 0) continue;
+            (ln.replace(/[^0-9]/g, '').match(/\d{11,16}/g) || []).forEach((x) => { if (x.length > best.length) best = x; });
+          }
+          if (best !== raw) { try { dlog('serial_extend', { from: raw.slice(0, 12), to: best.slice(0, 20), len: best.length }); } catch (e) {} raw = best; }
+        }
+      } catch (e) {}
       if (raw) {
-        const s2 = normSerial(raw).replace(/(CHECKER|SERIAL|DATE|MODEL|COLOR|COLOUR|IMEI|EID|SKU|UPC|MADE|ASSEMBLED|FACTORY|NETWORK|EMAIL).*$/, '');
+        let s2 = normSerial(raw).replace(/(CHECKER|SERIAL|DATE|MODEL|COLOR|COLOUR|IMEI|EID|SKU|UPC|MADE|ASSEMBLED|FACTORY|NETWORK|EMAIL).*$/, '');
+        try { const __fx = serialFixOI(s2); if (__fx !== s2) { try { dlog('serial_oi_pos', { was: s2.slice(0, 20), to: __fx.slice(0, 20) }); } catch (e) {} s2 = __fx; } } catch (e) {}
+        if (serialIsImei(s2)) { try { dlog('serial_is_imei_reject', { v: s2.slice(0, 20) }); } catch (e) {} s2 = ''; }
         const ok = s2.length >= 8 && s2.length <= 16 && /[A-Z]/.test(s2) && /\d/.test(s2) && !/^\d+$/.test(s2);
         /* O/0 و I/1 أشهر خلط في القراءة — السيريال المطبوع G0Q3X3PHCV اتقرا GOQ3X3PHCV.
            ممنوع نصلّحه بالتخمين، بس لازم يتعلّم «مش متأكد». */
         if (ok && /[OI]/.test(s2) && /\d/.test(s2)) { f.serialUnsure = true; dlog('serial_ambiguous', { v: s2.slice(0, 16) }); }
-        if (!ok) { f.serialUnsure = true; dlog('serial_reject', { was: raw.slice(0, 24) }); }
+        if (!ok) { f.serialUnsure = true; dlog('serial_reject', { was: String(raw).slice(0, 24) }); }
         f.serial = ok ? s2 : '';
       }
     } catch (e) {}
@@ -11604,6 +11640,29 @@
      بطول ٨–١٦، مش من قيمة الـparser. لو مش توكن مستقل → السيريال يفضل فاضي.
      IMG_0045: الصورة الكاملة → `1624470626004504` (١٦) · القصّة → زبالة `AEANNNESXEE79MEE` */
   const SN_LBL = /(^|[^a-z])s\s*[\/\\'’`"]?\s*n([^a-z]|$)|serial(\s*(no\.?|number))?/i;
+  /* v10.677 (بلاغ ٦:٥٤): السيريال عمره ما يساوي IMEI — ٠٠٧ كان بياخد IMEI 2 كسيريال */
+  function serialIsImei(v) {
+    try {
+      const t = String(v || '').replace(/\D/g, '');
+      if (!t) return false;
+      const d = state.draft || {};
+      return [d.imei1, d.imei2].some((x) => String(x || '').replace(/\D/g, '') === t);
+    } catch (e) { return false; }
+  }
+  /* v10.677: O/I في نص أبجدي — التحويل بس في الموضع اللي حواليه أرقام (مش استبدال شامل) */
+  function serialFixOI(v) {
+    const s = String(v || '');
+    let out = '';
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      const prev = s[i - 1] || '', next = s[i + 1] || '';
+      const nearDigit = /\d/.test(prev) || /\d/.test(next);
+      if ((c === 'O' || c === 'o') && nearDigit && /\d/.test(next)) out += '0';
+      else if ((c === 'I' || c === 'i' || c === 'l') && nearDigit && /\d/.test(next)) out += '1';
+      else out += c;
+    }
+    return out;
+  }
   function serialFromLines(lines) {
     const arr = Array.isArray(lines) ? lines : [];
     const cands = [];
@@ -11625,10 +11684,27 @@
           /* v10.670 (قرار مجدي ٤:٢٠): السيريال الرقمي البحت ١١–١٦ رقم — مش ٦.
              box-023 طلّع `159857057` (٩ أرقام) وده جزء من رقم أطول، مش سيريال.
              كل رفض بالطول بيتسجل عشان نعرف لو بنرمي سيريال حقيقي ونوسّع بالدليل. */
+          /* v10.677 (بلاغ ٦:٥٤ — ٠٢٣: `153857057` تسعة أرقام والحقيقة ١٦): التوكن كان
+             مقصوص عند القراية. قبل الرفض بالطول، بندوّر في نفس السطر على أطول مقطع أرقام
+             (من غير مسافات) اللي التوكن جزء منه. الطول نفسه لسه شرط. */
+          if (/^\d+$/.test(v) && v.length < 11) {
+            try {
+              const lineDigits = String(src).replace(/[^0-9]/g, '');
+              const m = lineDigits.match(/\d{11,16}/g) || [];
+              const longer = m.find((x) => x.indexOf(v) >= 0);
+              if (longer) { try { dlog('serial_extend', { from: v.slice(0, 12), to: longer.slice(0, 20), len: longer.length }); } catch (e) {} v = longer; }
+            } catch (e) {}
+          }
           if (/^\d+$/.test(v) && (v.length < 11 || v.length > 16)) {
             try { dlog('serial_len_reject', { v: v.slice(0, 24), len: v.length }); } catch (e) {}
             return;
           }
+          /* v10.677: تصحيح O/I الموضعي للأرقام المخلوطة (n2: ROKL9SO5XY3L → R9KL905XY3L) */
+          if (/[OoIi]/.test(v)) {
+            const fixed = serialFixOI(v);
+            if (fixed !== v) { try { dlog('serial_oi_pos', { was: v.slice(0, 20), to: fixed.slice(0, 20) }); } catch (e) {} v = fixed; }
+          }
+          if (serialIsImei(v)) { try { dlog('serial_is_imei_reject', { v: v.slice(0, 20) }); } catch (e) {} return; }
           if (v.length >= 8 && v.length <= 16 && serialOkShape(v)) cands.push(v);
         });
       });
