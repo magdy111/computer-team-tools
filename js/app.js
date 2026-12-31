@@ -5209,7 +5209,7 @@
     /* v10.678a: حارس إعادة دخول — أي دورة refresh→maybeTacFill→refresh بتتقطع عند ٤. */
     if (__refreshDepth > 4) { try { dlog('refresh_recursion_guard', { depth: __refreshDepth }); } catch (e) {} return; }
     __refreshDepth++;
-    try { return refreshFieldsInner(); } finally { __refreshDepth--; }
+    try { return refreshFieldsInner(); } finally { __refreshDepth--; try { serialNearCheck(); } catch (e) {} }
   }
   function refreshFieldsInner() {
     /* v10.668 (بلاغ مجدي ٢:٤٩): العلامة البرتقالية بتتحسب على **القيمة النهائية** مش على لحظة
@@ -6558,6 +6558,14 @@
     if (!id) return;
     const d = (state.devices || []).find((x) => String(x.id) === id);
     if (!d) { try { dlog('photo_key_norec', { id: id.slice(0, 10) }); } catch (e) {} return; }
+    /* v10.711: الصورة الإضافية للسيريال بتتحفظ في خانتها — مش فوق صورة الأصل */
+    if (String((detail && detail.kind) || '') === 'serial') {
+      d.serialPhotoKey = String(detail.key || id);
+      d.serialPhotoKB = Number(detail.kb) || 0;
+      try { await DB.update(d); } catch (e) {}
+      try { dlog('serial_photo_key_saved', { id: id.slice(0, 10) }); } catch (e) {}
+      return;
+    }
     d.photoKey = String(detail.key || id);
     d.photoKB = Number(detail.kb) || 0;
     d.photoUploaded = true;
@@ -6766,6 +6774,246 @@
       }
     } catch (e) {}
     return lastStill || (cropState && cropState.previewStill) || null;
+  }
+
+  /* v10.711 (طلب مجدي ٥:٢٦ — صورة من المعرض والسيريال مش مقروء):
+     الخانة الفاضية مش حل. لو فيه قراية وفيه سيريال ناقص، التطبيق يطلب **صورة قريبة للسيريال بس**.
+     الصورة التانية مبتلغيش الأصل ولا باقي الحقول، وبتتحفظ مع الصف في الطابور بعلامة kind='serial'. */
+  function serialNearEl() {
+    let el = document.getElementById('serialNear');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'serialNear';
+    el.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:9000;background:#2a1c00;border:1px solid #b8860b;border-radius:12px;padding:10px 12px;color:#ffd88a;font:600 13px/1.5 system-ui;direction:rtl;display:none;box-shadow:0 6px 18px rgba(0,0,0,.45)';
+    el.innerHTML = '<div style="margin-bottom:8px">السيريال محتاج صورة قريبة</div>'
+      + '<div style="display:flex;gap:8px">'
+      + '<button id="serialNearCam" style="flex:1;padding:8px;border-radius:9px;border:0;background:#b8860b;color:#1a1200;font:700 13px system-ui">صوّر السيريال</button>'
+      + '<button id="serialNearPick" style="flex:1;padding:8px;border-radius:9px;border:1px solid #b8860b;background:transparent;color:#ffd88a;font:700 13px system-ui">من الصور</button>'
+      + '</div>';
+    document.body.appendChild(el);
+    const mk = (cap) => {
+      const i = document.createElement('input');
+      i.type = 'file'; i.accept = 'image/*';
+      /* v10.720 (بلاغ الأندرويد PICKER-DID-NOT-OPEN): input مخفي بـdisplay:none مش بيفتح
+         منتقي الملفات في الويب-فيو. لازم يبقى موجود في التخطيط بشفافية صفر. */
+      i.style.cssText = 'position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+      if (cap) i.setAttribute('capture', 'environment');
+      i.addEventListener('change', async (ev) => {
+        const f = ev.target.files && ev.target.files[0];
+        ev.target.value = '';
+        if (f) { try { await serialPhotoTake(f); } catch (e) { try { dlog('serial_photo_err', { m: String(e).slice(0, 50) }); } catch (_z) {} } }
+      });
+      document.body.appendChild(i);
+      return i;
+    };
+    el.__cam = mk(true); el.__pick = mk(false);
+    el.querySelector('#serialNearCam').addEventListener('click', () => { try { dlog('serial_photo_ask', { via: 'cam' }); } catch (e) {} el.__cam.click(); });
+    el.querySelector('#serialNearPick').addEventListener('click', () => { try { dlog('serial_photo_ask', { via: 'pick' }); } catch (e) {} el.__pick.click(); });
+    return el;
+  }
+
+  function serialNearCheck() {
+    let need = false;
+    try {
+      const d = state.draft || {};
+      const hasRead = !!(String(d.imei1 || '').trim() || String(d.code || '').trim() || String(d.name || '').trim());
+      need = hasRead && !String(d.serial || '').trim();
+    } catch (e) { need = false; }
+    if (!need) { const el = document.getElementById('serialNear'); if (el) el.style.display = 'none'; return; }
+    const e2 = serialNearEl();
+    if (e2.style.display !== 'block') {
+      e2.style.display = 'block';
+      try { dlog('serial_need_photo', { shown: true }); } catch (e) {}
+    }
+  }
+
+  async function serialPhotoTake(file) {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+    try {
+      const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+      const k = Math.min(4, 2400 / Math.max(1, W));
+      let cv = cropCanvas(img, 0, Math.round(H * 0.10), W, Math.round(H * 0.85), k);
+      try { if (typeof boostContrast === 'function') cv = boostContrast(cv) || cv; } catch (e) {}
+      const t0 = Date.now();
+      const r = await withReadTimeout(window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: Math.min(2400, Math.round(W * k)) }), 'serial_photo', 9000);
+      const lines = String((r && r.text) || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
+      const v = serialFromLines(lines) || '';
+      try { dlog('serial_photo_read', { ms: Date.now() - t0, got: v ? String(v).slice(-4) : '', txt: String((r && r.text) || '').slice(0, 40) }); } catch (e) {}
+      if (v) {
+        setDraftField('serial', v);
+        try { markMeta('serial', null, 'image', 'serial_photo'); } catch (e) {}
+        try { if (state.unsure) delete state.unsure.serial; } catch (e) {}
+        state.serialPhotoFile = file;
+        try { refreshFields(); } catch (e) {}
+        try { toast('اتقرأ السيريال من الصورة القريبة'); } catch (e) {}
+        try { dlog('serial_photo_ok', { tail: String(v).slice(-4) }); } catch (e) {}
+      } else {
+        try { toast('لسه مش واضح — قرّب أكتر وخد الصورة تاني', true); } catch (e) {}
+        try { dlog('serial_photo_fail', { txt: String((r && r.text) || '').slice(0, 30) }); } catch (e) {}
+      }
+    } finally { try { URL.revokeObjectURL(url); } catch (e) {} }
+  }
+
+  function serialPhotoQueueFor(rec) {
+    const f = state.serialPhotoFile;
+    if (!f || !rec) return;
+    const ps = photoStore();
+    if (!ps) return;
+    const url = URL.createObjectURL(f);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const still = { src: url, img: img, W: img.naturalWidth, H: img.naturalHeight };
+        ps.enqueue({ recId: rec.id, still: still, rect: { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight }, meta: { kind: 'serial', model: rec.name || '' } })
+          .then((it) => { try { dlog('serial_photo_queued', { ok: !!it }); } catch (e) {} })
+          .catch(() => {});
+      } catch (e) {}
+    };
+    img.onerror = () => {};
+    img.src = url;
+  }
+
+  /* v10.714 (توجيه مجدي ٥:٤٠): الزاوية من المحرك (`OCR.words().skew`) — لو مش موجودة مفيش محاولة.
+     والسطر بيتحدد **بالمرساة S/N** نفسها من صناديق الكلمات، مش «أطول سطر».
+     ولو المرساة مش ظاهرة على الزاوية المقاسة: لفة صغيرة ±٢° بخطوة ٠.٥° والزاوية اللي
+     المرساة تظهر فيها هي اللي تتاخد. مفيش زاوية ⇒ مفيش كتابة. */
+  const SN_ANCHOR = /(s\s*[\/\\|]\s*n|\bS\s*N\b\s*[:.]?|serial\s*(?:no|number|#))/i;
+
+  function rotExact(img, x, y, w, h, deg, k, margin) {
+    const rad = deg * Math.PI / 180;
+    const cw = Math.max(1, Math.round(w * k)), chh = Math.max(1, Math.round(h * k));
+    const base = document.createElement('canvas'); base.width = cw; base.height = chh;
+    const bc = base.getContext('2d'); bc.imageSmoothingQuality = 'high';
+    bc.drawImage(img, x, y, w, h, 0, 0, cw, chh);
+    const W2 = Math.round(cw * Math.abs(Math.cos(rad)) + chh * Math.abs(Math.sin(rad))) + margin * 2;
+    const H2 = Math.round(cw * Math.abs(Math.sin(rad)) + chh * Math.abs(Math.cos(rad))) + margin * 2;
+    const cv = document.createElement('canvas'); cv.width = W2; cv.height = H2;
+    const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, W2, H2);
+    c.imageSmoothingQuality = 'high'; c.translate(W2 / 2, H2 / 2); c.rotate(rad);
+    c.drawImage(base, -cw / 2, -chh / 2);
+    return cv;
+  }
+
+  function serialAfterSN(text) {
+    /* v10.716 (توجيه مجدي ٥:٤٣): المسافات **تطبيع** بس بحدود:
+       بنلمّ كلمات بعد SN كلمة كلمة، وبنقف عند أول حد كلمة وصل لطول مقبول.
+       ممنوع نلمّ كلام تاني بعد الرقم (ده اللي طلّع TEYX/INAL في التجربة). */
+    const raw = String(text || '').toUpperCase();
+    const m = raw.match(/S\s*[\/\\|]?\s*N\s*[:.]?\s*([A-Z0-9 ]{8,60})/);
+    if (!m) return '';
+    const toks = m[1].trim().split(/\s+/).filter(Boolean);
+    const OK = [17, 15, 12, 11, 10];
+    let acc = '';
+    for (const tk of toks) {
+      const clean = tk.replace(/[^A-Z0-9]/g, '');
+      if (!clean) continue;
+      acc += clean;
+      if (OK.indexOf(acc.length) >= 0) {
+        const digits = (acc.match(/\d/g) || []).length;
+        return digits >= 5 ? acc : '';
+      }
+      if (acc.length > 17) break;
+    }
+    return '';
+  }
+
+  /* بيرجّع {deg, line:{y0,y1}} من صناديق الكلمات، أو null لو مفيش مرساة/مفيش ميل */
+  async function snAnchorOnBand(bandCv, deg) {
+    const src = deg ? rotExact(bandCv, 0, 0, bandCv.width, bandCv.height, deg, 1, 4) : bandCv;
+    const r = await withReadTimeout(window.OCR.words(src, { target: Math.min(2200, src.width) }), 'serial_anchor', 7000);
+    const ws = (r && r.words) || [];
+    const sc = (r && r.scale) || 1;
+    const hit = ws.find((w) => SN_ANCHOR.test(w.t));
+    if (!hit) return { found: false, skew: (r && r.skew) || 0 };
+    /* ارتفاع السطر = صندوق الكلمة نفسها (مقياس الكانفس ÷ معامل التحجيم) */
+    /* v10.714b: النسبة الرأسية جوّه كانفس الشريط المدوّر — بتتحوّل لنفس النسبة على نسخة
+       عالية الدقة بنفس الدوران، فمفيش أي حساب إحداثيات مقلوب. */
+    const y0 = hit.y0 / sc, y1 = hit.y1 / sc;
+    return { found: true, skew: (r && r.skew) || 0, yf: y0 / Math.max(1, src.height), hf: Math.max(0.004, (y1 - y0) / Math.max(1, src.height)), word: hit.t };
+  }
+
+  async function serialWidePass(img, sel, ih) {
+    const iw = img.naturalWidth || 0;
+    const s = sel || { x: 0, y: 0, w: iw, h: ih };
+    if (!(s.w > 40) || !iw) return '';
+    const bx = Math.round(s.x), by = Math.round(s.y + s.h * 0.28), bw = Math.round(s.w), bh = Math.round(s.h * 0.64);
+    if (!(bw > 40 && bh > 40)) return '';
+    const kb = Math.min(2.2, 1600 / Math.max(1, bw));
+    const band = document.createElement('canvas');
+    band.width = Math.max(8, Math.round(bw * kb)); band.height = Math.max(8, Math.round(bh * kb));
+    const bc = band.getContext('2d'); bc.imageSmoothingQuality = 'high';
+    bc.drawImage(img, bx, by, bw, bh, 0, 0, band.width, band.height);
+    let base = null;
+    try { base = await snAnchorOnBand(band, 0); } catch (e) { base = null; }
+    if (!base || !isFinite(base.skew)) { try { dlog('serial_wide_noskew', {}); } catch (e) {} return ''; }
+    let deg = Number(base.skew) || 0;
+    let anchor = base.found ? base : null;
+    if (!anchor) {
+      for (const dd of [0.5, -0.5, 1, -1, 1.5, -1.5, 2, -2]) {
+        let r2 = null;
+        try { r2 = await snAnchorOnBand(band, deg + dd); } catch (e) { r2 = null; }
+        if (r2 && r2.found) { anchor = r2; deg = deg + dd; break; }
+      }
+    }
+    if (!anchor) { try { dlog('serial_wide_noanchor', { deg: deg }); } catch (e) {} return ''; }
+    try { dlog('serial_wide_anchor', { deg: deg, word: String(anchor.word || '').slice(0, 12), yf: +Number(anchor.yf).toFixed(3) }); } catch (e) {}
+    /* v10.718: كانفس واسع زي القياس (×١.٨ + حشو يمين ١٠٪) و٣ شرايط حول المرساة بس */
+    const k2 = Math.min(6, 4000 / Math.max(1, bw));
+    const padR = Math.round(bw * 0.10);
+    const baseCv = document.createElement('canvas');
+    baseCv.width = Math.round(bw * k2) + Math.round(padR * k2);
+    baseCv.height = Math.max(1, Math.round(bh * k2));
+    const bctx = baseCv.getContext('2d');
+    bctx.fillStyle = '#fff'; bctx.fillRect(0, 0, baseCv.width, baseCv.height);
+    bctx.imageSmoothingQuality = 'high';
+    bctx.drawImage(img, bx, by, bw, bh, 0, 0, Math.round(bw * k2), Math.round(bh * k2));
+    const reads = [];
+    for (const dd of [deg - 1, deg - 0.5, deg, deg + 0.5, deg + 1]) {
+      let got = '';
+      try {
+        const rad2 = dd * Math.PI / 180;
+        const cw2 = Math.round(baseCv.width * Math.abs(Math.cos(rad2)) + baseCv.height * Math.abs(Math.sin(rad2)));
+        const ch2 = Math.round(baseCv.width * Math.abs(Math.sin(rad2)) + baseCv.height * Math.abs(Math.cos(rad2)));
+        const big = document.createElement('canvas');
+        big.width = Math.round(cw2 * 1.8); big.height = Math.round(ch2 * 1.8);
+        const bgc = big.getContext('2d');
+        bgc.fillStyle = '#fff'; bgc.fillRect(0, 0, big.width, big.height);
+        bgc.imageSmoothingQuality = 'high';
+        bgc.translate(big.width / 2, big.height / 2); bgc.rotate(rad2);
+        bgc.drawImage(baseCv, -baseCv.width / 2, -baseCv.height / 2);
+        const midY = anchor.yf * big.height;
+        const sliceH = Math.max(70, Math.round(anchor.hf * big.height * 3));
+        for (const off of [0, -1, 1]) {
+          const y0s = Math.max(0, Math.min(big.height - 20, Math.round(midY + off * sliceH * 0.6 - sliceH / 2)));
+          const hh2 = Math.min(big.height - y0s, sliceH);
+          if (hh2 < 20) continue;
+          const cv = document.createElement('canvas'); cv.width = big.width; cv.height = hh2;
+          cv.getContext('2d').drawImage(big, 0, y0s, big.width, hh2, 0, 0, big.width, hh2);
+          const r = await withReadTimeout(window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: Math.min(4000, cv.width) }), 'serial_wide', 8000);
+          const txt = String((r && r.text) || '');
+          got = serialAfterSN(txt);
+          try { dlog('serial_wide_line', { deg: dd, off: off, cv_w: cv.width, cv_h: cv.height, got: got ? got.slice(-4) : '', len: got.length, txt: txt.slice(0, 46) }); } catch (e) {}
+          if (got) break;
+        }
+      } catch (e) { try { dlog('serial_wide_err', { deg: dd, m: String(e).slice(0, 40) }); } catch (_z) {} }
+      reads.push({ deg: dd, got: got });
+    }
+    for (let i = 0; i + 1 < reads.length; i++) {
+      const a = reads[i], b = reads[i + 1];
+      if (a.got && b.got && a.got === b.got) { try { dlog('serial_wide_agree', { deg: a.deg, len: a.got.length }); } catch (e) {} return a.got; }
+    }
+    for (let i = 0; i + 1 < reads.length; i++) {
+      const a = reads[i], b = reads[i + 1];
+      if (a.got && b.got && a.got.length >= 11 && b.got.length >= 11 && a.got.slice(0, 11) === b.got.slice(0, 11)) {
+        try { dlog('serial_wide_partial', { deg: a.deg, head: a.got.slice(0, 11) }); } catch (e) {}
+        return a.got.slice(0, 11) + '|PARTIAL';
+      }
+    }
+    const any = reads.filter((x) => x.got);
+    try { dlog('serial_wide_reject', { n: any.length, vals: any.slice(0, 3).map((x) => x.deg + ':' + x.got.slice(-4)).join(',') }); } catch (e) {}
+    return '';
   }
 
   function photoQueueFor(rec) {
@@ -7155,6 +7403,7 @@
         learnPairs(upd);
         /* v10.667: تعديل بصورة جديدة = قصّة جديدة لنفس السجل */
         try { if (state.newPhoto === true) photoQueueFor(upd); } catch (e) {}
+        try { serialPhotoQueueFor(upd); } catch (e) {}
         /* v10.657e (قياس ٧:١٧م): الفورم كان بيتفضّى بعد الحفظ، فأي تعديل بعده
            يبقى على فورم فاضي والحارس يرفضه. القاعدة: بعد الحفظ الفورم يعرض السجل
            المحفوظ، وeditId يفضل عليه. */
@@ -7246,6 +7495,7 @@
       try { mlCaptureSample(rec); } catch (e) {}
       /* v10.667: القصّة تتولد وقت الحفظ — بعد ما السجل اتخزن، ومن غير ما الحفظ يستنى الرفع */
       try { photoQueueFor(rec); } catch (e) {}
+      try { serialPhotoQueueFor(rec); } catch (e) {}
       try { photoSpaceRefresh().then((u) => photoPrune(u)).then(() => photoSpaceRefresh()); } catch (e) {}
     } catch (e) {
       const reason = String((e && (e.name + ' ' + e.message)) || e);
@@ -14121,10 +14371,29 @@
                   try { dlog('serial_strip_done', { ms: Date.now() - tS0, got: __snStrip ? String(__snStrip).slice(-4) : '' }); } catch (e) {}
                 } catch (e) { try { dlog('serial_strip_err', { m: String(e).slice(0, 50) }); } catch (_z) {} }
               }
-              const __snAll = __snB || __snHi || __snLow || __snStrip;
+              /* v10.712: محاولة أخيرة بدوران + كانفس واسع (الدليل على ٠١٨) */
+              let __snWide = '';
+              if (!__snB && !__snHi && !__snLow && !__snStrip && !String(__dd.serial || '').trim()) {
+                try {
+                  const tW0 = Date.now();
+                  __snWide = await serialWidePass(img, sB, ihB) || '';
+                  try { dlog('serial_wide', { ms: Date.now() - tW0, got: __snWide ? String(__snWide).slice(-4) : '' }); } catch (e) {}
+                } catch (e) { try { dlog('serial_wide_err', { m: String(e).slice(0, 50) }); } catch (_z) {} }
+              }
+              const __snWidePartial = /\|PARTIAL$/.test(String(__snWide || ''));
+              const __snWideVal = __snWidePartial ? String(__snWide).replace(/\|PARTIAL$/, '') : __snWide;
+              const __snAll = __snB || __snHi || __snLow || __snStrip || __snWideVal;
               if (!String(__dd.serial || '').trim() && __snAll) {
                 setDraftField('serial', __snAll);
-                try { markMeta('serial', null, 'image', __snB ? 'serial_band' : (__snHi ? 'serial_hi' : 'serial_low')); } catch (e) {}
+                if (__snAll === __snWideVal && !__snWidePartial && String(__snAll).length !== 17) {
+                  try { state.unsure = state.unsure || {}; state.unsure.serial = true; } catch (e) {}
+                  try { dlog('serial_short_from_wide', { len: String(__snAll).length }); } catch (e) {}
+                }
+                if (__snWidePartial && __snAll === __snWideVal) {
+                  try { state.unsure = state.unsure || {}; state.unsure.serial = true; } catch (e) {}
+                  try { dlog('serial_partial_marked', { head: String(__snAll).slice(0, 11) }); } catch (e) {}
+                }
+                try { markMeta('serial', null, 'image', __snB ? 'serial_band' : (__snHi ? 'serial_hi' : (__snWide ? 'serial_wide' : 'serial_low'))); } catch (e) {}
                 try { dlog('serial_from_band', { tail: String(__snAll).slice(-4), src: __snB ? 'band' : (__snHi ? 'hi' : 'low') }); } catch (e) {}
               }
             } catch (e) { try { dlog('err_serial_band', { m: String(e).slice(0, 60) }); } catch (_z) {} }
@@ -14297,7 +14566,8 @@
     } catch (e) { return false; }
   }
   /* v10.500: حارس زمن على أي قراءة — مفيش انتظار مفتوح على «جارٍ القراءة…» */
-  const READ_TIMEOUT_MS = 25000;
+  /* v10.719 (بلاغ ٥:٥٠ — قراية باردة ms=24726 وtimedOut): كل قراية كانت على حد السكين. */
+  const READ_TIMEOUT_MS = 40000;
   function withReadTimeout(p, label, ms) {
     return new Promise((resolve, reject) => {
       let done = false;
@@ -14830,7 +15100,10 @@
       try {
         res = await Promise.race([
           analyzeStill(still, (k) => { __lastStep = k; }, (f) => { try { Object.assign(__partial, f || {}); } catch (e) {} }),
-          new Promise((r2) => setTimeout(() => r2('TIMEOUT'), 12000))
+          /* v10.719 (بلاغ مجدي ٥:٥٠): السقف كان ١٢ ثانية — أقل من زمن أول قراية باردة
+             (تحميل النماذج + OCR)، فالقراية كانت بتتقطع والحقول اللي بتتقرا متأخر (IMEI1)
+             ترجع فاضية. رفعناه لـ٣٠ ثانية مؤقتًا لحد ما الوقت ينزل. */
+          new Promise((r2) => setTimeout(() => r2('TIMEOUT'), 30000))
         ]);
       } catch (e) { res = null; }
       try { dlog('stage', { k: 'read_returned', ms: Date.now() - __t0 }); } catch (e) {}
