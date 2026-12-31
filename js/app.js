@@ -13602,6 +13602,19 @@
           }
         }
       } catch (e) {}
+      /* v10.675e: الحقول اللي القراية نفسها وصلت لها ممنوع تضيع في نهاية المسار */
+      try {
+        const sn = state.__readSnap || null;
+        if (sn) {
+          const dd = state.draft || (state.draft = {});
+          const back = [];
+          ['imei1', 'imei2', 'serial', 'code', 'name'].forEach((k) => {
+            const v = String(sn[k] || '').trim();
+            if (v && !String(dd[k] || '').trim()) { dd[k] = sn[k]; back.push(k); }
+          });
+          if (back.length) { try { refreshFields(); } catch (e2) {} try { dlog('read_snap_restore', { fields: back.join(',') }); } catch (e2) {} }
+        }
+      } catch (e) {}
       try { dlog('crop_end'); } catch (e) {}
     }
   }
@@ -13664,6 +13677,18 @@
         /* نص واحد بس واضح؟ نكتبه ونعلّم إن الترتيب مش متأكد */
         if (labelled.imei1) setDraftField('imei1', labelled.imei1);
         if (labelled.imei2) setDraftField('imei2', labelled.imei2);
+        /* v10.675f (قياس ٦:٠٢ — ٠٠٣: العلامة قرت IMEI 2 بس وIMEI 1 ضاع):
+           الملصق مرقّم وواحد منهم اتأكد بالعلامة ⇒ التاني (لو واحد بس مختلف وعدّى Luhn)
+           هو الخانة التانية بالضرورة. مفيش تخمين: لازم يبقى مرشح واحد بس. */
+        try {
+          const known = String(labelled.imei1 || labelled.imei2 || '');
+          const others = [];
+          (state.imeiSeenRun || []).forEach((v) => { const t = String(v || '').replace(/\D/g, ''); if (t.length === 15 && t !== known && luhn(t) && others.indexOf(t) < 0) others.push(t); });
+          if (others.length === 1) {
+            if (labelled.imei2 && !labelled.imei1) { state.imeiSlotFinal = { i1: others[0], i2: labelled.imei2, mode: 'labelled' }; setDraftField('imei1', others[0]); try { dlog('imei_other_slot', { field: 'imei1', v: others[0].slice(-4), why: 'labeled_imei2' }); } catch (e) {} }
+            else if (labelled.imei1 && !labelled.imei2) { state.imeiSlotFinal = { i1: labelled.imei1, i2: others[0], mode: 'labelled' }; setDraftField('imei2', others[0]); try { dlog('imei_other_slot', { field: 'imei2', v: others[0].slice(-4), why: 'labeled_imei1' }); } catch (e) {} }
+          }
+        } catch (e) {}
         state.unsure = state.unsure || {};
         state.unsure.imei1 = true;
         state.unsure.imei2 = true;
@@ -14579,6 +14604,9 @@
         if (now.colour && now.colour !== was.colour) gotList.push(T('lColour'));
         if (gotList.length) toast(T('ocrFound', { x: gotList.join(' · ') }));
         else if (!(codes && codes.length) && !timedOut) toast(T('cropNoReadWhole'), true);
+        /* v10.675e: لقطة للحقول اللي القراية وصلت لها — عشان نعرف نرجّعها لو أي مسار
+           لاحق (fail / restore / إعادة قراية) مسحها. ٠٠٣ و٠٠٧ بيرجعوا فاضيين بعد قراية ناجحة. */
+        try { state.__readSnap = Object.assign({}, state.draft || {}); dlog('read_snap', { keys: Object.keys(state.__readSnap).filter((k) => String(state.__readSnap[k] || '').trim()).join(',') }); } catch (e) {}
         dlog('whole_done', { ms: Date.now() - __t0, timedOut: timedOut, fields: gotList.length, codes: (codes || []).length });
       } catch (e) {}
       if (noResult) {
@@ -14589,8 +14617,15 @@
             /* v10.523b: حقول الهوية (IMEI/سيريال/كود/باركود) ممنوع ترجع من درافت قديم —
                ده كان ممكن يحفظ أرقام جهاز على جهاز تاني */
             ['imei1', 'imei2', 'serial', 'code', 'barcode'].forEach((k) => { delete pd[k]; });
-            if (!Object.keys(pd).length) throw new Error('identity-only');
-            state.draft = pd;
+            /* v10.675d (بلاغ مجدي ٥:٥٦ — ٠٠٣ و٠٠٧ بيرجعوا فاضيين على «قراءة الصورة كاملة»):
+               الاسترجاع ده كان بيمسح **اللي القراية نفسها لقيته** لأن اسمه «حقول هوية».
+               ٠٠٣ قرت IMEI 1 و2 في التمريرة، وبعدها الشرط ده رماهم ودرافت فاضي طلع.
+               القاعدة: اللي القراية الحالية لقيته يفضل، والاسترجاع بس للحقول التانية. */
+            const __keep = {};
+            ['imei1', 'imei2', 'serial', 'code', 'barcode'].forEach((k) => { const v = String((state.draft || {})[k] || '').trim(); if (v) __keep[k] = (state.draft || {})[k]; });
+            if (!Object.keys(pd).length && !Object.keys(__keep).length) throw new Error('identity-only');
+            state.draft = Object.assign({}, pd, __keep);
+            try { dlog('read_restore_keep', { kept: Object.keys(__keep).join(',') }); } catch (e3) {}
             Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); if (el) el.value = prevFields[k] || ''; });
             try { refreshFields(); } catch (e2) {}
             try { showAppliedChips(); } catch (e2) {}
@@ -14604,8 +14639,10 @@
       try {
         const pd = JSON.parse(prevDraft || '{}');
         ['imei1', 'imei2', 'serial', 'code', 'barcode'].forEach((k) => { delete pd[k]; });
+        const __keep2 = {};
+        ['imei1', 'imei2', 'serial', 'code', 'barcode'].forEach((k) => { const v = String((state.draft || {})[k] || '').trim(); if (v) __keep2[k] = (state.draft || {})[k]; });
         if (pd && Object.keys(pd).length) {
-          state.draft = pd;
+          state.draft = Object.assign({}, pd, __keep2);
           Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); if (el) el.value = prevFields[k] || ''; });
           try { refreshFields(); } catch (e2) {}
         }
