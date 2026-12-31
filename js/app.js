@@ -12031,7 +12031,8 @@
 
   async function serialSecondPass(still, box) {
     const out = { serial: '', ms: 0, tried: false, why: '' };
-    if (serialPassOff) { out.why = 'off_slow'; return out; }
+    /* v10.683: ممنوع `serialPassOff` يمنع الموسّعة — العلم ده بيقفل بعد أي قراية كاملة
+       عدّت ٣ ثواني، والكاملة بتاخد ١٢ ثانية، فكانت الموسّعة مستحيلة. العلم بقى للتشخيص بس. */
     if (!still || !still.src || !window.OCR || !window.OCR.recognize) { out.why = 'no_engine'; return out; }
     const W = Number(still.w) || 0, H = Number(still.h) || 0;
     if (!W || !H) { out.why = 'no_size'; return out; }
@@ -12054,7 +12055,7 @@
       cv.width = cw; cv.height = ch;
       cv.getContext('2d').drawImage(still.src, x0, y0, cw, ch, 0, 0, cw, ch);
       out.tried = true;
-      const r = await window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: Math.min(2000, Math.max(1100, cv.width)) });
+      const r = await withReadTimeout(window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: Math.min(2000, Math.max(1100, cv.width)) }), 'serial_wide', 8000);
       const text = String((r && r.text) || '');
       out.text = text.slice(0, 400);
       const pr = (window.OCR.parse && text) ? (window.OCR.parse(text) || {}) : {};
@@ -12829,7 +12830,11 @@
           out.fields.serial = sf.serial;
           out.fields.serialFromSn = true;
           try { markMeta('serial', null, 'image', 'serial_full'); } catch (e) {}
-        } else if (!(sf && sf.ms > 3000)) {
+        } else {
+          /* v10.683 (تشخيص المختبر ٢:١٤ — ١/٦ على مسار «امسح → اختار → قراية» مقابل ٦/٦ على
+             «قراية تاني»): الشرط القديم `!(sf.ms > 3000)` كان بيقفل الموسّعة **دايمًا**،
+             لأن الكاملة بتاخد ١٢–١٢.٤ ثانية. الوقت مش سبب يمنع المحاولة — الموسّعة بتشتغل
+             لما الكاملة مالقيتش سيريال، والسقف الزمني بقى **على الموسّعة نفسها**. */
           sp = await serialSecondPass(still, box);
           if (sp && sp.serial) {
             out.fields.serial = sp.serial;
