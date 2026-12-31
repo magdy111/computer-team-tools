@@ -11792,7 +11792,12 @@
             if (fixed !== v) { try { dlog('serial_oi_pos', { was: v.slice(0, 20), to: fixed.slice(0, 20) }); } catch (e) {} v = fixed; }
           }
           if (serialIsImei(v)) { try { dlog('serial_is_imei_reject', { v: v.slice(0, 20) }); } catch (e) {} return; }
-          if (v.length >= 8 && v.length <= 16 && serialOkShape(v)) cands.push(v);
+          /* v10.693 (٠١٨ — شفت الليبل بنفسي: `SN: 171093764M100762` = **١٧ حرف**):
+             السقف كان ١٦، فالسيريال الحقيقي كان بيترفض بعد ما يتقرا صح — مش مشكلة قراية.
+             السقف بقى ٢٠ للأبجدي، والرقم الصافي لسه ١١–١٦ (عشان ما نبلعش أرقام ملزوقة). */
+          const __lenMax = /^\d+$/.test(v) ? 16 : 20;
+          if (v.length >= 8 && v.length <= __lenMax && serialOkShape(v)) cands.push(v);
+          else if (v.length > __lenMax) { try { dlog('serial_too_long', { v: v.slice(0, 24), len: v.length }); } catch (e) {} }
         });
       });
     }
@@ -14004,14 +14009,20 @@
               if (!__snB && !__snHi && !__snLow && !String(__dd.serial || '').trim()) {
                 try {
                   const tS0 = Date.now();
-                  const N = 7, y0S = Math.round(ihB * 0.40), hAll = Math.round(ihB * 0.55);
+                  /* v10.694 (٠١٨ — شفت السطر مكبّر: `SN: 171093764M100762` ١٧ حرف واضحة):
+                     الشرايط كانت بعرض الصورة كله ومقياس ١.٥×، فالسطر بيتقرا مقطّع. بقت
+                     ٦ شرايط **جوّه القصّة** بمقياس يوصل ٣٠٠٠ بكسل — الشريط اللي فيه SN بس
+                     هو اللي بيتقرا، وبنقف عند أول نتيجة. */
+                  const N = 6, y0S = Math.round(sB.y + sB.h * 0.35), hAll = Math.round(sB.h * 0.62);
                   const hEach = Math.max(24, Math.round(hAll / N));
                   for (let iS = 0; iS < N; iS++) {
                     const yS = y0S + iS * hEach;
-                    if (yS + hEach > ihB) break;
-                    const kS = Math.min(3, 2400 / Math.max(1, iwB));
-                    const cvS = cropCanvas(img, 0, yS, iwB, hEach, kS);
-                    const rS = await withReadTimeout(window.OCR.recognize(cvS, null, { rotations: false, confirm: false, target: 2400 }), 'serial_strip', 5000);
+                    if (yS + hEach > Math.min(ihB, sB.y + sB.h)) break;
+                    const kS = Math.min(4, 3000 / Math.max(1, sB.w));
+                    let cvS = cropCanvas(img, sB.x, yS, sB.w, hEach, kS);
+                    /* v10.695: تباين أعلى قبل القراية — سطر الـSN على ٠١٨ رفيع ورمادي */
+                    try { if (typeof boostContrast === 'function') cvS = boostContrast(cvS) || cvS; } catch (e) {}
+                    const rS = await withReadTimeout(window.OCR.recognize(cvS, null, { rotations: false, confirm: false, target: Math.min(3000, Math.round(sB.w * kS)) }), 'serial_strip', 6000);
                     const txtS = String((rS && rS.text) || '');
                     if (!/(^|[^a-z])s\s*[\/\\'’`"]?\s*n([^a-z]|$)|serial/i.test(txtS)) continue;
                     const lnS = txtS.split(/\n+/).map((x) => x.trim()).filter(Boolean);
