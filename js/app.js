@@ -8956,6 +8956,7 @@
   }
 
   async function openCrop(file) {
+    try { dlog('open_crop_enter', { name: String((file && file.name) || '').slice(0, 24), size: (file && file.size) || 0, gen: state.__readGen }); } catch (e) {}
     if (!file) return;
     /* v10.530e: صورة جديدة = جهاز جديد — الحالة بتتفضّى قبل أي قراية */
     /* v10.554 (بلوكر مجدي ٧:٢٦): الشاشة كانت بتفتح على بيانات الجهاز اللي قبله وصورة
@@ -8983,7 +8984,8 @@
     } catch (e) {}
     try { state.imgRead = false; } catch (e) {}
     try { state.__imgSig = String(file.name || '') + ':' + String(file.size || 0); } catch (e) {}
-    try { beginNewRead('pick'); } catch (e) {}
+    try { beginNewRead('pick'); } catch (e) { try { dlog('begin_new_read_threw', { e: String(e).slice(0, 80) }); } catch (e2) {} }
+    try { dlog('open_crop_after_begin', { gen: state.__readGen }); } catch (e) {}
     try { actOp('btnSave', false, 'صورة جديدة — الحفظ مقفول لحد القراية'); } catch (e) {}
     /* v10.523u: مسار الصور مالوش أي علاقة بالكاميرا — لا إذن ولا تشغيل */
     try { state.camAllowed = false; } catch (e) {}
@@ -9066,7 +9068,7 @@
           cropState.srcImg = c0;
           /* v10.525b: الصورة الأصلية بقت محفوظة كـ«ستل» — علامة التكبير بتقص منها.
              قبل كده lastStill كان بيتحط من الكاميرا بس، فصور المعرض مالهاش صورة للقص. */
-          try { lastStill = { src: c0, w: c0.width, h: c0.height, kind: 'file' }; readPasses = []; state.__stillInvalid = false; } catch (e) {}
+          try { lastStill = { src: c0, w: c0.width, h: c0.height, kind: 'file' }; readPasses = []; state.__stillInvalid = false; state.__stillSig = String(state.__imgSig || ''); } catch (e) {}
           cropState.srcIsRotated = false;
         } catch (e) { cropState.srcImg = null; }
       }
@@ -14443,6 +14445,16 @@
     return payload;
   }
   async function scanWholePhoto() {
+    /* v10.731 (بلاغ ١٢:٥١ — القراية بتحصل قبل ما الصورة الجديدة تتحمّل): لو الكانفاس
+       المبني مش بتاع الملف المختار حاليًا، القراية تترفض وتقول للمستخدم — ممنوع نحلل
+       صورة قديمة ونسمّيها باسم العلبة الجديدة. */
+    try {
+      if (String(state.__stillSig || '') !== String(state.__imgSig || '')) {
+        dlog('read_refused_image_not_loaded', { stillSig: String(state.__stillSig || '').slice(0, 40), imgSig: String(state.__imgSig || '').slice(0, 40) });
+        toast(T('imgUnsupported'), true);
+        return;
+      }
+    } catch (e) {}
     /* v10.730: النص اللي القراية شغالة عليه — طوله قبل وبعد التصفير، والجيل. */
     try { dlog('whole_text_state', { at: 'entry', len: String(state.lastRawText || '').length, gen: state.__readGen, head: String(state.lastRawText || '').slice(0, 24) }); } catch (e) {}
     /* v10.719: ممنوع نحلل صورة مش متأكد إنها الجديدة. لو آخر صورة فشلت في الفك،
