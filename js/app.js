@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.672';
+  const APP_VERSION = 'v10.674';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -5742,6 +5742,18 @@
     return hit;
   }
 
+  /* v10.675 (قرار مجدي ٥:١٩): نوعان من الملصقات — والملصق الواحد مش بيخدم الاتنين.
+     (أ) ملصق مرقّم: مكتوب عليه IMEI 1 وIMEI 2 → **الرقم** هو الحكم، والترتيب الفيزيائي يتجاهل.
+     (ب) ملصق غير مرقّم: رقمين متطابقين الشكل → **الترتيب** هو الحكم.
+     قبل كده كان فيه قاعدة واحدة للاتنين، فإصلاح ٠٢٣ قلب ٠٠٧. */
+  function imeiLabelMode() {
+    try {
+      const t = String(state.lastRawText || '');
+      const m1 = /IMEI\s*[-.:]?\s*1\b/i.test(t) || /IMEI1\b/i.test(t);
+      const m2 = /IMEI\s*[-.:]?\s*2\b/i.test(t) || /IMEI2\b/i.test(t);
+      return (m1 && m2) ? 'labelled' : 'ordered';
+    } catch (e) { return 'ordered'; }
+  }
   function handleCode(raw) {
     const c = classify(raw);
     if (c.kind === 'none') return;
@@ -5760,16 +5772,21 @@
         dlog('imei_slot', { slot: state.imeiSeen.indexOf(c.v) + 1, src: state.imeiSeen.indexOf(c.v) === 0 ? 'label_a' : 'label_b', raw: String(c.v).slice(-4), luhn: (function(){ try { return luhn(String(c.v)); } catch (e) { return null; } })() });
         /* v10.673 (أمر مجدي ٤:٤٠): قرار الخانة من الملصق نهائي — أول رقم = IMEI 1،
            تاني رقم = IMEI 2. قراية تانية أو retry ممنوع تنقل رقم من خانة لخانة. */
+        const __mode = imeiLabelMode();
+        if (state.imeiSlotMode !== __mode) { state.imeiSlotMode = __mode; try { dlog('imei_slot_mode', { mode: __mode, why: 'handleCode' }); } catch (e) {} }
         state.imeiSlotFinal = state.imeiSlotFinal || {};
-        if (state.imeiSeen.indexOf(c.v) === 0 && !state.imeiSlotFinal.i1) state.imeiSlotFinal.i1 = String(c.v);
-        else if (state.imeiSeen.indexOf(c.v) === 1 && !state.imeiSlotFinal.i2) state.imeiSlotFinal.i2 = String(c.v);
+        /* v10.675: في الملصق المرقّم الترتيب مالوش صوت — الرقم اللي جنب «IMEI 1» هو الحكم */
+        if (__mode === 'ordered') {
+          if (state.imeiSeen.indexOf(c.v) === 0 && !state.imeiSlotFinal.i1) state.imeiSlotFinal.i1 = String(c.v);
+          else if (state.imeiSeen.indexOf(c.v) === 1 && !state.imeiSlotFinal.i2) state.imeiSlotFinal.i2 = String(c.v);
+        }
         /* v10.673 (تشخيص ٤:٥٣ — السبب النهائي للقلب): التصويت/الدمج بيكتب imei1 قبل ما
            ترتيب الملصق يتعرف، وبعدها الترتيب بيلاقي الخانة مشغولة فيحط التاني في imei2
            → الخانتين مقلوبين. أول ما الترتيب يبقى كامل، بيتطبّق على الخانتين فورًا. */
         try {
           const f2 = state.imeiSlotFinal;
           const okL = (v) => { try { return !!v && String(v).length === 15 && luhn(String(v)); } catch (e) { return false; } };
-          if (okL(f2.i1) && okL(f2.i2) && String(f2.i1) !== String(f2.i2)) {
+          if (__mode === 'ordered' && okL(f2.i1) && okL(f2.i2) && String(f2.i1) !== String(f2.i2)) {
             const dd = state.draft || (state.draft = {});
             if (String(dd.imei1 || '') !== String(f2.i1) || String(dd.imei2 || '') !== String(f2.i2)) {
               dd.imei1 = String(f2.i1); dd.imei2 = String(f2.i2);
@@ -13248,7 +13265,7 @@
     const _prevFields = {};
     try { Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); _prevFields[k] = el ? el.value : ''; }); } catch (e) {}
     showCropFail(false);
-    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; } catch (e) {}
+    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; state.imeiLabeled = { i1: '', i2: '' }; state.imeiSlotFinal = null; state.imeiSlotMode = ''; } catch (e) {}
     setCropBusy(true);
     btn.textContent = T('cropBusy');
     let noLabel = false;
@@ -13614,16 +13631,24 @@
          بعد «IMEI 1» — وهو بتاع IMEI 2. فالقلب كان هنا، مش في OCR ولا في التصويت.
          القاعدة: قرار الملصق (state.imeiSlotFinal) نهائي؛ النص الخام لو خالفه بيتسجل
          ومش بيتكتب. والخانتين عمرهم ما ياخدوا نفس الرقم. */
+      /* v10.675b: العلامتان ممكن يجوا في تمريرتين مختلفتين (٠٠٧: تمريرة شافت
+         «IMEI2 …» بس). بنجمّعهم على مستوى القراية، وأول ما الاتنين يكتملوا بنحسم. */
+      try {
+        state.imeiLabeled = state.imeiLabeled || { i1: '', i2: '' };
+        if (labelled.imei1) state.imeiLabeled.i1 = labelled.imei1;
+        if (labelled.imei2) state.imeiLabeled.i2 = labelled.imei2;
+        if (state.imeiLabeled.i1 && state.imeiLabeled.i2) { labelled.imei1 = state.imeiLabeled.i1; labelled.imei2 = state.imeiLabeled.i2; }
+      } catch (e) {}
       if (labelled.imei1 && labelled.imei2) {
         const fin0 = state.imeiSlotFinal || null;
         const tail = (v) => String(v || '').slice(-4);
         if (labelled.imei1 === labelled.imei2) {
           try { dlog('imei_label_dup', { v: tail(labelled.imei1) }); } catch (e) {}
-        } else if (fin0 && fin0.i1 && fin0.i2 && (String(fin0.i1) !== labelled.imei1 || String(fin0.i2) !== labelled.imei2)) {
-          try { dlog('imei_label_conflict', { fin: tail(fin0.i1) + '/' + tail(fin0.i2), txt: tail(labelled.imei1) + '/' + tail(labelled.imei2) }); } catch (e) {}
-          setDraftField('imei1', String(fin0.i1));
-          setDraftField('imei2', String(fin0.i2));
         } else {
+          /* v10.675: الملصق المرقّم — العلامة هي الحكم، والترتيب بيتلغى تمامًا */
+          state.imeiSlotFinal = { i1: labelled.imei1, i2: labelled.imei2, mode: 'labelled' };
+          state.imeiSlotMode = 'labelled';
+          try { dlog('imei_slot_mode', { mode: 'labelled', why: 'raw_markers', i1: tail(labelled.imei1), i2: tail(labelled.imei2), was: fin0 ? tail(fin0.i1) + '/' + tail(fin0.i2) : '' }); } catch (e) {}
           setDraftField('imei1', labelled.imei1);
           setDraftField('imei2', labelled.imei2);
         }
@@ -13781,7 +13806,7 @@
     resetReadState();
     const before = JSON.stringify(state.draft);
     showCropFail(false);
-    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; } catch (e) {}
+    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; state.imeiLabeled = { i1: '', i2: '' }; state.imeiSlotFinal = null; state.imeiSlotMode = ''; } catch (e) {}
     setCropBusy(true);
     const __t0 = Date.now();
     const __tick = setInterval(() => {
