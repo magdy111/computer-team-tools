@@ -8976,7 +8976,7 @@
     cropAutoOn = !!on;
     const b = $('#cropAuto');
     if (b) { b.classList.toggle('on', cropAutoOn); b.setAttribute('aria-pressed', cropAutoOn ? 'true' : 'false'); b.textContent = cropAutoOn ? T('cropAutoOn') : T('cropAutoOff'); }
-    if (cropAutoOn) autoDetectCrop();
+    if (cropAutoOn) Promise.resolve().then(() => autoDetectCrop()).catch(() => {}).then(() => { try { const cs4 = $('#cropScan'); if (cs4) cs4.disabled = false; } catch (e) {} });
   }
 
   /* v10.181: تصفير كامل لحالة القراءة — ممنوع أي نتيجة قديمة تفضل على الشاشة */
@@ -9294,12 +9294,14 @@
     showCropFail(false);
     try {
       const cw = $('#cropWhole'); if (cw) { cw.disabled = false; cw.hidden = false; }
-      const cs = $('#cropScan'); if (cs) cs.disabled = false;
+      /* v10.723 (بلاغ ٦:٠٩ — سباق: نفس الموبايل بيطلع سيريالين مختلفين حسب لحظة الضغط):
+         زرار القراية يتقفل لحد ما الكشف التلقائي يخلص، عشان الاختيار يبقى مستقر. */
+      const cs = $('#cropScan'); if (cs) cs.disabled = !!cropAutoOn;
       const wb = $('#cropFailWhole'); if (wb) { wb.hidden = false; wb.disabled = false; }
       const pk = $('#cropFailPick'); if (pk) pk.hidden = true;
     } catch (e) {}
     $('#cropHint').textContent = cropState.noZoom ? T('cropHintNoZoom') : T('cropHint');
-    try { const cs2 = $('#cropScan'); if (cs2) cs2.disabled = false; } catch (e) {}
+    try { const cs2 = $('#cropScan'); if (cs2) cs2.disabled = !!cropAutoOn; } catch (e) {}
     $('#cropCancel').textContent = T('cropCancel');
     try { const cd = $('#cropDone'); if (cd) cd.textContent = T('btnSave'); } catch (e) {}
     $('#cropScan').textContent = T('cropScan');
@@ -9376,7 +9378,7 @@
       const selEl = $('#cropSel'); if (selEl) selEl.hidden = true;
       cropState.srcImg = c;
       cropState.srcIsRotated = true;
-      try { setTimeout(() => { try { autoDetectCrop(); } catch (e) {} }, 120); } catch (e) {}
+      try { setTimeout(() => { Promise.resolve().then(() => autoDetectCrop()).catch(() => {}).then(() => { try { const cs3 = $('#cropScan'); if (cs3) cs3.disabled = false; } catch (e) {} }); }, 120); } catch (e) {}
       dlog('crop_rotate', { deg: a, w: c.width, h: c.height });
     } catch (e) {}
   }
@@ -15519,6 +15521,13 @@
         }
       } catch (e2) {}
     }
+    /* v10.724 (توجيه ٦:١٠ — الزمن الحقيقي): حدث واحد نهائي بزمن القراية من أول ضغطة
+       لآخر حقل. التعريف: القراءة خلصت لما كل المسارات رجعت والحقول النهائية مستقرة هنا. */
+    try {
+      const __fin = state.draft || {};
+      const __got = ['code', 'name', 'imei1', 'imei2', 'serial', 'storage', 'ram', 'colour', 'barcode'].filter((k) => String(__fin[k] || '').trim());
+      dlog('read_complete', { ms: Date.now() - __t0, n: __got.length, fields: __got.join(',') });
+    } catch (e) {}
     setCropBusy(false);
     clearInterval(__tick);
     try { clearTimeout(__wd); } catch (e) {}
