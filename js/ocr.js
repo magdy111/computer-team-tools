@@ -1094,6 +1094,18 @@
   }
 
   async function recognize(canvas, onProgress, opts) {
+    /* v10.726 (تتبع ١٢:٤٠ — نص قراية ٠١٨ = نص ٠٠٣): كل نداء محرك بيتسجل بالصورة الداخلة
+       (بصمة بكسلات + أبعاد) والنص الخارج (طول + أول ٤٠ حرف). لو الداخل مختلف والخارج نفسه،
+       المحرك بيرجّع فريم قديم — والعكس يعني إن الصورة اللي بتتبعت قديمة. */
+    let __probe = null;
+    try {
+      let __fp = '';
+      try { const __g = canvas.getContext('2d'); __fp = [[0.2, 0.2], [0.5, 0.5], [0.8, 0.8]].map((xy) => { const d = __g.getImageData(Math.floor(canvas.width * xy[0]), Math.floor(canvas.height * xy[1]), 1, 1).data; return (d[0] + d[1] * 3 + d[2] * 7) % 100003; }).join('-'); } catch (e) { __fp = 'x'; }
+      window.__ocrLog = window.__ocrLog || [];
+      if (window.__ocrLog.length > 400) window.__ocrLog.shift();
+      __probe = { t: Date.now(), in: __fp, w: canvas.width, h: canvas.height, out: null };
+      window.__ocrLog.push(__probe);
+    } catch (e) {}
     const pre = preprocess(canvas, opts && opts.target);
     const w = await getWorker(onProgress);
     const first = await w.recognize(pre.canvas);
@@ -1148,6 +1160,7 @@
         best.fields.imeiUnsure = un;
       } catch (e) { /* لو القراءة التانية فشلت، بنسيب النتيجة زي ما هي */ }
     }
+    try { if (__probe) { __probe.out = String(best.text || '').length; __probe.head = String(best.text || '').slice(0, 40); } } catch (e) {}
     return { text: best.text, fields: best.fields, skew: pre.skew, confidence: best.conf, rot: best.rot };
   }
 
