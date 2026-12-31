@@ -3237,11 +3237,11 @@
       try { cover('ean_conflict', { n: (v.alt || []).length }); } catch (e) {}
     }
     const model = v.model || v.name || '';
-    if (model) d.name = model;
-    if (v.storage) d.storage = String(v.storage);
-    if (v.ram) d.ram = String(v.ram);
+    if (model) setDraftField('name', model, 'catalog');
+    if (v.storage) setDraftField('storage', String(v.storage), 'catalog');
+    if (v.ram) setDraftField('ram', String(v.ram), 'catalog');
     if ((v.color || v.colour) && !v.conflict) {
-      d.colour = v.color || v.colour;
+      setDraftField('colour', v.color || v.colour, 'catalog');
       /* v10.534 (علامة ٣): device.colour — colour · guessed · known */
       try { dlog('device.colour', { colour: String(d.colour || '') || null, guessed: false, known: true }); } catch (e) {}
     }
@@ -3256,11 +3256,11 @@
         state.unsure = state.unsure || {};
         state.unsure.code = true;
       } else {
-        d.code = v.modelCode;
+        setDraftField('code', v.modelCode, 'catalog');
       }
     }
-    if (v.brand && !d.name) d.name = v.brand + ' ' + model;
-    d.barcode = code;
+    if (v.brand && !d.name) setDraftField('name', v.brand + ' ' + model, 'catalog');
+    setDraftField('barcode', code, 'catalog');
     state.fromBarcode = true;
     refreshFields();
     try { syncPickOnly(); } catch (e) {}
@@ -3275,10 +3275,10 @@
     const hit = bcMap()[k];
     if (!hit) return false;
     const d = state.draft;
-    if (hit.name) d.name = hit.name;
-    if (hit.storage) d.storage = hit.storage;
-    if (hit.ram) d.ram = hit.ram;
-    if (hit.colour) d.colour = hit.colour;
+    if (hit.name) setDraftField('name', hit.name, 'catalog');
+    if (hit.storage) setDraftField('storage', hit.storage, 'catalog');
+    if (hit.ram) setDraftField('ram', hit.ram, 'catalog');
+    if (hit.colour) setDraftField('colour', hit.colour, 'catalog');
     state.fromBarcode = true;
     ['name', 'storage', 'ram', 'colour'].forEach((f) => {
       const el = FIELD_IDS[f] ? $(FIELD_IDS[f]) : null;
@@ -4003,7 +4003,7 @@
             const c = b.dataset.sug || '';
             const f = $('#fCode');
             if (f) { f.value = c; f.dispatchEvent(new Event('input', { bubbles: true })); }
-            state.draft.code = c;
+            try { setDraftField('code', c); } catch (e) { state.draft.code = c; }
             try { haptic('snap'); } catch (e) {}
             try { refreshFields(); } catch (e) {}
             try { renderChips(); } catch (e) {}
@@ -4057,7 +4057,7 @@
         try { cover('edit_colour', { picked: canon, label: b.dataset.col, was: state.draft.colour || '', edit: !!state.editId }); } catch (er) {}
         const wasRead = (state.colourFixed && state.colourFixed.read) || state.colourFromCodeVal || '';
         $('#fColour').value = canon;
-        state.draft.colour = canon;
+        setDraftField('colour', canon, 'read');
         markColourFixed(wasRead, canon);
         /* v10.649 (بلاغ ٤:٢٤): «اخترت لون ومارضيش يتغيّر» — بنسجل النتيجة **بعد** الكتابة،
            والفرق عن السجل المحفوظ، عشان نعرف اللمسة وصلت ولا لأ. */
@@ -4635,8 +4635,29 @@
     return ['name', 'code', 'imei1', 'imei2', 'serial', 'storage', 'ram', 'colour', 'barcode']
       .filter((k) => srcOf(k) === 'absent' || String(d[k] == null ? '' : d[k]).trim().length > 0).length;
   }
-  function setDraftField(k, v) {
+  function setDraftField(k, v, why) {
     state.forceDup = false;
+    /* v10.713 (قياس ١٠:٤٩ — serial_set QCEEEAECNINNANA و code ON3): الفلتر لازم يكون في
+       الباب نفسه، مش في مسار واحد. السيريال اللي مالوش رقم خالص مش سيريال، والكود
+       الأقصر من ٤ حروف مش كود. */
+    try {
+      const __nv = String(v == null ? '' : v).trim();
+      if (__nv) {
+        const __up = __nv.toUpperCase();
+        if (k === 'serial' && !/[0-9]/.test(__up)) {
+          try { dlog('reject_serial_no_digit', { v: __up.slice(0, 18), why: 'no_digit' }); } catch (e) {}
+          try { state.unsure = state.unsure || {}; state.unsure.serial = true; } catch (e) {}
+          return;
+        }
+        if (k === 'code' && __up.replace(/[^A-Z0-9]/g, '').length < 4) {
+          try { dlog('reject_code_short', { v: __up.slice(0, 12), why: 'lt4' }); } catch (e) {}
+          return;
+        }
+      }
+    } catch (e) {}
+    /* v10.712 (قاعدة الرقابة ١٠:٤٥): الباب الواحد بياخد المصدر صريح. القيمة اللي جاية من
+       كتالوج أو سجل محفوظ بتتعلّم مصدرها قبل أي حاجة، ومش بتاخد تاج 'read' أبدًا. */
+    if (why) { try { state.src = state.src || {}; state.src[k] = String(why); } catch (e) {} }
     /* v10.646 (لوج ١٤:٢٠ — اللون ١/١٠): ROSE GOLD كان بيطلع «وردي» لأن المطابقة كانت
        بأول كلمة في القاموس. القاعدة: مطابقة **الاسم الكامل** بس. لو اللون مش في القاموس
        بالكامل، القيمة تفضل زي ما هي مطبوعة على العلبة (إنجليزي) — مفيش تقريب. */
@@ -4658,7 +4679,7 @@
     /* v10.620: نفس القاعدة للسيريال والـIMEI — أي قيمة مش موجودة في نص الملصق مرفوضة. */
     try {
       const src = (typeof srcOf === 'function') ? srcOf(k) : '';
-      if ((k === 'serial' || k === 'imei1' || k === 'imei2') && src !== 'pick' && String(v == null ? '' : v).trim()) {
+      if ((k === 'serial' || k === 'imei1' || k === 'imei2') && src !== 'pick' && src !== 'catalog' && src !== 'record' && String(v == null ? '' : v).trim()) {
         const rawU = String(state.lastRawText || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
         const nv = String(v).toUpperCase().replace(/[^A-Z0-9]/g, '');
         let cntv = 0, i0 = 0;
@@ -4694,12 +4715,19 @@
     } catch (e) {}
     try {
       const src = (typeof srcOf === 'function') ? srcOf(k) : '';
-      if (k === 'code' && src !== 'pick' && String(v == null ? '' : v).trim()) {
+      if (k === 'code' && src !== 'pick' && src !== 'catalog' && src !== 'record' && String(v == null ? '' : v).trim()) {
         const rawUp = String(state.lastRawText || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
         const cv = String(v).toUpperCase().replace(/[^A-Z0-9]/g, '');
         if (rawUp && cv && rawUp.indexOf(cv) < 0) {
           try { dlog('reject_code_not_in_text', { code: String(v).slice(0, 16) }); } catch (e) {}
           return;
+        }
+        /* v10.709 (قياس ١٠:٤٠): خانة الكود طلّعت `X688'` — رقم مقطوع + أباستروف.
+           الحارس كان بيقارن النسخة المنظّفة (cv) وبيسيب القيمة الخام تتحفظ.
+           الباب الواحد بقى بينضّف القيمة نفسها: حروف وأرقام كبيرة بس. */
+        if (cv && cv !== String(v)) {
+          try { dlog('code_normalized', { from: String(v).slice(0, 16), to: cv.slice(0, 16) }); } catch (e) {}
+          v = cv;
         }
         /* v10.667 (REG-395): نص الـOCR ممكن يكون فيه نفس الغلطة (F اتقرا 6)، فمقارنة
            الكود بالنص مش بتمسكها. بنقارن بموديل الـTAC من الـIMEI — مصدر مستقل. */
@@ -4762,7 +4790,10 @@
         }
       }
     } catch (e) {}
-    try { if (!state.src) state.src = {}; if (!state.src[k] && String(v == null ? '' : v).trim()) { state.src[k] = 'read'; state.imgRead = true; } } catch (e) {}
+    /* v10.711 (الميكانيزم اللي لقاه الرقابة): أي قيمة بتدخل من غير مصدر كانت بتاخد تاج
+       'read' تلقائي، فقيمة قديمة تلبس تاج القراية الحالية — وده اللي خلّى كود آيفون يظهر
+       على علبة إنفينكس. القيمة اللي مش من القراية الحالية تتعلّم 'stale'. */
+    try { if (!state.src) state.src = {}; if (!state.src[k] && String(v == null ? '' : v).trim()) { state.src[k] = 'stale'; state.imgRead = true; try { dlog('src_default_stale', { field: k, v: String(v).slice(0, 16) }); } catch (e) {} if (['imei1', 'imei2', 'serial', 'code'].indexOf(k) >= 0) { try { state.unsure = state.unsure || {}; state.unsure[k] = true; } catch (e) {} } } } catch (e) {}
     state.draft[k] = v;
     const el = $(FIELD_IDS[k]);
     /* v10.193: العرض عربي-هندي في الواجهة العربية، والقيمة المخزنة لاتينية */
@@ -5153,7 +5184,7 @@
         const d = state.draft || (state.draft = {});
         if (String(d.imei1 || '') !== String(fin.i1) || String(d.imei2 || '') !== String(fin.i2)) {
           const was = String(d.imei1 || '').slice(-4) + '/' + String(d.imei2 || '').slice(-4);
-          d.imei1 = String(fin.i1); d.imei2 = String(fin.i2);
+          setDraftField('imei1', String(fin.i1), 'read'); setDraftField('imei2', String(fin.i2), 'read');
           try { dlog('imei_slot_reconciled', { was: was, to: String(fin.i1).slice(-4) + '/' + String(fin.i2).slice(-4) }); } catch (e) {}
         }
       } else if (fin && (okL(fin.i1) || okL(fin.i2))) {
@@ -5162,14 +5193,14 @@
            القاعدة: أي قيمة محسومة وعدّت Luhn تتكتب في خانتها لو فاضية. */
         const d = state.draft || (state.draft = {});
         if (okL(fin.i1) && !String(d.imei1 || '').trim()) {
-          d.imei1 = String(fin.i1);
+          setDraftField('imei1', String(fin.i1), 'read');
           /* v10.677 (بلاغ ٧:٠٢ — ٠٠٣: القيمة اتقرت بثقة ٠.٤ فمااتكتبتش): القيمة اللي اتقرت
              لازم تظهر في الخانة ومعلّمة «مش متأكد» (علامة الاستفهام في التصميم)، مش تختفي. */
           try { markUnsure('imei1', 'weak_read'); } catch (e) {}
           try { dlog('imei_slot_single', { slot: 1, v: String(fin.i1).slice(-4), unsure: 1 }); } catch (e) {}
         }
         if (okL(fin.i2) && !String(d.imei2 || '').trim() && String(d.imei1 || '') !== String(fin.i2)) {
-          d.imei2 = String(fin.i2);
+          setDraftField('imei2', String(fin.i2), 'read');
           try { markUnsure('imei2', 'weak_read'); } catch (e) {}
           try { dlog('imei_slot_single', { slot: 2, v: String(fin.i2).slice(-4), unsure: 1 }); } catch (e) {}
         }
@@ -5220,8 +5251,8 @@
     try {
       const seen = (state.imeiSeenRun || []).map((v) => String(v || '').replace(/\D/g, '')).filter((v) => v.length === 15 && luhn(v));
       const d = state.draft || (state.draft = {});
-      if (seen.length && !d.imei1) { d.imei1 = seen[0]; try { const el = $('#fImei1'); if (el) el.value = seen[0]; } catch (e) {} try { dlog('imei_recovered', { slot: 1, tail: seen[0].slice(-4) }); } catch (e) {} }
-      if (seen.length > 1 && !d.imei2 && seen[1] !== d.imei1) { d.imei2 = seen[1]; try { const el = $('#fImei2'); if (el) el.value = seen[1]; } catch (e) {} try { dlog('imei_recovered', { slot: 2, tail: seen[1].slice(-4) }); } catch (e) {} }
+      if (seen.length && !d.imei1) { setDraftField('imei1', seen[0], 'read'); try { const el = $('#fImei1'); if (el) el.value = seen[0]; } catch (e) {} try { dlog('imei_recovered', { slot: 1, tail: seen[0].slice(-4) }); } catch (e) {} }
+      if (seen.length > 1 && !d.imei2 && seen[1] !== d.imei1) { setDraftField('imei2', seen[1], 'read'); try { const el = $('#fImei2'); if (el) el.value = seen[1]; } catch (e) {} try { dlog('imei_recovered', { slot: 2, tail: seen[1].slice(-4) }); } catch (e) {} }
     } catch (e) {}
     try { fcMarks(); } catch (e) {}
     /* v10.301: الكود من الكتالوج لو القراءة ما جابتش كود — الكتالوج ممكن يوصل بعد القراءة،
@@ -5233,7 +5264,7 @@
         const codes = (cm && (cm.model_codes || (cm.code ? [cm.code] : []))) || [];
         const uniq = codes.map((x) => String(x).toUpperCase()).filter((x, i, a) => a.indexOf(x) === i);
         if (uniq.length === 1) {
-          dd.code = uniq[0];
+          setDraftField('code', uniq[0], 'read');
           const elC = $('#fCode'); if (elC) elC.value = uniq[0];
           state.unsure = state.unsure || {};
           state.unsure.code = false;
@@ -5248,7 +5279,7 @@
         const hit = modelFromCode(dd2.code);
         const nm = hit ? (typeof hit === 'string' ? hit : (hit.name || hit.model || '')) : '';
         if (nm) {
-          state.draft.name = nm;
+          setDraftField('name', nm, 'catalog');
           const elN = $('#fName'); if (elN && document.activeElement !== elN) elN.value = nm;
           state.learnSrc = state.learnSrc || {};
           state.learnSrc.name = 'catalogue';
@@ -5510,7 +5541,7 @@
         b.textContent = label;
         b.addEventListener('click', () => {
           try {
-            state.draft.imei1 = first; state.draft.imei2 = second;
+            setDraftField('imei1', first, 'read'); setDraftField('imei2', second, 'read');
             const e1 = $('#fImei1'), e2 = $('#fImei2');
             if (e1) e1.value = first; if (e2) e2.value = second;
             state.imeiSlotUnconfirmed = false;
@@ -5815,7 +5846,7 @@
           if (__mode === 'ordered' && okL(f2.i1) && okL(f2.i2) && String(f2.i1) !== String(f2.i2)) {
             const dd = state.draft || (state.draft = {});
             if (String(dd.imei1 || '') !== String(f2.i1) || String(dd.imei2 || '') !== String(f2.i2)) {
-              dd.imei1 = String(f2.i1); dd.imei2 = String(f2.i2);
+              setDraftField('imei1', String(f2.i1), 'read'); setDraftField('imei2', String(f2.i2), 'read');
               try { delete state.unsure.imei1; delete state.unsure.imei2; } catch (e) {}
               try { refreshFields(); } catch (e) {}
               try { dlog('imei_slot_applied', { i1: String(f2.i1).slice(-4), i2: String(f2.i2).slice(-4), at: 'handleCode' }); } catch (e) {}
@@ -6966,7 +6997,7 @@
         }
       });
       const ser = String(d.serial || '');
-      if (/\s/.test(ser.trim())) d.serial = ser.trim().replace(/\s+/g, '');
+      if (/\s/.test(ser.trim())) setDraftField('serial', ser.trim().replace(/\s+/g, ''), 'read');
     } catch (e) {}
     const errEl = $('#scanErr');
     /* v10.662 (بلاغ تجربة الاستخدام ١٣:١١ · ٢٩/١٢): الرفض كان بيرجع return عادي،
@@ -7781,15 +7812,15 @@
     state.editId = rec.id;
     const d = state.draft;
     const sr = String(rec.sr || '').split('|');
-    d.code = rec.code || '';
-    d.name = rec.name || '';
-    d.imei1 = rec.imei1 || '';
-    d.imei2 = rec.imei2 || '';
-    d.serial = rec.serial || '';
-    d.storage = sr[0] || '';
-    d.ram = sr[1] || '';
-    d.colour = rec.colour || '';
-    d.barcode = rec.barcode || '';
+    setDraftField('code', rec.code || '', 'record');
+    setDraftField('name', rec.name || '', 'record');
+    setDraftField('imei1', rec.imei1 || '', 'record');
+    setDraftField('imei2', rec.imei2 || '', 'record');
+    setDraftField('serial', rec.serial || '', 'record');
+    setDraftField('storage', sr[0] || '', 'record');
+    setDraftField('ram', sr[1] || '', 'read');
+    setDraftField('colour', rec.colour || '', 'record');
+    setDraftField('barcode', rec.barcode || '', 'record');
     d.sr = [d.storage, d.ram].filter(Boolean).join('|');
     /* v10.397: الحقول كانت بتتفضّى لما setTab('scan') يعيد رسم الشاشة بعد ما نكتب القيم،
        فالفورم كان بيفتح فاضي والتعديل بيمسح باقي الحقول. بنكتب القيم بعد الرسم وبعد أول فريم. */
@@ -8696,6 +8727,23 @@
       serialPassOff = false;
       try { window.__imeiKnown = []; } catch (e) {}
       state.draft = state.draft || {};
+      /* v10.710 (قياس ١٠:٤٣ — «قراية ٢ و٣ قفلوها الحقول من اللي قبلها»): أي حقل هوية
+         معبّى قبل ما القراية تبدأ = القيمة دي مش من الصورة دي. بتتسجّل وبتتمسح. */
+      try {
+        const __pf = ['imei1', 'imei2', 'serial', 'code'].filter((k) => String((state.draft || {})[k] || '').trim());
+        if (__pf.length) dlog('prefill_leak', { fields: __pf.join(','), v: __pf.map((k) => String(state.draft[k]).slice(0, 16)).join('|') });
+      } catch (e) {}
+      /* v10.710: كل حاجة بتتحمل من قراية لقراية بتتصفّر هنا — مش serialPassOff بس */
+      try {
+        state.lastRawText = '';
+        state.imeiSlotFinal = null;
+        state.__readSnap = null;
+        state.serialAgree = false;
+        state.codeCorrection = null;
+        state.scanClosed = false;
+        state.imeiSeenRun = [];
+        state.imeiLabeled = { i1: '', i2: '' };
+      } catch (e) {}
       Object.keys(FIELD_IDS).forEach((k) => {
         state.draft[k] = '';
         const el = $(FIELD_IDS[k]);
@@ -9644,6 +9692,9 @@
     catch (e) { softFail('applyOcrFields', e, 'fieldsPartial'); }
   }
   function applyOcrFieldsInner(f, conf, silent) {
+    /* v10.714: كل كتابة في applyOcrFieldsInner جاية من تمريرة قراءة — تتعلّم 'read'
+       صريح بدل الافتراضي 'stale' اللي كان بيعلّم السيريال والكود غلط. */
+    const setDraftFieldRead = (k, v) => setDraftField(k, v, 'read');
     const filled = [];
     const d = state.draft;
     /* v10.525h: نفس التنضيف على مسار المنطقة (اللي بيستعمل OCR.recognize مباشرة) */
@@ -9745,20 +9796,20 @@
         state.imeiSlotMode = 'labelled';
         state.imeiSlotFinal = { i1: String(f.imei1), i2: String(f.imei2), mode: 'labelled' };
         try { dlog('imei_slot_mode', { mode: 'labelled', why: 'parse_labeled', i1: String(f.imei1).slice(-4), i2: String(f.imei2).slice(-4), was: finM ? String(finM.i1).slice(-4) + '/' + String(finM.i2).slice(-4) : '' }); } catch (e) {}
-        if (String(d.imei1 || '') !== String(f.imei1)) setDraftField('imei1', String(f.imei1));
-        if (String(d.imei2 || '') !== String(f.imei2)) setDraftField('imei2', String(f.imei2));
+        if (String(d.imei1 || '') !== String(f.imei1)) setDraftFieldRead('imei1', String(f.imei1));
+        if (String(d.imei2 || '') !== String(f.imei2)) setDraftFieldRead('imei2', String(f.imei2));
       } else if (okCur(d.imei1) && okCur(d.imei2)) {
-        if (d.imei1 !== f.imei1) setDraftField('imei1', f.imei1);
-        if (d.imei2 !== f.imei2) setDraftField('imei2', f.imei2);
+        if (d.imei1 !== f.imei1) setDraftFieldRead('imei1', f.imei1);
+        if (d.imei2 !== f.imei2) setDraftFieldRead('imei2', f.imei2);
       } else {
-        if (f.imei1 && !d.imei1) setDraftField('imei1', f.imei1);
-        if (f.imei2 && !d.imei2) setDraftField('imei2', f.imei2);
+        if (f.imei1 && !d.imei1) setDraftFieldRead('imei1', f.imei1);
+        if (f.imei2 && !d.imei2) setDraftFieldRead('imei2', f.imei2);
       }
     } else if (f.imei1 && f.imei2 && !f.labeled) {
       /* v10.667 (REG-402): ملصق فيه رقمين **من غير ترقيم** — الإسناد بالترتيب بيحط
          رقم في خانة شكلها عادي وهو مش متأكد. القاعدة: الأول يتحفظ «محتاج تأكيد»
          في imei1، والتاني مايتكتبش خالص (imei2 تفضل فاضية معلّمة). */
-      if (!d.imei1) { setDraftField('imei1', f.imei1); filled.push('IMEI 1'); }
+      if (!d.imei1) { setDraftFieldRead('imei1', f.imei1); filled.push('IMEI 1'); }
       try { markUnsure('imei1', 'unlabeled_order'); } catch (e) {}
       try { markUnsure('imei2', 'unlabeled_order'); } catch (e) {}
       /* v10.667 (REG-402 · spec): عدد توكنات IMEI الشكلية في النص الخام. n>=2 ⇒
@@ -9779,8 +9830,8 @@
       }
       try { dlog('imei_slot_unlabeled', { n: __nImei, first: String(f.imei1).slice(-4), second: String(f.imei2).slice(-4) }); } catch (e) {}
     } else {
-      if (f.imei1 && !d.imei1 && f.imei1 !== d.imei2) { setDraftField('imei1', f.imei1); filled.push('IMEI 1'); }
-      if (f.imei2 && !d.imei2 && f.imei2 !== (d.imei1 || f.imei1)) { setDraftField('imei2', f.imei2); filled.push('IMEI 2'); }
+      if (f.imei1 && !d.imei1 && f.imei1 !== d.imei2) { setDraftFieldRead('imei1', f.imei1); filled.push('IMEI 1'); }
+      if (f.imei2 && !d.imei2 && f.imei2 !== (d.imei1 || f.imei1)) { setDraftFieldRead('imei2', f.imei2); filled.push('IMEI 2'); }
     }
     if (f.serialUnsure) { markUnsure('serial', 'serial_repaired'); }
     /* v10.638 (أمر مجدي ١١:١٧): الثقة من اتفاق قراءتين مش من مسار الـparse.
@@ -9809,10 +9860,10 @@
       try { if (f.serialSrc) dlog('serial_src', { line: String(f.serialSrc).slice(0, 60), v: String(f.serial).slice(0, 16) }); } catch (e) {}
       const cur = String(d.serial || '').toUpperCase();
       const want = String(f.serial).toUpperCase();
-      if (!cur) { setDraftField('serial', f.serial); filled.push(T('lSerial')); }
-      else if (cur !== want && cur.replace(/^S(?=[A-Z0-9]{10}$)/, '') === want) { setDraftField('serial', f.serial); }
+      if (!cur) { setDraftFieldRead('serial', f.serial); filled.push(T('lSerial')); }
+      else if (cur !== want && cur.replace(/^S(?=[A-Z0-9]{10}$)/, '') === want) { setDraftFieldRead('serial', f.serial); }
     }
-    if (f.name && !d.name && f.name.length >= 4) { setDraftField('name', f.name); filled.push(T('lName')); }
+    if (f.name && !d.name && f.name.length >= 4) { setDraftFieldRead('name', f.name); filled.push(T('lName')); }
     if (f.model && !d.code && validModelCode(f.model, conf || 0)) {
       /* v10.150: الكود اللي بيتقرا غلط (S↔5) بيتصلح الأول، وأي كود مش مؤكد بيتعلّم «مش متأكد» */
       const repaired = repairCode(f.model);
@@ -9874,7 +9925,7 @@
            أوسع من `codeShapeOk`، فقيم زي USB-C وC85 كانت بتعدّي. دلوقتي أي قيمة من القراية
            لازم تعدّي `codeShapeOk`؛ ولو ما عدّتش: الخانة تفضل فاضية والقيمة تتسجل،
            ومفيش بديل مخمّن. (الكتابة بإيد المستخدم من الفورم مش من هنا — مسموحة زي ما هي.) */
-        if (codeShapeOk(pickCode)) setDraftField('code', pickCode);
+        if (codeShapeOk(pickCode)) setDraftFieldRead('code', pickCode);
         else { try { dlog('code_rejected', { value: String(pickCode).slice(0, 16), why: 'code_shape', from: 'ocr' }); } catch (e) {} }
       }
       else { state.unsure = state.unsure || {}; state.unsure.code = true; }
@@ -9883,10 +9934,10 @@
       state.unsure.code = !codeKnown(pickCode);
       if (pickCode !== String(f.model).toUpperCase()) state.codeFixedFrom = String(f.model).toUpperCase();
     }
-    if (f.storage && !d.storage) { setDraftField('storage', String(f.storage)); filled.push(T('lStorage')); }
+    if (f.storage && !d.storage) { setDraftFieldRead('storage', String(f.storage)); filled.push(T('lStorage')); }
     /* v10.295: الرام مش لآيفون — الحكم من كود/اسم القراءة نفسها مش من الاسم اللي اتكتب قبل كده */
     const iphRead = /iphone|ipad|apple/i.test(String(f.model || '') + ' ' + String(f.name || '') + ' ' + String(d.code || ''));
-    if (f.ram && !d.ram && !iphRead) { setDraftField('ram', String(f.ram)); filled.push(T('lRam')); }
+    if (f.ram && !d.ram && !iphRead) { setDraftFieldRead('ram', String(f.ram)); filled.push(T('lRam')); }
     /* v10.525m: اللون المطبوع يغلب المشتق من الكود — والقيمة المشتقة ماتكتبش فوق قيمة موجودة */
     /* v10.624 (قاعدة مجدي ١٢:٠٦): اللون من سطر اللون بس. اللون اللي جاي من قراية
        النص الكامل (مطابقة تقريبية) مابيتحطش كقيمة — بيتسجل ويبقى «مش متأكد». */
@@ -9902,7 +9953,7 @@
         /* v10.626: معجم العائلات جاهز في ocr.js لكن لسه مش متوصل هنا —
            النص الخام في النقطة دي ناقص، فبيرجع فاضي. رجعنا لسلوك ٦١٧ لحد ما يتوصل
            بعد تجميع النص الكامل (بداية الرن الجاي). */
-        setDraftField('colour', f.colour); filled.push(T('lColour'));
+        setDraftFieldRead('colour', f.colour); filled.push(T('lColour'));
         state.colourFromImage = true;
         try { dlog('colour_lexicon_pending', { from: f.colour || '' }); } catch (e) {}
         state.colourWholeText = String(f.colour);
@@ -9914,7 +9965,7 @@
     // الرام/اللون مش مطبوعين على الملصق؟ ناخدهم من الكاتالوج لما تكون القيمة واحدة بس
     if (!d.ram && !isIphone() && d.name) {
       const cs = catalogSpec(d.name);
-      if (cs && cs.ram && cs.ram.length === 1) { setDraftField('ram', String(cs.ram[0])); filled.push(T('lRam')); }
+      if (cs && cs.ram && cs.ram.length === 1) { setDraftFieldRead('ram', String(cs.ram[0])); filled.push(T('lRam')); }
     }
     /* v10.299: الاسم اتطابق مع الكاتالوج والكود مش مقروء → الكود من الكتالوج (كود واحد بس) */
     if ((!d.code || !codeKnown(d.code)) && d.name) {
@@ -9923,7 +9974,7 @@
         const codes = (cm && (cm.model_codes || (cm.code ? [cm.code] : []))) || [];
         const uniq = codes.map((c) => String(c).toUpperCase()).filter((c, i, a) => a.indexOf(c) === i);
         if (uniq.length === 1) {
-          setDraftField('code', uniq[0]);
+          setDraftFieldRead('code', uniq[0]);
           state.unsure = state.unsure || {};
           /* v10.637 (أمر مجدي ٩:٥٩): الكود اللي جاي من الكتالوج بالاسم **مش مقروء**،
              فبيتعلّم «من الكتالوج» بدل ما يتقال بثقة. كان هنا `= false` صريح. */
@@ -9937,14 +9988,14 @@
       try {
         const cs2 = catalogSpec(d.name);
         if (cs2 && cs2.ram && cs2.ram.length === 1 && String(d.ram || '') !== String(cs2.ram[0])) {
-          setDraftField('ram', String(cs2.ram[0]));
+          setDraftFieldRead('ram', String(cs2.ram[0]));
         }
       } catch (e) {}
     }
     if (!d.colour && d.name) {
       const cs2 = catalogSpec(d.name);
       /* v10.624 (قاعدة مجدي): لون من الكتالوج بس = «مش متأكد» — ممنوع يتحط كقيمة */
-      if (cs2 && cs2.colours && cs2.colours.length === 1 && state.colourFromImage === true) { /* v10.679: زي ما هو مطبوع */ setDraftField('colour', cs2.colours[0]); filled.push(T('lColour')); }
+      if (cs2 && cs2.colours && cs2.colours.length === 1 && state.colourFromImage === true) { /* v10.679: زي ما هو مطبوع */ setDraftFieldRead('colour', cs2.colours[0]); filled.push(T('lColour')); }
       else if (cs2 && cs2.colours && cs2.colours.length === 1) { state.unsure = state.unsure || {}; state.unsure.colour = true; try { dlog('colour_catalog_only', { val: String(cs2.colours[0]).slice(0, 20) }); } catch (e) {} }
     }
     refreshFields();
@@ -13054,7 +13105,7 @@
       const __f = out.fields || {};
       if ((!__f.imei1 && __f.imei2) || (__f.imei1 && !__f.imei2)) {
         const __before = { i1: __f.imei1 || '', i2: __f.imei2 || '' };
-        try { state.draft = state.draft || {}; if (!state.draft.imei1 && __f.imei1) state.draft.imei1 = __f.imei1; if (!state.draft.imei2 && __f.imei2) state.draft.imei2 = __f.imei2; } catch (e) { try { dlog('err_r12968', { e: String(e).slice(0, 140) }); } catch (_x) {} }
+        try { state.draft = state.draft || {}; if (!state.draft.imei1 && __f.imei1) setDraftField('imei1', __f.imei1, 'read'); if (!state.draft.imei2 && __f.imei2) setDraftField('imei2', __f.imei2, 'read'); } catch (e) { try { dlog('err_r12968', { e: String(e).slice(0, 140) }); } catch (_x) {} }
         const __got = await imeiBandFill(still, { limit: 4000 });
         if (__got) {
           const dd = state.draft || {};
@@ -14058,7 +14109,7 @@
           const dd = state.draft || (state.draft = {});
           const changed = String(dd.imei1 || '') !== String(fin2.i1) || String(dd.imei2 || '') !== String(fin2.i2);
           if (changed) {
-            dd.imei1 = String(fin2.i1); dd.imei2 = String(fin2.i2);
+            setDraftField('imei1', String(fin2.i1), 'read'); setDraftField('imei2', String(fin2.i2), 'read');
             try { delete state.unsure.imei1; delete state.unsure.imei2; } catch (e) {}
             try { refreshFields(); } catch (e) {}
             try { dlog('imei_slot_applied', { i1: String(fin2.i1).slice(-4), i2: String(fin2.i2).slice(-4) }); } catch (e) {}
@@ -15213,7 +15264,7 @@
             if (!Object.keys(pd).length && !Object.keys(__keep).length) throw new Error('identity-only');
             state.draft = Object.assign({}, pd, __keep);
             try { dlog('read_restore_keep', { kept: Object.keys(__keep).join(',') }); } catch (e3) { try { dlog('err_r15105', { e: String(e3).slice(0, 140) }); } catch (_x) {} }
-            Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); if (el) el.value = prevFields[k] || ''; });
+            Object.keys(FIELD_IDS).forEach((k) => { if (['imei1', 'imei2', 'serial', 'code', 'barcode'].indexOf(k) >= 0) return; const el = $(FIELD_IDS[k]); if (el) el.value = prevFields[k] || ''; });
             try { refreshFields(); } catch (e2) { try { dlog('err_r15107', { e: String(e2).slice(0, 140) }); } catch (_x) {} }
             try { showAppliedChips(); } catch (e2) { try { dlog('err_r15108', { e: String(e2).slice(0, 140) }); } catch (_x) {} }
           }
@@ -15230,7 +15281,7 @@
         ['imei1', 'imei2', 'serial', 'code', 'barcode'].forEach((k) => { const v = String((state.draft || {})[k] || '').trim(); if (v) __keep2[k] = (state.draft || {})[k]; });
         if (pd && Object.keys(pd).length) {
           state.draft = Object.assign({}, pd, __keep2);
-          Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); if (el) el.value = prevFields[k] || ''; });
+          Object.keys(FIELD_IDS).forEach((k) => { if (['imei1', 'imei2', 'serial', 'code', 'barcode'].indexOf(k) >= 0) return; const el = $(FIELD_IDS[k]); if (el) el.value = prevFields[k] || ''; });
           try { refreshFields(); } catch (e2) {}
         }
       } catch (e2) {}
