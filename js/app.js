@@ -11890,7 +11890,7 @@
       out.ms = Date.now() - t0;
       const pr = (window.OCR.parse && text) ? (window.OCR.parse(text) || {}) : {};
       const __lines = text.split(/\n+/).map((x) => x.trim()).filter(Boolean);
-      const __lbl = /(^|[^a-z])s\s*[\/\\'’`"]?\s*n([^a-z]|$)|serial/i;
+      const __lbl = /(s\s*[\/\\|]\s*n|\bS\s*N\b\s*[:.]?|serial\s*(?:no|number|#))/i;
       let __anchor = false, __near = '';
       for (let i = 0; i < __lines.length; i++) {
         if (!__lbl.test(__lines[i])) continue;
@@ -12151,7 +12151,7 @@
          IMG_0045 طلّع «AEANNNESXEE79MEE» من غير لافتة — فالقاعدة: السيريال يتقبل
          بس لو قيمته واقعة على سطر فيه لافتة SN/Serial (أو السطر اللي بعده). */
       const __lines = String(text).split(/\n+/).map((x) => x.trim()).filter(Boolean);
-      const __lbl = /(^|[^a-z])s\s*[\/\\'’`"]?\s*n([^a-z]|$)|serial/i;
+      const __lbl = /(s\s*[\/\\|]\s*n|\bS\s*N\b\s*[:.]?|serial\s*(?:no|number|#))/i;
       let __anchor = false, __near = '';
       for (let __i = 0; __i < __lines.length; __i++) {
         if (!__lbl.test(__lines[__i])) continue;
@@ -14041,7 +14041,7 @@
                السيريال ببلاش، من غير أي قراية إضافية. */
             try {
               const __lnB = tB.split(/\n+/).map((x) => x.trim()).filter(Boolean);
-              const __lblB = /(^|[^a-z])s\s*[\/\\'’`"]?\s*n([^a-z]|$)|serial/i;
+              const __lblB = /(s\s*[\/\\|]\s*n|\bS\s*N\b\s*[:.]?|serial\s*(?:no|number|#))/i;
               const __anchB = __lnB.some((l) => __lblB.test(l));
               const __snB = serialFromLines(__lnB) || '';
               try { dlog('serial_band', { anchored: __anchB, got: __snB ? String(__snB).slice(-4) : '', cur: String(__dd.serial || '').slice(-4), ms: msB }); } catch (e) {}
@@ -14097,7 +14097,7 @@
                     try { if (typeof sharpenGray === 'function') cvS = sharpenGray(cvS, 1) || cvS; } catch (e) {}
                     const rS = await withReadTimeout(window.OCR.recognize(cvS, null, { rotations: false, confirm: false, target: Math.min(3000, Math.round(sB.w * kS)) }), 'serial_strip', 6000);
                     const txtS = String((rS && rS.text) || '');
-                    if (!/(^|[^a-z])s\s*[\/\\'’`"]?\s*n([^a-z]|$)|serial/i.test(txtS)) continue;
+                    if (!/(s\s*[\/\\|]\s*n|\bS\s*N\b\s*[:.]?|serial\s*(?:no|number|#))/i.test(txtS)) continue;
                     const lnS = txtS.split(/\n+/).map((x) => x.trim()).filter(Boolean);
                     let vS = serialFromLines(lnS) || '';
                     try { dlog('serial_strip_hit', { i: iS, got: vS ? String(vS).slice(-4) : '', txt: txtS.slice(0, 40) }); } catch (e) {}
