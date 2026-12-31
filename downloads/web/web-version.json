@@ -1,11 +1,11 @@
 {
- "version": "v10.686",
- "sha256": "c8454baf8e7afef0fae27c2ea2011caf0e6254edacf2d918e1987a7527ade71e",
- "size": 7493670,
+ "version": "v10.687",
+ "sha256": "ba01dfb60cc673889cf91c079608f2035dfa13630dc2630172d6d7d7235707b5",
+ "size": 13870597,
  "zip": "latest.zip",
- "build": "3bc7583a8def30ce51f9325ac171fc19da525b8f",
- "buildCommit": "3bc7583a8def30ce51f9325ac171fc19da525b8f",
+ "build": "5a6655dc",
+ "buildCommit": "5a6655dc",
  "buildKind": "commit",
- "contentStamp": "68a4c38",
- "builtAt": "2026-12-31T17:34:30Z"
+ "contentStamp": "5a6655d",
+ "builtAt": "2026-12-31T18:49:23Z"
 }
