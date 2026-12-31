@@ -9005,7 +9005,11 @@
       const __saneBox = (b) => {
         if (!b || !b.vw || !b.vh) return false;
         const ar = b.vw / b.vh;
-        if (ar > 2.0 || ar < 0.5) {   /* v10.624: قاعدة ١:٢–٢:١ */
+        /* v10.731n (سبب sel=null على 018): الملصق الحقيقي شريط عريض — 018 قاسه الكاشف
+           ٦٣٩×٢٣٤ = **٢.٧٣**، والقاعدة كانت بترفض أي أضلاع أطول من ٢:١ ⇒ صندوق مرفوض ⇒
+           القراية على الصورة كاملة ونص مليان غلط. السقف بقى ٣.٥ (وبيفضل يرفض الشرايط
+           ١٢:١ اللي كانت بتتقص). */
+        if (ar > 3.5 || ar < 0.28) {
           try { dlog('ticket_strip_reject', { w: Math.round(b.vw), h: Math.round(b.vh), ar: +ar.toFixed(2) }); } catch (e) {}
           return false;
         }
@@ -14172,6 +14176,11 @@
           try { readFailLog('engine_timeout', { img: [img.naturalWidth || 0, img.naturalHeight || 0], box: [Math.round(sel.w), Math.round(sel.h)], ms: Date.now() - __cropT0, path: 'region', err: ocrErr }); } catch (er) {}
         }
       }
+      /* v10.731m (قياس ٩:٠٣م — نص خام فاضي على مسار المنطقة): كل حماية نصية
+         (isDistribNumber لـD/N · serial_conflict · «القيمة موجودة حرفيًا في الملصق»)
+         كانت بتقرا state.lastRawText وهو فاضي على المسار ده، فكانت ميتة بصمت.
+         مسار الصورة الكاملة بيجمّع النص، وده بقى بيعمل زيه. */
+      try { if (ocr && ocr.text) state.lastRawText = String(state.lastRawText || '') + '\n' + String(ocr.text); } catch (e) {}
       if (ocr && ocr.fields && !__stale()) applyOcrFields(ocr.fields, ocr.confidence, true);
       /* v10.731k: السعة والرام من البادج على مسار المنطقة — قبل كده ماكانوش بيتقروا خالص */
       try {
@@ -14907,7 +14916,8 @@
       const t = String(tok || '').toUpperCase().replace(/\s+/g, '');
       if (!t) return false;
       const raw = String(state.lastRawText || '').toUpperCase();
-      const re = new RegExp('D\\s*[\\/\\\\]?\\s*N\\s*[:.\\s]?\\s*' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      /* v10.731n: الـOCR بيقرا D/N بأشكال كتير — pIN · PIN · DIN · O/N · B/N */
+      const re = new RegExp('(?:[DPB]|O)?\\s*[I1l]?\\s*N\\s*[\\/\\\\]?\\s*[:.\\s]?\\s*' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
       return re.test(raw);
     } catch (e) { return false; }
   }
