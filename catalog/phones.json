@@ -19731,7 +19731,7 @@
    "brand": "Xiaomi",
    "sub_brand": "Redmi",
    "name": "Redmi A7 Pro",
-   "network": "",
+   "network": "4G",
    "storage": [
     "128"
    ],
@@ -19742,22 +19742,29 @@
    "announced": "2026",
    "source": "",
    "colors": [
-    "Palm Green"
+    "Black",
+    "Mist Blue",
+    "Palm Green",
+    "Sunset Orange"
    ],
    "colorsAr": [
     "أخضر"
    ],
    "storages": [
+    "64GB",
     "128GB"
    ],
    "rams": [
-    "4GB"
+    "4GB",
+    "6GB"
    ],
    "model_codes": [
-    "25128RN17A"
+    "25128RN17Y",
+    "25128RN17A",
+    "25128RN17L"
    ],
    "code": "25128RN17A",
-   "spec_source": ""
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_a7_pro-14463.php"
   },
   {
    "brand": "OPPO",
