@@ -11728,6 +11728,10 @@
     try {
       const t = String(v || '').replace(/\D/g, '');
       if (!t) return false;
+      /* v10.686 (تفصيل الرقابة ٣:٠٣ — 007: `serial_try` قبل IMEI2 بـ15 رقم فقبله كسيريال):
+         أي 15 رقم متصل على علبة = IMEI، مش سيريال — حتى لو خانة الإيمي لسه فاضية وقتها.
+         الشرط القديم كان بيقارن بالدرافت، فالترتيب (سيريال قبل إيمي) بيهرب منه. */
+      if (/^\d{15}$/.test(t)) return true;
       const d = state.draft || {};
       return [d.imei1, d.imei2].some((x) => String(x || '').replace(/\D/g, '') === t);
     } catch (e) { return false; }
@@ -13946,9 +13950,31 @@
               .map((x) => x.toUpperCase()).filter((x, i, a2) => a2.indexOf(x) === i && codeShapeOk(x));
             const msB = Date.now() - tB0;
             try { dlog('code_band', { ms: msB, cands: cands.slice(0, 4), cur: String(__dd.code || '').slice(0, 12) }); } catch (e) {}
+            /* v10.685 (بلاغ ٢:٤٦ — السيريال ٦/٦ على مسار المنطقة): الباسّين الكبار
+               (`serialFullPass` ١٢ ثانية · `serialSecondPass`) عايشين في `analyzeStill`،
+               ومسار المنطقة مش بيناديه — فالسيريال ما كانش بيتقرا أصلًا هنا.
+               الحل: نفس شريط الكود اللي اتقرا خلاص (١.٣ ثانية) فيه سطر SN — بنستخرج منه
+               السيريال ببلاش، من غير أي قراية إضافية. */
+            try {
+              const __lnB = tB.split(/\n+/).map((x) => x.trim()).filter(Boolean);
+              const __lblB = /(^|[^a-z])s\s*[\/\\'’`"]?\s*n([^a-z]|$)|serial/i;
+              const __anchB = __lnB.some((l) => __lblB.test(l));
+              const __snB = serialFromLines(__lnB) || '';
+              try { dlog('serial_band', { anchored: __anchB, got: __snB ? String(__snB).slice(-4) : '', cur: String(__dd.serial || '').slice(-4), ms: msB }); } catch (e) {}
+              if (!String(__dd.serial || '').trim() && __snB) {
+                setDraftField('serial', __snB);
+                try { markMeta('serial', null, 'image', 'serial_band'); } catch (e) {}
+                try { dlog('serial_from_band', { tail: String(__snB).slice(-4) }); } catch (e) {}
+              }
+            } catch (e) { try { dlog('err_serial_band', { m: String(e).slice(0, 60) }); } catch (_z) {} }
             const curU = String(__dd.code || '').toUpperCase();
             const curPrinted = !!curU && tB.toUpperCase().replace(/[^A-Z0-9]/g, '').indexOf(curU.replace(/[^A-Z0-9]/g, '')) >= 0;
-            if (cands.length && !curPrinted) {
+            /* v10.685b: الكود من الشريط ممنوع يغلب كود سليم على قراية مش متأكدة —
+               بناخده بس لو (الكود الحالي مش مطبوع) و(المرشّح متكرر في النص مرتين على الأقل
+               أو الخانة فاضية). ٠٢٣ بيكتب x6886 مرتين؛ قراية عابرة مرة واحدة = تخمين. */
+            const __cnt = cands.length ? (tB.toUpperCase().match(new RegExp(cands[0].replace(/[^A-Z0-9]/g, ''), 'g')) || []).length : 0;
+            const __trust = (__cnt >= 2) || !curU;
+            if (cands.length && !curPrinted && __trust) {
               const rc = cands[0];
               if (rc !== curU) {
                 const wasCode = String(__dd.code || '');
@@ -13960,7 +13986,11 @@
                 try {
                   const hitN = modelFromCode(rc);
                   const nmN = hitN ? (typeof hitN === 'string' ? hitN : (hitN.name || hitN.model || '')) : '';
-                  if (nmN && String(nmN).trim() !== String(__dd.name || '').trim()) {
+                  /* v10.685b: الاسم من الكود ممنوع يقلب اسم مقروء لموديل تاني (شوفت A3526 ⇒
+                     «iPhone 17 Pro Max»). بناخده بس لو بيكمّل الاسم الحالي أو الخانة فاضية. */
+                  const __curN = normName(__dd.name || ''), __newN = normName(nmN || '');
+                  const __okN = !__curN || (__newN && (__newN.indexOf(__curN) === 0 || __curN.indexOf(__newN) === 0));
+                  if (nmN && __okN && String(nmN).trim() !== String(__dd.name || '').trim()) {
                     setDraftField('name', String(nmN).trim());
                     try { dlog('name_from_code', { code: rc, name: String(nmN).slice(0, 20) }); } catch (e) {}
                   }
@@ -13982,6 +14012,15 @@
             if (v && !String(dd[k] || '').trim()) { dd[k] = sn[k]; back.push(k); }
           });
           if (back.length) { try { refreshFields(); } catch (e2) {} try { dlog('read_snap_restore', { fields: back.join(',') }); } catch (e2) {} }
+        }
+      } catch (e) {}
+      /* v10.686 (الرقابة: العلامة اتسجلت في 004 و023 و007 وn2 ومش في 018): العلامة كانت
+         جوّه `applyOcrFieldsInner` بس، فلو المسار ما نداها ما فيش علامة. بقت هنا كمان. */
+      try {
+        const __ddS = state.draft || {};
+        if (!String(__ddS.serial || '').trim() && (__ddS.imei1 || __ddS.code || __ddS.name)) {
+          state.unsure = state.unsure || {};
+          if (!state.unsure.serial) { markUnsure('serial', 'serial_absent'); try { dlog('serial_absent_marked', { src: 'crop_tail' }); } catch (e) {} }
         }
       } catch (e) {}
       try { dlog('crop_end'); } catch (e) {}
