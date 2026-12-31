@@ -8956,7 +8956,7 @@
   }
 
   async function openCrop(file) {
-    try { dlog('open_crop_enter', { name: String((file && file.name) || '').slice(0, 24), size: (file && file.size) || 0, gen: state.__readGen }); } catch (e) {}
+    try { dlog('open_crop_enter', { name: String((file && file.name) || '').slice(0, 24), size: (file && file.size) || 0, type: String((file && file.type) || ''), lastMod: Number((file && file.lastModified) || 0), conv: !!file.__converted, gen: state.__readGen }); } catch (e) {}
     if (!file) return;
     /* v10.530e: صورة جديدة = جهاز جديد — الحالة بتتفضّى قبل أي قراية */
     /* v10.554 (بلوكر مجدي ٧:٢٦): الشاشة كانت بتفتح على بيانات الجهاز اللي قبله وصورة
@@ -9000,10 +9000,15 @@
        كان JPEG بييجي MIME بتاعه image/heic (المعرض بيرجّع نوع الأصل) أو اسمه .heic،
        فيدخل فرع HEIC، يفشل يفكّه، ويرمي توست أحمر على صورة سليمة. */
     const heic = await isHeicFile(file);
+    try { dlog('heic_probe', { heic: !!heic, size: Number(file.size) || 0, type: t0, lastMod: Number(file.lastModified) || 0 }); } catch (e) {}
     if (heic && !file.__converted) {
       try { cover('img_heic_seen', { type: t0 || '', size: Number(file.size) || 0 }); } catch (e) {}
       toJpegIfHeic(file).then((blob) => {
-        if (blob) {
+        /* v10.732 (بلاغ ١٢:٥٤ — الملف بيوصل openCrop بحجم صفر): التحويل بيرجّع بلوب فاضي
+           في بعض الحالات، فبنعمل File بحجم ٠ والفك بيفشل والكانفاس القديم بيفضل.
+           القاعدة: بلوب فاضي = رجوع للملف الأصلي، مش المتابعة بملف فاضي. */
+        try { dlog('heic_convert_result', { blob: !!(blob && blob.size), blobSize: (blob && blob.size) || 0, srcSize: Number(file.size) || 0, type: t0 }); } catch (e) {}
+        if (blob && blob.size > 0) {
           let f2 = null;
           try { f2 = new File([blob], (nm || 'photo') + '.jpg', { type: 'image/jpeg' }); } catch (e) { f2 = blob; }
           try { f2.__converted = true; } catch (e) {}
