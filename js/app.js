@@ -12307,6 +12307,12 @@
      وكل حقل اتقرا قبلها بيتسلّم. الأرقام دي بتتقاس على جهاز بطيء مش على أسرع جهاز. */
   const READ_BUDGET_MS = 6000;
   async function analyzeStill(still, onStep, onFields, stillHi) {
+    /* v10.717 (تتبع بالـID: قراية ٠١٨ بعد ٠٠٣ فيها IMEI الاتنين — imei_votes
+       {350782283979101, 350782283815057} — يعني نص OCR بيتراكم بين القرايتين.
+       التحليل هو أول حاجة كل مسار قراية بيعدّي عليها (كامل + قص + كاميرا)، فالنص
+       بيتفضّى هنا قبل أي تمريرة. */
+    try { state.lastRawText = ''; } catch (e) {}
+    try { dlog('reset_caller', { where: 'analyzeStill', rawCleared: true }); } catch (e) {}
     const __budgetT0 = Date.now();
     /* v10.548 (لوج المختبر ٢٩/١٢): قرايتين رجعوا كل الحقول فاضية بـms:0 وstages:{} —
        الشكل ده معناه إن القراية ماشتغلتش أصلًا (محرك مش جاهز) مش إنها فشلت.
