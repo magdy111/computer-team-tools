@@ -4675,8 +4675,15 @@
         const __fin0 = state.imeiSlotFinal || null;
         const __isFinal = !!(__fin0 && (String(v) === String(__fin0.i1 || '') || String(v) === String(__fin0.i2 || '')));
         if (rawU && cntv === 0 && !__isFinal) {
-          try { dlog('reject_not_in_raw', { field: k, seen: 0 }); } catch (e) {}
-          return;
+          /* v10.683 (لوج جهازه: RKGLA00SYJK اترمى والحقيقة RKGLA90SYJK): قيمة قريبة
+             ممنوعة تترمى — بتتحفظ معلّمة «مش متأكد» وبتتعاد قراءتها. */
+          if (k === 'serial') {
+            try { dlog('serial_not_in_raw_kept', { v: String(v).slice(0, 18) }); } catch (e) {}
+            try { state.unsure = state.unsure || {}; state.unsure.serial = true; } catch (e) {}
+          } else {
+            try { dlog('reject_not_in_raw', { field: k, seen: 0 }); } catch (e) {}
+            return;
+          }
         }
         if (rawU && cntv === 0 && __isFinal) { try { dlog('raw_gate_bypass_final', { field: k, v: String(v).slice(-4) }); } catch (e) {} }
         if (rawU && cntv < 3) {
@@ -9336,7 +9343,7 @@
   /* v10.620 (حقيقة أرضية ١:٤٠): أكواد المصنع مش كلها SM-/X — فيه A3526 (آيفون)،
      P6N19 وD1202 (D/N). الفلتر بقى أوسع: أي كود بأرقام جوه + حروف، والتحقق
      الحقيقي إنه **موجود حرفيًا في نص الملصق**. */
-  const CODE_SHAPE = [/^SM-[A-Z][0-9]{3,4}[A-Z]?(\/DS)?$/, /^X[0-9]{3,4}[A-Z]?$/, /^(CPH|RMX|XT)[0-9]{3,5}$/, /^M[0-9]{4}[A-Z0-9]{0,3}$/, /^A[0-9]{3,4}[A-Z]?$/, /^[A-Z]{1,2}[0-9]{3,5}[A-Z]?$/, /^D[0-9]{3,4}[A-Z]?$/];
+  const CODE_SHAPE = [/^SM-[A-Z][0-9]{3,4}[A-Z]?(\/DS)?$/, /^SM-[A-Z0-9]{5,14}$/, /^X[0-9]{3,4}[A-Z]?$/, /^(CPH|RMX|XT)[0-9]{3,5}$/, /^M[0-9]{4}[A-Z0-9]{0,3}$/, /^A[0-9]{3,4}[A-Z]?$/, /^[A-Z]{1,2}[0-9]{3,5}[A-Z]?$/, /^D[0-9]{3,4}[A-Z]?$/];
   function codeShapeOk(c) {
     const v = String(c || '').toUpperCase().replace(/\s+/g, '');
     if (!v) return false;
@@ -11612,7 +11619,14 @@
         let s2 = normSerial(raw).replace(/(CHECKER|SERIAL|DATE|MODEL|COLOR|COLOUR|IMEI|EID|SKU|UPC|MADE|ASSEMBLED|FACTORY|NETWORK|EMAIL).*$/, '');
         try { const __fx = serialFixOI(s2); if (__fx !== s2) { try { dlog('serial_oi_pos', { was: s2.slice(0, 20), to: __fx.slice(0, 20) }); } catch (e) {} s2 = __fx; } } catch (e) {}
         if (serialIsImei(s2)) { try { dlog('serial_is_imei_reject', { v: s2.slice(0, 20) }); } catch (e) {} s2 = ''; }
-        const ok = s2.length >= 8 && s2.length <= 16 && /[A-Z]/.test(s2) && /\d/.test(s2) && !/^\d+$/.test(s2);
+        /* v10.684 (تتبّع مجدي ٧:٥٩ — ده الشرط اللي كان بيرمي السيريال): `!/^\d+$/`
+           كان بيرمي **أي سيريال رقمي**، و٠٢٣ سيرياله ١٦ رقم مطبوعة. القاعدة:
+           رقمي بحت = ١١–١٦ رقم (زي قاعدة سطر الـSN)، أبجدي = ٨–١٦ بحرف ورقم. */
+        const __numeric = /^\d+$/.test(s2);
+        const ok = __numeric
+          ? (s2.length >= 11 && s2.length <= 16)
+          : (s2.length >= 8 && s2.length <= 16 && /[A-Z]/.test(s2) && /\d/.test(s2));
+        try { if (__numeric) dlog('serial_numeric_ok', { v: s2.slice(0, 20), len: s2.length }); } catch (e) {}
         /* O/0 و I/1 أشهر خلط في القراءة — السيريال المطبوع G0Q3X3PHCV اتقرا GOQ3X3PHCV.
            ممنوع نصلّحه بالتخمين، بس لازم يتعلّم «مش متأكد». */
         if (ok && /[OI]/.test(s2) && /\d/.test(s2)) { f.serialUnsure = true; dlog('serial_ambiguous', { v: s2.slice(0, 16) }); }
@@ -12163,7 +12177,7 @@
 
   /* v10.682 (أمر مجدي ٧:٤٥ — جهازه بيرجع فاضي تمامًا): ميزانية القراية كلها ١٠ ثواني،
      وكل حقل اتقرا قبلها بيتسلّم. الأرقام دي بتتقاس على جهاز بطيء مش على أسرع جهاز. */
-  const READ_BUDGET_MS = 10000;
+  const READ_BUDGET_MS = 6000;
   async function analyzeStill(still, onStep, onFields) {
     const __budgetT0 = Date.now();
     /* v10.548 (لوج المختبر ٢٩/١٢): قرايتين رجعوا كل الحقول فاضية بـms:0 وstages:{} —
@@ -12434,7 +12448,9 @@
     }
     /* v10.295: تمرير البلاطات — منطقة الملصق واسعة ونصها صغير، فتقطيعها وقراءة كل
        بلاطة بتكبير ٢–٣× بيدي دقة أعلى بكتير من قراءة المنطقة كلها مرة واحدة */
-    if (!out.fields.imei1 || !out.fields.imei2 || !out.fields.serial) {
+    /* v10.683 (لوج جهازه: ٦ بلاطات = ١٧٩١ms): البلاطات بتتشال لما الملصق متلقّى —
+       قراية شريط الملصق بتغطي اللي كانت البلاطات بتعمله. */
+    if ((!out.fields.imei1 || !out.fields.imei2 || !out.fields.serial) && !state.ticketBox) {
       try {
         const nx = 2, ny = 3;
         for (let ry = 0; ry < ny; ry++) {
@@ -12931,6 +12947,7 @@
           why: (sf ? sf.why : '') + (sp ? '/' + sp.why : ''), full: sf ? sf.ms : 0, wide: sp ? sp.ms : 0 };
       }
     } catch (e) {}
+    try { dlog('stage', { k: 'pre_return', ms: Date.now() - t0 }); } catch (e) {}
     /* v10.678: رأي تاني للسيريال — لما القيمة فيها حرف ملتبس أو الرقم مقصوص */
     try {
       const __sn = String((out.fields || {}).serial || '');
@@ -14251,7 +14268,7 @@
         const b4 = $('#cropScan'); if (b4) b4.textContent = T('cropScan');
         refreshFields();
       } catch (e) {}
-    }, 20000);
+    }, READ_BUDGET_MS);   /* v10.683: نفس ميزانية القراية (١٠ ثواني) على مسار «الصورة كاملة» */
     let timedOut = false;
     try {
       const im = $('#cropImg');
@@ -14473,7 +14490,9 @@
              في كلمات الـOCR على نسخة القراية، ونحوّل صندوقه لإحداثيات الأصل، ونقص منه.
              ده كشف حقيقي لكل صورة، مش إحداثيات محفوظة. */
           try {
-            const __w = await window.OCR.words(base);
+            /* v10.683 (لوج جهازه: ٧٧٣ms كلمات + ٧٦٦ms قرايات مناطق): مفيش بحث بادج
+               لما صندوق الملصق معروف — الشغل ده كان مكرر. */
+            const __w = state.ticketBox ? null : await window.OCR.words(base);
             const __ws = (__w && __w.words) || [];
             const __sc2 = Number(__w && __w.scale) > 0 ? Number(__w.scale) : 1;
             const __grp = [];
@@ -14517,7 +14536,7 @@
           try { dlog('badge_search', { n: __isoN, band: !!(regs.length), ms: Date.now() - __isoT0 }); } catch (e) {}
           regs.push({ tag: 'badge_tr', x: Math.round(nw * 0.60), y: Math.max(0, Math.round(byB - bhB * 0.95)), w: Math.max(8, Math.round(nw * 0.40)), h: Math.max(8, Math.round(bhB * 0.55)) });
           regs.push({ tag: 'badge_tr2', x: Math.round(nw * 0.50), y: Math.max(0, Math.round(byB - bhB * 1.15)), w: Math.max(8, Math.round(nw * 0.50)), h: Math.max(8, Math.round(bhB * 0.80)) });
-          for (const rg of regs) {
+          for (const rg of (state.ticketBox ? [] : regs)) {
             const got = await readRegion(rg);
             if (got.sto || got.ram) { applied = { sto: got.sto, ram: got.ram, tag: rg.tag, shape: got.shape, raw: __lastRaw }; break; }
             reject = got.reject || reject;
@@ -14837,6 +14856,14 @@
           } catch (e) { try { dlog('label_expand_retry', { err: String(e).slice(0, 80) }); } catch (e2) {} }
           if (best && best.pA) {
             const pA = best.pA;
+            /* v10.684b (هدف مجدي: تحت ٦ ثواني بالسيريال): السيريال بيتاخد من **نفس**
+               نص تمريرة الملصق اللي اتقرت خلاص — مفيش تمريرة زيادة. */
+            try {
+              if (!out.fields.serial && best.tA) {
+                const __sn0 = serialFromLines(String(best.tA).split(/\n+/));
+                if (__sn0) { out.fields.serial = __sn0; out.fields.serialFromSn = true; try { dlog('serial_from_label', { v: __sn0.slice(0, 20), len: __sn0.length }); } catch (e) {} }
+              }
+            } catch (e) {}
             const setIf = (k, v) => { if (v && !state.draft[k]) setDraftField(k, String(v)); };
             /* v10.621 (قرار مجدي ١١:٥٠): تصويت بين الشرائط — متفقين ناخد القيمة،
                مختلفين «مش متأكد» مش تخمين. «مش متأكد» أحسن من غلط. */
