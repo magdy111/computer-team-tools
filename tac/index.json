@@ -10,10 +10,10 @@
   },
   {
    "file": "samsung.json",
-   "models": 67,
-   "tacs": 7829,
-   "bytes": 88498,
-   "gzip": 29580
+   "models": 69,
+   "tacs": 7831,
+   "bytes": 88588,
+   "gzip": 29601
   },
   {
    "file": "xiaomi.json",
@@ -44,5 +44,5 @@
    "gzip": 21533
   }
  ],
- "version": 2
+ "version": 3
 }
