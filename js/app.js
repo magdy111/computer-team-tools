@@ -5834,6 +5834,17 @@
         dlog('imei_slot', { slot: state.imeiSeen.indexOf(c.v) + 1, src: state.imeiSeen.indexOf(c.v) === 0 ? 'label_a' : 'label_b', raw: String(c.v).slice(-4), luhn: (function(){ try { return luhn(String(c.v)); } catch (e) { return null; } })() });
         /* v10.673 (أمر مجدي ٤:٤٠): قرار الخانة من الملصق نهائي — أول رقم = IMEI 1،
            تاني رقم = IMEI 2. قراية تانية أو retry ممنوع تنقل رقم من خانة لخانة. */
+        /* v10.730 (بلاغ ٣: باركود اتكتب في خانة IMEI بعلامة ✓): الرقم اللي مش مطبوع في نص
+           اللابل مش دليل — بيتعلّم «مش متأكد» بدل ما يعدّي كأنه IMEI مقروء. */
+        try {
+          const __dig = String(c.v).replace(/\D/g, '');
+          const __txt = String(state.lastRawText || '').replace(/\D/g, '');
+          if (__dig && __txt && __txt.indexOf(__dig) < 0 && __txt.indexOf(__dig.slice(-8)) < 0) {
+            state.unsure = state.unsure || {};
+            state.unsure[state.imeiSeen.indexOf(c.v) === 0 ? 'imei1' : 'imei2'] = true;
+            try { dlog('imei_not_in_text', { tail: __dig.slice(-4) }); } catch (e) {}
+          }
+        } catch (e) {}
         const __mode = imeiLabelMode();
         if (state.imeiSlotMode !== __mode) { state.imeiSlotMode = __mode; try { dlog('imei_slot_mode', { mode: __mode, why: 'handleCode' }); } catch (e) {} }
         state.imeiSlotFinal = state.imeiSlotFinal || {};
@@ -7363,7 +7374,11 @@
       if (sel) { const f = $(sel); if (f) { try { f.scrollIntoView({ block: 'center' }); f.focus(); } catch (e) {} } }
       try { toast(msg, true); } catch (e) {}
     };
-    const serialOnly = !d.imei1 && !d.imei2 && !!d.serial;
+    /* v10.731 (قرار مجدي ٦:٤٢): مفيش سجل من غير **كود الموديل** و**IMEI 1** — دول اللي
+       بيعرّفوا الجهاز. الباقي (رام · سعة · لون · سيريال · باركود) اختياري ويتعلّم ناقص. */
+    if (!String(d.code || '').trim()) throw __rej('no_code', T('errNeedCode'), '#fCode');
+    if (!String(d.imei1 || '').replace(/\D/g, '').trim()) throw __rej('no_imei1', T('errNeedImei1'), '#fImei1');
+    const serialOnly = false;
     if (!d.code && !d.name && !d.serial) throw __rej('no_model', T('errModel'), '#fName');
     if (!serialOnly) {
       /* v10.201: طول غير ١٥ = رفض برسالة فيها الطول اللي كتبه، مش قص */
