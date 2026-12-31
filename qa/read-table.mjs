@@ -22,6 +22,7 @@ const WAIT_WHOLE = Number(get('whole-wait', 32000));
 const DIR = get('dir', '');
 const GLOB = get('glob', '');
 const OUT = get('out', '');
+const CPU = Number(get('cpu', 0)) || 0;   /* خنق المعالج — 6x ≈ آيفون بطيء */
 let files = argv.filter((a, i) => !a.startsWith('--') && !(i > 0 && argv[i - 1].startsWith('--')));
 if (DIR) {
   const re = new RegExp('^' + (GLOB || '.*').replace(/\*/g, '.*') + '$');
@@ -51,6 +52,7 @@ for (const f of files) {
   try {
     p = await b.newPage();
     await p.setViewport({ width: 375, height: 760 });
+    if (CPU) { try { await p.emulateCPUThrottling(CPU); } catch (e) {} }
     await p.goto(URL_, { waitUntil: 'domcontentloaded' });
     await new Promise((r) => setTimeout(r, 8000));
     /* ---- المسار ١: analyzeStill (الصورة زي ما هي) ---- */
@@ -83,9 +85,11 @@ for (const f of files) {
       const r = await p.evaluate((FIELDS_SRC, LOG_SRC) => {
         const FIELDS = eval('(' + FIELDS_SRC + ')');
         const logTail = eval('(' + LOG_SRC + ')');
-        return { build: document.documentElement.getAttribute('data-build') || '', fields: FIELDS(window.__app.state), log: logTail() };
+        let stg = [];
+      try { const dl = JSON.parse(localStorage.getItem('dl.dlog') || '[]'); stg = dl.filter((x) => /whole_stages|whole_done|read\.fail|read_ok|scan_deadline|budget|serial_pad_choice|imei_band_done/.test(String(x.ev))).slice(-6).map((x) => x.ev + ' ' + JSON.stringify(x.d || {}).slice(0, 90)); } catch (e) {}
+      return { build: document.documentElement.getAttribute('data-build') || '', fields: FIELDS(window.__app.state), log: logTail(), stages: stg };
       }, FIELDS.toString(), logTail.toString());
-      whole = Object.assign(whole, r.build ? { build: r.build } : {}, r.fields, { log: r.log });
+      whole = Object.assign(whole, r.build ? { build: r.build } : {}, r.fields, { log: r.log, stages: r.stages, cpu: CPU });
     } catch (e) { whole.error = String(e).slice(0, 120); }
     rows.push(whole);
     const line = (x) => [x.image, x.path, x.serial || '—', x.imei1 || '—', x.imei2 || '—', x.colour || '—', x.storage || '—', x.ram || '—', x.code || '—', (x.build || '').slice(0, 10)].join(' | ');

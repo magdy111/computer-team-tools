@@ -11812,27 +11812,88 @@
          و1.56x (اللي كان شغال) كان بيقصّر. الدقة بقت ٢.٥x على الأقل. */
       /* v10.680d (قياس ٧:٣٨ — الرقم طلع 4538570573002594: أول رقم اتاخد من السطر اللي فوق):
          القص بقى على الشريط نفسه بالظبط، مش ممتد لفوق. */
-      /* v10.680e: القص الأوسع هو الأقرب (١٥ من ١٦ صح) — الضيق بيقص أول رقم من السطر */
-      const cv2 = cropCanvas(src, 0, Math.max(0, hit - Math.round(sh * 0.2)), W, Math.min(H - hit, Math.round(sh * 1.1)), Math.min(3.2, Math.max(2.5, 2600 / Math.max(1, W))));
-      const o2 = await Promise.race([window.OCR.recognize(cv2, null, { rotations: false, confirm: false, target: 2400 }).catch(() => null), new Promise((r) => setTimeout(() => r(null), 3500))]);
-      const t2 = String((o2 && o2.text) || '');
-      let pick = serialFromLines(t2.split(/\n+/)) || '';
-      /* v10.680b: لو الملقّط مارجّعش حاجة من النص عالي الدقة، بناخد أرقام الكتلة بعد «SN»
-         زي ما هي (شيل الفواصل بس) — ده اللي بيدي الـ١٦ رقم على ٠٢٣. */
-      if (!pick) {
-        try {
-          const m = t2.match(/s\s*[\/\\'’`"]?\s*n\s*[:：\-.]?([\s\S]{0,60})/i);
-          if (m) {
-            const dig = String(m[1]).split(/\b(EAN|D\/?N|VC|IMEI|MADE)\b/i)[0].replace(/[^0-9]/g, '');
-            if (dig.length >= 11 && dig.length <= 16 && !serialIsImei(dig)) { pick = dig; try { dlog('serial_second_dig', { v: dig.slice(0, 20), len: dig.length }); } catch (e) {} }
+      /* v10.681 (أمر مجدي ٧:٤٣): حدود القص قرار مش تخمين — تلات paddings (ضيق/وسط/واسع)
+         على نفس سطر الـSN، وكل واحد بيتنضّف بنفس قاعدة الفواصل، وبعدها بنختار:
+         · واحد بالظبط ١٦ رقم → هو؛
+         · أكتر من واحد وبيتفقوا → القيمة دي؛
+         · اختلفوا → فاضي (مفيش تخمين). */
+      /* v10.681b: حدود السطر نفسه — بنحسب كثافة الحبر لكل صف جوه الشريط ونقصّ على
+         الكتلة اللي فيها الحبر. المحرك مابيرجّعش rects، فبنحسبها هنا. */
+      let lineY = hit, lineH = Math.round(sh * 0.9);
+      try {
+        const probe = cropCanvas(src, 0, hit, W, Math.min(H - hit, sh), 1);
+        const pctx = probe.getContext('2d', { willReadFrequently: true });
+        const pw = probe.width, ph = probe.height;
+        const data = pctx.getImageData(0, 0, pw, ph).data;
+        const rows = [];
+        for (let y = 0; y < ph; y++) {
+          let ink = 0;
+          for (let x = 0; x < pw; x += 2) {
+            const i = (y * pw + x) * 4;
+            const lum = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114);
+            if (lum < 120) ink++;
           }
+          rows.push(ink);
+        }
+        const maxInk = Math.max.apply(null, rows);
+        const thr = Math.max(3, Math.round(maxInk * 0.25));
+        let bestA = -1, bestB = -1, curA = -1;
+        for (let y = 0; y < ph; y++) {
+          if (rows[y] >= thr) { if (curA < 0) curA = y; bestB = y; }
+          else if (curA >= 0) { if (bestA < 0 || (y - curA) > (bestB - bestA)) { bestA = curA; bestB = y; } curA = -1; }
+        }
+        if (curA >= 0 && (bestA < 0 || (ph - curA) > (bestB - bestA))) { bestA = curA; bestB = ph; }
+        if (bestA >= 0 && bestB - bestA >= 12) {
+          lineY = hit + bestA; lineH = Math.max(16, bestB - bestA);
+          try { dlog('serial_line_rect', { y: lineY, h: lineH, ink: maxInk }); } catch (e) {}
+        }
+      } catch (e) {}
+      const opts = [];
+      /* v10.681c: بحث رأسي صغير (٤ إزاحات) بارتفاع ثابت قريب من ارتفاع السطر — الشريط
+         الواحد بيتحرك ٢٠px فيطلع/ينزل سطر. الاختيار لسه بنفس القاعدة (١٦ رقم + اتفاق). */
+      /* v10.681d (قياس ٧:٤٤): الارتفاع القصير (٢٢٦px) بيدّي قراية سيئة — التجربة اللي
+         طلعت الـ١٦ صح كانت بارتفاع ~٣٨٤px. الارتفاع بقى قريب من الشريط كامل. */
+      const baseH = Math.max(300, Math.round(sh * 0.95));
+      const pads = [
+        { tag: 'p0', dy: 0, k: 1.0 },
+        { tag: 'p-', dy: -20 / baseH, k: 1.0 },
+        { tag: 'p--', dy: -40 / baseH, k: 1.0 },
+        { tag: 'p+', dy: 20 / baseH, k: 1.0 }
+      ];
+      for (const pd of pads) {
+        try {
+          const y0 = Math.max(0, lineY + Math.round(baseH * pd.dy));
+          const hh = Math.min(H - y0, Math.round(baseH * pd.k));
+          if (hh < 20) continue;
+          const cv = cropCanvas(src, 0, y0, W, hh, Math.min(3.2, Math.max(2.5, 2600 / Math.max(1, W))));
+          const o = await Promise.race([window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: 2600 }).catch(() => null), new Promise((r) => setTimeout(() => r(null), 3500))]);
+          const tx = String((o && o.text) || '');
+          let dig = '';
+          try {
+            const m = tx.match(/s\s*[\/\\'’`"]?\s*n\s*[:：\-.]?([\s\S]{0,60})/i);
+            if (m) dig = String(m[1]).split(/\b(EAN|D\/?N|VC|IMEI|MADE)\b/i)[0].replace(/[^0-9]/g, '');
+          } catch (e) {}
+          if (!dig) dig = serialFromLines(tx.split(/\n+/)) || '';
+          if (dig && serialIsImei(dig)) dig = '';
+          opts.push({ tag: pd.tag, pick: dig });
+          try { dlog('serial_pad', { tag: pd.tag, y: y0, h: hh, pick: dig.slice(0, 20), len: dig.length }); } catch (e) {}
         } catch (e) {}
       }
+      const sixteen = opts.filter((o) => o.pick && o.pick.length === 16).map((o) => o.pick);
+      const anyPick = opts.filter((o) => o.pick).map((o) => o.pick);
+      const uniq16 = sixteen.filter((v, i, a) => a.indexOf(v) === i);
+      const uniqAll = anyPick.filter((v, i, a) => a.indexOf(v) === i);
+      let pick = '';
+      if (uniq16.length === 1) pick = uniq16[0];
+      else if (uniq16.length > 1) pick = '';
+      else if (uniqAll.length === 1) pick = uniqAll[0];
+      else pick = '';
+      try { dlog('serial_pad_choice', { pick: pick.slice(0, 20), len: pick.length, opts: opts.map((o) => o.tag + ':' + o.pick.length).join(','), agree: uniqAll.length }); } catch (e) {}
       const apple = (function () { try { return String((state.draft || {}).brandProfile || '') === 'apple' || /apple/i.test(String((state.draft || {}).name || '')); } catch (e) { return false; } })();
       /* أبجدية آبل: مفيش O ولا I في سيريالاتها — O هنا مقروءة 0 بالضرورة */
       let fixed = String(pick || '').toUpperCase();
       if (apple) fixed = fixed.replace(/O/g, '0').replace(/I/g, '1');
-      try { dlog('serial_second', { cur: cur.slice(0, 16), pick: fixed.slice(0, 16), same: !!fixed && fixed === cur, ms: Date.now() - t0, apple: apple ? 1 : 0, hit: hit, sh: sh, len2: t2.length, snip2: t2.replace(/\s+/g, ' ').slice(0, 90), snip1: String(hitText || '').replace(/\s+/g, ' ').slice(0, 60) }); } catch (e) {}
+      try { dlog('serial_second', { cur: cur.slice(0, 16), pick: fixed.slice(0, 16), same: !!fixed && fixed === cur, ms: Date.now() - t0, apple: apple ? 1 : 0, hit: hit, sh: sh, pads: opts.map((o) => o.tag + ':' + o.pick.length).join(',') }); } catch (e) {}
       if (!fixed) return '';
       if (fixed === cur) { try { delete state.unsure.serial; } catch (e) {} return fixed; }   /* اتفاق ⇒ ثقة */
       /* اختلاف: القيمة الجديدة من قراءة أدق — تتكتب معلّمة */
@@ -12100,7 +12161,11 @@
     return out;
   }
 
+  /* v10.682 (أمر مجدي ٧:٤٥ — جهازه بيرجع فاضي تمامًا): ميزانية القراية كلها ١٠ ثواني،
+     وكل حقل اتقرا قبلها بيتسلّم. الأرقام دي بتتقاس على جهاز بطيء مش على أسرع جهاز. */
+  const READ_BUDGET_MS = 10000;
   async function analyzeStill(still, onStep, onFields) {
+    const __budgetT0 = Date.now();
     /* v10.548 (لوج المختبر ٢٩/١٢): قرايتين رجعوا كل الحقول فاضية بـms:0 وstages:{} —
        الشكل ده معناه إن القراية ماشتغلتش أصلًا (محرك مش جاهز) مش إنها فشلت.
        السطر ده بيقول حالة المحرك في لحظة البدء عشان السبب يتقال بالقياس. */
@@ -12844,7 +12909,11 @@
       if (!out.fields.serial) {
         /* v10.669 (قرار مجدي ٣:٥٦): السيريال من **الصورة الكاملة** الأول — هي اللي فيها سطر SN.
            القصّة الموسّعة احتياطي بس لو الكاملة مالقيتش لافتة، ولو الكاملة عدّت ٣ ثواني نشيل الاحتياطي. */
-        const sf = await serialFullPass(still);
+        /* v10.682: لو الملصق اتلقى، مفيش تمريرة صورة كاملة — الشغل على منطقة الملصق بس */
+        const __labelFound = !!(out.label || state.ticketBox);
+        let sf = { serial: '', ms: 0, why: __labelFound ? 'label_only_skip' : 'skip' };
+        if (!__labelFound) { try { dlog('serial_full_skip', { why: 'label_region_only' }); } catch (e) {} }
+        if (!__labelFound) sf = await serialFullPass(still);
         let sp = null;
         if (sf && sf.serial) {
           out.fields.serial = sf.serial;
@@ -14701,15 +14770,23 @@
           const __bw = Math.max(40, Math.round(__lbx ? Math.min(__lbx.vw, nw - __bx) : nw));
           const __bh = Math.max(20, Math.round(__lbx ? __lbx.vh : nh));
           const fA = Math.min(3.5, Math.max(1.2, 1400 / Math.max(1, __bw)));
+          /* v10.682 (أمر مجدي ٧:٤٥ — جهازه البطيء بيرجع فاضي): لو الملصق اتلقى، بنقرا
+             **منطقة الملصق بس** بتمريرة واحدة ودقة أقل حملًا. مفيش شرائط بعرض الصورة. */
+          if (__lbx && __bw > 60 && __bh > 40) {
+            const labH = Math.max(40, Math.min(Math.round(__bh * 0.55), nh - __by));
+            bands = [{ tag: 'label_only', y0: __by, h: labH, x0: __bx, w: __bw, bonus: 8 }];
+            try { dlog('label_only_pass', { box: [__bx, __by, __bw, labH] }); } catch (e) {}
+          }
           let best = null, attempts = [];
           for (const bd of bands) {
-            if ((Date.now() - __t0) > 16000) { attempts.push({ tag: bd.tag, skip: 'budget', elapsed: Date.now() - __t0 }); try { state.readBudgetOut = true; dlog('budget_exhausted', { stage: 'bands', ms: Date.now() - __t0 }); } catch (e) {} break; }
+            if ((Date.now() - __t0) > READ_BUDGET_MS) { attempts.push({ tag: bd.tag, skip: 'budget', elapsed: Date.now() - __t0 }); try { state.readBudgetOut = true; dlog('budget_exhausted', { stage: 'bands', ms: Date.now() - __t0 }); } catch (e) {} break; }
             const hh = Math.max(12, Math.min(Math.min(nh - bd.y0, bd.h), Math.round(__bh * 0.35)));
             if (hh < 12) continue;
             const __cx0 = (bd.x0 != null) ? bd.x0 : __bx;
             const __cw = (bd.w != null) ? bd.w : __bw;
       try { dlog('stage', { k: 'bandA_in', ms: Date.now() - __t0 }); } catch (e) {}
-            const cvA = cropCanvas(im, __cx0, bd.y0, __cw, hh, fA);
+            const fUse = (bd.tag === 'label_only') ? Math.min(2.2, Math.max(1.1, 1100 / Math.max(1, __cw))) : fA;
+            const cvA = cropCanvas(im, __cx0, bd.y0, __cw, hh, fUse);
             let oA = null;
             /* v10.638: نداء محرك بلا سقف = تشغيل بلا حدث نهائي. سقف ٨ ثواني. */
             { const __c0 = Date.now(); oA = await Promise.race([ window.OCR.recognize(cvA, null, { rotations: false, confirm: false, target: Math.min(1400, Math.max(900, cvA.width)) }).catch(() => null), new Promise((r) => setTimeout(() => r(null), 8000)) ]);
