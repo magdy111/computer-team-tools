@@ -1,18 +1,28 @@
 {
- "version": "v10.677",
- "sha256": "fc7fd56d9aff7b979221e13f665cf33e95b767d51439c29c060af1c138e6753c",
- "size": 6966032,
- "count": 80,
+ "version": "v10.681",
+ "sha256": "e48548f5cdfeecdfead5e43667d6e577a8cee661147e32e050f473648450c8a1",
+ "size": 7458196,
+ "count": 82,
  "files": [
   {
    "path": "app-version.json",
-   "size": 252,
-   "sha256": "cad66ae18723280261aa688c76017d7bb7d4c55bb52eee0ea707dd8b4f9622da"
+   "size": 334,
+   "sha256": "97418c99e18b9216ebb53b6f67e503f8f3d2bc7bfb2f149a73a6801a0502d51f"
+  },
+  {
+   "path": "app.css",
+   "size": 260084,
+   "sha256": "705e39380f6c482da08c8c946af819954448b3ce4bfebd5f13cc958d22e6bdd3"
+  },
+  {
+   "path": "app.js",
+   "size": 1580790,
+   "sha256": "1d20ef8c48a12f2b3bfc97de25bff74415f99124584255c21fdceab80f0770b5"
   },
   {
    "path": "assets/patch.json",
    "size": 3703,
-   "sha256": "07ca80af81ad11a65427f7464a17569bc80b3b5adea7a7a3f2d8985331cb75ce"
+   "sha256": "8d71f4cb8d4a0724c5ecfae47a960d378e40a8a87e6e818d6a004cedc16ec119"
   },
   {
    "path": "brands/apple.json",
@@ -187,12 +197,12 @@
   {
    "path": "index.html",
    "size": 47105,
-   "sha256": "462ec9f7a63fb9e64bd67efeb8918ef10cbf4920c964a8db3499984368a81de2"
+   "sha256": "d47695edd68a14af028a5232dab329b8a08f1e12e59cb74945f25765e9b9b5cf"
   },
   {
    "path": "js/app.js",
-   "size": 1534534,
-   "sha256": "d89893affd24ffb9dfe121a7d7c9733b7540e7860f0fb8ba839a3d192561c674"
+   "size": 1538896,
+   "sha256": "68da27588e56c36ca8ae97d374c83701c908a58dc6773adec44da3c866558a1d"
   },
   {
    "path": "js/app.js.bak-before-crop-restructure",
@@ -302,7 +312,7 @@
   {
    "path": "sw.js",
    "size": 7549,
-   "sha256": "19bcc2c11e5507ec28224247e5accd8040b34dd8902082574853cd3390c91978"
+   "sha256": "52d94e21c5d276b404cb588908ef67ca1c2daeb7653f3922337a948f2abf6266"
   },
   {
    "path": "tac/apple.json",
@@ -407,6 +417,8 @@
  ],
  "paths": [
   "app-version.json",
+  "app.css",
+  "app.js",
   "assets/patch.json",
   "brands/apple.json",
   "brands/google.json",
@@ -488,7 +500,7 @@
   "vendor/zxingwasm/zxing_reader.wasm"
  ],
  "published": "2026-12-27",
- "build": "ebfb0246a582d98f7cc84b84b1a13aac099da5f7",
- "contentStamp": "e09f35f",
- "builtAt": "2026-12-31T05:03:56Z"
+ "build": "fedbe8708e49409f4d3882ececcbbc4cf37035ff",
+ "contentStamp": "d8d7200",
+ "builtAt": "2026-12-31T11:51:17Z"
 }
