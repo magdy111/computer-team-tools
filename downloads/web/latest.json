@@ -191,8 +191,8 @@
   },
   {
    "path": "js/app.js",
-   "size": 1492286,
-   "sha256": "c30f867a5187ea20acfd35761ad08524cf4f9b269d594f5361bc4ab7ad927ccf"
+   "size": 1492771,
+   "sha256": "9dd22390c42e3102e2e120b868b38236e2456479ce41215a2cac35cf56807b47"
   },
   {
    "path": "js/app.js.bak-before-crop-restructure",
@@ -481,8 +481,8 @@
   "vendor/zxingwasm/reader.js",
   "vendor/zxingwasm/zxing_reader.wasm"
  ],
+ "published": "2026-12-27",
  "build": "79c518561e510383959c0a14f8ff5a126b1356d5",
  "contentStamp": "872f262",
- "builtAt": "2026-12-31T02:21:25Z",
- "published": "2026-12-31"
+ "builtAt": "2026-12-31T02:21:25Z"
 }

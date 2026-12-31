@@ -297,6 +297,15 @@
   }
   function extractIds(lines) {
     const out = { imei1: '', imei2: '', serial: '', labeled: false };
+    /* v10.668: السطور اللي لافتتها SN/Serial — أي رقم فيها سيريال، وممنوع يتحوّل IMEI
+       حتى لو طوله ١٥ وشكله زي IMEI. ده اللي كان بيودّي سيريال Note 60 في خانة IMEI. */
+    const snLines = new Set();
+    try {
+      lines.forEach((L) => {
+        const t = String(L || '');
+        if (/(^|[^A-Z])(S\s*[\/1I|]\s*N|SN|SERIAL)\s*[:：.#\-]?/i.test(t) && !/IMEI/i.test(t)) snLines.add(t);
+      });
+    } catch (e) {}
     const joined = lines.join('\n');
     let flat = joined;
     // ضوضاء شائعة جوه الأرقام: < بدل 4 و | بدل 1 (بس لما تكون بين رقمين)
@@ -362,6 +371,16 @@
       else if (LAB2.test(after)) slot = 'imei1'; // الرقم اللي بعده IMEI2 يبقى الأول
       const pref = /^(35|86|49|01)/.test(v);
       if (!pref && !luhnOk(v)) continue;
+      /* v10.668: الرقم اللي على سطر لافتته SN/Serial سيريال — مش IMEI، مهما كان شكله */
+      try {
+        const lineStart = flat.lastIndexOf('\n', m.index) + 1;
+        const lineEnd = flat.indexOf('\n', m.index);
+        const lineTxt = flat.slice(lineStart, lineEnd < 0 ? flat.length : lineEnd);
+        if (snLines.has(lineTxt) && !/IMEI/i.test(lineTxt)) {
+          out.serialFromSnLine = lineTxt.slice(0, 60);
+          continue;
+        }
+      } catch (e) {}
       found.push({ v: v, slot: slot, luhn: luhnOk(v), idx: m.index });
     }
     /* v10.281: التعيين حسب موضع النص على الملصق — اللي جنبه «IMEI 1» ياخد خانة ١،
@@ -432,7 +451,13 @@
       if (out.ambiguous) out.pool = [out.ambiguous];
     }
 
-    const serialLine = /(?:\(\s*S\s*\)|S\s*\)|\(\s*5\s*\))?\s*(?:SERIAL|SERIA1|SER1AL|SER\s*NO|S\s*[\/1I|]\s*N|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:.,\-–]{0,3}\s*([A-Z0-9][A-Z0-9\-\/ ]{6,19})/i;
+    /* v10.668 (بلاغ الفرز ٣:٢٥ — ١٠ صور Note 60 سيريال فاضي): المفتاح كان بيدوّر على
+       «S/N» بس. بقى يقبل SN · S/N · Serial · Serial No · Serial Number · Serial# ·
+       والنقطتين العادية والصينية (：). والسيريال الرقمي بالكامل مسموح — التسمية تغلب
+       على شكل الرقم (رقم ١٥–١٦ تحت لافتة SN سيريال، مش IMEI). */
+    /* v10.668b (صور Note 60 حقيقية): الـOCR بيقرا النقطتين كـ `’` أو `.` أو `”` —
+       والقيمة بتيجي ملزوقة أو بعد مسافات. الفواصل بقت تشمل علامات الاقتباس كلها. */
+    const serialLine = /(?:\bSERIAL\s*(?:NO|NUMBER|NUM)?\b|\bSER[I1]AL\b|\bSER\s*NO\b|S\s*[\/1I|]\s*N\b|\bS\s*[N5]\b|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:：.,\-–’'"”`]{0,3}\s*([A-Z0-9][A-Z0-9\-\/ ]{6,19})/i;
     const serialWord = /serial|s\s*[\/1I|]\s*n\b|\bsn\b/i;
     for (let i = 0; i < lines.length; i++) {
       const L = lines[i];
@@ -516,6 +541,18 @@
           if (best.length > val.length && best.length <= 22) val = best;
         }
       } catch (e) {}
+      /* v10.668b: لو الـregex الرسمي فشل (لافتة مشوّشة زي `5N’`)، بناخد أطول سلسلة
+         أرقام/حروف بعد لافتة SN في نفس السطر — القيمة الرقمية ١٤–١٧ رقم مقبولة كسيريال
+         لأن اللافتة تغلب على الشكل. */
+      if (!val) {
+        try {
+          const m2 = /(?:^|[^A-Z])(?:S\s*[N5]|S\s*[\/1I|]\s*N|SERIAL)\s*(?:NO|NUMBER)?\s*[^A-Z0-9]{0,4}([A-Z0-9]{8,20})/i.exec(String(L));
+          if (m2) {
+            const cand = m2[1].toUpperCase();
+            if (!/^SM-|^MF[A-Z0-9]{3}/.test(cand) && cand !== out.imei1 && cand !== out.imei2) val = cand;
+          }
+        } catch (e) {}
+      }
       out.serial = val;
       /* v10.638: مصدر القيمة — السطر اللي اتبنت منه، عشان نعرف السيريال جاي من فين */
       out.serialSrc = String(L).slice(0, 70);
