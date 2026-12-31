@@ -9673,8 +9673,16 @@
          بتقول labeled بقيم مقلوبة، والدمج بيكتبها فوق الصح. قرار الملصق نهائي:
          أي تمريرة تخالفه تتسجل ومش بتتكتب. */
       const finM = state.imeiSlotFinal || null;
-      if (finM && finM.i1 && finM.i2 && (String(f.imei1) !== String(finM.i1) || String(f.imei2) !== String(finM.i2))) {
-        try { dlog('imei_merge_blocked', { txt: String(f.imei1).slice(-4) + '/' + String(f.imei2).slice(-4), fin: String(finM.i1).slice(-4) + '/' + String(finM.i2).slice(-4) }); } catch (e) {}
+      /* v10.675c (قياس اللايف ٥:٢٧): الملقّط بيرجّع labeled:true للعلب المرقّمة، لكن
+         تمريرة القص بتحط أول رقم شافته في imei1 (ترتيب) فتقلب ٠٠٧. القاعدة: parse
+         بيقول labeled ⇒ العلامة هي الحكم، ومفيش ترتيب خالص. */
+      const __okL = (v) => { try { return !!v && String(v).length === 15 && luhn(String(v)); } catch (e) { return false; } };
+      if (__okL(f.imei1) && __okL(f.imei2) && String(f.imei1) !== String(f.imei2)) {
+        state.imeiSlotMode = 'labelled';
+        state.imeiSlotFinal = { i1: String(f.imei1), i2: String(f.imei2), mode: 'labelled' };
+        try { dlog('imei_slot_mode', { mode: 'labelled', why: 'parse_labeled', i1: String(f.imei1).slice(-4), i2: String(f.imei2).slice(-4), was: finM ? String(finM.i1).slice(-4) + '/' + String(finM.i2).slice(-4) : '' }); } catch (e) {}
+        if (String(d.imei1 || '') !== String(f.imei1)) setDraftField('imei1', String(f.imei1));
+        if (String(d.imei2 || '') !== String(f.imei2)) setDraftField('imei2', String(f.imei2));
       } else if (okCur(d.imei1) && okCur(d.imei2)) {
         if (d.imei1 !== f.imei1) setDraftField('imei1', f.imei1);
         if (d.imei2 !== f.imei2) setDraftField('imei2', f.imei2);
