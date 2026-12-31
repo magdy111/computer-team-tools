@@ -1551,10 +1551,11 @@
     if (!raw) return;
     const m = tacCanon(raw);
     if (d.name && !nameKnown && m && normName(m) !== normName(d.name)) {
+      /* v10.727 (بلاغ ١٢:٤٦ — RangeError: Maximum call stack size exceeded):
+         `tacBusy` كان بيتفتح على الكتابة وبيتقفل **قبل** `refreshFields()`، و`refreshFields`
+         بينادي `maybeTacFill` تاني — فلو الاسم لسه مش مطابق بيفضل يلف لحد ما الستاك يقع. */
       tacBusy = true;
-      setDraftField('name', m);
-      tacBusy = false;
-      refreshFields();
+      try { setDraftField('name', m); refreshFields(); } finally { tacBusy = false; }
       return;
     }
     /* v10.179: اسم الكتالوج من كود الملصق يكسب دايمًا.
@@ -5231,7 +5232,14 @@
     } catch (e) {}
   }
 
+  let __refreshDepth = 0;
   function refreshFields() {
+    /* v10.727: حارس إعادة دخول — أي دورة refresh→maybeTacFill→refresh بتتقطع عند ٤. */
+    if (__refreshDepth > 4) { try { dlog('refresh_recursion_guard', { depth: __refreshDepth }); } catch (e) {} return; }
+    __refreshDepth++;
+    try { return refreshFieldsInner(); } finally { __refreshDepth--; }
+  }
+  function refreshFieldsInner() {
     /* v10.668 (بلاغ مجدي ٢:٤٩): العلامة البرتقالية بتتحسب على **القيمة النهائية** مش على لحظة
        القراية. المسار كان بيعلّم «مش متأكد» قبل ما القيمة تتكتب، فقيمة سليمة (IMEI ١٥ رقم
        بيعدي Luhn · سيريال ١١–١٢) كانت تفضل معلامة. العلامة لازم تبقى نادرة عشان تبقى ذات معنى. */
