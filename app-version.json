@@ -5,7 +5,7 @@
  "build": "c9e3917513c9b4818345085bce301bbda78cc4ff",
  "builtAt": "2026-12-31T17:05:23Z",
  "contentStamp": "11cbef9",
- "manifestCommit": "",
+ "manifestCommit": "e49090d56941ed3c56b1d6380c87b7d73aad6c4a",
  "bundleSha": "1c54193916b44437945c566397f959e62df0e0b1d6a29ee450b35a3000c1e88d",
  "buildCommit": "11cbef9",
  "buildKind": "commit"
