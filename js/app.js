@@ -6203,12 +6203,22 @@
       const list = all[b] || (all[b] = []);
       const x = Math.max(0, Math.min(1, sel.x / nw)), y = Math.max(0, Math.min(1, sel.y / nh));
       const w = Math.max(0.02, Math.min(1 - x, sel.w / nw)), h = Math.max(0.02, Math.min(1 - y, sel.h / nh));
-      const near = list.find(r => Math.abs(r.x - x) < 0.06 && Math.abs(r.y - y) < 0.06 && Math.abs(r.w - w) < 0.08 && Math.abs(r.h - h) < 0.08);
-      if (near) { if (ok) near.ok = (near.ok || 0) + 1; else near.fail = (near.fail || 0) + 1; near.at = Date.now(); }
-      else list.push({ x: x, y: y, w: w, h: h, ok: ok ? 1 : 0, fail: ok ? 0 : 1, at: Date.now() });
-      list.sort((a, b2) => (b2.ok || 0) - (a.ok || 0) || (a.fail || 0) - (b2.fail || 0));
-      all[b] = list.slice(0, 5);
+      /* v10.704 (بلاغ المختبر ٤:٢٦ — المنطقة بتضيق وبتزحف يمين بين القرايتين):
+         `learnRegion` كانت بتتعلم من **نتيجة القراية نفسها** وتحفظ في localStorage،
+         و`regionBest` بتستخدم أحسن منطقة متعلَّمة كقصّة افتراضية ⇒ حلقة تغذية راجعة:
+         غلط صغير يتعلم «نجاح» فيكبر. والضرر متراكم عبر الأيام لأنه محفوظ.
+         القاعدة الجديدة: **أول منطقة ناجحة لكل نسبة أبعاد تتقفل ومبتتغيّرش أبدًا**؛
+         وبعدها بنسجّل النتائج للتشخيص بس من غير ما نغيّر المنطقة. */
+      const locked = list.find(r => (r.ok || 0) > 0);
+      if (locked) {
+        try { dlog('region_locked', { x: +locked.x.toFixed(4), w: +locked.w.toFixed(4), same: Math.abs(locked.x - x) < 0.001 && Math.abs(locked.w - w) < 0.001 }); } catch (e) {}
+        return;
+      }
+      if (!ok) { try { dlog('region_ignored_fail', { x: +x.toFixed(4), w: +w.toFixed(4) }); } catch (e) {} return; }
+      list.push({ x: x, y: y, w: w, h: h, ok: 1, fail: 0, at: Date.now() });
+      all[b] = list.slice(0, 1);
       regionsSave(all);
+      try { dlog('region_first_ok', { x: +x.toFixed(4), y: +y.toFixed(4), w: +w.toFixed(4) }); } catch (e) {}
     } catch (e) {}
   }
   /* أحسن منطقة متعلَّمة لصورة بنفس نسبة الأبعاد */
