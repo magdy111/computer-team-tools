@@ -5904,9 +5904,19 @@
        فالسيريال بيتقرا من الباركود الأول (أسرع وأدق من أي OCR) لو الخانة فاضية. */
     try {
       const dd = state.draft || (state.draft = {});
+      const cands = (list || []).map((c) => String(c == null ? '' : (c.raw != null ? c.raw : c)).toUpperCase().replace(/\s+/g, ''))
+        .filter((v) => v && !/^\d{12,15}$/.test(v) && /^[A-Z0-9]{8,20}$/.test(v) && /[A-Z]/.test(v) && /\d/.test(v));
+      /* v10.709 (قرار مجدي ٥:٠١ — «الباركود مصدر سريع ممتاز، بس مش سلطة»):
+         لو النص قرا سيريال والباركود بيقول حاجة تانية، ممنوع ناخد واحد منهم على عماه —
+         نعلّم «مش متأكد» والقرار للموظف. */
+      try {
+        const cur = String(dd.serial || '').trim().toUpperCase();
+        if (cur && cands.length && cands.indexOf(cur) < 0) {
+          state.unsure = state.unsure || {}; state.unsure.serial = true;
+          try { dlog('serial_barcode_conflict', { txt: cur.slice(0, 20), bc: String(cands[0]).slice(0, 20) }); } catch (e) {}
+        }
+      } catch (e) {}
       if (!String(dd.serial || '').trim()) {
-        const cands = (list || []).map((c) => String(c == null ? '' : (c.raw != null ? c.raw : c)).toUpperCase().replace(/\s+/g, ''))
-          .filter((v) => v && !/^\d{12,15}$/.test(v) && /^[A-Z0-9]{8,20}$/.test(v) && /[A-Z]/.test(v) && /\d/.test(v));
         if (cands.length) {
           const v = cands[0];
           setDraftField('serial', v);
