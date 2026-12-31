@@ -3906,7 +3906,9 @@
     });
     if (!best || bs < 0.62) return null;
     const ar = best.ar || colourAr(best.en) || best.en;
-    return { en: best.en, ar: ar, label: (I18N.lang === 'en' ? best.en : ar), score: +bs.toFixed(2) };
+    /* v10.680f (حقيقة ٧:٣٠ — CORAL TIDES اتكتب «مرجاني»): الخانة بتاخد **المطبوع**،
+       والتعريب للعرض بس. ده المكان اللي كان بيترجم قبل الكتابة. */
+    return { en: best.en, ar: ar, label: best.en, score: +bs.toFixed(2) };
   }
 
   /* ألوان الموديل المختار بس؛ لو الموديل مش عندنا ألوانه، بنعرض قايمة عامة ومكتوب عليها */
