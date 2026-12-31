@@ -16781,7 +16781,10 @@
     noteRate(res, '/team/members');
     if (!res.ok) { const e = new Error(String(res.status)); e.status = res.status; throw e; }
     const data = await res.json();
-    return Array.isArray(data) ? data : (data.members || []);
+    const list = Array.isArray(data) ? data : (data.members || []);
+    /* v10.690: المصدر الوحيد لكاش الأعضاء هو الرد ده */
+    try { setMembersCache(list); } catch (e) {}
+    return list;
   }
 
   function deviceInfo() {
@@ -17122,7 +17125,10 @@
       const out = await pullAll(code, identityChanged ? { full: true } : undefined);
       const pulled = await applyPulled(out.records, hadState);
       const pushed = await pushDirty(code, cfg);
-      if (Array.isArray(out.devices)) setMembersCache(out.devices);
+      /* v10.690 (باج مجدي ٣:٣٢ — شاشة التيم مليانة «أعضاء» والسيرفر بيرجّع ٤):
+         هنا كان الكاش بيتكتب من `out.devices` = **قايمة الأجهزة**، فشاشة التيم كانت
+         بتعرض الأجهزة كأنها أعضاء. الكاش بتاع الأعضاء بيتكتب من رد `/team/members` بس. */
+      try { dlog('members_cache_skip_devices', { n: Array.isArray(out.devices) ? out.devices.length : 0 }); } catch (e) {}
       if (out.mode === 'since') localStorage.setItem('dl.since', String(out.since || cfg.since || 0));
       if (out.you && out.you.memberId) {
         const me = myMember();
@@ -17228,10 +17234,28 @@
     syncNow(null, null, true);
   }
 
-  function membersCache() {
-    try { return JSON.parse(localStorage.getItem('dl.members') || '[]') || []; } catch (e) { return []; }
+  /* v10.690: الكاش القديم `dl.members` كان بيتكتب من قايمة الأجهزة — بيتشال مرة واحدة،
+     والكاش الجديد `dl.members.v2` بيتكتب من رد الأعضاء بس، ومحدود بشكل عضو حقيقي. */
+  function __isMemberShape(x) {
+    try {
+      if (!x || typeof x !== 'object') return false;
+      const id = String(x.memberId || x.id || '').trim();
+      const who = String(x.owner || x.name || x.phone || '').trim();
+      return !!id && !!who;
+    } catch (e) { return false; }
   }
-  function setMembersCache(list) { localStorage.setItem('dl.members', JSON.stringify((list || []).slice(0, 20))); try { myDevCache = { key: '', set: null }; } catch (e) {} }
+  function membersCache() {
+    try {
+      if (localStorage.getItem('dl.members')) localStorage.removeItem('dl.members');
+      const raw = JSON.parse(localStorage.getItem('dl.members.v2') || '[]') || [];
+      return Array.isArray(raw) ? raw.filter(__isMemberShape) : [];
+    } catch (e) { return []; }
+  }
+  function setMembersCache(list) {
+    const clean = (Array.isArray(list) ? list : []).filter(__isMemberShape).slice(0, 60);
+    try { localStorage.setItem('dl.members.v2', JSON.stringify(clean)); } catch (e) {}
+    try { myDevCache = { key: '', set: null }; } catch (e) {}
+  }
 
   /* v10.491 (تصميم-٣١): صياغة عربية سليمة — «قبل يوم» مش «قبل 1 يوم» */
   function agoAr(n, one, two, few, many) {
@@ -26962,5 +26986,5 @@
     } catch (e) {}
   }
 
-  window.__app = { get build() { try { return String(window.__webBuild || (document.documentElement.getAttribute('data-build') || '')); } catch (e) { return ''; } }, ago, paintEmptyStates, applyLastChoices, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead, showAppliedChips, cropDbg: { fitCrop, renderSel, applyCropZoom, pointerToNatural, state: cropState, dispScale }, photoSpace: () => photoUsage(), photoPrune: () => photoSpaceRefresh().then((u)=>photoPrune(u)).then(()=>photoSpaceRefresh()), showPhoto };
+  window.__app = { get build() { try { return String(window.__webBuild || (document.documentElement.getAttribute('data-build') || '')); } catch (e) { return ''; } }, ago, paintEmptyStates, applyLastChoices, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead, showAppliedChips, cropDbg: { fitCrop, renderSel, applyCropZoom, pointerToNatural, state: cropState, dispScale }, teamMembers, membersCache, setMembersCache, photoSpace: () => photoUsage(), photoPrune: () => photoSpaceRefresh().then((u)=>photoPrune(u)).then(()=>photoSpaceRefresh()), showPhoto };
 })();
