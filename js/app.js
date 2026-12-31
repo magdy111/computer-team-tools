@@ -14117,17 +14117,15 @@
           }
         }
       } catch (e) { try { dlog('err_code_band', { m: String(e).slice(0, 70) }); } catch (_z) {} }
-      /* v10.675e: الحقول اللي القراية نفسها وصلت لها ممنوع تضيع في نهاية المسار */
+      /* v10.703 (قرار الأب ٤:٢٤ — «الفكرة نفسها خطر»): `read_snap_restore` اتشال بالكامل.
+         كان بيرجّع أي خانة فاضية من لقطة قراية **سابقة**، وده اللي خلّى قراية ٠٠٣ تطلع فيها
+         حقول ٠٠٤ (خلطة علبتين في قراية واحدة). مفيش حالة تستاهل نرجّع فيها قيمة قراية تانية:
+         الفاضي أصدق. اللقطة نفسها لسه بتتكتب للتشخيص بس، ومحدش بيقرا منها. */
       try {
-        const sn = state.__readSnap || null;
-        if (sn) {
-          const dd = state.draft || (state.draft = {});
-          const back = [];
-          ['imei1', 'imei2', 'serial', 'code', 'name'].forEach((k) => {
-            const v = String(sn[k] || '').trim();
-            if (v && !String(dd[k] || '').trim()) { dd[k] = sn[k]; back.push(k); }
-          });
-          if (back.length) { try { refreshFields(); } catch (e2) {} try { dlog('read_snap_restore', { fields: back.join(',') }); } catch (e2) {} }
+        if (state.__readSnap) {
+          const dd0 = state.draft || {};
+          const carried = ['imei1', 'imei2', 'serial', 'code', 'name'].filter((k) => !String(dd0[k] || '').trim() && String(state.__readSnap[k] || '').trim());
+          if (carried.length) { try { dlog('read_snap_not_restored', { fields: carried.join(',') }); } catch (e) {} }
         }
       } catch (e) {}
       /* v10.686 (الرقابة: العلامة اتسجلت في 004 و023 و007 وn2 ومش في 018): العلامة كانت
