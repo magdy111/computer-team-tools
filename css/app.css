@@ -3593,3 +3593,10 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
 .linkbanner span{flex:1 1 auto;min-width:0}
 .linkbanner button{flex:0 0 auto;border:1px solid rgba(255,196,0,.5);background:rgba(255,196,0,.16);
   color:#FFE3AE;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:800;font-family:inherit;cursor:pointer}
+
+/* v10.673: إشعار توحيد النسخة — قصير وثابت تحت، مش بياخد الشاشة */
+.convnote{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 78px);transform:translateX(-50%);
+  z-index:9998;padding:10px 14px;border-radius:12px;font-size:12.5px;font-weight:700;
+  background:rgba(16,24,32,.96);border:1px solid rgba(61,220,132,.45);color:#C6F7DC;
+  box-shadow:0 10px 30px -12px #000;max-width:calc(100vw - 32px);text-align:center}
+.convnote[hidden]{display:none !important}
