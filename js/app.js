@@ -12042,6 +12042,9 @@
      بطول ٨–١٦، مش من قيمة الـparser. لو مش توكن مستقل → السيريال يفضل فاضي.
      IMG_0045: الصورة الكاملة → `1624470626004504` (١٦) · القصّة → زبالة `AEANNNESXEE79MEE` */
   const SN_LBL = /(^|[^a-z])s\s*[\/\\'’`"]?\s*n([^a-z]|$)|serial(\s*(no\.?|number))?/i;
+  /* v10.721 (بلاغ ٥:٥٦ — 007 على الفرع `HDF03GVVWJ6` ١٢ حرف والحقيقة ١١): القيمة اللي
+     محتاجة تصحيح O→0/I→1 مش قراية نظيفة — بتتعلّم «مش متأكد» بدل ما تتكتب كأنها مؤكدة. */
+  let __serialFixDirty = '';
   /* v10.677 (بلاغ ٦:٥٤): السيريال عمره ما يساوي IMEI — ٠٠٧ كان بياخد IMEI 2 كسيريال */
   function serialIsImei(v) {
     try {
@@ -12103,7 +12106,7 @@
           /* v10.677: تصحيح O/I الموضعي للأرقام المخلوطة (n2: ROKL9SO5XY3L → R9KL905XY3L) */
           if (/[OoIi]/.test(v)) {
             const fixed = serialFixOI(v);
-            if (fixed !== v) { try { dlog('serial_oi_pos', { was: v.slice(0, 20), to: fixed.slice(0, 20) }); } catch (e) {} v = fixed; }
+            if (fixed !== v) { try { dlog('serial_oi_pos', { was: v.slice(0, 20), to: fixed.slice(0, 20) }); } catch (e) {} v = fixed; __serialFixDirty = fixed; }
           }
           if (serialIsImei(v)) { try { dlog('serial_is_imei_reject', { v: v.slice(0, 20) }); } catch (e) {} return; }
           /* v10.693 (٠١٨ — شفت الليبل بنفسي: `SN: 171093764M100762` = **١٧ حرف**):
@@ -14385,6 +14388,10 @@
               const __snAll = __snB || __snHi || __snLow || __snStrip || __snWideVal;
               if (!String(__dd.serial || '').trim() && __snAll) {
                 setDraftField('serial', __snAll);
+                if (__serialFixDirty && __serialFixDirty === __snAll) {
+                  try { state.unsure = state.unsure || {}; state.unsure.serial = true; } catch (e) {}
+                  try { dlog('serial_flagged_oi_fixed', { len: String(__snAll).length }); } catch (e) {}
+                }
                 if (__snAll === __snWideVal && !__snWidePartial && String(__snAll).length !== 17) {
                   try { state.unsure = state.unsure || {}; state.unsure.serial = true; } catch (e) {}
                   try { dlog('serial_short_from_wide', { len: String(__snAll).length }); } catch (e) {}
@@ -23979,7 +23986,24 @@
     /* v10.530s: صورة جديدة وواحدة قراية معروضة على الشاشة = الصورة الجديدة كانت بتتفتح
        تحت شيت المراجعة، فالعضو يشوف «مفيش حاجة حصلت». القاعدة: قبل أي صورة جديدة،
        الشيتات وشاشة القص تتقفل الأول — بعدين الصورة تتفتح قدامه. */
+    /* v10.722 (بلاغ مجدي ٥:٣٤ — 016 خدت باركود 003): كل حقول الفورم بتتفضّى في أول كل
+       قراية جديدة. اللي مش مقروء في القراية الجديدة يفضل فاضي — مفيش وراثة بين الصور.
+       مش بنلمس أي حقل في وضع التعديل (editId) عشان ما نمسحش شغل المستخدم. */
+    function clearDraftForNewRead() {
+      try {
+        if (state.editId) return;
+        const keys = ['code', 'name', 'imei1', 'imei2', 'serial', 'storage', 'ram', 'sr', 'colour', 'barcode', 'shopBarcode'];
+        state.draft = state.draft || {};
+        keys.forEach((k) => { try { state.draft[k] = ''; } catch (e) {} });
+        try { state.unsure = {}; } catch (e) {}
+        try { state.fieldMeta = {}; } catch (e) {}
+        try { __serialFixDirty = ''; } catch (e) {}
+        try { refreshFields(); } catch (e) {}
+        try { dlog('draft_cleared_new_read', { n: keys.length }); } catch (e) {}
+      } catch (e) {}
+    }
     function prepNewPick() {
+      try { clearDraftForNewRead(); } catch (e) {}
       try { if (typeof sheetIsOpen !== 'undefined' && sheetIsOpen) { try { closeReviewSheet(); } catch (e) {} } } catch (e) {}
       try { if (typeof cropState !== 'undefined' && cropState && cropState.url) { try { closeCrop(); } catch (e) {} } } catch (e) {}
       try { const c = $('#crop'); if (c && !c.hidden) { try { closeCrop(); } catch (e) {} } } catch (e) {}
