@@ -1,9 +1,9 @@
 {
- "version": "v10.676",
- "cache": "imei-log-v759",
+ "version": "v10.677",
+ "cache": "imei-log-v760",
  "min": "v10.483",
- "build": "6096609290ccb94d9cdccb1945bcc0d5974c749a",
- "builtAt": "2026-12-31T04:43:53Z",
- "contentStamp": "bee53b7",
- "manifestCommit": "2d6cedc4ca892cc28b9c0aaedb1df6b5ab444f9e"
+ "build": "ebfb0246a582d98f7cc84b84b1a13aac099da5f7",
+ "builtAt": "2026-12-31T05:03:56Z",
+ "contentStamp": "e09f35f",
+ "manifestCommit": "3cd204e062ff8417f6ca3942614f84e930cbede3"
 }
