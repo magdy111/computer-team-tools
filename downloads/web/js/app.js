@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.682';
+  const APP_VERSION = 'v10.683';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -7376,8 +7376,8 @@
     };
     /* v10.731 (قرار مجدي ٦:٤٢): مفيش سجل من غير **كود الموديل** و**IMEI 1** — دول اللي
        بيعرّفوا الجهاز. الباقي (رام · سعة · لون · سيريال · باركود) اختياري ويتعلّم ناقص. */
-    if (!String(d.code || '').trim()) throw __rej('no_code', T('errNeedCode'), '#fCode');
-    if (!String(d.imei1 || '').replace(/\D/g, '').trim()) throw __rej('no_imei1', T('errNeedImei1'), '#fImei1');
+    if (!String(d.code || '').trim()) throw __rej('no_code', 'الحفظ محتاج كود الموديل.', '#fCode');
+    if (!String(d.imei1 || '').replace(/\D/g, '').trim()) throw __rej('no_imei1', 'الحفظ محتاج IMEI 1 (١٥ رقم صحيحة).', '#fImei1');
     const serialOnly = false;
     if (!d.code && !d.name && !d.serial) throw __rej('no_model', T('errModel'), '#fName');
     if (!serialOnly) {
