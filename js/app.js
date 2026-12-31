@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.675';
+  const APP_VERSION = 'v10.676';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -11680,8 +11680,12 @@
       const d = state.draft || {};
       const have1 = String(d.imei1 || '').replace(/\D/g, '');
       const have2 = String(d.imei2 || '').replace(/\D/g, '');
-      if ((have1 && have2) || (!have1 && !have2)) return false;
-      const known = have1 || have2;
+      if (have1 && have2) return false;
+      /* v10.676 (بلاغ ٦:٢٧): لما القراية تفشل تمامًا (engine_timeout) مفيش رقم معروف
+         نرسي عليه. في الحالة دي بنعمل مسحة سريعة: أول رقمين ١٥ خانة بيعدّوا Luhn
+         على الشرائط → IMEI 1 وIMEI 2 بالترتيب. بسقف ٤ ثواني، ومفيش أي كتابة لو مالقيش. */
+      const rescue = !have1 && !have2;
+      const known = have1 || have2 || '\u0000';
       const W = Number(still && still.w) || 0, H = Number(still && still.h) || 0;
       const src = still && still.src;
       if (!src || !W || !H) return false;
@@ -11689,6 +11693,12 @@
          ظهر العلبة (نص تسويقي فرنسي/عربي)، مش الاستيكر. فالمرساة بقت **مكان الرقم
          المعروف نفسه**: بنمشي شرائط أفقية بعرض الصورة، نلاقي الشريط اللي فيه الرقم
          المعروف (أو كلمة IMEI)، وبعدها نقرا الشريط اللي فوقه وتحته بدقة أعلى. */
+      /* v10.676 (بلاغ ٦:٢٧ — engine_timeout على جهاز حقيقي): الحلقة دي كانت بتقدر تعدّي
+         سقف القراية كلها. السقف بقى ٤ ثواني للحلقة كلها + ٣.٥ ثانية لأي نداء محرك،
+         ومش بتشتغل أصلًا لو القراية الأساسية خدت وقتها. */
+      const __bt0 = Date.now();
+      const __bLimit = Number(arguments[1] && arguments[1].limit) || 4000;
+      const __ocrCap = (pr, ms) => Promise.race([pr.catch(() => null), new Promise((r) => setTimeout(() => r(null), ms))]);
       const cands = [];
       const SW = 8;                       /* ٨ شرائط متداخلة تغطي الصورة */
       const sh = Math.max(24, Math.round((H / SW) * 1.5));
@@ -11697,12 +11707,14 @@
       const strips = [];
       for (let i = 0; i < SW; i++) { const y0 = i * stepY; if (y0 + sh > H) break; strips.push({ tag: 's' + i, y0, h: sh }); }
       for (const st2 of strips) {
+        if (Date.now() - __bt0 > __bLimit) { try { dlog('imei_band_budget', { stage: 'scan', ms: Date.now() - __bt0 }); } catch (e) {} break; }
         try {
           const cv = cropCanvas(src, 0, st2.y0, W, st2.h, Math.min(3, Math.max(1, 1500 / Math.max(1, W))));
-          const o = await window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: 1500 });
+          const o = await __ocrCap(window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: 1500 }), 3500);
+          if (!o) { try { dlog('imei_band_skip', { tag: st2.tag, why: 'ocr_timeout' }); } catch (e) {} continue; }
           const txt = String((o && o.text) || '');
           const dig = (txt.match(/\d[\d\s]{12,22}\d/g) || []).map((g) => g.replace(/\s+/g, ''));
-          const seen = dig.indexOf(known) >= 0 || new RegExp(known.slice(0, 10)).test(txt.replace(/\s+/g, ''));
+          const seen = rescue ? (dig.length > 0) : (dig.indexOf(known) >= 0 || new RegExp(known.slice(0, 10)).test(txt.replace(/\s+/g, '')));
           try { dlog('imei_band_scan', { tag: st2.tag, y: st2.y0, len: txt.length, n: dig.length, known: seen ? 'yes' : '' }); } catch (e) {}
           dig.forEach((v) => { if (v.length === 15 && luhn(v) && v !== known && cands.indexOf(v) < 0) cands.push(v); });
           if (seen) { hitIdx = st2.y0; break; }
@@ -11712,10 +11724,12 @@
       /* لو لقينا مكان الرقم المعروف: نقرا اللي فوقه وتحته بدقة أعلى */
       if (hitIdx >= 0 && cands.length !== 1) {
         for (const dyy of [-sh, sh, -Math.round(sh / 2), Math.round(sh / 2)]) {
+          if (Date.now() - __bt0 > __bLimit) { try { dlog('imei_band_budget', { stage: 'near', ms: Date.now() - __bt0 }); } catch (e) {} break; }
           const y0 = Math.max(0, Math.min(H - 24, hitIdx + dyy));
           try {
             const cv = cropCanvas(src, 0, y0, W, Math.max(24, Math.round(sh * 0.7)), Math.min(3, Math.max(1.2, 2000 / Math.max(1, W))));
-            const o = await window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: 2000 });
+            const o = await __ocrCap(window.OCR.recognize(cv, null, { rotations: false, confirm: false, target: 2000 }), 3500);
+            if (!o) continue;
             const txt = String((o && o.text) || '');
             const found = [];
             (txt.match(/\d[\d\s]{12,22}\d/g) || []).forEach((g) => { const v = g.replace(/\s+/g, ''); if (v.length === 15 && luhn(v) && v !== known && found.indexOf(v) < 0) found.push(v); });
@@ -11724,6 +11738,14 @@
             if (cands.length > 1) break;
           } catch (e) {}
         }
+      }
+      if (rescue) {
+        if (cands.length < 2) { try { dlog('imei_band_done', { cands: cands.length, assigned: '', rescue: 1 }); } catch (e) {} return false; }
+        setDraftField('imei1', cands[0]); setDraftField('imei2', cands[1]);
+        state.imeiSlotFinal = { i1: cands[0], i2: cands[1], mode: 'ordered' };
+        try { refreshFields(); } catch (e) {}
+        try { dlog('imei_band_rescue', { i1: String(cands[0]).slice(-4), i2: String(cands[1]).slice(-4), ms: Date.now() - __bt0 }); } catch (e) {}
+        return true;
       }
       if (cands.length !== 1) { try { dlog('imei_band_done', { cands: cands.length, assigned: '' }); } catch (e) {} return false; }
       const v = cands[0];
@@ -11748,13 +11770,20 @@
     return false;
   }
   async function purgeOldCaches() {
+    /* v10.676 (بلاغ ٦:٣٣ — sw.js load failed): الدالة دي كانت بتمسح **الكاش الشغال نفسه**
+       قبل الـreload، فالصفحة تطلب sw.js/ملفات مش موجودة في الكاش → «load failed» ومفيش
+       تحديث موجّه. وsw.js أصلًا بيمسح القديم في activate. القاعدة: مانلمسش كاش شغال. */
     try {
+      const av = await fetchT('app-version.json?t=' + Date.now(), { cache: 'no-store' }, 3000).then((r) => (r && r.ok ? r.json() : null)).catch(() => null);
+      const keep = 'imei-log-' + String((av && av.cache) || '').replace(/^imei-log-/, '');
       const keys = await caches.keys();
       for (const k of keys) {
-        /* محرك الـOCR (imei-engine-v1) بيتساب — مسحه معناه ٨ ميجا تنزيل على باقة محدودة */
-        if (/^imei-engine/.test(k)) continue;
+        if (/^imei-engine/.test(k)) continue;      /* محرك الـOCR: ٨ ميجا على باقة محدودة */
+        if (keep && k === keep) continue;          /* الكاش الشغال عمره ما يتمسح */
+        if (/^imei-log-/.test(k)) continue;        /* نسخ التطبيق بيديرها sw.js في activate */
         try { await caches.delete(k); } catch (e) {}
       }
+      try { dlog('purge_keep', { keep: keep, n: keys.length }); } catch (e) {}
     } catch (e) {}
   }
   async function convergeBuild(force) {
@@ -12670,7 +12699,7 @@
       if ((!__f.imei1 && __f.imei2) || (__f.imei1 && !__f.imei2)) {
         const __before = { i1: __f.imei1 || '', i2: __f.imei2 || '' };
         try { state.draft = state.draft || {}; if (!state.draft.imei1 && __f.imei1) state.draft.imei1 = __f.imei1; if (!state.draft.imei2 && __f.imei2) state.draft.imei2 = __f.imei2; } catch (e) {}
-        const __got = await imeiBandFill(still);
+        const __got = await imeiBandFill(still, { limit: 4000 });
         if (__got) {
           const dd = state.draft || {};
           if (!__before.i1 && dd.imei1) { __f.imei1 = dd.imei1; __f.imei2 = __f.imei2 || dd.imei2; }
@@ -13680,6 +13709,14 @@
           }
         }
       } catch (e) {}
+      /* v10.676: لو القراية خلصت ومفيش أي IMEI (engine_timeout) — مسحة إنقاذ واحدة بسقف ٤ ثواني */
+      try {
+        const __d1 = state.draft || {};
+        if (!state.__bandDone && !String(__d1.imei1 || '') && !String(__d1.imei2 || '')) {
+          state.__bandDone = true;
+          try { await imeiBandFill({ src: (typeof im !== 'undefined' ? im : null), w: nw, h: nh }, { limit: 4000 }); } catch (e) {}
+        }
+      } catch (e) {}
       /* v10.675e: الحقول اللي القراية نفسها وصلت لها ممنوع تضيع في نهاية المسار */
       try {
         const sn = state.__readSnap || null;
@@ -14684,7 +14721,18 @@
         else if (!(codes && codes.length) && !timedOut) toast(T('cropNoReadWhole'), true);
         /* v10.675k: نفس الشريط المرساة على مسار «الصورة كاملة» كمان — ٠٠٣ كان بيرجع
            IMEI 1 فاضي على المسار ده (التسجيل في analyzeStill بس كان ناقص). */
-        try { const __dd0 = state.draft || {}; if (!String(__dd0.imei1 || '') || !String(__dd0.imei2 || '')) { await imeiBandFill({ src: im, w: nw, h: nh }); } } catch (e) {}
+        /* v10.676: الشريط بيمشي بس لو فاضل وقت في ميزانية القراية (١٥ ثانية)، وبسقف ٤ ثواني */
+        try {
+          const __dd0 = state.draft || {};
+          /* v10.676: الميزانية على ٢٤ ثانية — القراية الكاملة على الصور الصعبة بتوصل ١٩ ثانية،
+             وكانت الميزانية ١٥ فالشريط ماكانش بيشتغل خالص على ٠٠٣ */
+          const __left = Math.max(0, 24000 - (Date.now() - __t0));
+          const __empty = !String(__dd0.imei1 || '') && !String(__dd0.imei2 || '');
+          if ((!String(__dd0.imei1 || '') || !String(__dd0.imei2 || '')) && (__left > 1500 || __empty)) {
+            state.__bandDone = true;
+            await imeiBandFill({ src: im, w: nw, h: nh }, { limit: __empty ? 4000 : Math.min(4000, __left) });
+          } else if (__left <= 1500) { try { dlog('imei_band_skip', { why: 'read_budget', left: __left }); } catch (e) {} }
+        } catch (e) {}
         /* v10.675e: لقطة للحقول اللي القراية وصلت لها — عشان نعرف نرجّعها لو أي مسار
            لاحق (fail / restore / إعادة قراية) مسحها. ٠٠٣ و٠٠٧ بيرجعوا فاضيين بعد قراية ناجحة. */
         try { state.__readSnap = Object.assign({}, state.draft || {}); dlog('read_snap', { keys: Object.keys(state.__readSnap).filter((k) => String(state.__readSnap[k] || '').trim()).join(',') }); } catch (e) {}
@@ -16402,7 +16450,9 @@
 
   async function teamMembers() {
     const cfg = syncCfg();
+    if (!pollGate('/team/members', 60000)) { try { return membersCache(); } catch (e) { return []; } }
     const res = await fetch(SYNC_BASE + '/team/members', { headers: authHeaders() });
+    noteRate(res, '/team/members');
     if (!res.ok) { const e = new Error(String(res.status)); e.status = res.status; throw e; }
     const data = await res.json();
     return Array.isArray(data) ? data : (data.members || []);
@@ -17486,6 +17536,7 @@
     if (localStorage.getItem('dl.deviceToken')) headers['x-member-token'] = deviceToken();
     headers['x-device-id'] = cfg.deviceId;
     if (body) headers['content-type'] = 'application/json';
+    if (!body && !pollGate('admin:' + path, 120000)) return {};   /* v10.676: مسارات الإدارة GET كل دقيقتين بالكتير */
     const res = await fetch(SYNC_BASE + path, {
       method: body ? 'POST' : 'GET',
       headers: headers,
@@ -17493,6 +17544,7 @@
     });
     let data = null;
     try { data = await res.json(); } catch (e) {}
+    noteRate(res, path);
     if (!res.ok) {
       const err = new Error((data && data.error) || String(res.status));
       err.status = res.status;
@@ -19212,7 +19264,9 @@
     if (reqTimer) clearInterval(reqTimer);
     if (!canAdmin()) return;
     const onTeam = !$('#screen-team').hidden;
-    reqTimer = setInterval(() => { if (!document.hidden) loadRequests(true); }, onTeam ? 30000 : 300000);
+    /* v10.676 (بلاغ ٦:٤١): ٣٠ ثانية على تاب التيم كانت بتضرب ١٢٠ نداء في الساعة لكل جهاز
+       وبتقفل السيرفر. بقت دقيقتين، وممنوعة أثناء التصوير. */
+    reqTimer = setInterval(() => { if (document.hidden) return; if (typeof captureBusyNow === 'function' && captureBusyNow()) return; if (rateLimitedNow()) return; loadRequests(true); }, onTeam ? 120000 : 300000);
   }
 
   function empMatch(req) {
@@ -20538,9 +20592,38 @@
     });
   }
 
+
+  /* ---------- v10.676 (بلاغ مجدي ٦:٤١): بوّابة نداءات القراءة ----------
+     /requests/mine و /admin/branch/invite و /team/members كانوا بيتندهوا ~١٩٠ مرة في
+     الجلسة (٢٥ مرة في ١٠ ثواني على كل مسار → 429 → انتظار ٣٥ ثانية → من الأول).
+     القاعدة: نداء واحد للفتح، وبعدها بس عند تحديث صريح أو رجوع للتاب. ممنوع أي نداء
+     أثناء التصوير، وممنوع أي محاولة أثناء ٤٢٩. */
+  const __getGate = new Map();
+  function pollGate(path, minMs) {
+    try {
+      if (typeof captureBusyNow === 'function' && captureBusyNow()) { try { dlog('poll_skip_capture', { p: String(path).slice(0, 40) }); } catch (e) {} return false; }
+      if (rateLimitedNow()) { try { dlog('poll_skip_rate', { p: String(path).slice(0, 40), wait: Math.max(0, Math.round((rateUntil - Date.now()) / 1000)) }); } catch (e) {} return false; }
+      const now = Date.now();
+      const last = __getGate.get(path) || 0;
+      if (now - last < minMs) { try { dlog('poll_gate_skip', { p: String(path).slice(0, 40), ms: now - last }); } catch (e) {} return false; }
+      __getGate.set(path, now);
+      return true;
+    } catch (e) { return true; }
+  }
+  function noteRate(res, path) {
+    try {
+      if (!res || res.status !== 429) return;
+      const ra = Number(res.headers && res.headers.get ? res.headers.get('retry-after') : 0) || 0;
+      const wait = Math.max(30000, ra * 1000);
+      rateUntil = Date.now() + wait;
+      try { dlog('rate_429_honoured', { p: String(path).slice(0, 40), wait: Math.round(wait / 1000) }); } catch (e) {}
+    } catch (e) {}
+  }
   async function reqCall(path, body) {
+    if (!body && !pollGate(path, 60000)) return {};      /* v10.676: نداء واحد في الدقيقة بالكتير */
     const headers = authHeaders(body ? { 'content-type': 'application/json' } : {});
     const res = await withTimeout(fetch(SYNC_BASE + path, { method: body ? 'POST' : 'GET', headers: headers, body: body ? JSON.stringify(body) : undefined }), 15000, 'req');
+    noteRate(res, path);
     let d = null;
     try { d = await withTimeout(res.json(), 5000, 'reqjson'); } catch (e) { d = null; }
     if (res.status === 404 && d && d.error === 'not_found') { const e = new Error('not_enabled'); e.code = 'not_enabled'; throw e; }
