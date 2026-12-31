@@ -4634,6 +4634,15 @@
       .filter((k) => srcOf(k) === 'absent' || String(d[k] == null ? '' : d[k]).trim().length > 0).length;
   }
   function setDraftField(k, v) {
+    /* v10.726 (توجيه ٦:٢٢ — مسابقة الإسناد): كل كتابة على IMEI1/IMEI2 بتتسجّل بمصدرها،
+       عشان تسلسل الكتابات يبان بدل التخمين. */
+    try {
+      if (k === 'imei1' || k === 'imei2') {
+        let src = '';
+        try { const st2 = String(new Error().stack || '').split('\n'); src = (st2[2] || '').trim().replace(/^at\s+/, '').slice(0, 60); } catch (e) {}
+        dlog('imei_write', { f: k, tail: String(v == null ? '' : v).slice(-4), src: src });
+      }
+    } catch (e) {}
     state.forceDup = false;
     /* v10.678a (قياس ١٢:٤٧ — خانة الكود طلعت USBC): كود الموديل لازم يبقى فيه رقم.
        الأشكال المقاسة على العلب كلها فيها رقم: SM-A175F/DS · X6886 · A3526 · A3090 ·
@@ -5829,9 +5838,26 @@
         if (state.imeiSlotMode !== __mode) { state.imeiSlotMode = __mode; try { dlog('imei_slot_mode', { mode: __mode, why: 'handleCode' }); } catch (e) {} }
         state.imeiSlotFinal = state.imeiSlotFinal || {};
         /* v10.675: في الملصق المرقّم الترتيب مالوش صوت — الرقم اللي جنب «IMEI 1» هو الحكم */
+        /* v10.727: في الملصق المرقّم — الخانة من موضع الرقم بالنسبة لأقرب علامة قبله */
+        if (__mode === 'labelled') {
+          try {
+            const __t = String(state.lastRawText || '').toUpperCase();
+            const __i = __t.indexOf(String(c.v).toUpperCase());
+            if (__i >= 0) {
+              const __before = __t.slice(0, __i);
+              const __m2 = Math.max(__before.lastIndexOf('IMEI 2'), __before.lastIndexOf('IMEI2'), __before.lastIndexOf('IMEI-2'), __before.lastIndexOf('IMEI_2'));
+              const __m1 = Math.max(__before.lastIndexOf('IMEI 1'), __before.lastIndexOf('IMEI1'), __before.lastIndexOf('IMEI-1'), __before.lastIndexOf('IMEI_1'));
+              const __slot = (__m2 > __m1) ? 2 : 1;
+              if (__slot === 1 && !state.imeiSlotFinal.i1) state.imeiSlotFinal.i1 = String(c.v);
+              else if (__slot === 2 && !state.imeiSlotFinal.i2) state.imeiSlotFinal.i2 = String(c.v);
+              try { dlog('imei_marker_slot', { slot: __slot, tail: String(c.v).slice(-4), m1: __m1, m2: __m2 }); } catch (e) {}
+            }
+          } catch (e) {}
+        }
         if (__mode === 'ordered') {
           if (state.imeiSeen.indexOf(c.v) === 0 && !state.imeiSlotFinal.i1) state.imeiSlotFinal.i1 = String(c.v);
           else if (state.imeiSeen.indexOf(c.v) === 1 && !state.imeiSlotFinal.i2) state.imeiSlotFinal.i2 = String(c.v);
+          try { state.unsure = state.unsure || {}; state.unsure.imei1 = true; state.unsure.imei2 = true; dlog('imei_order_unsure', { tail: String(c.v).slice(-4) }); } catch (e) {}
         }
         /* v10.673 (تشخيص ٤:٥٣ — السبب النهائي للقلب): التصويت/الدمج بيكتب imei1 قبل ما
            ترتيب الملصق يتعرف، وبعدها الترتيب بيلاقي الخانة مشغولة فيحط التاني في imei2
@@ -5897,7 +5923,43 @@
     refreshFields();
   }
 
-  function handleCodes(list) {
+  /* v10.728 (توجيه ٦:٢٦): الترتيب الفيزيائي هو الحكم لما اللابل مش مرقّم —
+     الأعلى في الصورة = IMEI1، ويتحدد من صناديق الكلمات مش من ترتيب ظهور النص.
+     ولو السطرين مش واضبين رأسيًا (فرق صغير) ⇒ «مش متأكد» بدل التخمين. */
+  async function imeiPhysicalOrder(img, sel) {
+    try {
+      const d = state.draft || {};
+      const a = String(d.imei1 || ''), b2 = String(d.imei2 || '');
+      if (!a || !b2) return false;
+      if (String(state.imeiSlotMode || '') !== 'ordered') return false;
+      if (!(sel && sel.w > 40)) return false;
+      const k = Math.min(4, 3000 / Math.max(1, sel.w));
+      const cv = cropCanvas(img, sel.x, sel.y, sel.w, sel.h, k);
+      const r = await withReadTimeout(window.OCR.words(cv, { target: Math.min(3000, cv.width) }), 'imei_order', 9000);
+      const ws = (r && r.words) || [];
+      const sc = (r && r.scale) || 1;
+      const dig = (x) => String(x).replace(/\D/g, '');
+      const find = (v) => { const t = dig(v).slice(-6); const w = ws.find((x) => dig(x.t).indexOf(t) >= 0); return w ? ((w.y0 + w.y1) / 2) / sc : null; };
+      const ya = find(a), yb = find(b2);
+      if (ya == null || yb == null) { try { dlog('imei_order_nopos', { a: !!ya, b: !!yb, nw: ws.length, txt: String((r && r.text) || '').replace(/\n/g, ' | ').slice(0, 80) }); } catch (e) {} return false; }
+      const dy = Math.abs(ya - yb);
+      if (dy < 6) {
+        try { state.unsure = state.unsure || {}; state.unsure.imei1 = true; state.unsure.imei2 = true; dlog('imei_order_unsure_pos', { dy: Math.round(dy) }); } catch (e) {}
+        return false;
+      }
+      const top = ya < yb ? a : b2, bot = ya < yb ? b2 : a;
+      if (top !== a) {
+        setDraftField('imei1', top); setDraftField('imei2', bot);
+        state.imeiSlotFinal = { i1: top, i2: bot, mode: 'physical' };
+        try { refreshFields(); } catch (e) {}
+        try { dlog('imei_order_fixed', { i1: top.slice(-4), i2: bot.slice(-4), dy: Math.round(dy) }); } catch (e) {}
+      }
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function handleCodes(list, rawText) {
+    try { if (rawText) state.lastRawText = String(state.lastRawText || '') + String.fromCharCode(10) + String(rawText); } catch (e) {}
     (list || []).forEach(handleCode);
     /* v10.708 (بلاغ ٤:٥٧ — «الـQR/الباركود ممكن يشيل السيريال»): اتأكد بالقياس.
        باركود 151 بيشيل `RKGL101MHTR` (نفس الحقيقة بالحرف)، وباركود 004 بيشيل `R9KLB049GMT`.
@@ -12170,12 +12232,15 @@
       const d = state.draft || {};
       const have1 = String(d.imei1 || '').replace(/\D/g, '');
       const have2 = String(d.imei2 || '').replace(/\D/g, '');
-      if (have1 && have2) return false;
+      /* v10.729 (توجيه ٦:٢٨): لما الرقمين جايين من باركود بترتيب مجهول (ordered)، بندخل
+         الشريط **يتحقق من الترتيب الفيزيائي** — ترتيب الشريط هو الحكم، مش ترتيب الباركود. */
+      const verifyOrder = !!(have1 && have2 && String(state.imeiSlotMode || '') === 'ordered');
+      if (have1 && have2 && !verifyOrder) return false;
       /* v10.676 (بلاغ ٦:٢٧): لما القراية تفشل تمامًا (engine_timeout) مفيش رقم معروف
          نرسي عليه. في الحالة دي بنعمل مسحة سريعة: أول رقمين ١٥ خانة بيعدّوا Luhn
          على الشرائط → IMEI 1 وIMEI 2 بالترتيب. بسقف ٤ ثواني، ومفيش أي كتابة لو مالقيش. */
-      const rescue = !have1 && !have2;
-      const known = have1 || have2 || '\u0000';
+      const rescue = (!have1 && !have2) || verifyOrder;
+      const known = verifyOrder ? '\u0000' : (have1 || have2 || '\u0000');
       const W = Number(still && still.w) || 0, H = Number(still && still.h) || 0;
       const src = still && still.src;
       if (!src || !W || !H) return false;
@@ -12230,6 +12295,18 @@
         }
       }
       if (rescue) {
+        if (verifyOrder) {
+          try { dlog('imei_order_verify', { cands: cands.map((x) => String(x).slice(-4)).join(',') }); } catch (e) {}
+        }
+        /* v10.725 (بلاغ ٦:١٨ — القلب مع الضغطة الفورية): الإسناد المرتّب (ordered) ممنوع
+           يغلب إسنادًا معنونًا (labelled) اتقرا من اللابل نفسه. اللابل هو المرجع. */
+        try {
+          const __lf = state.imeiSlotFinal;
+          if (__lf && __lf.mode === 'labelled' && __lf.i1 && __lf.i2) {
+            try { dlog('imei_band_rescue_skip', { why: 'labelled_wins', i1: String(__lf.i1).slice(-4), i2: String(__lf.i2).slice(-4) }); } catch (e) {}
+            return false;
+          }
+        } catch (e) {}
         if (cands.length < 2) { try { dlog('imei_band_done', { cands: cands.length, assigned: '', rescue: 1 }); } catch (e) {} return false; }
         setDraftField('imei1', cands[0]); setDraftField('imei2', cands[1]);
         state.imeiSlotFinal = { i1: cands[0], i2: cands[1], mode: 'ordered' };
@@ -13901,8 +13978,9 @@
       }
       const hadBc = !!(codes && codes.length);
       if (hadBc) {
-        handleCodes(codes);
+        handleCodes(codes, (typeof tB === 'string' ? tB : ''));
         toast(T('codesFound', { n: codes.length }));
+        try { imeiPhysicalOrder(img, sel).catch(() => {}); } catch (e) {}
       }
 
       let ocr = null;
@@ -14215,7 +14293,8 @@
       /* v10.676: لو القراية خلصت ومفيش أي IMEI (engine_timeout) — مسحة إنقاذ واحدة بسقف ٤ ثواني */
       try {
         const __d1 = state.draft || {};
-        if (!state.__bandDone && !String(__d1.imei1 || '') && !String(__d1.imei2 || '')) {
+        const __ordV = String(state.imeiSlotMode || '') === 'ordered' && !!String(__d1.imei1 || '') && !!String(__d1.imei2 || '');
+        if (!state.__bandDone && ((!String(__d1.imei1 || '') && !String(__d1.imei2 || '')) || __ordV)) {
           state.__bandDone = true;
           try { await imeiBandFill({ src: (typeof im !== 'undefined' ? im : null), w: nw, h: nh }, { limit: 4000 }); } catch (e) {}
         }
@@ -15207,7 +15286,7 @@
           if (!(codes && codes.length)) dlog('bc_hard', { tag: 'none', tries: tries.length });
         }
       } catch (e) { try { dlog('bc_hard', { err: String(e).slice(0, 80) }); } catch (e2) {} }
-      if (codes && codes.length) { handleCodes(codes); }
+      if (codes && codes.length) { handleCodes(codes, String((res && res.text) || '')); }
       /* v10.511: الباركود مرساة الملصق المطبوع — بنقص شريط واسع حواليه من الصورة الأصلية،
          نكبّره، ونقراه لوحده قبل أي نص من الصورة الكاملة. السعة واللون والكود من هنا.
          v10.516: أكتر من شريط مرشّح، والشريط اللي نصه طويل (٧٨٥ حرف رموز = ملمس مش سطر)
