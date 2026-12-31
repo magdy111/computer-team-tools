@@ -387,6 +387,18 @@ DEFAULT_FAIL = {'R13', 'R14'}
 # this budget fails itself.
 RULE_BUDGET_MS = 1000
 
+
+def r20_duplicate_function(lines, _):
+    """Two function declarations with the same name in the same scope: the
+    second wins for every call in that scope, so the first is dead code that
+    still reads like the real implementation."""
+    seen = {}
+    for i, (n, line) in enumerate(lines):
+        for m in re.finditer(r'\bfunction\s+([A-Za-z_$][\w$]*)\s*\(', line):
+            seen.setdefault(m.group(1), []).append(n)
+    return [(ns[1], 'function ' + name + ' declared at ' + ','.join(map(str, ns)))
+            for name, ns in sorted(seen.items()) if len(ns) > 1]
+
 RULES = [
     ('R1', 'native-dialogs', r1_native_dialogs),
     ('R2', 'orphan-overlay', r2_orphan_overlay),
@@ -403,6 +415,7 @@ RULES = [
     ('R13', 'i18n-placeholder', r13_i18n_placeholder),
     ('R14', 'json-parse-unguarded', r14_json_parse_unguarded),
     ('R15', 'db-write-swallowed', r15_db_write_swallowed),
+    ('R20', 'duplicate-function', r20_duplicate_function),
 ]
 
 
