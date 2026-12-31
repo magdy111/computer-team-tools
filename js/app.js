@@ -8716,7 +8716,7 @@
   }
 
   /* v10.181: تصفير كامل لحالة القراءة — ممنوع أي نتيجة قديمة تفضل على الشاشة */
-  function resetReadState() {
+  function resetReadState(keepFields) {
     try {
       /* v10.706 (تشخيص ١٠:٣٩ — «السيريال بيسقط في التشغيل التاني»): `serialPassOff` علم
          على مستوى الملف، بيتحط true لو تمريرة سيريال واحدة عدّت ٣ ثواني، وبيتقرأ في أول
@@ -8727,10 +8727,16 @@
       serialPassOff = false;
       try { window.__imeiKnown = []; } catch (e) {}
       state.draft = state.draft || {};
+      /* v10.716 (لوج القراية التانية ١٠:٥٩): resetReadState اتنده تاني **وسط** القراية بعد ما
+         السيريال اتقرا صح، فمسحه — `prefill_leak fields=imei1,imei2,serial,code` وبعده الخانة
+         فاضية. المسح مسموح في أول القراية بس (فتح صورة)؛ وسط القراية بيتصفّر الحالة بس. */
+      if (keepFields) {
+        try { const __k = ['imei1', 'imei2', 'serial', 'code'].filter((k) => String((state.draft || {})[k] || '').trim()); dlog('reset_midread_kept', { fields: __k.join(',') }); } catch (e) {}
+      }
       /* v10.710 (قياس ١٠:٤٣ — «قراية ٢ و٣ قفلوها الحقول من اللي قبلها»): أي حقل هوية
          معبّى قبل ما القراية تبدأ = القيمة دي مش من الصورة دي. بتتسجّل وبتتمسح. */
       try {
-        const __pf = ['imei1', 'imei2', 'serial', 'code'].filter((k) => String((state.draft || {})[k] || '').trim());
+        const __pf = keepFields ? [] : ['imei1', 'imei2', 'serial', 'code'].filter((k) => String((state.draft || {})[k] || '').trim());
         if (__pf.length) dlog('prefill_leak', { fields: __pf.join(','), v: __pf.map((k) => String(state.draft[k]).slice(0, 16)).join('|') });
       } catch (e) {}
       /* v10.710: كل حاجة بتتحمل من قراية لقراية بتتصفّر هنا — مش serialPassOff بس */
@@ -8744,7 +8750,7 @@
         state.imeiSeenRun = [];
         state.imeiLabeled = { i1: '', i2: '' };
       } catch (e) {}
-      Object.keys(FIELD_IDS).forEach((k) => {
+      if (!keepFields) Object.keys(FIELD_IDS).forEach((k) => {
         state.draft[k] = '';
         const el = $(FIELD_IDS[k]);
         if (el) el.value = '';
@@ -14380,7 +14386,7 @@
     const prevDraft = JSON.stringify(state.draft || {});
     const prevFields = {};
     try { Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); prevFields[k] = el ? el.value : ''; }); } catch (e) { try { dlog('err_r14220', { e: String(e).slice(0, 140) }); } catch (_x) {} }
-    resetReadState();
+    resetReadState(true);
     const before = JSON.stringify(state.draft);
     showCropFail(false);
     try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; state.imeiLabeled = { i1: '', i2: '' }; state.imeiSlotFinal = null; state.imeiSlotMode = ''; } catch (e) { try { dlog('err_r14224', { e: String(e).slice(0, 140) }); } catch (_x) {} }
