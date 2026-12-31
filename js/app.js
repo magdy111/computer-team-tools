@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.669';
+  const APP_VERSION = 'v10.670';
   /* v10.450: تحسّس مؤقت — أي قراءة لـimei كمتغير حر بتتسجل مع الستاك بدل ما ترمي.
      بيتشال بعد ما نلاقي مكان النداء الحقيقي. */
   try {
@@ -11524,6 +11524,37 @@
     const letters = new Set((s.match(/[A-Za-z]/g) || []).map((c) => c.toUpperCase()));
     return s.length >= 8 && digits >= 2 && letters.size >= 3;
   }
+  /* v10.669 (قياس ٤:١٦): الـparser العام لزق رقمين ورا بعض على IMG_0045
+     (`1624470626004504430035` بدل `1624470626004504`) — قراية الصورة الكاملة بتشوف
+     سطور أكتر، فاللزق بيزيد. القاعدة: السيريال يتقري **من سطر اللافتة نفسه** كتوكن مستقل
+     بطول ٨–١٦، مش من قيمة الـparser. لو مش توكن مستقل → السيريال يفضل فاضي.
+     IMG_0045: الصورة الكاملة → `1624470626004504` (١٦) · القصّة → زبالة `AEANNNESXEE79MEE` */
+  const SN_LBL = /(^|[^a-z])s\s*[\/\\'’`"]?\s*n([^a-z]|$)|serial(\s*(no\.?|number))?/i;
+  function serialFromLines(lines) {
+    const arr = Array.isArray(lines) ? lines : [];
+    const cands = [];
+    for (let i = 0; i < arr.length; i++) {
+      const ln = String(arr[i] || '');
+      if (!SN_LBL.test(ln)) continue;
+      [ln, String(arr[i + 1] || '')].forEach((src) => {
+        const toks = String(src).replace(SN_LBL, ' ').match(/[A-Za-z0-9]{6,24}/g) || [];
+        toks.forEach((t) => {
+          const v = t.replace(/\s+/g, '');
+          /* v10.670 (قرار مجدي ٤:٢٠): السيريال الرقمي البحت ١١–١٦ رقم — مش ٦.
+             box-023 طلّع `159857057` (٩ أرقام) وده جزء من رقم أطول، مش سيريال.
+             كل رفض بالطول بيتسجل عشان نعرف لو بنرمي سيريال حقيقي ونوسّع بالدليل. */
+          if (/^\d+$/.test(v) && (v.length < 11 || v.length > 16)) {
+            try { dlog('serial_len_reject', { v: v.slice(0, 24), len: v.length }); } catch (e) {}
+            return;
+          }
+          if (v.length >= 8 && v.length <= 16 && serialOkShape(v)) cands.push(v);
+        });
+      });
+    }
+    if (!cands.length) return '';
+    /* الأطول اللي في المدى = أقرب سيريال كامل (اللزق بيطلع أطول من ١٦ فيتقطّع) */
+    return cands.sort((a, b) => b.length - a.length)[0];
+  }
   /* القراية الأولى للسيريال: الصورة الكاملة — هي اللي فيها سطر SN الصح (قرار ٣:٥٦). */
   async function serialFullPass(still) {
     const out = { serial: '', ms: 0, why: '', text: '' };
@@ -11548,12 +11579,9 @@
         if (!__lbl.test(__lines[i])) continue;
         __anchor = true; __near += ' ' + __lines[i] + ' ' + (__lines[i + 1] || '');
       }
-      const __sn = String((pr && pr.serial) || '').replace(/\s+/g, '');
-      const onLine = !!__sn && normNum(__near).indexOf(normNum(__sn)) >= 0;
+      const __sn = serialFromLines(__lines) || '';
       if (!__anchor) out.why = 'no_sn_label';
       else if (!__sn) out.why = 'no_value';
-      else if (!serialOkShape(__sn)) out.why = 'shape';
-      else if (!onLine) out.why = 'value_not_on_sn_line';
       else { out.serial = __sn; out.why = 'found'; }
     } catch (e) { out.ms = Date.now() - t0; out.why = 'err:' + String((e && e.message) || e).slice(0, 30); }
     try { dlog('serial_full', { ms: out.ms, found: !!out.serial, why: out.why, value: out.serial || '' }); } catch (e) {}
@@ -11655,11 +11683,9 @@
         if (!__lbl.test(__lines[__i])) continue;
         __anchor = true; __near += ' ' + __lines[__i] + ' ' + (__lines[__i + 1] || '');
       }
-      const __sn = String((pr && pr.serial) || '').replace(/\s+/g, '');
-      const __shape = serialOkShape(__sn);
-      const __onLine = !!__sn && normNum(__near).indexOf(normNum(__sn)) >= 0;
-      if (__anchor && __shape && __onLine) { out.serial = __sn; out.why = 'found'; }
-      else out.why = !__anchor ? 'no_sn_label' : (!__shape ? 'shape' : 'value_not_on_sn_line');
+      const __sn = serialFromLines(__lines) || '';
+      if (__anchor && __sn) { out.serial = __sn; out.why = 'found'; }
+      else out.why = !__anchor ? 'no_sn_label' : 'no_value';
     } catch (e) { out.ms = Date.now() - t0; out.why = 'err:' + String(e && e.message || e).slice(0, 40); }
     if (out.ms > 3000) { serialPassOff = true; out.why += '_slow'; }
     try { dlog('serial_pass', { ms: out.ms, found: !!out.serial, why: out.why, region: [cw, ch] }); } catch (e) {}
