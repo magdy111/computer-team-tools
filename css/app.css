@@ -4294,3 +4294,9 @@ html.reduce-preview #statsBar > *:not(:first-child){margin-inline-start:6px}
    الليبل نفسه هدف لمس - بنكبره من غير ما نغيّر ارتفاع الصف أو المحاذاة. */
 #screen-send #lPeriod,#screen-send #lFrom,#screen-send #lTo,#screen-send #lCols{
   min-height:44px !important;display:flex !important;align-items:center !important}
+
+/* ===== v10.907 (بند 11 - محاولة تانية): القاعدة اللي كانت بتكسب على 441 هي
+   `header.topbar .topactions{gap:4px !important}` جوّه @media (max-width:520px)
+   (اتنين منهم)، وسيلكتورها specificity (0,2,1) أعلى من `.topbar .topactions` (0,2,0)
+   فقاعدتي القديمة خسرت مهما كان ترتيبها. هنا بنفس الـspecificity وبعدها في الملف. */
+@media (min-width:431px){header.topbar .topactions{gap:8px !important}}
