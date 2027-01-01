@@ -9431,13 +9431,20 @@
       /* v10.523g: حالة فاضية من غير مخرج = طريق مسدود. «للمراجعة» بياخد زر «اعرض الكل» —
          بيمسح الفلتر وبيسيب المستخدم مكانه، مش بيوديه شاشة تانية. */
       try { dlog('list.empty', { rows: 0, counter: (state.devices || []).length, filter: (state.search.trim() ? 'search' : state.reviewFilter === true ? 'review' : state.newOnly ? 'new' : state.needsSet ? 'needsSet' : state.brand !== '*' ? 'brand' : (recScopeNow() === 'mine' ? 'scope' : 'none')) }); } catch (e) {}
-      const act = (state.reviewFilter === true && state.devices.length)
+      /* v10.938 (بلاغ: عدّادات ٣ وصفوف صفر ومفيش أي كنترول يرجّعهم): أي فلتر شغّال
+         — بحث أو ماركة أو «جديد» أو «محتاج ضبط» أو «مراجعة» — لازم يبقى له زرار
+         «اعرض الكل» في الحالة الفاضية. قبل كده الزرار كان بيظهر لحالة «مراجعة» بس،
+         فأي فلتر تاني كان بيسيب المستخدم قدام صفر صفوف من غير طريق رجوع. */
+      const __anyFilter = !!(String(state.search || '').trim() || state.brand !== '*' || state.newOnly || state.needsSet || state.reviewFilter === true);
+      const act = (__anyFilter && (state.devices || []).length)
         ? '<button type="button" class="btn ghost" id="emptyShowAll" style="margin-top:10px">' + esc(T('showAll')) + '</button>'
         : '';
       body.innerHTML = '<div class="empty-state"><svg width="40" height="40"><use href="#i-list"/></svg>' + msg + act + '</div>';
       const sa = $('#emptyShowAll');
       if (sa) sa.addEventListener('click', () => {
         state.reviewFilter = false;
+        try { state.search = ''; const si = $('#searchIn'); if (si) si.value = ''; } catch (e) {}
+        state.brand = '*'; state.newOnly = false; state.needsSet = false;
         try { renderReviewChip(); } catch (e) {}
         try { dlog('review_filter_cleared', { from: 'empty' }); } catch (e) {}
         renderList();

@@ -4480,3 +4480,14 @@ body:has(#screen-scan[hidden]) #progBadge{display:none !important}
   font-size:11px !important;line-height:1.3 !important;align-items:center !important}
 #listBody .dayhead .d1{font-size:11.5px !important;font-weight:700 !important}
 #listBody .dayhead .cnt{font-size:10.5px !important}
+
+/* ===== v10.938 — شاشة المسح على ٤٤١ + شارة العدّاد ===== */
+/* (١) #screen-scan على ٤٤١: 140..793 والتاب 723 ⇒ ٧٠px من الفورم تحت الشريط
+   وoverflow:hidden. نفس علاج #screen-send: flex:1 + min-height:0 + overflow-y. */
+#screen-scan{flex:1 1 auto !important;min-height:0 !important;height:auto !important;
+  max-height:100% !important;overflow-y:auto !important;overflow-x:hidden !important}
+/* (٢) #progBadge بيعد حقول الدرافت مش السجلات، وكان بيظهر على ٤٤١ ومخفي على ٣٧٥.
+   مكانه شاشة المسح بس، ومخفي على أي عرض تاني. */
+#progBadge{display:none !important}
+body[data-screen="scan"] #progBadge,
+#screen-scan.active #progBadge{display:inline-flex !important}
