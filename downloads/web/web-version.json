@@ -1,1 +1,8 @@
-{"version": "v10.716", "sha256": "90da4a6e5f60609887a2ad735d8b023b908bd3e26741a50771a67084b9d7f7d8", "size": 6141461, "zip": "latest.zip", "build": "aca1533a", "buildKind": "sha256", "contentStamp": "aca1533a", "builtAt": "2027-01-01T05:33:20Z"}
+{
+ "version": "v10.776",
+ "build": "6612d8adf82ae5b2e0db6d1f070e30209d4b2c8119e8900f3c0804921567dc44",
+ "sha256": "18d20c2dfabf757baac4d5cce38d14b934eca6c54b47f6c9be118e036ef3b91f",
+ "size": 6158357,
+ "catalogVersion": 31,
+ "builtAt": "2027-01-01T10:07:00Z"
+}
