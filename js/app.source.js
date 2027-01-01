@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.831';
+  const APP_VERSION = 'v10.832';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -15525,6 +15525,8 @@
       const any = ['imei1', 'imei2', 'serial', 'code', 'name'].some((k) => String(d0[k] == null ? '' : d0[k]).trim());
       const dn = $('#cropFinish');
       if (dn) dn.hidden = !any;
+      /* v10.832 (تقرير الرقابة ٣:١٢): «حفظ» كان ظاهر في الحالة الفاضية — مجدي قال مايظهرش قبل ما يبقى فيه حاجة تتحفظ */
+      try { const dn2 = $('#cropDone'); if (dn2) dn2.hidden = !any; } catch (e) {}
     } catch (e) {}
     box.innerHTML = '';
     try { if (cropState.multiSel) renderChoiceChips(cropState.multiSel); } catch (e) {}
