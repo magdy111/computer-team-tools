@@ -9140,6 +9140,18 @@
     if (el) el.textContent = state.groupBy === 'day' ? T('groupDay') : T('groupBrand');
   }
 
+  /* v10.942: زرار النطاق (سجلاتي / سجلات التيم) بقوا جزء من سطر الشيبس */
+  function scopeChipsHtml() {
+    try {
+      const cur0 = recScopeNow();
+      const teamOk = recScopeAllowed() === 'all';
+      if (!teamOk && cur0 !== 'mine') return '';
+      return '<button type="button" class="scopechip' + (cur0 === 'mine' ? ' on' : '') + '" data-scope="mine">' + esc(T('scopeMine')) + '</button>' +
+        (teamOk ? '<button type="button" class="scopechip' + (cur0 === 'all' ? ' on' : '') + '" data-scope="all">' + esc(T('scopeTeam')) + '</button>' : '');
+    } catch (e) { return ''; }
+  }
+  function paintScopeChips() { try { renderBrandChips(); } catch (e) {} }
+
   function renderBrandChips() {
     /* v10.910 (بلاغ الرقابة): الشيبس كانت بتعدّ state.devices كلها — سجلات TEST كانت
        بتظهر كشيبس ماركة وبتتعد. بقت من liveDevices() زي القايمة والعدادات. */
@@ -9149,7 +9161,7 @@
     const items = Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     const newN = __live.filter(d => d.modelStatus === 'new').length;
     const unsetN = __live.filter(d => d.modelStatus === 'unset').length;
-    let html = '<button type="button" data-brand="*"' + ((state.brand === '*' && !state.newOnly && !state.needsSet) ? ' class="on"' : '') + '>' +
+    let html = scopeChipsHtml() + '<button type="button" data-brand="*"' + ((state.brand === '*' && !state.newOnly && !state.needsSet) ? ' class="on"' : '') + '>' +
       esc(T('brandAll')) + '<b>' + num(__live.length) + '</b></button>' +
       (newN ? '<button type="button" class="newchip' + (state.newOnly ? ' on' : '') + '" data-newonly="1">' + esc(T('mdlNew')) + '<b>' + num(newN) + '</b></button>' : '') +
       (unsetN ? '<button type="button" class="unsetchip' + (state.needsSet ? ' on' : '') + '" data-needsset="1">' + esc(T('mdlUnset')) + '<b>' + num(unsetN) + '</b></button>' : '');
@@ -9458,16 +9470,10 @@
     }
 
     /* v10.397: بكتين بس — «سجلاتي» دايماً، و«سجلات التيم» بس لو صلاحية يشوف سجلات التيم */
-    try {
-      const cur0 = recScopeNow();
-      const teamOk = recScopeAllowed() === 'all';
-      html += '<div class="chips tight" id="recScopeBar" style="margin:4px 0 10px">' +
-        '<button type="button" class="' + (cur0 === 'mine' ? 'on' : '') + '" data-scope="mine">' + esc(T('scopeMine')) + '</button>' +
-        (teamOk ? '<button type="button" class="' + (cur0 === 'all' ? 'on' : '') + '" data-scope="all">' + esc(T('scopeTeam')) + '</button>' : '') +
-        /* v10.428: الصلاحية مقفولة؟ رسالة واضحة بدل قايمة ناقصة أو فاضية */
-        (!teamOk ? '<div class="note" id="scopeOffNote" style="margin:8px 0 2px">' + esc(T('scopeTeamOff')) + '</div>' : '') +
-        '</div>';
-    } catch (e) {}
+    /* v10.942: شريط النطاق اتنقل من جسم القايمة لسطر الشيبس في الهيدر — كان بياكل
+       ٣٦px من الجسم، وهي بالظبط المساحة اللي منعته يعرض صفين على ٣٧٥. مفيش معلومة
+       اتشالت: الزرارين زي ما هما، بس في نفس سطر شيبس الماركات. */
+    try { paintScopeChips(); } catch (e) {}
     if (state.groupBy === 'brand') {
       const groups = new Map();
       shown.forEach(d => {
@@ -9508,7 +9514,7 @@
     }
     body.innerHTML = html;
     try {
-      $$('#recScopeBar button').forEach((b) => b.addEventListener('click', () => {
+      $$('#brandChips [data-scope], #recScopeBar button').forEach((b) => b.addEventListener('click', () => {
         state.recScope = b.dataset.scope === 'all' ? 'all' : 'mine';
         renderList();
       }));
