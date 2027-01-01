@@ -4511,3 +4511,7 @@ body[data-screen="scan"] #progBadge,
    الكلاس .has-more بيتحط من JS بناءً على scrollHeight>clientHeight و scrollTop. */
 #scanForm.has-more{-webkit-mask-image:linear-gradient(to bottom, #000 calc(100% - 6px), transparent 100%);
   mask-image:linear-gradient(to bottom, #000 calc(100% - 6px), transparent 100%)}
+/* v10.952: زرار الدخول في الحالة الفاضية كان بيمدد ٢٥٧px (flex column بيمدّ الطفل).
+   زرار بارتفاع ٤٤ بالظبط. */
+#listBody > .empty-state #emptySignIn{flex:0 0 auto !important;align-self:center !important;
+  height:44px !important;min-height:44px !important;max-height:44px !important;padding:0 18px !important}
