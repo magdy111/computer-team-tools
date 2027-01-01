@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.837';
+  const APP_VERSION = 'v10.838';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -16421,13 +16421,22 @@
         try { state.scanClosed = true; } catch (e) {}
         const __dE = state.draft || {};
         const __gotE = ['imei1', 'imei2', 'serial', 'model', 'code', 'name', 'storage', 'ram', 'colour'].filter((k) => __dE[k]);
-        try { dlog('read_ok', { ms: __msE, got: __gotE.length, early: 1, path: state.readPath || 'region', fields: __gotE.join(',') }); } catch (e) {}
+        /* v10.838 (تليفون مجدي ٤٤١×٧٨٥: `read_ok {early:1, got:3}` — خرج بدري قبل مسار الـIMEI،
+           فـ`imei_label_scan` رجع صفر و`label_top` مادخلش خالص). القاعدة: مفيش خروج مبكر
+           قبل ما الـIMEI ياخد فرصته. */
+        const __needImei = !String(__dE.imei1 || '').trim() && !String(__dE.imei2 || '').trim();
+        try { dlog('read_ok', { ms: __msE, got: __gotE.length, early: 1, path: state.readPath || 'region', fields: __gotE.join(','), hold_imei: __needImei ? 1 : 0 }); } catch (e) {}
+        try { dlog('whole_done', { ms: __msE, timedOut: false, error: __gotE.length ? '' : 'no_fields', fields: __gotE.length, filled: __gotE.length, codes: 0, early: 1 }); } catch (e) {}
+        if (__needImei) {
+          try { dlog('early_hold_imei', { got: __gotE.join(',') }); } catch (e) {}
+        } else {
         try { markUnfilledUnsure('early_close'); } catch (e) {}
         /* v10.737 (مراجعة مستقلة: «مودال القص مش بيقفل بعد القراية»): القراية خلصت وفيه
            حقول ⇒ المودال يقفل تلقائي والقيم تفضل مكانها. مفيش مسح لأي قيمة. */
         try {
           if (__gotE.length > 0) { dlog('crop_autoclose', { got: __gotE.length }); closeCrop(); }
         } catch (e) { try { dlog('crop_autoclose_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
+        }
         /* v10.689 (REG-562/بند «fields: null»): مسار المنطقة — وهو المسار الوحيد اللي
            الموبايل بيستخدمه — ماكانش بينادي capReport خالص، فالسيرفر عمره ما استلم صف
            حقول من قراية عادية. دلوقتي بيتبعت مع القفل: صف لكل خانة + ver + build. */
