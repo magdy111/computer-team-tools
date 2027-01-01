@@ -4312,3 +4312,85 @@ html.reduce-preview #statsBar > *:not(:first-child){margin-inline-start:6px}
 /* ===== v10.909 (بند 2 — قرار مجدي): #verMini («جهازان محفوظان») مش لازمني،
    والإحصائيات وفلتر المراجعة يفضلوا. فبنشيله من التخطيط بدل ما ياخد 44px فوق التاب. */
 #verMini{display:none !important}
+
+/* ===== v10.917 — باتشات النقد التصميمي (١،٢،٣،٥،٦،٨،٩) ===== */
+/* (١) #listBody: الـpadding السفلي كان بياكل الارتفاع كله فالرسالة الفاضية مقصوصة */
+#listBody{padding-bottom:0 !important}
+#listBody > .empty-state{padding:14px 16px !important;line-height:1.55 !important}
+#listBody > .empty-state svg{width:30px !important;height:30px !important;margin-bottom:6px !important}
+/* (٢) الفراغ الميت بين #main والتاب بار: يتمدد بدل ارتفاع محسوب */
+#main{flex:1 1 auto !important;min-height:0 !important}
+/* (٥+٩) شاشة الإرسال والقايمة: نفس القاعدة على المقاسين */
+#screen-send,#screen-list{flex:1 1 auto !important;min-height:0 !important}
+/* (٣) إشارة «فيه المزيد» أسفل حاوية تمرير المسح بدل قص حاد */
+#scanForm{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),rgba(0,0,0,0) 100%);
+  mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),rgba(0,0,0,0) 100%)}
+/* (٨) شارة العدّاد: عنصر flex في التوب بار، وتظهر في شاشة المسح بس */
+#progBadge{position:static !important;inset:auto !important;margin-inline-start:8px !important}
+body:has(#screen-scan[hidden]) #progBadge{display:none !important}
+/* (٦) كارت التاريخ: padding أقل ومسافة للمؤشر بدل ما يلزق في الأرقام */
+.datef{padding:4px 8px !important;gap:6px !important}
+.datef input[type="date"]{padding-inline-end:4px !important}
+.datef input[type="date"]::-webkit-calendar-picker-indicator{margin-inline-start:10px !important;opacity:.5 !important}
+
+/* (١١) #cropChips: الحاوية كانت بتعترض اللمس في مساحتها الفاضية وتغطي زرار الحفظ
+   (elementFromPoint عند مركز #btnSave كان بيرجّع div#cropChips). الحاوية نفسها
+   مابتاخدش لمس، والشرائح بس هي اللي بتاخده؛ وارتفاعها بقى على قد محتواها. */
+#cropChips{pointer-events:none !important;height:auto !important;max-height:240px !important;overflow-y:auto !important}
+#cropChips > *{pointer-events:auto !important}
+
+/* (٤) #screen-send: كان ليه padding-bottom 74px (نفس فخ القايمة) فبياكل المساحة
+   اللي flex:1 بيدّيها، والزرارين بيفضلوا تحت التاب. #main أصلًا بينتهي عند التاب. */
+#screen-send,#screen-team{padding-bottom:12px !important}
+
+/* ===== v10.921 — بنود وكيل الأزرار (١،٢،٣،٤،٦) ===== */
+/* (١) #fBarcode: 22px عرض على ٣٧٥ مع قيمة ١٣ رقم — الصف يلف والحقل ياخد العرض كامل */
+@media (max-width:430px){
+  .field:has(#fBarcode){flex-wrap:wrap !important}
+  .field > #fBarcode{flex:1 1 100% !important;width:100% !important;min-width:0 !important}
+}
+/* (٢) شرائح اللون: 40px على ٣٧٥ و44 على ٤٤١ — هدف لمس واحد على المقاسين */
+.camchips .cc{min-height:44px !important}
+/* (٣) آخر صف في المسح (اللون + زر الإصلاح) كان بيفضل تحت التاب في أقصى سكرول:
+   مساحة سفلية = التاب + مساحة التوست */
+#scanForm{padding-bottom:calc(var(--tabH,62px) + 84px) !important}
+/* (٤) شرائح نتيجة القراية تحت الهيدر الثابت: مساحة علوية تمنع التراكب */
+#cropChips,#cropResults{scroll-margin-top:80px !important}
+#scanFormHolder > #cropChips:first-child{margin-top:6px !important}
+/* (٦) #cropSave معطّل قبل أي قراية ومفيش سبب مكتوب — سطر واحد يظهر في الحالة دي بس */
+#cropActions:has(#cropSave[disabled])::before{
+  content:"مفيش قراية لسه — صوّر الجهاز أو اختار صورة الأول";
+  display:block;width:100%;text-align:center;font-size:12px;color:var(--muted,#8b98a5);
+  padding:0 12px 4px}
+
+/* ===== v10.922 — مراجعة الكود + صف الباركود + عنوان «الدعم» ===== */
+@media (max-width:430px){
+  /* صف الباركود بيلف سطرين (ليبل فوق وحقل تحت) وكان مسقوف على 60px من قاعدة
+     `#fieldsCard .field{height:60px !important}`: المحتوى 84px فبيطلع 24px فوق الصف
+     و24px تحت ويزاحم الصفوف اللي حواليه. الصف يطول على قدّه. */
+  #fieldsCard .field:has(#fBarcode),
+  .field:has(#fBarcode){
+    height:auto !important;min-height:0 !important;max-height:none !important;
+    align-items:center !important;padding-top:8px !important;padding-bottom:8px !important}
+}
+/* عنوان قسم مالوش زرار مساعدة («الدعم») كان 20px وإخواته 44px — نفس الارتفاع للكل */
+.setgroup > h3{min-height:44px;display:flex;align-items:center}
+/* آخر حقل يتحلّ فوق التاب بار لما التطبيق يعمل scrollIntoView للحقل */
+#scanForm{scroll-padding-bottom:calc(var(--tabH,62px) + 12px) !important}
+
+/* ===== v10.925 — شاشة الإرسال · صف التاريخ · شيت البحث ===== */
+/* (١) #main كان عليه padding-bottom 78px: شاشة الإرسال تنتهي 78px فوق التاب بار
+   والمحتوى (آخر عنصر 773) بيعدّي التاب (723). الشاشة تاخد المساحة كلها،
+   والمساحة السفلية تفضل جوّاها زي ما هي. */
+#main{padding-bottom:0 !important}
+/* (٢) صف التاريخ: الليبل والحقل كانوا فوق بعض = 104px حول حقل 44px،
+   والأيقونة ملزوقة في الأرقام. سطر واحد: الليبل أول والحقل ياخد الباقي. */
+@media (max-width:520px){
+  .datef{display:flex !important;flex-direction:row !important;align-items:center;gap:8px;min-height:0 !important;height:auto !important;padding:2px 0 !important}
+  .datef > span{flex:0 0 auto !important;min-height:0 !important;height:auto !important;white-space:nowrap}
+  .datef > input{flex:1 1 auto !important;min-width:0 !important;height:44px !important}
+}
+/* (٣) شيت البحث: الكارت كان بياخد الشاشة كلها، فالمحتوى (آخر عنصر 765) بينزل
+   تحت التاب بار (723). الكارت يقف فوق التاب. */
+#searchSheet{padding-bottom:calc(var(--tabH,62px) + 12px) !important}
+#searchSheet .detail-card{max-height:calc(100dvh - var(--tabH,62px) - 24px) !important}
