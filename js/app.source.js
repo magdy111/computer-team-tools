@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.956';
+  const APP_VERSION = 'v10.957';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -4432,7 +4432,11 @@
       /* v10.649 (بلاغ ٤:٢٤): اللون المحفوظ عربي ('أسود') والقايمة إنجليزي ('Black')،
          فالمقارنة الحرفية كانت بتفشل ومفيش شيبس بيبان عليه إنه المختار — المستخدم يدوس
          على نفس اللون وميحصلش حاجة. المقارنة بقت قانونية. */
-      return '<button type="button" class="' + (__on ? 'on' : '') + (hx ? ' cbtn' : '') + '"' + (st ? ' style="' + st + '"' : '') + ' data-col="' + esc(c) + '">' + esc(c) + '</button>';
+      /* v10.957 (قرار مجدي): شريحة اللون بتشيل عيّنة اللون + الاسم العربي في واجهة عربي.
+         اللي بيدوّر على لون مايقراش كلمة إنجليزي. */
+      const __lbl = (function () { try { return (I18N.lang === 'en') ? c : (colourAr(c) || c); } catch (e) { return c; } })();
+      const __sw = '<i class="csw"' + (hx ? ' style="background:' + hx + '"' : '') + ' aria-hidden="true"></i>';
+      return '<button type="button" class="' + (__on ? 'on' : '') + (hx ? ' cbtn' : '') + '"' + (st ? ' style="' + st + '"' : '') + ' data-col="' + esc(c) + '">' + __sw + '<span>' + esc(__lbl) + '</span></button>';
     }).join('');
     el.hidden = !list.length;
     const note = $('#colourNote');
