@@ -1,6 +1,6 @@
 {
  "schema": "devicelog.catalog.v1",
- "generated": "2026-12-27",
+ "generated": "2027-01-01",
  "coverage": "Phones announced 2025-2026, Egypt-relevant brands. Tablets and China-only variants excluded.",
  "fields": {
   "brand": "brand key used by the app",
@@ -17,15 +17,403 @@
   "code_source": "page the model code was read from when it is not the spec_source page",
   "note": "free-text remark about the row",
   "name_aliases": "other names the same device is sold or recorded under",
-  "code_conflicts": "top level: model codes that two or more catalogue rows could claim; each entry lists the rows and the page the code came from"
+  "code_conflicts": "top level: model codes that two or more catalogue rows could claim; each entry lists the rows and the page the code came from",
+  "code_sources": "model code -> the two independent pages that agree on it",
+  "device_type": "watch when the row is not a phone; absent means phone"
  },
  "caveats": [
   "storage/ram hold the single variant printed in the source listing (the top variant); other variants are added by the app when the user reads a different value.",
   "Apple rows: the source listing does not print 5G, all 2025-2026 iPhones are 5G so network is set to 5G.",
   "Nokia and Lava returned no 2025-2026 phones with readable storage/RAM, so they are absent rather than guessed."
  ],
- "count": 511,
+ "count": 513,
  "models": [
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 15",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2023",
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black",
+    "Blue",
+    "Green",
+    "Yellow",
+    "Pink"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أزرق",
+    "أخضر",
+    "أصفر",
+    "وردي"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "6GB"
+   ],
+   "model_codes": [
+    "A3090",
+    "A2846",
+    "A3089",
+    "A3092",
+    "iPhone15,4"
+   ],
+   "code": "A3090",
+   "spec_source": "https://support.apple.com/en-us/111831",
+   "official_source": "https://support.apple.com/en-us/111831"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 15 Plus",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [
+    "Plus"
+   ],
+   "announced": "Sep 2023",
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black",
+    "Blue",
+    "Green",
+    "Yellow",
+    "Pink"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أزرق",
+    "أخضر",
+    "أصفر",
+    "وردي"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "6GB"
+   ],
+   "model_codes": [
+    "A3094",
+    "A2847",
+    "A3093",
+    "A3096",
+    "iPhone15,5"
+   ],
+   "code": "A3094",
+   "spec_source": "https://support.apple.com/en-us/111830",
+   "official_source": "https://support.apple.com/en-us/111830"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 15 Pro",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Sep 2023",
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black Titanium",
+    "White Titanium",
+    "Blue Titanium",
+    "Natural Titanium"
+   ],
+   "colorsAr": [
+    "تيتانيوم أسود",
+    "تيتانيوم أبيض",
+    "تيتانيوم أزرق",
+    "تيتانيوم طبيعي"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "A2848",
+    "A3101",
+    "A3102",
+    "A3104",
+    "iPhone16,1"
+   ],
+   "code": "A2848",
+   "spec_source": "https://support.apple.com/en-us/111829",
+   "official_source": "https://support.apple.com/en-us/111829"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 15 Pro Max",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Sep 2023",
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black Titanium",
+    "White Titanium",
+    "Blue Titanium",
+    "Natural Titanium"
+   ],
+   "colorsAr": [
+    "تيتانيوم أسود",
+    "تيتانيوم أبيض",
+    "تيتانيوم أزرق",
+    "تيتانيوم طبيعي"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "A2849",
+    "A3105",
+    "A3106",
+    "A3108",
+    "iPhone16,2"
+   ],
+   "code": "A2849",
+   "spec_source": "https://support.apple.com/en-us/111828",
+   "official_source": "https://support.apple.com/en-us/111828"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 16",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Sep 2024",
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black",
+    "White",
+    "Pink",
+    "Teal",
+    "Ultramarine"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "وردي",
+    "أزرق مخضر",
+    "أزرق أولترامارين"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "A3287",
+    "A3081",
+    "A3286",
+    "A3288",
+    "iPhone17,3"
+   ],
+   "code": "A3287",
+   "spec_source": "https://www.apple.com/iphone-16/specs/",
+   "official_source": "https://www.apple.com/iphone-16/specs/"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 16 Plus",
+   "network": "5G",
+   "storage": [
+    "512"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Plus"
+   ],
+   "announced": "Sep 2024",
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black",
+    "White",
+    "Pink",
+    "Teal",
+    "Ultramarine"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "وردي",
+    "أزرق مخضر",
+    "أزرق أولترامارين"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "A3290",
+    "A3082",
+    "A3289",
+    "A3291",
+    "iPhone17,4"
+   ],
+   "code": "A3290",
+   "spec_source": "https://support.apple.com/en-us/121030",
+   "official_source": "https://support.apple.com/en-us/121030"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 16 Pro",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Sep 2024",
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black Titanium",
+    "White Titanium",
+    "Natural Titanium",
+    "Desert Titanium"
+   ],
+   "colorsAr": [
+    "تيتانيوم أسود",
+    "تيتانيوم أبيض",
+    "تيتانيوم طبيعي",
+    "تيتانيوم صحراوي"
+   ],
+   "storages": [
+    "128GB",
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "A3293",
+    "A3083",
+    "A3292",
+    "A3294",
+    "iPhone17,1"
+   ],
+   "code": "A3293",
+   "spec_source": "https://support.apple.com/en-us/121031",
+   "official_source": "https://support.apple.com/en-us/121031"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone 16 Pro Max",
+   "network": "5G",
+   "storage": [
+    "1024"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [
+    "Pro Max",
+    "Pro",
+    "Max"
+   ],
+   "announced": "Sep 2024",
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black Titanium",
+    "White Titanium",
+    "Natural Titanium",
+    "Desert Titanium"
+   ],
+   "colorsAr": [
+    "تيتانيوم أسود",
+    "تيتانيوم أبيض",
+    "تيتانيوم طبيعي",
+    "تيتانيوم صحراوي"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "A3296",
+    "A3084",
+    "A3295",
+    "A3297",
+    "iPhone17,2"
+   ],
+   "code": "A3296",
+   "spec_source": "https://support.apple.com/en-us/121032",
+   "official_source": "https://support.apple.com/en-us/121032"
+  },
   {
    "brand": "Apple",
    "sub_brand": "",
@@ -428,6 +816,50 @@
    "code": "A3720",
    "spec_source": "https://www.gsmarena.com/apple_iphone_duo_fold-13804.php",
    "official_source": "https://www.apple.com/iphone-duo/specs/"
+  },
+  {
+   "brand": "Apple",
+   "sub_brand": "",
+   "name": "iPhone SE (2nd gen)",
+   "network": "4G",
+   "storage": [
+    "64",
+    "128",
+    "256"
+   ],
+   "ram": [
+    "3"
+   ],
+   "variant_flags": [],
+   "announced": "Apr 2020",
+   "source": "https://www.gsmarena.com/apple-phones-48.php",
+   "colors": [
+    "Black",
+    "White",
+    "Red"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أبيض",
+    "أحمر"
+   ],
+   "storages": [
+    "64GB",
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "3GB"
+   ],
+   "model_codes": [
+    "A2296",
+    "A2275",
+    "A2298",
+    "iPhone12,8",
+    "MXD22AA/A"
+   ],
+   "code": "A2296",
+   "spec_source": "https://www.gsmarena.com/apple_iphone_se_(2020)-10170.php"
   },
   {
    "brand": "Google",
@@ -878,7 +1310,8 @@
    "rams": [
     "2GB"
    ],
-   "spec_source": "https://www.gsmarena.com/google_pixel_watch_4-14088.php"
+   "spec_source": "https://www.gsmarena.com/google_pixel_watch_4-14088.php",
+   "device_type": "watch"
   },
   {
    "brand": "Google",
@@ -6590,6 +7023,80 @@
    "spec_source": "https://www.gsmarena.com/nothing_phone_(4b)_5g-14781.php"
   },
   {
+   "brand": "Nothing",
+   "sub_brand": "",
+   "name": "Phone (4c)",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "Dec 2026",
+   "source": "https://in.nothing.tech/products/phone-4c",
+   "colors": [
+    "White",
+    "Black",
+    "Blue"
+   ],
+   "colorsAr": [
+    "أبيض",
+    "أسود",
+    "أزرق"
+   ],
+   "storages": [
+    "128GB"
+   ],
+   "rams": [
+    "4GB"
+   ],
+   "model_codes": [],
+   "code": "",
+   "spec_source": "https://in.nothing.tech/products/phone-4c"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "A6 5G",
+   "network": "",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "2026",
+   "source": "https://www.oppo.com/au/smartphones/series-a/a6-5g/specs/",
+   "colors": [
+    "Aurora Gold",
+    "Sapphire Black"
+   ],
+   "colorsAr": [
+    "ذهبي",
+    "أسود ياقوتي"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [
+    "CPH2831"
+   ],
+   "code": "CPH2831",
+   "spec_source": "https://www.oppo.com/au/smartphones/series-a/a6-5g/specs/",
+   "note": "device is the OPPO A6 5G (CPH2831); row name kept as-is, A6 5G carried as name_aliases",
+   "name_aliases": [
+    "OPPO CPH2831",
+    "CPH2831",
+    "OPPO A6 5G"
+   ]
+  },
+  {
    "brand": "OPPO",
    "sub_brand": "",
    "name": "A6c",
@@ -7929,6 +8436,42 @@
   {
    "brand": "OPPO",
    "sub_brand": "",
+   "name": "Reno17 F",
+   "network": "5G",
+   "storage": [
+    "128",
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Dec 2026",
+   "source": "https://www.oppo.com/en/smartphones/series-reno/reno17-f/specs/",
+   "colors": [
+    "Wonder Blue",
+    "Moonlight White",
+    "Cozy Brown"
+   ],
+   "colorsAr": [
+    "أزرق عجيب",
+    "أبيض ضوء القمر",
+    "بني دافئ"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "8GB"
+   ],
+   "model_codes": [],
+   "code": "",
+   "spec_source": "https://www.oppo.com/en/smartphones/series-reno/reno17-f/specs/"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
    "name": "Watch X3",
    "network": "4G",
    "storage": [
@@ -9097,7 +9640,8 @@
    "rams": [
     "2GB"
    ],
-   "spec_source": "https://www.gsmarena.com/oneplus_watch_3_43mm-13957.php"
+   "spec_source": "https://www.gsmarena.com/oneplus_watch_3_43mm-13957.php",
+   "device_type": "watch"
   },
   {
    "brand": "OnePlus",
@@ -9127,7 +9671,8 @@
    "rams": [
     "2GB"
    ],
-   "spec_source": "https://www.gsmarena.com/oneplus_watch_4-14622.php"
+   "spec_source": "https://www.gsmarena.com/oneplus_watch_4-14622.php",
+   "device_type": "watch"
   },
   {
    "brand": "Realme",
@@ -10083,7 +10628,17 @@
     "6GB",
     "8GB"
    ],
-   "spec_source": "https://www.gsmarena.com/realme_narzo_90x_5g-14346.php"
+   "spec_source": "https://www.gsmarena.com/realme_narzo_90x_5g-14346.php",
+   "model_codes": [
+    "RMX5264"
+   ],
+   "code": "RMX5264",
+   "code_sources": {
+    "RMX5264": [
+     "https://specdeviceinfo.com/devices/realme/rmx5264-124691/",
+     "https://whatismyphonemodel.com/model/RMX5264"
+    ]
+   }
   },
   {
    "brand": "Realme",
@@ -10455,7 +11010,17 @@
     "4GB",
     "6GB"
    ],
-   "spec_source": "https://www.gsmarena.com/realme_p4_lite-14490.php"
+   "spec_source": "https://www.gsmarena.com/realme_p4_lite-14490.php",
+   "model_codes": [
+    "RMX5378"
+   ],
+   "code": "RMX5378",
+   "code_sources": {
+    "RMX5378": [
+     "https://deviceatlas.com/device-data/devices/realme/rmx5378/9",
+     "https://m.media-amazon.com/images/I/B1Gd5mZXQLL.pdf"
+    ]
+   }
   },
   {
    "brand": "Realme",
@@ -10717,44 +11282,17 @@
     "4GB",
     "6GB"
    ],
-   "spec_source": "https://www.gsmarena.com/realme_p4x-14744.php"
-  },
-  {
-   "brand": "Samsung",
-   "sub_brand": "",
-   "name": "Galaxy A07",
-   "network": "5G",
-   "storage": [
-    "128"
-   ],
-   "ram": [
-    "6"
-   ],
-   "variant_flags": [],
-   "announced": "Jan 2026",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
-   "colors": [
-    "Black",
-    "Light Violet"
-   ],
-   "colorsAr": [
-    "أسود",
-    "بنفسجي فاتح"
-   ],
-   "storages": [
-    "64GB",
-    "128GB"
-   ],
-   "rams": [
-    "4GB",
-    "6GB"
-   ],
+   "spec_source": "https://www.gsmarena.com/realme_p4x-14744.php",
    "model_codes": [
-    "SM-A076B",
-    "SM-A076B/DS"
+    "RMX5367"
    ],
-   "code": "SM-A076B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a07_5g-14409.php"
+   "code": "RMX5367",
+   "code_sources": {
+    "RMX5367": [
+     "https://whatismyphonemodel.com/model/RMX5367",
+     "https://khwang9883.github.io/MobileModels/brands/realme_global_en.html"
+    ]
+   }
   },
   {
    "brand": "Samsung",
@@ -10800,6 +11338,46 @@
    ],
    "code": "SM-A075B",
    "spec_source": "https://www.gsmarena.com/samsung_galaxy_a07-14066.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A07 5G",
+   "network": "5G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [],
+   "announced": "Jan 2026",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Black",
+    "Light Violet"
+   ],
+   "colorsAr": [
+    "أسود",
+    "بنفسجي فاتح"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "SM-A076B",
+    "SM-A076B/DS"
+   ],
+   "code": "SM-A076B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a07_5g-14409.php",
+   "name_aliases": [
+    "Galaxy A07"
+   ]
   },
   {
    "brand": "Samsung",
@@ -10888,46 +11466,6 @@
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy A17",
-   "network": "5G",
-   "storage": [
-    "256"
-   ],
-   "ram": [
-    "8"
-   ],
-   "variant_flags": [],
-   "announced": "Aug 2025",
-   "source": "https://www.gsmarena.com/samsung-phones-9.php",
-   "colors": [
-    "Black",
-    "Gray",
-    "Blue"
-   ],
-   "colorsAr": [
-    "أسود",
-    "رمادي",
-    "أزرق"
-   ],
-   "storages": [
-    "128GB",
-    "256GB"
-   ],
-   "rams": [
-    "4GB",
-    "6GB",
-    "8GB"
-   ],
-   "model_codes": [
-    "SM-A176B",
-    "SM-A176B/DS"
-   ],
-   "code": "SM-A176B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a17_5g-14041.php"
-  },
-  {
-   "brand": "Samsung",
-   "sub_brand": "",
    "name": "Galaxy A17 4G",
    "network": "4G",
    "storage": [
@@ -10967,6 +11505,49 @@
    ],
    "code": "SM-A175F",
    "spec_source": "https://www.gsmarena.com/samsung_galaxy_a17-14157.php"
+  },
+  {
+   "brand": "Samsung",
+   "sub_brand": "",
+   "name": "Galaxy A17 5G",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "8"
+   ],
+   "variant_flags": [],
+   "announced": "Aug 2025",
+   "source": "https://www.gsmarena.com/samsung-phones-9.php",
+   "colors": [
+    "Black",
+    "Gray",
+    "Blue"
+   ],
+   "colorsAr": [
+    "أسود",
+    "رمادي",
+    "أزرق"
+   ],
+   "storages": [
+    "128GB",
+    "256GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB",
+    "8GB"
+   ],
+   "model_codes": [
+    "SM-A176B",
+    "SM-A176B/DS"
+   ],
+   "code": "SM-A176B",
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a17_5g-14041.php",
+   "name_aliases": [
+    "Galaxy A17"
+   ]
   },
   {
    "brand": "Samsung",
@@ -11017,7 +11598,7 @@
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy A27",
+   "name": "Galaxy A27 5G",
    "network": "5G",
    "storage": [
     "256"
@@ -11060,12 +11641,15 @@
     "SM-A276W"
    ],
    "code": "SM-A276E",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a27_5g-14606.php"
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a27_5g-14606.php",
+   "name_aliases": [
+    "Galaxy A27"
+   ]
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy A37",
+   "name": "Galaxy A37 5G",
    "network": "5G",
    "storage": [
     "256"
@@ -11108,12 +11692,15 @@
     "SM-A3760"
    ],
    "code": "SM-A376E",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a37_5g-14378.php"
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_a37_5g-14378.php",
+   "name_aliases": [
+    "Galaxy A37"
+   ]
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy A57",
+   "name": "Galaxy A57 5G",
    "network": "5G",
    "storage": [
     "512"
@@ -11164,7 +11751,10 @@
     "Awesome Icy Blue": "Icyblue",
     "Awesome Lilac": "Lilac"
    },
-   "color_source": "https://www.samsung.com/us/smartphones/galaxy-a57-5g/"
+   "color_source": "https://www.samsung.com/us/smartphones/galaxy-a57-5g/",
+   "name_aliases": [
+    "Galaxy A57"
+   ]
   },
   {
    "brand": "Samsung",
@@ -11230,12 +11820,15 @@
     "SM-E085F/DS"
    ],
    "code": "SM-E085F",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f08-14988.php"
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f08-14988.php",
+   "name_aliases": [
+    "Galaxy F08 LTE"
+   ]
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy F17",
+   "name": "Galaxy F17 5G",
    "network": "5G",
    "storage": [
     "128"
@@ -11267,12 +11860,15 @@
     "SM-E176B/DS"
    ],
    "code": "SM-E176B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f17_5g-14107.php"
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f17_5g-14107.php",
+   "name_aliases": [
+    "Galaxy F17"
+   ]
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy F36",
+   "name": "Galaxy F36 5G",
    "network": "5G",
    "storage": [
     "256"
@@ -11306,12 +11902,15 @@
     "SM-E366B/DS"
    ],
    "code": "SM-E366B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f36_5g-14009.php"
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f36_5g-14009.php",
+   "name_aliases": [
+    "Galaxy F36"
+   ]
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy F56",
+   "name": "Galaxy F56 5G",
    "network": "5G",
    "storage": [
     "256"
@@ -11342,12 +11941,15 @@
     "SM-E566B/DS"
    ],
    "code": "SM-E566B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f56_5g-13855.php"
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f56_5g-13855.php",
+   "name_aliases": [
+    "Galaxy F56"
+   ]
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy F70",
+   "name": "Galaxy F70 5G",
    "network": "5G",
    "storage": [
     "128"
@@ -11379,12 +11981,15 @@
     "SM-E176E/DS"
    ],
    "code": "SM-E176E",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f70_5g-15014.php"
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f70_5g-15014.php",
+   "name_aliases": [
+    "Galaxy F70"
+   ]
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy F70 Pro",
+   "name": "Galaxy F70 Pro 5G",
    "network": "5G",
    "storage": [
     "256"
@@ -11418,12 +12023,15 @@
     "SM-E476B/DS"
    ],
    "code": "SM-E476B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f70_pro_5g-14856.php"
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f70_pro_5g-14856.php",
+   "name_aliases": [
+    "Galaxy F70 Pro"
+   ]
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy F70e",
+   "name": "Galaxy F70e 5G",
    "network": "5G",
    "storage": [
     "128"
@@ -11454,7 +12062,10 @@
     "SM-E076B/DS"
    ],
    "code": "SM-E076B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f70e_5g-14459.php"
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_f70e_5g-14459.php",
+   "name_aliases": [
+    "Galaxy F70e"
+   ]
   },
   {
    "brand": "Samsung",
@@ -11520,12 +12131,15 @@
     "SM-M085F/DS"
    ],
    "code": "SM-M085F",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m08-14987.php"
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m08-14987.php",
+   "name_aliases": [
+    "Galaxy M08 LTE"
+   ]
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy M17",
+   "name": "Galaxy M17 5G",
    "network": "5G",
    "storage": [
     "128"
@@ -11558,12 +12172,15 @@
     "SM-M176B"
    ],
    "code": "M-M176B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m17_5g-14221.php"
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m17_5g-14221.php",
+   "name_aliases": [
+    "Galaxy M17"
+   ]
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy M17e",
+   "name": "Galaxy M17e 5G",
    "network": "5G",
    "storage": [
     "128"
@@ -11594,12 +12211,15 @@
     "SM-M076B/DS"
    ],
    "code": "SM-M076B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m17e_5g-14534.php"
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m17e_5g-14534.php",
+   "name_aliases": [
+    "Galaxy M17e"
+   ]
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy M36",
+   "name": "Galaxy M36 5G",
    "network": "5G",
    "storage": [
     "256"
@@ -11633,12 +12253,15 @@
     "SM-M366B/DS"
    ],
    "code": "SM-M366B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m36_5g-13967.php"
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m36_5g-13967.php",
+   "name_aliases": [
+    "Galaxy M36"
+   ]
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy M47",
+   "name": "Galaxy M47 5G",
    "network": "5G",
    "storage": [
     "256"
@@ -11670,12 +12293,15 @@
     "SM-M476B"
    ],
    "code": "SM-M476B/DS",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m47_5g-14749.php"
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m47_5g-14749.php",
+   "name_aliases": [
+    "Galaxy M47"
+   ]
   },
   {
    "brand": "Samsung",
    "sub_brand": "",
-   "name": "Galaxy M56",
+   "name": "Galaxy M56 5G",
    "network": "5G",
    "storage": [
     "256"
@@ -11706,7 +12332,10 @@
     "SM-M566B/DS"
    ],
    "code": "SM-M566B",
-   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m56_5g-13801.php"
+   "spec_source": "https://www.gsmarena.com/samsung_galaxy_m56_5g-13801.php",
+   "name_aliases": [
+    "Galaxy M56"
+   ]
   },
   {
    "brand": "Samsung",
@@ -14119,7 +14748,10 @@
     "M261DB"
    ],
    "code": "M261DB",
-   "spec_source": "https://www.gsmarena.com/xiaomi_18_5g-15118.php"
+   "spec_source": "https://www.gsmarena.com/xiaomi_18_5g-15118.php",
+   "name_aliases": [
+    "Xiaomi 18"
+   ]
   },
   {
    "brand": "Xiaomi",
@@ -14363,7 +14995,17 @@
    "rams": [
     "3GB"
    ],
-   "spec_source": "https://www.gsmarena.com/xiaomi_poco_c81x-14627.php"
+   "spec_source": "https://www.gsmarena.com/xiaomi_poco_c81x-14627.php",
+   "model_codes": [
+    "26020PCB4I"
+   ],
+   "code": "26020PCB4I",
+   "code_sources": {
+    "26020PCB4I": [
+     "https://devicebeast.com/devices/xiaomi-poco-c81x-4g-standard",
+     "https://whatismyphonemodel.com/model/26020PCB4I"
+    ]
+   }
   },
   {
    "brand": "Xiaomi",
@@ -14791,6 +15433,51 @@
   {
    "brand": "Xiaomi",
    "sub_brand": "Redmi",
+   "name": "Redmi A7 Pro",
+   "network": "4G",
+   "storage": [
+    "128"
+   ],
+   "ram": [
+    "4"
+   ],
+   "variant_flags": [],
+   "announced": "2026",
+   "source": "",
+   "colors": [
+    "Black",
+    "Mist Blue",
+    "Palm Green",
+    "Sunset Orange"
+   ],
+   "colorsAr": [
+    "أسود",
+    "أزرق ضبابي",
+    "أخضر نخيلي",
+    "برتقالي غروب"
+   ],
+   "storages": [
+    "64GB",
+    "128GB"
+   ],
+   "rams": [
+    "4GB",
+    "6GB"
+   ],
+   "model_codes": [
+    "25128RN17Y",
+    "25128RN17A",
+    "25128RN17L"
+   ],
+   "code": "25128RN17A",
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_a7_pro-14463.php",
+   "color_aliases": {
+    "Green": "Palm Green"
+   }
+  },
+  {
+   "brand": "Xiaomi",
+   "sub_brand": "Redmi",
    "name": "Redmi K100",
    "network": "5G",
    "storage": [
@@ -15023,7 +15710,17 @@
     "6GB",
     "8GB"
    ],
-   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_m100_5g-14882.php"
+   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_m100_5g-14882.php",
+   "model_codes": [
+    "26062RN92C"
+   ],
+   "code": "26062RN92C",
+   "code_sources": {
+    "26062RN92C": [
+     "https://whatismyphonemodel.com/model/26062RN92C",
+     "https://khwang9883.github.io/MobileModels/brands/xiaomi_en.html"
+    ]
+   }
   },
   {
    "brand": "Xiaomi",
@@ -15743,7 +16440,17 @@
    "rams": [
     "4GB"
    ],
-   "spec_source": "https://www.gsmarena.com/zte_nubia_a57-14910.php"
+   "spec_source": "https://www.gsmarena.com/zte_nubia_a57-14910.php",
+   "model_codes": [
+    "Z2581"
+   ],
+   "code": "Z2581",
+   "code_sources": {
+    "Z2581": [
+     "https://gadgetsoman.com/products/zte-a57-4gb-128gb-cyber-silver-z2581",
+     "https://khwang9883.github.io/MobileModels/brands/nubia_global_en.html"
+    ]
+   }
   },
   {
    "brand": "ZTE",
@@ -17102,7 +17809,17 @@
     "3GB",
     "4GB"
    ],
-   "spec_source": "https://www.gsmarena.com/itel_a300c-14956.php"
+   "spec_source": "https://www.gsmarena.com/itel_a300c-14956.php",
+   "model_codes": [
+    "A6612L"
+   ],
+   "code": "A6612L",
+   "code_sources": {
+    "A6612L": [
+     "https://devcheck.app/devices/itel/itel-a6612l",
+     "https://deviceatlas.com/device-data/devices/itel/a6612l/9772"
+    ]
+   }
   },
   {
    "brand": "itel",
@@ -17246,7 +17963,17 @@
     "4GB",
     "6GB"
    ],
-   "spec_source": "https://www.gsmarena.com/itel_a95_5g-14210.php"
+   "spec_source": "https://www.gsmarena.com/itel_a95_5g-14210.php",
+   "model_codes": [
+    "A671N"
+   ],
+   "code": "A671N",
+   "code_sources": {
+    "A671N": [
+     "https://www.devicespecifications.com/en/model/816563d0",
+     "https://umiyamobile.com/product/itel-a671na95-5g-6-128gb/"
+    ]
+   }
   },
   {
    "brand": "itel",
@@ -17359,7 +18086,17 @@
     "4GB",
     "6GB"
    ],
-   "spec_source": "https://www.gsmarena.com/itel_city_200s-14815.php"
+   "spec_source": "https://www.gsmarena.com/itel_city_200s-14815.php",
+   "model_codes": [
+    "C681LN"
+   ],
+   "code": "C681LN",
+   "code_sources": {
+    "C681LN": [
+     "https://www.gsmchoice.com/en/catalogue/itel/city-200s/",
+     "https://www.specgist.com/smartphones/itel-city-200s/"
+    ]
+   }
   },
   {
    "brand": "itel",
@@ -19376,519 +20113,6 @@
    ],
    "code": "V2559UA",
    "spec_source": "https://www.gsmarena.com/vivo_iqoo_z11i_5g-14771.php"
-  },
-  {
-   "brand": "Apple",
-   "sub_brand": "",
-   "name": "iPhone 15",
-   "network": "5G",
-   "storage": [
-    "512"
-   ],
-   "ram": [
-    "6"
-   ],
-   "variant_flags": [],
-   "announced": "Sep 2023",
-   "source": "https://www.gsmarena.com/apple-phones-48.php",
-   "colors": [
-    "Black",
-    "Blue",
-    "Green",
-    "Yellow",
-    "Pink"
-   ],
-   "colorsAr": [
-    "أسود",
-    "أزرق",
-    "أخضر",
-    "أصفر",
-    "وردي"
-   ],
-   "storages": [
-    "128GB",
-    "256GB",
-    "512GB"
-   ],
-   "rams": [
-    "6GB"
-   ],
-   "model_codes": [
-    "A3090",
-    "A2846",
-    "A3089",
-    "A3092",
-    "iPhone15,4"
-   ],
-   "code": "A3090",
-   "spec_source": "https://support.apple.com/en-us/111831",
-   "official_source": "https://support.apple.com/en-us/111831"
-  },
-  {
-   "brand": "Apple",
-   "sub_brand": "",
-   "name": "iPhone 15 Plus",
-   "network": "5G",
-   "storage": [
-    "512"
-   ],
-   "ram": [
-    "6"
-   ],
-   "variant_flags": [
-    "Plus"
-   ],
-   "announced": "Sep 2023",
-   "source": "https://www.gsmarena.com/apple-phones-48.php",
-   "colors": [
-    "Black",
-    "Blue",
-    "Green",
-    "Yellow",
-    "Pink"
-   ],
-   "colorsAr": [
-    "أسود",
-    "أزرق",
-    "أخضر",
-    "أصفر",
-    "وردي"
-   ],
-   "storages": [
-    "128GB",
-    "256GB",
-    "512GB"
-   ],
-   "rams": [
-    "6GB"
-   ],
-   "model_codes": [
-    "A3094",
-    "A2847",
-    "A3093",
-    "A3096",
-    "iPhone15,5"
-   ],
-   "code": "A3094",
-   "spec_source": "https://support.apple.com/en-us/111830",
-   "official_source": "https://support.apple.com/en-us/111830"
-  },
-  {
-   "brand": "Apple",
-   "sub_brand": "",
-   "name": "iPhone 15 Pro",
-   "network": "5G",
-   "storage": [
-    "1024"
-   ],
-   "ram": [
-    "8"
-   ],
-   "variant_flags": [
-    "Pro"
-   ],
-   "announced": "Sep 2023",
-   "source": "https://www.gsmarena.com/apple-phones-48.php",
-   "colors": [
-    "Black Titanium",
-    "White Titanium",
-    "Blue Titanium",
-    "Natural Titanium"
-   ],
-   "colorsAr": [
-    "تيتانيوم أسود",
-    "تيتانيوم أبيض",
-    "تيتانيوم أزرق",
-    "تيتانيوم طبيعي"
-   ],
-   "storages": [
-    "128GB",
-    "256GB",
-    "512GB",
-    "1TB"
-   ],
-   "rams": [
-    "8GB"
-   ],
-   "model_codes": [
-    "A2848",
-    "A3101",
-    "A3102",
-    "A3104",
-    "iPhone16,1"
-   ],
-   "code": "A2848",
-   "spec_source": "https://support.apple.com/en-us/111829",
-   "official_source": "https://support.apple.com/en-us/111829"
-  },
-  {
-   "brand": "Apple",
-   "sub_brand": "",
-   "name": "iPhone 15 Pro Max",
-   "network": "5G",
-   "storage": [
-    "1024"
-   ],
-   "ram": [
-    "8"
-   ],
-   "variant_flags": [
-    "Pro Max",
-    "Pro",
-    "Max"
-   ],
-   "announced": "Sep 2023",
-   "source": "https://www.gsmarena.com/apple-phones-48.php",
-   "colors": [
-    "Black Titanium",
-    "White Titanium",
-    "Blue Titanium",
-    "Natural Titanium"
-   ],
-   "colorsAr": [
-    "تيتانيوم أسود",
-    "تيتانيوم أبيض",
-    "تيتانيوم أزرق",
-    "تيتانيوم طبيعي"
-   ],
-   "storages": [
-    "256GB",
-    "512GB",
-    "1TB"
-   ],
-   "rams": [
-    "8GB"
-   ],
-   "model_codes": [
-    "A2849",
-    "A3105",
-    "A3106",
-    "A3108",
-    "iPhone16,2"
-   ],
-   "code": "A2849",
-   "spec_source": "https://support.apple.com/en-us/111828",
-   "official_source": "https://support.apple.com/en-us/111828"
-  },
-  {
-   "brand": "Apple",
-   "sub_brand": "",
-   "name": "iPhone 16",
-   "network": "5G",
-   "storage": [
-    "512"
-   ],
-   "ram": [
-    "8"
-   ],
-   "variant_flags": [],
-   "announced": "Sep 2024",
-   "source": "https://www.gsmarena.com/apple-phones-48.php",
-   "colors": [
-    "Black",
-    "White",
-    "Pink",
-    "Teal",
-    "Ultramarine"
-   ],
-   "colorsAr": [
-    "أسود",
-    "أبيض",
-    "وردي",
-    "أزرق مخضر",
-    "أزرق أولترامارين"
-   ],
-   "storages": [
-    "128GB",
-    "256GB",
-    "512GB"
-   ],
-   "rams": [
-    "8GB"
-   ],
-   "model_codes": [
-    "A3287",
-    "A3081",
-    "A3286",
-    "A3288",
-    "iPhone17,3"
-   ],
-   "code": "A3287",
-   "spec_source": "https://www.apple.com/iphone-16/specs/",
-   "official_source": "https://www.apple.com/iphone-16/specs/"
-  },
-  {
-   "brand": "Apple",
-   "sub_brand": "",
-   "name": "iPhone 16 Plus",
-   "network": "5G",
-   "storage": [
-    "512"
-   ],
-   "ram": [
-    "8"
-   ],
-   "variant_flags": [
-    "Plus"
-   ],
-   "announced": "Sep 2024",
-   "source": "https://www.gsmarena.com/apple-phones-48.php",
-   "colors": [
-    "Black",
-    "White",
-    "Pink",
-    "Teal",
-    "Ultramarine"
-   ],
-   "colorsAr": [
-    "أسود",
-    "أبيض",
-    "وردي",
-    "أزرق مخضر",
-    "أزرق أولترامارين"
-   ],
-   "storages": [
-    "128GB",
-    "256GB",
-    "512GB"
-   ],
-   "rams": [
-    "8GB"
-   ],
-   "model_codes": [
-    "A3290",
-    "A3082",
-    "A3289",
-    "A3291",
-    "iPhone17,4"
-   ],
-   "code": "A3290",
-   "spec_source": "https://support.apple.com/en-us/121030",
-   "official_source": "https://support.apple.com/en-us/121030"
-  },
-  {
-   "brand": "Apple",
-   "sub_brand": "",
-   "name": "iPhone 16 Pro",
-   "network": "5G",
-   "storage": [
-    "1024"
-   ],
-   "ram": [
-    "8"
-   ],
-   "variant_flags": [
-    "Pro"
-   ],
-   "announced": "Sep 2024",
-   "source": "https://www.gsmarena.com/apple-phones-48.php",
-   "colors": [
-    "Black Titanium",
-    "White Titanium",
-    "Natural Titanium",
-    "Desert Titanium"
-   ],
-   "colorsAr": [
-    "تيتانيوم أسود",
-    "تيتانيوم أبيض",
-    "تيتانيوم طبيعي",
-    "تيتانيوم صحراوي"
-   ],
-   "storages": [
-    "128GB",
-    "256GB",
-    "512GB",
-    "1TB"
-   ],
-   "rams": [
-    "8GB"
-   ],
-   "model_codes": [
-    "A3293",
-    "A3083",
-    "A3292",
-    "A3294",
-    "iPhone17,1"
-   ],
-   "code": "A3293",
-   "spec_source": "https://support.apple.com/en-us/121031",
-   "official_source": "https://support.apple.com/en-us/121031"
-  },
-  {
-   "brand": "Apple",
-   "sub_brand": "",
-   "name": "iPhone 16 Pro Max",
-   "network": "5G",
-   "storage": [
-    "1024"
-   ],
-   "ram": [
-    "8"
-   ],
-   "variant_flags": [
-    "Pro Max",
-    "Pro",
-    "Max"
-   ],
-   "announced": "Sep 2024",
-   "source": "https://www.gsmarena.com/apple-phones-48.php",
-   "colors": [
-    "Black Titanium",
-    "White Titanium",
-    "Natural Titanium",
-    "Desert Titanium"
-   ],
-   "colorsAr": [
-    "تيتانيوم أسود",
-    "تيتانيوم أبيض",
-    "تيتانيوم طبيعي",
-    "تيتانيوم صحراوي"
-   ],
-   "storages": [
-    "256GB",
-    "512GB",
-    "1TB"
-   ],
-   "rams": [
-    "8GB"
-   ],
-   "model_codes": [
-    "A3296",
-    "A3084",
-    "A3295",
-    "A3297",
-    "iPhone17,2"
-   ],
-   "code": "A3296",
-   "spec_source": "https://support.apple.com/en-us/121032",
-   "official_source": "https://support.apple.com/en-us/121032"
-  },
-  {
-   "brand": "Xiaomi",
-   "sub_brand": "Redmi",
-   "name": "Redmi A7 Pro",
-   "network": "4G",
-   "storage": [
-    "128"
-   ],
-   "ram": [
-    "4"
-   ],
-   "variant_flags": [],
-   "announced": "2026",
-   "source": "",
-   "colors": [
-    "Black",
-    "Mist Blue",
-    "Palm Green",
-    "Sunset Orange"
-   ],
-   "colorsAr": [
-    "أسود",
-    "أزرق ضبابي",
-    "أخضر نخيلي",
-    "برتقالي غروب"
-   ],
-   "storages": [
-    "64GB",
-    "128GB"
-   ],
-   "rams": [
-    "4GB",
-    "6GB"
-   ],
-   "model_codes": [
-    "25128RN17Y",
-    "25128RN17A",
-    "25128RN17L"
-   ],
-   "code": "25128RN17A",
-   "spec_source": "https://www.gsmarena.com/xiaomi_redmi_a7_pro-14463.php",
-   "color_aliases": {
-    "Green": "Palm Green"
-   }
-  },
-  {
-   "brand": "OPPO",
-   "sub_brand": "",
-   "name": "OPPO CPH2831",
-   "network": "",
-   "storage": [
-    "256"
-   ],
-   "ram": [
-    "8"
-   ],
-   "variant_flags": [],
-   "announced": "2026",
-   "source": "https://www.oppo.com/au/smartphones/series-a/a6-5g/specs/",
-   "colors": [
-    "Aurora Gold",
-    "Sapphire Black"
-   ],
-   "colorsAr": [
-    "ذهبي",
-    "أسود ياقوتي"
-   ],
-   "storages": [
-    "256GB"
-   ],
-   "rams": [
-    "8GB"
-   ],
-   "model_codes": [
-    "CPH2831"
-   ],
-   "code": "CPH2831",
-   "spec_source": "https://www.oppo.com/au/smartphones/series-a/a6-5g/specs/",
-   "note": "device is the OPPO A6 5G (CPH2831); row name kept as-is, A6 5G carried as name_aliases",
-   "name_aliases": [
-    "A6 5G"
-   ]
-  },
-  {
-   "brand": "Apple",
-   "sub_brand": "",
-   "name": "iPhone SE (2nd gen)",
-   "network": "4G",
-   "storage": [
-    "64",
-    "128",
-    "256"
-   ],
-   "ram": [
-    "3"
-   ],
-   "variant_flags": [],
-   "announced": "Apr 2020",
-   "source": "https://www.gsmarena.com/apple-phones-48.php",
-   "colors": [
-    "Black",
-    "White",
-    "Red"
-   ],
-   "colorsAr": [
-    "أسود",
-    "أبيض",
-    "أحمر"
-   ],
-   "storages": [
-    "64GB",
-    "128GB",
-    "256GB"
-   ],
-   "rams": [
-    "3GB"
-   ],
-   "model_codes": [
-    "A2296",
-    "A2275",
-    "A2298",
-    "iPhone12,8",
-    "MXD22AA/A"
-   ],
-   "code": "A2296",
-   "spec_source": "https://www.gsmarena.com/apple_iphone_se_(2020)-10170.php"
   }
  ],
  "code_conflicts": [
@@ -19925,6 +20149,132 @@
     "https://www.mi.com/prod/redmi-k90-max/specs"
    ],
    "note": "mi.com spec page for Redmi K90 Max prints 2604FRK1EC as the network-licence model; the code is already on Redmi K90 Ultra. Not added to K90 Max."
+  },
+  {
+   "code": "A6611L",
+   "rows": [
+    {
+     "brand": "itel",
+     "name": "A100Cs"
+    },
+    {
+     "brand": "itel",
+     "name": "Zeno 100 Pro"
+    }
+   ],
+   "sources": [
+    "https://www.noon.com/saudi-en/a100cs-lake-green-3-5gb-ram-64-gb-4g-mid",
+    "https://www.flipkart.com/itel-zeno-100-pro-comet-orange-64-gb/p/itm224"
+   ],
+   "note": "one itel model number printed on two different models; neither row gets the code until they can be told apart"
+  },
+  {
+   "code": "A6610L",
+   "rows": [
+    {
+     "brand": "itel",
+     "name": "A90 Limited"
+    },
+    {
+     "brand": "itel",
+     "name": "Zeno 20 Max"
+    }
+   ],
+   "sources": [
+    "https://www.smartprix.com/mobiles/itel-a90-limited-ppd1i6ucgzvb",
+    "https://www.gsmchoice.com/en/catalogue/itel/zeno-20-max/"
+   ],
+   "note": "same model number claimed by two itel models"
+  },
+  {
+   "code": "A675L",
+   "rows": [
+    {
+     "brand": "itel",
+     "name": "Zeno 200"
+    },
+    {
+     "brand": "itel",
+     "name": "A200"
+    }
+   ],
+   "sources": [
+    "https://www.pricebefore.com/itel-zeno-200-4g-meteor-titanium",
+    "https://digitalzone.qa/products/itel-a200-a675l-4g-3gb-128gb"
+   ],
+   "note": "A675L read as Zeno 200 on one retail listing and as itel A200 on another; not added"
+  },
+  {
+   "code": "Z2474",
+   "rows": [
+    {
+     "brand": "ZTE",
+     "name": "nubia A76 4G"
+    },
+    {
+     "brand": "ZTE",
+     "name": "Blade A76"
+    }
+   ],
+   "sources": [
+    "https://www.epey.com/akilli-telefonlar/zte-nubia-a76-4g.html",
+    "https://www.gsmchoice.com/en/catalogue/zte/blade-a76/"
+   ],
+   "note": "Z2474 appears as both nubia A76 and Blade A76; not added"
+  },
+  {
+   "code": "RMX5261",
+   "rows": [
+    {
+     "brand": "Realme",
+     "name": "P4 Lite"
+    },
+    {
+     "brand": "Realme",
+     "name": "Narzo 100 Lite"
+    }
+   ],
+   "sources": [
+    "https://www.rrmobiles.in/phones/realme-rmx5261-narzo-100-lite-5g",
+    "https://droidgsm.com/rmx5261-realme-narzo-100-lite-5g-firmware"
+   ],
+   "note": "RMX5261 is already on the catalogue row Realme P4 Lite and two pages read it as Narzo 100 Lite 5G; not added"
+  },
+  {
+   "code": "KM5",
+   "rows": [
+    {
+     "brand": "Tecno",
+     "name": "Spark 40 4G"
+    },
+    {
+     "brand": "Tecno",
+     "name": "Spark 40"
+    }
+   ],
+   "sources": [
+    "https://www.chooseyourmobile.com/tecno-spark-40-4g-lte/",
+    "https://www.deviceinfo.app/devices/tecno/spark-40/"
+   ],
+   "note": "KM5 already sits on Spark 40 4G; the 5G row is left empty rather than given the 4G code"
+  },
+  {
+   "code": "Z2582",
+   "rows": [
+    {
+     "brand": "ZTE",
+     "name": "nubia A77 4G"
+    },
+    {
+     "brand": "ZTE",
+     "name": "nubia A77"
+    }
+   ],
+   "sources": [
+    "https://www.gsmchoice.com/en/catalogue/nubia/a77-4g/",
+    "https://deviceatlas.com/device-data/devices/nubia/z2582/9829"
+   ],
+   "note": "Z2582 is on the 4G row; the 5G row stays empty until its own code is sourced"
   }
  ]
 }
