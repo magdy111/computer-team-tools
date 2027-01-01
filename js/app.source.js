@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.919';
+  const APP_VERSION = 'v10.920';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -263,6 +263,15 @@
           unsure: Object.keys(state.unsure).join(','), n_unsure: Object.keys(state.unsure).length,
           filled: Object.keys(d).filter((k) => String(d[k] || '').trim()).length });
       } catch (e) {}
+      /* v10.920 (بلاغ الرقابة: الشيت بيفضل مفتوح بعد قراية حقيقية و`crop_autoclose`
+         مش بيظهر في اللوج خالص): الإغلاق كان موجود في مسارين (early / whole) بس —
+         ومسار القراية الفعلي بينتهي هنا. فالشيت يقفل من هنا، ومن غير أي شرط على
+         الـIMEI: القراية خلصت ⇒ الشيت يقفل والقيم تفضل. حجب الـIMEI (no_label_evidence)
+         بيفضل زي ما هو على الخانة، مش على الشيت. */
+      try {
+        const __nF = Object.keys(d).filter((k) => String(d[k] || '').trim()).length;
+        if (__nF > 0) { try { dlog('crop_autoclose', { got: __nF, path: String(path || 'finalize') }); } catch (e2) {} closeCrop(); }
+      } catch (e) { try { dlog('crop_autoclose_err', { path: 'finalize', m: String((e && e.message) || e) }); } catch (e2) {} }
     } catch (e) { try { dlog('read_final_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
   }
   function unsureReason(k) {
