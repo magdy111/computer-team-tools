@@ -4452,3 +4452,20 @@ body:has(#screen-scan[hidden]) #progBadge{display:none !important}
   align-items:center !important;scrollbar-width:none}
 #recScopeBar::-webkit-scrollbar{height:0;display:none}
 #recScopeBar > *{flex:0 0 auto !important}
+
+/* ===== v10.934 — صف القايمة صف، مش كارت ===== */
+/* الصف كان ١٧٠px: اسم + وقت + شرائح + خانتين IMEI + فوتر. القايمة وظيفتها
+   تختار منها سجل وتفتحه، والحقول مكانها شيت التفاصيل (موجود وشغال).
+   الصف بقى ~٨٨px: الاسم، الوقت، سطر شرائح الحالة. */
+@media (max-width:520px){
+  #listBody .dev{padding:9px 12px !important;margin-bottom:6px !important;min-height:0 !important}
+  #listBody .dev .dev-imeis{display:none !important}
+  #listBody .dev .dev-name{font-size:15px !important;line-height:1.25 !important}
+  #listBody .dev .dev-time{font-size:10.5px !important}
+  #listBody .dev .dev-pills{margin-top:5px !important;gap:5px !important;flex-wrap:nowrap !important;
+    overflow:hidden !important;max-height:20px !important;align-items:center !important}
+  #listBody .dev .dev-pills .pill{font-size:10px !important;padding:2px 6px !important;
+    white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;max-width:60% !important}
+  #listBody .dev .dev-foot{margin-top:4px !important;font-size:10px !important}
+  #listBody .dev .dev-foot > *{max-width:50% !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
+}
