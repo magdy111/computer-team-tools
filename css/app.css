@@ -4362,3 +4362,18 @@ body:has(#screen-scan[hidden]) #progBadge{display:none !important}
   content:"مفيش قراية لسه — صوّر الجهاز أو اختار صورة الأول";
   display:block;width:100%;text-align:center;font-size:12px;color:var(--muted,#8b98a5);
   padding:0 12px 4px}
+
+/* ===== v10.922 — مراجعة الكود + صف الباركود + عنوان «الدعم» ===== */
+@media (max-width:430px){
+  /* صف الباركود بيلف سطرين (ليبل فوق وحقل تحت) وكان مسقوف على 60px من قاعدة
+     `#fieldsCard .field{height:60px !important}`: المحتوى 84px فبيطلع 24px فوق الصف
+     و24px تحت ويزاحم الصفوف اللي حواليه. الصف يطول على قدّه. */
+  #fieldsCard .field:has(#fBarcode),
+  .field:has(#fBarcode){
+    height:auto !important;min-height:0 !important;max-height:none !important;
+    align-items:center !important;padding-top:8px !important;padding-bottom:8px !important}
+}
+/* عنوان قسم مالوش زرار مساعدة («الدعم») كان 20px وإخواته 44px — نفس الارتفاع للكل */
+.setgroup > h3{min-height:44px;display:flex;align-items:center}
+/* آخر حقل يتحلّ فوق التاب بار لما التطبيق يعمل scrollIntoView للحقل */
+#scanForm{scroll-padding-bottom:calc(var(--tabH,62px) + 12px) !important}

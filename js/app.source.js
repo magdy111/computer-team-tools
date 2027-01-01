@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.922';
+  const APP_VERSION = 'v10.923';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -7970,8 +7970,9 @@
     const ps = ps0;
     /* المرشح: بريفيو سجل **مرفوع ومتزامن**، ومش ليه قصّة في الطابور */
     const cands = (state.devices || [])
-      /* v10.922 (مراجعة الكود): `inQueue` مش موجود — الاسم `inQ`. كان بيرمي
-         ReferenceError في الحالة اللي الدالة اتحطت عشانها (التخزين فوق الحد). */
+      /* v10.922 (مراجعة الكود): الاسم اللي كان مكتوب هنا مش معرّف في الدالة — الصح
+         inQ. كان بيرمي ReferenceError في الحالة اللي الدالة اتحطت عشانها (التخزين
+         فوق الحد). */
       .filter((d) => d && d.thumb && d.dirty !== true && !inQ.has(String(d.id)) && !d.thumbPruned)
       .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
     let freed = 0;
@@ -8698,10 +8699,10 @@
         let __dbReadErr = null;
         try { const all = await DB.all(); const hit = (all || []).find((x) => String(x.id) === String(state.editId)); if (hit) { cur = hit; if (!state.devices.some((y) => String(y.id) === String(hit.id))) state.devices.push(hit); } } catch (e) { __dbReadErr = e; }
         if (!cur && __dbReadErr) {
-          try { dlog('edit_read_failed', { editId: String(state.editId).slice(0, 16), m: String((__dbReadErr && __dbReadErr.message) || __dbReadErr) }); } catch (e) {}
+          try { dlog('edit_read_failed', { editId: String(state.editId).slice(0, 16), m: String((__dbReadErr && __dbReadErr.message) || __dbReadErr) }); } catch (e) { /* اللوج مش حرج */ }
           throw __rej('edit_read_failed', 'مش قادر أقرا السجل من التخزين — ماحفظتش عشان مااعملش نسخة تانية. جرّب تاني.', '#btnSave');
         }
-        if (!cur) { try { dlog('edit_lookup_miss', { editId: String(state.editId).slice(0, 16), n: state.devices.length }); } catch (e) {} }
+        if (!cur) { try { dlog('edit_lookup_miss', { editId: String(state.editId).slice(0, 16), n: state.devices.length }); } catch (e) { /* اللوج مش حرج */ } }
       }
       if (cur) {
         /* v10.421: التعديل لازم ياخد المساحة والرام كمان — كان بياخد sr بس،
@@ -8798,8 +8799,8 @@
       endEdit(false);
     }
 
-    logBump('saves');
-
+    /* v10.922 (مراجعة الكود): عدّاد الحفظ كان بيزيد **قبل** الكتابة — حفظ بيفشل كان
+       بيتحسب في التقرير اليومي وفي اللوج. بقى يزيد بعد ما DB.add تنجح. */
     const cfgSave = syncCfg();
     /* v10.523: باركود ستيكر المحل بيتعلم الموديل عشان يتعرف عليه المرة الجاية */
     try { if ((d.shopBarcode || '').trim()) shopMapPut(d.shopBarcode, { name: (d.name || '').trim(), code: (d.code || '').trim() }); } catch (e) {}
@@ -8838,6 +8839,7 @@
     try {
       await DB.add(rec);
       addOk = true;
+      logBump('saves');
       try { state.lastSavedId = rec.id || null; } catch (e) {}   /* v10.541: للسجل في اللوج */
       /* v10.657e: بعد أول حفظ كمان الفورم يفضل على قيم السجل — مش يتفضّى */
       try {
@@ -10666,9 +10668,9 @@
          (كانت بتخلي الحفظ اللي بعدها ينشئ سجل جديد بدل ما يعدّل). */
       if (__edit && state.savedLock) { try { dlog('edit_kept_after_save', { editId: __edit.slice(0, 10) }); } catch (e) {} }
       else if (__edit) { try { state.editId = ''; } catch (e) {} try { syncPickOnly(); } catch (e) {} }
-      /* v10.922 (مراجعة الكود): `if (!state.savedLock) state.savedLock = false` كانت
-         مابتغيرش حاجة — بعد أول حفظ في الجلسة القفل يفضل true للأبد، والقراية الفاضية
-         مابتعيدش المحاولة على الصورة الكاملة. المفروض يتصفّر هنا. */
+      /* v10.922 (مراجعة الكود): سطر التصفير كان متعلّق على الشرط المعاكس، فكان
+         مابيعملش حاجة أبدًا — بعد أول حفظ في الجلسة القفل يفضل مقفول للأبد.
+         التصفير بقى مطلق. */
       try { state.savedLock = false; } catch (e) {}
       dlog('crop_open_values', { carried: __n > 0, n: __n, keys: Object.keys(__carried), editIdWas: __edit || '', why: 'pick' });
     } catch (e) {}
@@ -11236,19 +11238,6 @@
     if (/[SOIB]/.test(v.replace(/^SM-/, '').replace(/[A-Z]$/, '').replace(/\/DS$/, '').replace(/[A-Z]+/g, ''))) return false;
     return true;
   }
-  function serialShapeOk(v) {
-    const s = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (s.length < 8 || s.length > 16) return false;
-    /* v10.620 (قرار مجدي ٠٢:٠٤): مفيش حروف «ممنوعة» في السيريال — سيريالات سامسونج
-       فيها I فعلاً (٠٠٤: R9KIB049GMT). الحسم من القراءة. */
-    /* v10.692 (قياس ٣:١٦): شرط «حرف + رقم» كان بيرمي **كل سيريال أرقام** في أي ماركة
-       (٠٢٣ = 1538570573002594 · ١٦ رقم). الطول ٨–١٦ والحروف الكبيرة والفلتر زي ما هم،
-       وشرط الحرف بيتشال.
-       استثناء واحد مقصود: **سيريال بشكل IMEI** (١٥ رقم وLuhn سليم) مايتقبلش كسيريال —
-       ده مش تشديد على القراية، ده منع قيمة غلط: الرقم ده IMEI ومكانه خانة IMEI. */
-    if (/^[0-9]{15}$/.test(s) && luhn(s)) return false;
-    return true;
-  }
   function validateOcrFields(f) {
     try {
       if (!f || typeof f !== 'object') return;
@@ -11291,7 +11280,7 @@
         else {
           f.serial = sv;
           try { if (/^[A-Z0-9]{8,14}$/.test(String(sv))) { state.__serialCands = state.__serialCands || {}; state.__serialCands[String(sv)] = (state.__serialCands[String(sv)] || 0) + 1; } } catch (e) {}
-          if (!rawUp || seen < 1 || !serialShapeOk(sv)) { try { state.unsure = state.unsure || {}; state.unsure.serial = true; dlog('serial_short', { len: sv.length, seen: seen }); } catch (e) {} }
+          if (!rawUp || seen < 1 || !serialShapeOk(labelBrand(f), sv)) { try { state.unsure = state.unsure || {}; state.unsure.serial = true; dlog('serial_short', { len: sv.length, seen: seen }); } catch (e) {} }
         }
       }
       if (f.model) {
@@ -12560,13 +12549,22 @@
   }
 
   /* شكل السيريال المتوقع لكل ماركة (طول + حروف/أرقام) */
+  /* v10.922 (مراجعة الكود): الدالة كانت معرّفة مرتين — نسخة بأرجمون واحد (الطول ٨–١٦
+     ومنع سيريال بشكل IMEI) ونسخة بالماركة، والتانية كانت بتغلب. النداء الوحيد كان
+     بيبعت قيمة واحدة، فالنسخة اللي بتفوز كانت بتاخد brand=السيريال وv=undefined
+     وترجع false كل مرة: «serial_short» في اللوج مع كل قراية، والسيريال يتعلّم
+     «مش متأكد» — وفحص الشكل ما اشتغلش ولا مرة. تعريف واحد، ونداء واحد بالماركة. */
   function serialShapeOk(brand, v) {
     const t = String(v || '').toUpperCase();
     if (!t) return false;
-    if (brand === 'samsung') return /^[A-Z0-9]{11,12}$/.test(t);
-    if (brand === 'xiaomi') return /^[A-Z0-9]{5}\/[A-Z0-9]{8,10}$/.test(t) || /^[A-Z0-9]{10,16}$/.test(t);
-    if (brand === 'apple') return /^[A-Z0-9]{10,12}$/.test(t);
-    return /^[A-Z0-9\/]{8,16}$/.test(t);
+    const s = t.replace(/[^A-Z0-9]/g, '');
+    if (s.length < 8 || s.length > 16) return false;
+    /* سيريال بشكل IMEI (١٥ رقم وLuhn سليم) مش سيريال — مكانه خانة IMEI */
+    if (/^[0-9]{15}$/.test(s) && luhn(s)) return false;
+    if (brand === 'samsung') return /^[A-Z0-9]{11,12}$/.test(s);
+    if (brand === 'xiaomi') return /^[A-Z0-9]{5}\/[A-Z0-9]{8,10}$/.test(t) || /^[A-Z0-9]{10,16}$/.test(s);
+    if (brand === 'apple') return /^[A-Z0-9]{10,12}$/.test(s);
+    return /^[A-Z0-9]{8,16}$/.test(s);
   }
 
   /* مناطق الملصق لكل ماركة (نسب من صندوق الملصق) */
@@ -20512,6 +20510,12 @@
       try { actOp('btnSync', null, 'السيرفر طلب انتظار'); } catch (e) {}
       return;
     }
+    /* v10.922 (مراجعة الكود): القفل كان بيتحط بعد كام خطوة غير متزامنة
+       (persistTeamCode · restampMine) — مزامنتين بيبدأوا في نفس اللحظة بيعدّوا
+       الاتنين من الفحص، فيبقى سحبين على نفس الكيرسور ودفعين لنفس السجلات.
+       القفل بقى في أول الدالة، وكل خروج بيفتحه. */
+    if (state.syncing) return;
+    state.syncing = true;
     attempt = attempt || 0;
     const codeEl = $('#teamCode');
     const nameEl = $('#teamName');
@@ -20523,16 +20527,18 @@
       try { actOp('btnSync', null, 'الجهاز مش متسجل'); } catch (e) {}
       if (!silent) { toast(T('syncNeedJoin'), true); try { if (codeEl) codeEl.blur(); } catch (e) {} }
       try { renderJoin(); } catch (e) {}
+      state.syncing = false;
       return;
     }
     if (!code && !deviceOk) {
       if (!silent) { toast(T('syncNeedCode'), true); if (codeEl) codeEl.focus(); }
+      state.syncing = false;
       return;
     }
     const prevCode = localStorage.getItem('dl.teamCode') || '';
     if (prevCode && prevCode !== code) {
       const unsynced = (state.devices || []).filter(d => d.dirty).length;
-      if (unsynced && !window.confirm(T('switchWarn', { n: num(unsynced) }))) return;
+      if (unsynced && !window.confirm(T('switchWarn', { n: num(unsynced) }))) { state.syncing = false; return; }
     }
     if (code) await persistTeamCode(code);
     try { paintBell(); } catch (e) {}
@@ -20546,9 +20552,9 @@
       try { actOp('btnSync', null, 'مفيش نت'); } catch (e) {}
       if (statusEl) statusEl.textContent = T('syncOffline');
       if (!silent) toast(T('syncOffline'), true);
+      state.syncing = false;
       return;
     }
-    if (state.syncing) return;
     if (!myMember()) {
       try {
         const st = await teamStatus();
@@ -20559,6 +20565,7 @@
           await adoptLocalRecords(myMember());
         } else if (adminCode()) {
           await adminSelfProvision();
+          state.syncing = false;
           return;
         } else {
           joinState = st.status || 'none';
@@ -20570,15 +20577,16 @@
             if (box && !document.querySelector('.syncnote')) { box.insertAdjacentHTML('afterbegin', syncNoteHtml()); wireSyncNote(); }
           }
           if (statusEl) statusEl.textContent = st.status === 'pending' ? T('joinPendingShort') : T('syncNotApproved');
+          state.syncing = false;
           return;
         }
       } catch (e) {
-        if (e && e.data && pinGateRequired(e.data)) { enforcePinGate(e.data); return; }
+        if (e && e.data && pinGateRequired(e.data)) { enforcePinGate(e.data); state.syncing = false; return; }
         if (statusEl) statusEl.textContent = syncErr(e);
+        state.syncing = false;
         return;
       }
     }
-    state.syncing = true;
     const cfg = syncCfg();
     if (btn) btn.disabled = true;
     if (statusEl) statusEl.textContent = T('syncWorking');
@@ -25846,13 +25854,13 @@
       const __lf = String(state.lastFailFp || '');
       if (__lf && seen[__lf]) { delete seen[__lf]; dlog('dup_guard_released', { why: 'prev_fail' }); }
     } catch (e) {}
-    const inQueue = {};
-    try { ((state.batch && state.batch.files) || []).forEach((f) => { if (f && f.__fp) inQueue[f.__fp] = 1; }); } catch (e) {}
+    const batchSeen = {};
+    try { ((state.batch && state.batch.files) || []).forEach((f) => { if (f && f.__fp) batchSeen[f.__fp] = 1; }); } catch (e) {}
     const out = [];
     for (const f of list) {
       const h = await fileFingerprint(f);
       if (h) { try { Object.defineProperty(f, '__fp', { value: h, configurable: true }); } catch (e) { f.__fp = h; } }
-      if (h && (seen[h] || inQueue[h])) { try { dlog('dup_image_skip', { name: String(f.name || '').slice(0, 40), size: f.size || 0 }); } catch (e) {} continue; }
+      if (h && (seen[h] || batchSeen[h])) { try { dlog('dup_image_skip', { name: String(f.name || '').slice(0, 40), size: f.size || 0 }); } catch (e) {} continue; }
       if (h) seen[h] = now;
       out.push(f);
     }
