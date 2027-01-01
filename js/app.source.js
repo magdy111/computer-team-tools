@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.903';
+  const APP_VERSION = 'v10.904';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -150,6 +150,19 @@
   }
   /* v10.875 (قرار ٥:٤٩): العلامة تُشتق من القيمة — مش من المسار ولا التوقيت ولا عدد المحاولات.
      نفس الصورة + نفس البناء = نفس العلامة بالحرف. القرار من (القيمة، الحقل، المرجع). */
+  /* v10.904 (قرار الأب ٨:٠٧ — «التأكيد دليل»): حكم الكود بعد قراءة من الصورة.
+     الثقة كانت دالة على **ترتيب** المصادر: قيمة الكتالوج اللي القراية أكدتها كانت تفضل
+     معلَّمة `unsure` للأبد، لأن العلم `codeFromCatalog` كان بيتشال بس لما القيمة **تتغير**.
+     نفس القيمة + نفس الصورة = نفس الحكم. الاتفاق دليل، والاختلاف تعارض معلَّم. */
+  function codeVerdict(prevCode, prevFromCatalog, readCode) {
+    const a = String(prevCode == null ? '' : prevCode).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const b = String(readCode == null ? '' : readCode).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!b) return { adopt: false, fromCatalog: !!prevFromCatalog, unsure: '' };
+    if (!a) return { adopt: true, fromCatalog: false, unsure: '' };
+    if (a === b) return { adopt: false, fromCatalog: false, unsure: '' };          /* تأكيد */
+    if (prevFromCatalog) return { adopt: true, fromCatalog: false, unsure: 'code_conflict' }; /* كتالوج ضد قراية */
+    return { adopt: true, fromCatalog: false, unsure: '' };
+  }
   function deriveUnsure(d) {
     const out = {};
     const v = (k) => String((d || {})[k] == null ? '' : (d || {})[k]).replace(/[\s\-]/g, '').trim();
@@ -181,7 +194,19 @@
         if (__sfx.length) { out.code = true; try { UNSURE_WHY.code = 'code_variant_missing'; } catch (e) {} }
       }
     } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'codevariant' }); } catch (e2) {} }
-    try { if (v('code') && !codeKnown(v('code'))) put('code', 'code_unknown'); } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'code' }); } catch (e2) {} }
+    /* v10.901 (realme): تعارض قراءتين لنفس العلبة علامة — كان بيتسجل في applyOcrFieldsInner
+       وبعدين finalizeRead بيستبدل state.unsure بـderiveUnsure فيتمسح. الحكم من القيمة (المرشّحين). */
+    try {
+      const __seen = (typeof state !== 'undefined' && state && Array.isArray(state._codeSeen)) ? state._codeSeen : [];
+      if (v('code') && __seen.length > 1) { put('code', 'code_conflict'); try { dlog('code_conflict_derived', { seen: __seen.slice(0, 4).join(',') }); } catch (e) {} }
+    } catch (e) {}
+    /* v10.901 (٠٠٣): «كود مش في الكتالوج» علامة **بس لما الكتالوج يبقى جاهز**. قبل كده
+       codeKnown بترجّع false لمجرد إن الكتالوج لسه بيتحمّل — فـA3526 (وهو في الكتالوج)
+       كان بيتعلّم في قراية ومايتعلّمش في التانية. القاعدة: العلامة عن القيمة مش عن الطريق. */
+    try {
+      const __catReady = !!(typeof catalog !== 'undefined' && catalog && catalog.models && catalog.models.length) && !!(typeof codeIndex !== 'undefined' && codeIndex && codeIndex.__n);
+      if (v('code') && __catReady && !codeKnown(v('code'))) put('code', 'code_unknown');
+    } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'code' }); } catch (e2) {} }
     try { if (v('barcode') && !eanOk(v('barcode'))) put('barcode', 'barcode_bad'); } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'barcode' }); } catch (e2) {} }
     /* v10.878: الحقول المطلوبة الفاضية علامة كمان — القايمة تبقى كاملة ومشتقة من القيمة */
     ['imei1', 'imei2', 'serial', 'code', 'name'].forEach((k) => { if (!v(k)) out[k] = true; });
@@ -190,6 +215,16 @@
   }
   /* v10.888 (قرار ٦:٢٣): مخرج إنهاء واحد — partial + العلامة + الرسم.
      التلات مخارج بتناديها: الصورة الكاملة العادي · سقف الصورة الكاملة · المنطقة (crop_end). */
+  /* v10.901: الكتالوج بيوصل بعد أول قراية كتير — إعادة اشتقاق العلامات بعده بتخلّي
+     نفس الصورة + نفس البناء = نفس العلامة، مهما كان توقيت وصول الكتالوج. */
+  function reDeriveAfterCatalog() {
+    try {
+      const d = (typeof state !== 'undefined' && state && state.draft) ? state.draft : null;
+      if (!d) return;
+      if (!Object.keys(d).some((k) => String(d[k] || '').trim())) return;
+      finalizeRead('catalog_ready');
+    } catch (e) {}
+  }
   function finalizeRead(path) {
     try {
       const d = state.draft || {};
@@ -1946,11 +1981,12 @@
   async function loadCatalog() {
     const idx = await catalogIndexGet();
     const fromIdx = expandCatalogIndex(idx);
-    if (fromIdx) { catalog = fromIdx; try { buildCodeIndex(); } catch (e) {} return; }
+    if (fromIdx) { catalog = fromIdx; try { buildCodeIndex(); } catch (e) {} try { reDeriveAfterCatalog(); } catch (e) {} return; }
     /* v10.638: بعد ما الكتالوج يوصل — نراجع الكود اللي كان معلّق */
     const ls = catalogFromStorage();
     if (ls) { catalog = ls; }
     try { buildCodeIndex(); } catch (e) {}
+    try { reDeriveAfterCatalog(); } catch (e) {}
   }
 
   function catalogFromStorage() {
@@ -4085,7 +4121,9 @@
     return prev[n];
   }
   function colourVocab() {
-    if (catColourVocab) return catColourVocab;
+    /* v10.900: كاش فاضي مايفضلش فاضي للأبد — لو النداء جه قبل ما الكتالوج يوصل، الڤوكاب
+       كان بيتخزّن [] ويقفل قاموس الألوان للجلسة كلها (وده كان بيسيب «تركواز» null). */
+    if (catColourVocab && catColourVocab.length) return catColourVocab;
     const seen = {}, out = [];
     try {
       ((catalog && catalog.models) || []).forEach((m) => {
@@ -4105,29 +4143,54 @@
     return out;
   }
   /* أقرب لون من الكتالوج لنص مقروء/مكتوب. بيرجّع null لو مفيش تطابق معقول */
+  /* v10.900 (بلاغ ٦:٥٦ — قاموس الألوان): خريطة الاسم العربي → الاسم الإنجليزي القانوني.
+     v10.897 كان بيقرا COLOURS[i][0] وCOLOURS[i][1] وCOLOURS مصفوفة أوبجكتات {ar,en,dot}
+     ⇒ كل الأسماء undefined ⇒ الشرط `!en && !ar` كان بيكمّل على كل عنصر ⇒ المسار الحرفي
+     ما دخلش ولا مرة (مفيش colour_alias_hit في أي لوج) والمطابقة التقريبية هي اللي حكمت:
+     «سيج» = بنفسجي نسيجي (Tapestry 0.72) و«تركواز» = null. القاموس العربي الحقيقي COLOUR_AR. */
+  let colourAliasIdx = null;
+  function colourAliasMap() {
+    if (colourAliasIdx) return colourAliasIdx;
+    const m = {};
+    try {
+      for (let i = 0; i < COLOUR_AR.length; i++) {
+        const en = String(COLOUR_AR[i][0] || ''), ar = normColour(COLOUR_AR[i][1]);
+        if (en && ar && !m[ar]) m[ar] = en;
+      }
+      for (let i = 0; i < COLOURS.length; i++) {
+        const c = COLOURS[i] || {};
+        const en = String(c.en || ''), ar = normColour(c.ar);
+        if (en && ar && !m[ar]) m[ar] = en;
+      }
+    } catch (e) { try { dlog('colour_alias_build_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
+    colourAliasIdx = m;
+    return m;
+  }
   function colourSuggest(text) {
     const q = normColour(text);
     if (!q || q.length < 3) return null;
-    /* v10.897 (بلاغ ٦:٥٦ — قاموس الألوان): الاسم العربي المطابق بالحرف في COLOURS يتترجم
-       للكلمة القانونية قبل أي مطابقة تقريبية. قبل كده «سيج» كانت بتطلع «بنفسجي نسيجي»
-       (Tapestry 0.72) و«تركواز» كانت ترجع null. */
-    try {
-      const __alias = (function () {
-        for (let i = 0; i < COLOURS.length; i++) {
-          const en = String(COLOURS[i][0] || ''), ar = String(COLOURS[i][1] || '');
-          if (!en && !ar) continue;
-          if (normColour(ar) === q || normColour(en) === q) {
-            let hit = null;
-            try { hit = colourVocab().find((c) => normColour(c.en) === normColour(en)); } catch (e) { try { dlog('colour_vocab_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
-            try { dlog('colour_alias_hit', { q: String(text || '').slice(0, 14), en: en, ar: ar, vocab: hit ? 1 : 0 }); } catch (e) {}
-            return hit || { en: en, ar: ar || en };
-          }
+    /* ١) عربي: مطابقة حرفية في ڤوكاب الكتالوج (أدق اسم)، وبعدها في COLOUR_AR.
+       الترتيب مقصود: اسم الكتالوج («Misty Forest» = أخضر غامق) يغلب الزوج العام. */
+    if (/[\u0600-\u06FF]/.test(q)) {
+      try {
+        const __ex = colourVocab().find((c) => c.normAr && c.normAr === q);
+        if (__ex) {
+          const __ar = __ex.ar || colourAr(__ex.en) || __ex.en;
+          try { dlog('colour_alias_hit', { q: String(text || '').slice(0, 14), en: __ex.en, ar: __ar, vocab: 1, exact: 1 }); } catch (e) {}
+          /* v10.900 (أمر مجدي — فويس ٧:٢٢): اللي بيطلع للواجهة إنجليزي زي الشرائح، والعربي مطابقة داخلية بس */
+          return { en: __ex.en, ar: __ar, label: __ex.en, score: 1 };
         }
-        return null;
-      })();
-      if (__alias) { const ar2 = __alias.ar || colourAr(__alias.en) || __alias.en;
-        return { en: __alias.en, ar: ar2, label: (I18N.lang === 'en' ? __alias.en : ar2), score: 1 }; }
-    } catch (e) { try { dlog('colour_alias_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
+        const __al = colourAliasMap()[q];
+        if (__al) {
+          let __hit = null;
+          try { __hit = colourVocab().find((c) => c.norm === normColour(__al)); } catch (e) {}
+          const __en = (__hit && __hit.en) || __al;
+          const __ar = (__hit && __hit.ar) || colourAr(__al) || __al;
+          try { dlog('colour_alias_hit', { q: String(text || '').slice(0, 14), en: __en, ar: __ar, vocab: __hit ? 1 : 0, exact: 0 }); } catch (e) {}
+          return { en: __en, ar: __ar, label: __en, score: 1 };
+        }
+      } catch (e) { try { dlog('colour_alias_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
+    }
     let best = null, bs = 0;
     colourVocab().forEach((c) => {
       [c.norm, c.normAr].forEach((cd) => {
@@ -5235,11 +5298,40 @@
        بالكامل، القيمة تفضل زي ما هي مطبوعة على العلبة (إنجليزي) — مفيش تقريب. */
     try {
       if (k === 'colour' && v) {
+        /* v10.900 (أمر مجدي — فويس ٧:٢٢): اللون المحفوظ والمعروض **إنجليزي زي الشرائح/العلبة**.
+           قبل كده السطر `if (exact) v = exact[1]` كان بيحوّل «Blue» لـ«أزرق» — يعني العربي
+           كان بيتكتب في القيمة. والعربي بقى مطابقة داخلية بس (COLOUR_AR → الإنجليزي القانوني).
+           وكمان: colourSuggest بيرجّع أوبجكت، و`String(v)` عليه كان بيدّي «[object Object]». */
+        if (v && typeof v === 'object') v = String(v.en || v.label || v.ar || '');
         const raw = String(v).trim().replace(/\s+/g, ' ');
-        const norm = raw.toLowerCase();
-        const exact = COLOUR_AR.find((pr) => String(pr[0]).toLowerCase() === norm);
-        if (exact) v = exact[1];
-        else if (/[A-Za-z]/.test(raw)) v = raw.toUpperCase();
+        let out = raw;
+        let aliasEn = '';
+        if (/[\u0600-\u06FF]/.test(raw)) {
+          aliasEn = colourAliasMap()[normColour(raw)] || '';
+          if (aliasEn) out = aliasEn;
+        }
+        /* v10.901 (أمر مجدي ٧:٢٩): القيمة المحفوظة = **نص لون الموديل من الكتالوج بالحرف**.
+           «Awesome Navy» تفضل «Awesome Navy» ومتطبّعش لـ«Navy»؛ ولو الموديل مش في الكتالوج
+           مفيش تأليف اسم — اللي على العلبة يفضل زي ما هو. العربي للفهم بس. */
+        let __model = '', __n = 0;
+        try {
+          const __list = coloursFor((state.draft || {}).name) || [];
+          __n = __list.length;
+          const __q = normColour(out), __qa = normColour(aliasEn || '');
+          /* (أ) نص مطبوع إنجليزي: مطابقة **حرفية** بس مع ألوان الموديل ⇒ كتابة الكتالوج
+             (عشان «Light Blue» تفضل غير «Blue» والشرائح تتعلّم). مفيش مطابقة ⇒ زي المطبوع.
+             (ب) مدخل عربي: نفهمه من القاموس، وبعدها نقرب من ألوان الموديل (احتواء). */
+          let __c = __list.filter((c) => normColour(c) === __q);
+          if (!__c.length && __qa) __c = __list.filter((c) => { const nc = normColour(c); return nc.indexOf(__qa) >= 0 || __qa.indexOf(nc) >= 0; });
+          if (__c.length === 1) __model = __c[0];
+        } catch (e) {}
+        /* v10.901 (أمر مجدي ٧:٣٧): **صفر تعديل على حالة الأحرف**. النص المطبوع بيتحفظ حرف بحرف
+           («Night Pulse» تفضل «Night Pulse» مش «NIGHT PULSE»). التكبير اللي كان هنا اتشال.
+           الاستثناء الوحيد: مدخل عربي مفيش له نص مطبوع ⇒ اسم الكتالوج، وإلا الحرف الأول كبير. */
+        if (__model) out = __model;
+        else if (aliasEn) out = out.replace(/\b[a-z]/g, (m) => m.toUpperCase());
+        v = out;
+        try { dlog('colour_write', { was: raw.slice(0, 20), to: String(v).slice(0, 24), alias: aliasEn ? 1 : 0, model: __model ? 1 : 0, list: __n }); } catch (e) {}
       }
     } catch (e) {}
     /* v10.637: كل كتابة في خانة الكود بتتسجل بمكانها — عشان نعرف مين اللي ملّى الخانة */
@@ -5960,6 +6052,10 @@
       Object.keys(__u).forEach((k) => {
         if (!__u[k]) return;
         if (['imei1', 'imei2', 'serial', 'code', 'barcode'].indexOf(k) < 0) return;
+        /* v10.901 (realme): «القيمة شكلها سليم» مش «القيمة مؤكدة». تعارض قراءتين
+           (RMX5253 / RMX5866 على نفس العلبة) بيتشال هنا بعد ما اشتُق صح — الشكل
+           مابيحلّش تعارض. العلامة بتفضل. */
+        try { if (String(UNSURE_WHY[k] || '') === 'code_conflict') { try { dlog('unsure_kept_conflict', { field: k }); } catch (e0) {} return; } } catch (e1) {}
         if (valueLooksValid(k, (state.draft || {})[k])) {
           delete __u[k];
           try { dlog('unsure_cleared_valid', { field: k }); } catch (e) {}
@@ -13390,6 +13486,10 @@
       const ln = String(arr[i] || '');
       if (!SN_LBL.test(ln)) continue;
       [ln, String(arr[i + 1] || '')].forEach((src) => {
+        /* v10.901 (n5): السيريال طلع `S948BZKIMEA` — ده **الـSKU** `SM-S948BZKIMEA` بعد ما
+           الشرطة قصّت الـ`SM`. التوكن اللي جنبه `SM-` مش سيريال، بيتشال قبل التقطيع.
+           والصح على العلبة `RKGL801PBTP`. نفس الحكاية على ١٥١: `SM-A175FLBOMEA` → `A175FLBOMEA`. */
+        try { src = String(src).replace(/\bSM-[A-Z0-9\/]+/gi, ' '); } catch (e) {}
         const toks = String(src).replace(SN_LBL, ' ').match(/[A-Za-z0-9]{6,24}/g) || [];
         toks.forEach((t) => {
           let v = t.replace(/\s+/g, '');
@@ -16359,13 +16459,21 @@
               }
             } catch (e) {}
             const rc = String((ocF && ocF.fields && (ocF.fields.model || ocF.fields.code)) || '').toUpperCase();
-            if (rc && codeShapeOk(rc) && rc !== String(__dd.code || '').toUpperCase()) {
-              const wasCode = String(__dd.code || '');
+            const __wasCode = String(__dd.code || '');
+            const __v = (rc && codeShapeOk(rc)) ? codeVerdict(__wasCode, __fromCat, rc) : { adopt: false, fromCatalog: __fromCat, unsure: '' };
+            if (__v.adopt) {
               setDraftField('code', rc);
+              __dd.codeFromCatalog = !!__v.fromCatalog;
+              try { if (state.unsure) delete state.unsure.code; } catch (e) {}
+              if (__v.unsure) { try { markUnsure('code', __v.unsure); } catch (e) {} }
+              try { refreshFields(); } catch (e) {}
+              try { dlog('code_from_full_photo', { was: __wasCode.slice(0, 12), now: rc.slice(0, 12), conflict: __v.unsure || '' }); } catch (e) {}
+            } else if (rc && codeShapeOk(rc) && rc === String(__dd.code || '').toUpperCase()) {
+              /* v10.904: القراية **أكدت** قيمة الكتالوج — ده دليل، والعلم بيتشال */
               __dd.codeFromCatalog = false;
               try { if (state.unsure) delete state.unsure.code; } catch (e) {}
               try { refreshFields(); } catch (e) {}
-              try { dlog('code_from_full_photo', { was: wasCode.slice(0, 12), now: rc.slice(0, 12) }); } catch (e) {}
+              try { dlog('code_confirmed_by_read', { code: rc.slice(0, 12), wasCatalog: __fromCat ? 1 : 0 }); } catch (e) {}
             } else {
               try { dlog('code_full_photo_kept', { rc: rc.slice(0, 12), cur: String(__dd.code || '').slice(0, 12) }); } catch (e) {}
             }
@@ -16530,6 +16638,13 @@
                أو الخانة فاضية). ٠٢٣ بيكتب x6886 مرتين؛ قراية عابرة مرة واحدة = تخمين. */
             const __cnt = cands.length ? (tB.toUpperCase().match(new RegExp(cands[0].replace(/[^A-Z0-9]/g, ''), 'g')) || []).length : 0;
             const __trust = (__cnt >= 2) || !curU;
+            /* v10.904: الكود مطبوع في الشريط = تأكيد ⇒ العلم بيتشال (كان بيشال بس لو القيمة اتغيرت) */
+            if (curPrinted && __dd.codeFromCatalog) {
+              __dd.codeFromCatalog = false;
+              try { if (state.unsure) delete state.unsure.code; } catch (e) {}
+              try { dlog('code_confirmed_by_band', { code: curU.slice(0, 12) }); } catch (e) {}
+              try { refreshFields(); } catch (e) {}
+            }
             if (cands.length && !curPrinted && __trust) {
               const rc = cands[0];
               if (rc !== curU) {
@@ -30787,7 +30902,7 @@
     })();
   } catch (e) { try { dlog('crop_wire_boot_err', { m: String((e && e.message) || e).slice(0, 60) }); } catch (x) {} }
 
-  window.__app = { lateLabelResolve, lateSerialResolve, imeiByLabel, logFlushNow, logAge, relayout: () => { try { if (typeof window.__relayout === 'function') window.__relayout(); } catch (e) {} }, logFlushFailed: () => __logFlushFailed, capFlush, capQueueRead, capQueueWrite, capEnqueue, get build() { try { return String(window.__webBuild || (document.documentElement.getAttribute('data-build') || '')); } catch (e) { return ''; } }, ago, paintEmptyStates, applyLastChoices, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, openNotifSheet, notifLoad, prepareStill, prepLines, prepLineCanvases, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead, showAppliedChips, cropDbg: { fitCrop, renderSel, applyCropZoom, pointerToNatural, state: cropState, dispScale }, teamMembers, membersCache, setMembersCache, photoSpace: () => photoUsage(), photoPrune: () => photoSpaceRefresh().then((u)=>photoPrune(u)).then(()=>photoSpaceRefresh()), showPhoto };
+  window.__app = { lateLabelResolve, lateSerialResolve, imeiByLabel, logFlushNow, logAge, relayout: () => { try { if (typeof window.__relayout === 'function') window.__relayout(); } catch (e) {} }, logFlushFailed: () => __logFlushFailed, capFlush, capQueueRead, capQueueWrite, capEnqueue, get build() { try { return String(window.__webBuild || (document.documentElement.getAttribute('data-build') || '')); } catch (e) { return ''; } }, ago, paintEmptyStates, applyLastChoices, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, serialFromLines, setDraftField, finalizeRead, codeVerdict, colourDbg: () => ({ colours: COLOURS.map((c) => ({ en: c.en, ar: c.ar })), pairs: COLOUR_AR.length, aliasKeys: Object.keys(colourAliasMap()).length, vocab: colourVocab().length, sample: colourVocab().slice(0, 5).map((c) => ({ en: c.en, ar: c.ar })) }), detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, openNotifSheet, notifLoad, prepareStill, prepLines, prepLineCanvases, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead, showAppliedChips, cropDbg: { fitCrop, renderSel, applyCropZoom, pointerToNatural, state: cropState, dispScale }, teamMembers, membersCache, setMembersCache, photoSpace: () => photoUsage(), photoPrune: () => photoSpaceRefresh().then((u)=>photoPrune(u)).then(()=>photoSpaceRefresh()), showPhoto };
 })();
 
 /* ===== v10.840: سبيكة التصميم v1 (قراءة DOM بس) — كل الأرقام CSS px من الجهاز ===== */

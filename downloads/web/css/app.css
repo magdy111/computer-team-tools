@@ -97,6 +97,11 @@ input:focus{outline:none}
 /* ---------- layout ---------- */
 main{padding:0 var(--pad) calc(var(--tabH) + 16px + var(--safe-b));max-width:560px;margin:0 auto}
 .screen{display:flex;flex-direction:column;gap:var(--gap)}
+/* v10.774 (باج التنقل على اللايف ٧١٦: `hidden` كانت بتتغلب عليها `.screen{display:flex}`،
+   فكل الشاشات بتترسم فوق بعض وشاشة المسح تفضل هي الظاهرة. `hidden` هي اللي بتحكم.) */
+.screen[hidden]{display:none !important}
+/* v10.774: شبكة أمان — أي محتوى أعرض من الشاشة بيتقص بدل ما يوسّع المستند */
+html,body{overflow-x:clip}
 @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 
 .card{
@@ -245,7 +250,7 @@ main{padding:0 var(--pad) calc(var(--tabH) + 16px + var(--safe-b));max-width:560
 .field.bad input{color:var(--danger)}
 .field.filled label{color:var(--text-2)}
 .field.unsure input{color:#F5C542}
-.field.unsure label::after{content:' ؟';color:#F5C542;font-weight:700}
+.field.unsure label::after{content:' ؟ راجعها';color:#F5C542;font-weight:700;font-size:11px}
 .suggest{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   margin:2px 0 8px;padding:8px 11px;border-radius:12px;
@@ -632,7 +637,9 @@ html[dir="rtl"] .sw input:checked + i::after{transform:translateX(-17px)}
 .fchips::-webkit-scrollbar{display:none}
 .fchip{flex:none;font-size:10px;font-weight:700;padding:4px 8px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);white-space:normal;word-break:keep-all;overflow-wrap:normal;max-width:100%;text-align:start}
 /* v10.648: الشيب الطويل ياخد سطر كامل — الكود والاسم مايتقسموش على كذا سطر */
-.fchip.wide{grid-column:1/-1;flex:1 1 100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v10.724 (لقطة مجدي ٩:١٠): الشريحة العريضة كانت nowrap + ellipsis فبتقص الاسم.
+   بقت تلتف وتوري القيمة كاملة — القص ممنوع. */
+.fchip.wide{grid-column:1/-1;flex:1 1 100%;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
 .fchip.ok{color:var(--accent);background:var(--accent-dim);border-color:rgba(61,220,132,.35)}
 .fchip.unsure{color:#FFD86B;background:rgba(255,196,0,.12);border-color:rgba(255,196,0,.42)}
 
@@ -2357,7 +2364,7 @@ body:has(#reviewActions:not([hidden])) #screen-scan{padding-bottom:calc(var(--ta
 /* v10.432: شريحة اللون الملوّنة — نص واضح فوق أي لون */
 .pill.cpill{font-weight:800;text-shadow:0 1px 0 rgba(0,0,0,.18)}
 #colourChips button.cbtn{font-weight:800;border:1px solid rgba(255,255,255,.22)}
-#colourChips button.cbtn.on{box-shadow:0 0 0 2px rgba(255,255,255,.55) inset,0 6px 16px -8px #000}
+#colourChips button.cbtn.on{box-shadow:none}/* v10.718: الحلقة بقت من لون الزرار نفسه في JS — الأبيض كان بيبان لون تاني */
 
 /* v10.461: جرس الإشعارات يشتغل والشيت مفتوح — الشريط العلوي فوق الشيت، والكارت فوقه */
 body:has(.sheet-modal:not([hidden])) .topbar,body:has(.detail-modal:not([hidden])) .topbar{z-index:90}
@@ -3600,3 +3607,674 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
   background:rgba(16,24,32,.96);border:1px solid rgba(61,220,132,.45);color:#C6F7DC;
   box-shadow:0 10px 30px -12px #000;max-width:calc(100vw - 32px);text-align:center}
 .convnote[hidden]{display:none !important}
+
+/* v10.694 (طلب مجدي ٦:٠٢ — التصميم والمقاسات): كل عنصر تحكم ≥٤٤px، وزرار الحفظ
+   يبان بلا سكرول على ٣٢٠. القياس قبل: شيب اللون ٤٢.٥px، والحفظ على y=706 في شاشة ٦٤٠. */
+.fchip,.fchips-top .fchip,.fchips .fchip{min-width:44px !important}
+#scanFormHolder > #reviewActions{
+  position:sticky !important;bottom:0 !important;z-index:35;
+  background:linear-gradient(to top,var(--bg) 72%,rgba(10,14,18,.85) 88%,rgba(10,14,18,0) 100%);
+  padding:8px 0 calc(8px + var(--safe-b)) !important;
+}
+#scanFormHolder > #reviewActions::before{display:none !important}
+.zoommark{min-height:44px;min-width:44px}
+.learnpill{min-height:44px}
+@media (min-width:900px){
+  .zoommark{min-height:44px}
+  .syncchip,#dnavState{min-height:32px}
+}
+
+/* v10.694b: sticky مانفعش (الصف آخر عنصر والكونتينر مش بيتحرك) — تثبيت صريح فوق التابات */
+@media (max-width:600px){
+  #scanFormHolder > #reviewActions{
+    position:fixed !important;left:0;right:0;
+    bottom:calc(var(--tabH) + var(--safe-b) + 8px) !important;
+    z-index:35;padding:8px 12px !important;
+    background:linear-gradient(to top,var(--bg) 74%,rgba(10,14,18,.86) 90%,rgba(10,14,18,0) 100%);
+  }
+  #scanFormHolder{padding-bottom:calc(var(--tabH) + 96px) !important}
+}
+
+/* v10.694c: قاعدة الحفظ الظاهر — أعلى أولوية ممكنة (بعد ما القواعد القديمة غلبت) */
+html body #scanFormHolder > #reviewActions{
+  position:fixed !important;left:0 !important;right:0 !important;
+  bottom:calc(var(--tabH) + var(--safe-b) + 10px) !important;
+  margin:0 !important;padding:10px 12px !important;z-index:60 !important;
+  background:linear-gradient(to top,var(--bg) 76%,rgba(10,14,18,.9) 92%,rgba(10,14,18,0) 100%) !important;
+}
+
+/* v10.696 (طلب ٦:٢٩ — الإعدادات والتنبيهات): قياس ٣٢٠ بيّن كارت الإعدادات ١٩٦٥px
+   في فيوبورت ٦٤٠ **مش بيسكرول** (آخر صف مش بيوصل)، وزر الإغلاق ٣٤px عرض،
+   والمفاتيح صفوفها أقل من ٤٤. */
+#settings .detail-card{max-height:calc(100dvh - 28px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#btnCloseSettings,.setx{min-width:44px !important;min-height:44px !important}
+.setrow{min-height:44px}
+.setrow .sw{min-height:44px;align-items:center}
+#notifSheet .detail-card{max-height:calc(100dvh - 28px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+#settings button,#settingsCard button{min-width:44px !important}
+#settings label{min-height:44px}
+#settings input[type=checkbox]{min-width:44px;min-height:44px}
+#settings button,#settingsCard button{min-height:44px !important}
+#notifSheet button{min-height:44px !important;min-width:44px !important}
+#settings .detail-card,#notifSheet .detail-card,#settingsCard{padding-bottom:18px}
+
+/* v10.700 (قرار مجدي ٦:٤٧ — المساحة اللي مش مستحقة على شاشة المسح):
+   الشيبس تظهر أول ما يبقى فيه قيمة · «مش موجود» تتشال · كاميرا الصف تظهر على الفوكس
+   بلمسة واحدة · مساحة الصور تظهر بس لما التخزين يبقى ضيق · شريط الحفظ تحت الكارت. */
+#fieldChips[data-hasfields="0"]{display:none !important}
+.slotph{display:none !important}
+#fieldsCard .zoommark{display:none !important}
+#fieldsCard .field:focus-within .zoommark{display:inline-flex !important;flex:none !important}
+#fieldsCard .field{display:flex !important;align-items:center !important;gap:8px !important;padding-inline:12px !important;box-sizing:border-box !important}
+#fieldsCard .field input{flex:1 1 auto !important;min-width:0 !important}
+#fieldsCard .field label{flex:none !important}
+#photoSpace[hidden]{display:none !important}
+#reviewActions{position:static !important;margin-top:12px !important}
+#screen-scan{padding-bottom:76px}
+
+/* v10.701 (بلاغ ٦:٤٩ — آيفون ٨ ٣٧٥×٦٦٧): الهيدر كان تحت شريط الحالة، والكارت بيتقص
+   وشريط الحفظ مش ظاهر. السبب: مفيش safe-area، وشريط الحفظ اتحرك static فيبقى تحت
+   الكارت الطويل وبره الشاشة. الحل: inset من فوق، وشريط الحفظ ثابت فوق التاب بار،
+   والكارت بياخد المساحة الباقية ويسكرول جوّاه. */
+:root{--sat:env(safe-area-inset-top, 0px);--sab:env(safe-area-inset-bottom, 0px)}
+.topbar{height:calc(56px + var(--sat)) !important;padding-top:var(--sat) !important;box-sizing:border-box !important}
+#reviewActions{position:fixed !important;bottom:calc(62px + var(--sab)) !important;left:0 !important;right:0 !important;margin-top:0 !important}
+#screen-scan{padding-bottom:calc(76px + var(--sab)) !important}
+#scanFormHolder{height:calc(100dvh - var(--sat) - 56px - 48px - 76px - 62px - var(--sab)) !important;overflow-y:auto !important;display:flex !important;flex-direction:column !important;-webkit-overflow-scrolling:touch}
+#fieldsCard{flex:1 1 auto !important}
+.topbar{height:auto !important;min-height:calc(56px + var(--sat)) !important}
+#scanFormHolder{height:calc(100dvh - var(--sat) - 56px - 80px - 62px - 64px - 10px) !important}
+/* v10.702: الحل النهائي للقص — عمود واحد بارتفاع الشاشة المرئية: الكارت بيسكرول
+   جوّاه، وشريط الحفظ عنصر في نفس العمود تحته مباشرة، والتاب بار ثابت تحتهم.
+   مفيش ثوابت لارتفاع شريط الحفظ (كان بيلف سطرين بين ٣٦٠ و٥٨٠ فيغطي صفوف). */
+#screen-scan{display:flex !important;flex-direction:column !important;height:calc(100dvh - 56px - var(--sat) - 62px - var(--sab)) !important;min-height:0 !important}
+#scanFormHolder{height:auto !important;flex:1 1 auto !important;min-height:0 !important;overflow-y:auto !important;display:flex !important;flex-direction:column !important}
+#reviewActions{position:static !important;flex:none !important;margin-top:8px !important;bottom:auto !important}
+#fieldsCard{flex:1 1 auto !important}
+#scanFormHolder{max-height:none !important}
+#scanForm{flex:1 1 auto !important;min-height:0 !important;display:flex !important;flex-direction:column !important}
+#screen-scan{padding-bottom:0 !important}
+/* v10.703 (تشخيص مطبوع، ٣٧٥×٦٦٧): الحزام الأسود مكانه ١٥٠px padding-bottom على
+   #screen-scan + row-gap 16 + هوامش عناصر التعلّم الصفرية (13.34+12+10+12). مش sibling
+   خفي — الحشو والهوامش. */
+#screen-scan{padding:0 !important;row-gap:0 !important}
+#learnHint:empty,#learnStamp:empty,#learnNoteTop:empty,#learnInline:empty{margin:0 !important;display:none !important}
+#screen-scan #reviewActions,body #reviewActions{position:static !important;bottom:auto !important;flex:0 0 auto !important;margin-top:8px !important}
+#screen-scan #scanFormHolder,body #scanFormHolder{flex:1 1 auto !important;min-height:0 !important;height:auto !important;overflow-y:auto !important}
+/* v10.704: شريط الحفظ مش جوّه #screen-scan — هو شقيق ليها جوّه #main. فالعمود
+   المرن لازم يبقى #main نفسه، وإلا المساحة اللي بيتحررها محدش بياخدها (٧٦px). */
+#main{display:flex !important;flex-direction:column !important;height:calc(100dvh - 56px - var(--sat) - 62px - var(--sab)) !important;min-height:0 !important}
+#screen-scan{flex:1 1 auto !important;min-height:0 !important;height:auto !important;overflow:hidden !important}
+#reviewActions{position:static !important;flex:0 0 auto !important;margin-top:8px !important;bottom:auto !important}
+#scanFormHolder{flex:1 1 auto !important;min-height:0 !important;height:auto !important;overflow-y:auto !important}
+/* v10.705 (المشي على الشجرة طبع الحقيقة): #reviewActions **جوّه** #scanFormHolder،
+   والحزام كان padding-bottom:150px على الاتنين، وشريط الحفظ fixed فمش بياخد مساحة.
+   الشكل الصح: holder عمود مرن بياخد الباقي، #scanForm بيسكرول جوّاه، والشريط flex:none
+   في آخر العمود — فبياخد ارتفاعه اللي يحتاجه حتى لو لفّ سطرين. */
+#main{display:flex !important;flex-direction:column !important;height:calc(100dvh - 56px - var(--sat) - 62px - var(--sab)) !important;min-height:0 !important}
+#screen-scan{flex:1 1 auto !important;min-height:0 !important;height:auto !important;display:flex !important;flex-direction:column !important;padding:0 !important;overflow:hidden !important}
+#scanFormHolder{flex:1 1 auto !important;min-height:0 !important;height:auto !important;display:flex !important;flex-direction:column !important;padding:0 !important;overflow:hidden !important}
+#scanForm{flex:1 1 auto !important;min-height:0 !important;overflow-y:auto !important;-webkit-overflow-scrolling:touch}
+#reviewActions{position:static !important;flex:0 0 auto !important;margin-top:8px !important;bottom:auto !important;height:auto !important;min-height:64px !important;box-sizing:border-box !important}
+#fieldsCard{overflow:visible !important;height:auto !important;max-height:none !important}/* v10.719c: الكارت مايقصّش — السكرول على العمود */
+
+/* v10.719 (طلب مجدي ٨:٣٩): سكرول مخصص نضيف — رفيع، مدوّر، شفاف، وبيوضح عند الهوفر.
+   RTL: الشريط على الشمال لأن dir=rtl. */
+#scanForm, #scanFormHolder, #fieldsCard, .detail-card{
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255,255,255,.28) transparent;
+}
+#scanForm::-webkit-scrollbar, #scanFormHolder::-webkit-scrollbar, #fieldsCard::-webkit-scrollbar, .detail-card::-webkit-scrollbar{
+  width:8px; height:8px;
+}
+#scanForm::-webkit-scrollbar-track, #scanFormHolder::-webkit-scrollbar-track, #fieldsCard::-webkit-scrollbar-track, .detail-card::-webkit-scrollbar-track{
+  background:transparent;
+}
+#scanForm::-webkit-scrollbar-thumb, #scanFormHolder::-webkit-scrollbar-thumb, #fieldsCard::-webkit-scrollbar-thumb, .detail-card::-webkit-scrollbar-thumb{
+  background:rgba(255,255,255,.22); border-radius:999px; border:2px solid transparent; background-clip:padding-box;
+}
+#scanForm::-webkit-scrollbar-thumb:hover, #scanFormHolder::-webkit-scrollbar-thumb:hover, #fieldsCard::-webkit-scrollbar-thumb:hover, .detail-card::-webkit-scrollbar-thumb:hover{
+  background:rgba(255,255,255,.38); background-clip:padding-box;
+}
+#scanForm::-webkit-scrollbar-corner, #scanFormHolder::-webkit-scrollbar-corner{background:transparent}
+
+/* v10.719f (قياس: #screen-scan بياخد ارتفاع #main كامل وهو مزحزح ١٨px تحته ⇒ ٥٨px
+   محتوى برّه الحاوية بـoverflow:hidden). الحل: سقف ارتفاع للشاشة بالنسبة للأب،
+   فيفضل تمرير واحد بس — الكارت. */
+#main{overflow:hidden !important}
+#screen-scan{max-height:calc(100% - 96px) !important;height:auto !important;min-height:0 !important;flex:1 1 auto !important}
+
+/* v10.719g (بلاغ مجدي ٨:٥٣ — «حاجات لازقة داخلة في بعضها»): الصفوف كانت متلاصقة
+   (الفجوة المقاسة = ٠px بين كل صفين). مسافة حقيقية بين الصفوف، وزر اختيار الاسم
+   مايقعدش فوق خانة الاسم. */
+#fieldsCard .field, #fieldsCard .srField{margin-bottom:8px !important}
+#fieldsCard .field:last-child{margin-bottom:0 !important}
+#fieldsCard .field > #namePick, #namePick{position:static !important;flex:0 0 auto !important;margin-inline-start:8px !important;transform:none !important;inset:auto !important}/* v10.719h: العنصر id مش class */
+
+/* v10.719i (ملاحظات مجدي ٨:٥٥ على لقطة ٣٧٥×٦٦٧): صف ٤٤px بحد لمس مقبول، فجوة ٦px،
+   خط ١٢px على الأقل، والكارت ياخد المساحة لحد الزرار بلا فراغ ميت، والتمرير يتوقف
+   على حدود الصفوف فمافيش صف مقطوع نصّه. */
+@media (max-width:460px){
+  #fieldsCard .field, #fieldsCard .srField{height:44px !important;min-height:44px !important;max-height:44px !important;margin-bottom:6px !important;padding-block:0 !important}
+  #fieldsCard .field > label, #fieldsCard .field > input, #fieldsCard .srField input{font-size:12px !important;line-height:1.15 !important}
+  #fieldsCard .field > input, #fieldsCard .srField input{height:40px !important}
+}
+#fieldsCard .field, #fieldsCard .srField{scroll-snap-align:start}
+#scanForm{scroll-snap-type:y proximity}
+#scanFormHolder{padding-bottom:0 !important}
+#fieldsCard{flex:1 1 auto !important;min-height:0 !important;overflow-y:auto !important;height:auto !important;max-height:none !important}
+#reviewActions{margin-top:0 !important}
+/* v10.719j: محاولة إدخال الثمانية على ٣٧٥×٦٦٧ مع الحفاظ على ٤٤px لمس — تقليل حشو الكارت والفجوة */
+@media (max-width:460px){
+  #fieldsCard{padding:0 10px !important}
+  #fieldsCard .field, #fieldsCard .srField{margin-bottom:2px !important}
+  #fieldsCard .cardhead{height:44px !important;min-height:44px !important;max-height:44px !important}
+}
+
+/* v10.719k (مراجعة مجدي ٨:٥٦ — «صلّحنا الزحمة بالقص»): الصف يرجع مريح ٥٦px، الليبل
+   مايتقصّش، والإنبت ٤٤px لمس. السكرول مقبول — القص مش مقبول. */
+@media (max-width:460px){
+  #fieldsCard .field, #fieldsCard .srField{height:auto !important;min-height:56px !important;max-height:none !important;margin-bottom:8px !important;padding-block:2px !important;overflow:visible !important}
+  #fieldsCard .field > label{font-size:13px !important;line-height:1.25 !important;overflow:visible !important;text-overflow:clip !important;white-space:normal !important}
+  #fieldsCard .field > input, #fieldsCard .srField input{font-size:13px !important;height:44px !important;min-height:44px !important}
+  #fieldsCard{padding:6px 12px !important}
+  #fieldsCard .cardhead{height:48px !important;min-height:48px !important;max-height:48px !important}
+}
+
+/* v10.719l (جولة مجدي الأخيرة على التخطيط): الزرار العايم فوق التاب بار مباشرة،
+   الكارت يمتد لحد الزرار، مفيش فراغ أكبر من ٢٤px، وأول صف مش مقطوع من فوق. */
+@media (max-width:460px){
+  #main{height:calc(100dvh - var(--sat) - 56px) !important}
+  #screen-scan{max-height:none !important;flex:1 1 auto !important;height:auto !important}
+  #reviewActions{margin-bottom:calc(62px + var(--sab) + 2px) !important}
+  #fieldsCard{padding-top:8px !important}
+}
+
+/* v10.719n (خمسة باجات من لقطة الجهاز الحقيقي ٨:٥٩) */
+@media (max-width:460px){
+  /* ١) صورة العلبة لازم تبان — ارتفاع أدنى ٣٠٪ من الشاشة والصورة كاملة */
+  #cropWrap, #cropStage, #cropBox{min-height:32dvh !important}
+  #cropImg{min-height:30dvh !important;max-height:46dvh !important;object-fit:contain !important;width:100% !important;height:auto !important}
+  /* ٥) التلات أزرار فوق: مجموع أقل من ١٧٠px */
+  #btnSave{height:44px !important;min-height:44px !important}
+  #cropScan{height:48px !important;min-height:48px !important}
+  #btnAuto{height:40px !important;min-height:40px !important}
+  /* ٢) قيمة IMEI كاملة — مفيش «...» ولا قص */
+  #fieldsCard .field > input, #fieldsCard .srField input{text-overflow:clip !important;overflow:visible !important}
+}
+/* ٤) مفيش علامة استفهام في شرائح النتيجة */
+.field .slotph::after, .fchips .fchip::after{content:none !important}
+/* v10.719o: الشاشة تمتص الفراغ المتبقي داخل #main (الـ٧٢px) */
+#screen-scan{flex:1 1 auto !important;max-height:none !important;height:auto !important;min-height:0 !important}
+/* v10.725: مكان التوست المحجوز في التخطيط (فوق زرار الحفظ) — مفيش توست عايم في شاشة المسح */
+.toast-dock{flex:0 0 auto;width:100%;padding:0 12px 6px;box-sizing:border-box;display:flex;justify-content:center;min-height:0}
+.toast-dock .toast.toast-inline{position:static;inset:auto;margin:0;width:100%;max-width:none;box-shadow:none}
+#toastDock:empty{display:none}
+/* v10.727: رسالة الحفظ بلوك في التخطيط — ممنوع fixed/absolute في صفحة المسح */
+#saveHint.is-inline{position:static !important;inset:auto !important;bottom:auto !important;width:100% !important;
+  margin:0 !important;padding:8px 10px !important;border-radius:10px !important;font-size:12px !important;line-height:18px !important;
+  background:#16222e !important;border:1px solid rgba(61,200,100,.35) !important;box-shadow:none !important;display:block !important}
+#saveHint.is-inline.bad{background:#2a1c00 !important;border-color:#b8860b !important;color:#ffd88a !important}
+/* v10.728 (قياس محلي: #fieldsCard ارتفاعه 356px وscrollHeight 512 — الصفوف in-flow
+   والكارت نفسه متضغوط كـflex item بـmin-height:0، فالمحتوى بيطلع برّه بـoverflow:visible
+   وأي بلوك بعده (#imei2Note) بيقع فوق الصفوف). القاعدة: الكارت ياخد ارتفاعه الطبيعي
+   والسكرول على الحاوية — مش الكارت يتضغط. */
+#fieldsCard{flex:0 0 auto !important;min-height:auto !important;height:auto !important;max-height:none !important}
+/* v10.737 (مراجعة مستقلة: «الصورة بتتقص من اليمين — تجاوز أفقي»): الصورة جوّه إطارها
+   بعرض ١٠٠٪ وobject-fit:contain، وممنوع تطلع برّه أفقيًا. */
+#cropWrap,#cropStage{max-width:100% !important;overflow:hidden !important;box-sizing:border-box !important}
+#cropImg{max-width:100% !important;width:auto !important;height:auto !important;object-fit:contain !important;display:block !important;margin:0 auto !important}
+/* v10.750 (رفض المراجعة: #appTitle 242–325 بيتقاطع مع btnSearch 44×23 وbtnBell 3×23):
+   العنوان ياخد مساحته المحجوزة كعنصر في الصف، والأزرار تبقى عناصر ثابتة جنبه — مش
+   طبقات فوقه. النتيجة: تقاطع صفر بين العنوان وأي عنصر تفاعلي. */
+#appTitle{position:static !important;flex:1 1 auto !important;min-width:0 !important;max-width:100% !important;overflow:hidden !important;white-space:nowrap !important;margin:0 !important}
+#btnSearch,#btnBell,#btnSettings,#btnLang{position:static !important;flex:0 0 auto !important}
+/* v10.751 (قياس: #brand صندوقه 297–359 = 62px، و.brand-text 242–325 = 83px — النص
+   بيطفح لبرّه شمال ويركب على topactions 155–291، فالعنوان نفسه هو اللي بيتقص
+   و«DeviceLo» بيبان «Log»). القاعدة: صندوق الشعار ياخد عرضه الحقيقي، والنص مايطفحش. */
+#brand{flex:0 0 auto !important;min-width:max-content !important;overflow:visible !important}
+.brand-text{flex:0 0 auto !important;overflow:visible !important;min-width:max-content !important}
+.brand-text h1{max-width:none !important;overflow:visible !important;text-overflow:clip !important;white-space:nowrap !important}
+.topbar{flex-wrap:nowrap !important;gap:6px !important}
+.topbar #verBadge,.topbar #progBadge{flex:0 1 auto !important;min-width:0 !important}
+/* v10.752: على ٣٧٥ الهيدر مش فاضي للعنوان + شارة النسخة + العدّاد + ٣ أزرار.
+   الأولوية للنص (العنوان مايتقصّش) — شارة النسخة والعدّاد بيتخفوا على العروض الضيقة،
+   والنسخة بتفضل ظاهرة في الإعدادات. */
+@media (max-width:430px){
+  #verBadge{display:none !important}
+  .topbar #progBadge{display:none !important}
+  #brand{flex:0 0 auto !important}
+}
+/* v10.753 (قياس بعد القراية على ٣٧٥: scrollWidth 10374 وscrollLeft≈1125 — الصفحة
+   بتتزحلق أفقيًا في RTL بعد ما حقل ياخد الفوكس). ممنوع أي تمرير أفقي: المحتوى محصور
+   في عرض الشاشة. */
+html,body{overflow-x:clip !important;max-width:100% !important}
+/* v10.754 (قياس: NAV.tabbar عرضه 1500px على شاشة 375 — هو اللي بيوسّع المستند لـ10374
+   ويخلي RTL يتزحلق). التاب بار محصور في عرض الشاشة. */
+.tabbar{width:100% !important;max-width:100vw !important;box-sizing:border-box !important;left:0 !important;right:0 !important;inset-inline:0 !important}
+/* v10.755 (مراجعة التصميم: #btnCloseSettings 34×44 على 320 — المطلوب 44×44) */
+#btnCloseSettings{width:44px !important;min-width:44px !important;height:44px !important;min-height:44px !important}
+
+/* v10.777 (شكوى مجدي على اللايف ٧٧٦: «السجل ما بينزلش معايا»). القياس على اللايف، 375×667:
+   #screen-list clientHeight=587 وscrollHeight=587 وoverflowY=visible ⇒ مش حاوية تمرير؛
+   #main clientHeight=549 وscrollHeight=665 وoverflowY=hidden ⇒ المحتوى بيتقص ومفيش حاجة
+   بتتحرك، والسحب مابيغيّرش scrollTop (0 قبل و0 بعد). القاعدة: الشاشة نفسها هي حاوية
+   التمرير، والأب يفضل مخفي عشان مايبقاش فيه تمرير مزدوج زي صفحة ويب. */
+#main{min-height:0 !important}
+#screen-list{overflow-y:auto !important;overflow-x:hidden !important;height:100% !important;min-height:0 !important;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;touch-action:pan-y}
+#screen-scan{overscroll-behavior-y:contain}
+html,body{overscroll-behavior-y:none !important}
+/* شريط التمرير مايبانش كأنه متصفح على الموبايل */
+#screen-list::-webkit-scrollbar{width:0;height:0}
+
+/* v10.779 (صورة مجدي على ٧٧٦: كارت البيانات متزح أفقيًا والتسميات متقصّة «وديل» بدل
+   «كود الموديل»). نفس السبب: حاوية أوسع من الشاشة جوه كارت. القاعدة: الكارت يقص أفقيًا
+   ولا يفتح تمرير، والقايمة تاخد min-height صفر عشان تتمرير. */
+#fieldsCard{overflow-x:clip !important;max-width:100% !important}
+#fieldsCard .field,#fieldsCard .row{min-width:0 !important}
+#listBody{min-height:0 !important}
+
+/* v10.780 (لفة الشاشات على اللايف ٧٧٩، ٣٧٥×٦٦٧ بلمس حقيقي: #main 549/899 overflow:hidden،
+   وآخر زرار في الإرسال (#btnExport) عند 695 — يعني ٧٠px تحت الشاشة ومش بيتوصل ليهم.
+   وشيت الإعدادات نفس الحكاية: عناصر لحد 1109 والشيت مش حاوية تمرير.
+   القاعدة: كل شاشة/شيت هي حاوية التمرير بتاعتها، والأب يفضل مخفي. */
+#screen-send{overflow-y:auto !important;overflow-x:hidden !important;height:100% !important;min-height:0 !important;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+#settings{overflow-y:auto !important;overflow-x:hidden !important;max-height:100dvh !important;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+#screen-team{overflow-y:auto !important;min-height:0 !important;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+#screen-send::-webkit-scrollbar,#settings::-webkit-scrollbar,#screen-team::-webkit-scrollbar{width:0;height:0}
+
+/* v10.781 (قياس ٣٧٥×٦٦٧ على ٧٨٠: #btnPreview و#btnExport عند 645–695 والتاب بار 605–667 —
+   تقاطع ٢٢px أفقي كامل. السبب إنهم في التدفق العادي تحت محتوى 821px، مش طبقة ثابتة.
+   القاعدة: كل شاشة تسيب مساحة سفلية بقدر التاب بار، فآخر عنصر يقف فوقه بعد التمرير. */
+#screen-send,#screen-list,#screen-team{padding-bottom:calc(var(--tabH,62px) + var(--safe-b,0px) + 12px) !important}
+
+/* v10.782 (بوابة الشاشات: #btnPreview العايم كان بيغطي زرار المساعدة (hlp) جوّه شيت
+   الإعدادات — تقاطع 44×44. القاعدة: الأزرار العايمة بتختفي وأي شيت مفتوح.) */
+body:has(#settings:not([hidden])) #btnPreview,
+body:has(#settings:not([hidden])) #btnExport,
+body.modal-open #btnPreview,
+body.modal-open #btnExport{display:none !important}
+
+/* v10.789 (صورة مجدي على ١٠٫٧٨٢: كارت الجهاز اتزح لليمين في RTL، الحقول طلعت بره الحافة،
+   وحقل واحد بس ظاهر. القياس: العرض ٣٧٥ والكارت لازم ٣٤٣ من ١٦ لـ٣٥٩ — لكنه كان واقف
+   عند ٢٦٧+. القاعدة: الكارت وصفوفه محصورين في عرض الشاشة، والمخرجات بتاخد `min-width:0`
+   عشان ماتفرضش عرض أكبر من الحاوية في RTL. */
+#fieldsCard{width:auto !important;max-width:calc(100vw - 32px) !important;min-width:0 !important;
+  margin-inline:auto !important;inset-inline:auto !important;transform:none !important;box-sizing:border-box !important}
+#fieldsCard .field{width:100% !important;max-width:100% !important;box-sizing:border-box !important}
+#fieldsCard .field > label{min-width:0 !important;flex-shrink:1 !important}
+#fieldsCard .field > input,#fieldsCard .field input{min-width:0 !important;width:100% !important;max-width:100% !important;box-sizing:border-box !important}
+@media (max-width:430px){
+  /* v10.789: الصفوف بقت عمود واحد بعرض الكارت — مفيش grid بعمودين يقدر يطفح */
+  html.grid-form .field{display:flex !important;flex-direction:row-reverse !important}
+}
+/* v10.789: بادج العدّاد بياخد مساحته في الصف بدل ما يركب على زرار الإعدادات،
+   والمسافة بين أي زرارين ٨px على الأقل. */
+.topbar{gap:8px !important}
+#progBadge{position:static !important;flex:0 0 auto !important;margin:0 !important}
+#brand{flex:0 1 auto !important;min-width:0 !important;overflow:hidden !important}
+.brand-text h1{overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important;max-width:100% !important}
+@media (max-width:430px){
+  .topbar .tab,.topbar button,#btnSearch,#btnBell,#btnSettings{margin:0 1px !important}
+}
+
+/* v10.790 (سبيكة الرقابة ١:١٠ — ٩ حقول على ٣٧٥: الحقول كانت بعروض ثابتة بالبكسل
+   (177 · 121 · 128.9) والـlabel 108px، والمجموع يعدي الكارت على iOS لأن الخط خط النظام.
+   القاعدة: صفر px ثابت. الصف ٦٠، الفجوة ٨، الـlabel ٤٠٪ بحد أقصى، والحقل flex:1 + min-width:0. */
+@media (max-width:430px){
+  #fieldsCard{width:auto !important;max-width:calc(100vw - 32px) !important;padding-inline:12px !important;box-sizing:border-box !important}
+  #fieldsCard .field{display:flex !important;flex-direction:row-reverse !important;align-items:center !important;
+    height:60px !important;min-height:60px !important;max-height:60px !important;padding:0 !important;gap:8px !important;
+    box-sizing:border-box !important;width:100% !important;max-width:100% !important;overflow:visible !important}
+  #fieldsCard .field > label{flex:0 0 auto !important;max-width:40% !important;min-width:0 !important;font-size:13px !important;
+    line-height:1.1 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}
+  #fieldsCard .field > input,#fieldsCard .field input{flex:1 1 auto !important;width:100% !important;min-width:0 !important;
+    max-width:100% !important;height:44px !important;box-sizing:border-box !important;font-size:16px !important;
+    text-align:center !important;border:1px solid var(--line) !important;background:rgba(255,255,255,.03) !important;
+    border-radius:10px !important;padding:0 10px !important}
+  #fieldsCard .field > .ok,#fieldsCard .field > .fieldok{flex:0 0 auto !important}
+}
+
+/* v10.793 (ملاحظة مجدي على لقطة ١٠٫٧٨٢: زرار «إلغاء» جواه صندوق بحدود وخلفية أغمق،
+   فبيبان حاوية زيادة مش زرار). القاعدة: في شريط الأزرار السفلي الأزرار تقعد على خلفية
+   الصفحة مباشرة — مفيش حدود ولا خلفية ولا ظل. نفس البنية متكررة في كل شرايط الأزرار. */
+#reviewActions .btn.ghost,
+#reviewActions .btn:not(.primary):not(.save),
+.actrow .btn.ghost,
+.actions .btn.ghost,
+#scanFormHolder > #reviewActions .btn.ghost{
+  background:transparent !important;border:0 !important;box-shadow:none !important;
+}
+#reviewActions{background:none !important;border:0 !important;box-shadow:none !important}
+
+/* v10.794: «حفظ» ظاهر دايمًا — متعطّل بشكل واضح (باهت) بدل ما يختفي. */
+#btnSave[disabled],#btnSave[aria-disabled="true"]{display:inline-flex !important;opacity:.5 !important;filter:grayscale(.3) !important;pointer-events:auto !important}
+body:not(.has-draft) #btnSave{opacity:.5 !important;filter:grayscale(.3) !important;pointer-events:auto !important}
+
+/* v10.796 (أمر مجدي ١:٢٢ — «الشريط يبقى عايم ومش مغطي حاجة»). الشريط السفلي بقى
+   ثابت فوق التاب بار، والمحتوى بياخد مساحة سفلية بقدره + التاب بار + ١٦px، فآخر
+   عنصر بيوقف فوقه بالكامل بعد التمرير لآخر الشاشة. */
+#reviewActions{position:fixed !important;inset-inline:0 !important;left:0 !important;right:0 !important;
+  bottom:calc(var(--tabH,62px) + var(--safe-b,0px)) !important;z-index:30 !important;
+  margin:0 !important;padding:8px 16px !important;background:var(--bg) !important;border:0 !important;
+  box-shadow:0 -10px 18px -14px rgba(0,0,0,.9) !important;box-sizing:border-box !important}
+#screen-scan{padding-bottom:calc(var(--tabH,62px) + var(--safe-b,0px) + 72px + 16px) !important}
+
+/* v10.797 (قياس ١:٢٣: الشريط طلع `position:static` رغم قاعدة `fixed !important` لأن
+   قاعدة أعمق `#scanFormHolder > #reviewActions` وقاعدة لاحقة بنفس الوزن بتغلبها في
+   الترتيب. الحل: محدّد أعمق + في آخر الملف.) */
+html body #scanFormHolder > #reviewActions,
+html body #reviewActions{
+  position:fixed !important;inset-inline:0 !important;left:0 !important;right:0 !important;
+  bottom:calc(var(--tabH,62px) + var(--safe-b,0px)) !important;top:auto !important;z-index:30 !important;
+  margin:0 !important;padding:8px 16px !important;background:var(--bg) !important;border:0 !important;
+  box-shadow:0 -10px 18px -14px rgba(0,0,0,.9) !important;box-sizing:border-box !important;height:auto !important}
+
+/* v10.800 (مرجع مجدي ١:٣١: أزرار عايمة كل واحد بخلفيته، مفيش شريط ولا بلور وراهم،
+   والمحتوى باين من حواليهم. وقاعدة ١:٣٢: الحاوية شفافة وpointer-events:none.)
+   القاعدة: `bottom` بقيمة حرفية (٦٢px) — `calc(var(--tabH) + var(--safe-b))` كانت
+   بتتحسب ٤٩٩px في بعض الحالات فالشريط يقف في نص الشاشة. */
+html body #scanFormHolder > #reviewActions,
+html body #reviewActions{
+  position:fixed !important;left:0 !important;right:0 !important;top:auto !important;
+  bottom:62px !important;z-index:30 !important;margin:0 !important;
+  padding:0 16px !important;background:transparent !important;background-color:transparent !important;
+  border:0 !important;box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  pointer-events:none !important;height:auto !important;box-sizing:border-box !important;
+  display:flex !important;gap:12px !important;justify-content:space-between !important;align-items:center !important;
+}
+html body #reviewActions > *{pointer-events:auto !important}
+/* كل زرار كبسولة مستقلة بخلفيتها */
+html body #reviewActions .btn{
+  border-radius:999px !important;min-height:48px !important;height:48px !important;
+  padding:0 22px !important;display:inline-flex !important;align-items:center !important;gap:8px !important;
+  box-sizing:border-box !important;flex:0 1 auto !important;
+}
+html body #reviewActions #btnSave{
+  background:linear-gradient(160deg,#3DDC84,#25b96b) !important;color:#06210f !important;
+  border:0 !important;box-shadow:0 10px 24px -12px rgba(61,220,132,.75) !important;font-weight:700 !important;
+}
+html body #reviewActions #btnClear{
+  background:rgba(28,36,44,.92) !important;color:#EAF1F7 !important;border:1px solid rgba(255,255,255,.14) !important;
+  box-shadow:0 10px 24px -14px rgba(0,0,0,.9) !important;
+}
+/* المحتوى بياخد مساحة الأزرار العايمة + التاب بار + ١٦px */
+#screen-scan,#scanFormHolder{padding-bottom:calc(62px + 64px + 16px) !important}
+
+/* v10.801: خلفية «حفظ» بكبسولة خضرا — بمحدد أعمق يغلب أي قاعدة سابقة. */
+html body #reviewActions #btnSave.btn,
+html body #reviewActions #btnSave,
+html body #reviewActions .btn.primary{
+  background:linear-gradient(160deg,#3DDC84,#25b96b) !important;color:#06210f !important;border:0 !important;
+  box-shadow:0 10px 24px -12px rgba(61,220,132,.75) !important;font-weight:700 !important;
+}
+html body #reviewActions #btnClear.btn,
+html body #reviewActions #btnClear{
+  background:rgba(28,36,44,.92) !important;color:#EAF1F7 !important;border:1px solid rgba(255,255,255,.14) !important;
+}
+
+/* v10.802 (قياس ١:٣٣: آخر حقل bottom=640 والأزرار العايمة top=537 ⇒ مغطّي بـ١٠٣px).
+   المساحة السفلية بقت !important على الحاويتين اللي بيمرّروا فعلاً. */
+html body #screen-scan,
+html body #scanFormHolder,
+html body #fieldsCard{padding-bottom:calc(62px + 64px + 16px) !important;box-sizing:border-box !important}
+html body #reviewActions #btnClear{display:inline-flex !important}
+
+/* v10.803 (قرار ١:٣٣: «الصورة كاملة» هي الافتراضي، والمنطقة اختيار ثانوي). */
+#cropWhole.primary{background:linear-gradient(160deg,#3DDC84,#25b96b) !important;color:#06210f !important;
+  border:0 !important;font-weight:700 !important;border-radius:999px !important;min-height:48px !important;padding:0 20px !important}
+#cropScan{background:transparent !important;color:var(--text-2) !important;border:1px solid rgba(255,255,255,.14) !important;
+  border-radius:999px !important;min-height:44px !important}
+@keyframes cwPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+#cropWhole.pulse{animation:cwPulse 700ms ease-in-out 3}
+
+/* v10.810 · سبيكة شاشة القص (٣٧٥×٥٤٨): خمس شرائط.
+   A علوي ٥٦ · B مسرح · C أدوات ٤٨ · D شرح سطرين · E حقول · F إجراءات ٦٤ */
+#crop{display:flex !important;flex-direction:column !important;height:100dvh !important;max-height:100dvh !important;overflow:hidden !important;box-sizing:border-box !important;padding-bottom:env(safe-area-inset-bottom,0) !important}
+#crop[hidden]{display:none !important}
+#crop .crop-bar{flex:0 0 auto !important;height:56px !important;min-height:56px !important;display:flex !important;align-items:center !important;
+  justify-content:space-between !important;gap:8px !important;padding:0 12px !important;box-sizing:border-box !important}
+#cropCancel{min-width:72px !important;height:44px !important;border-radius:999px !important;font-size:15px !important;font-weight:700 !important;
+  background:transparent !important;color:var(--text) !important;border:0 !important;padding:0 14px !important}
+#cropMore{width:44px !important;min-width:44px !important;height:44px !important;border-radius:999px !important;font-size:20px !important;
+  background:rgba(28,36,44,.92) !important;color:#EAF1F7 !important;border:1px solid rgba(255,255,255,.14) !important;display:inline-flex !important;align-items:center !important;justify-content:center !important}
+.crop-legacy{display:none !important}
+.crop-menu{position:absolute !important;top:56px !important;inset-inline-start:auto !important;inset-inline-end:12px !important;z-index:60 !important;display:flex !important;flex-direction:column !important;
+  gap:2px !important;background:rgba(18,24,31,.98) !important;border:1px solid rgba(255,255,255,.12) !important;border-radius:14px !important;padding:6px !important;min-width:180px !important}
+.crop-menu[hidden]{display:none !important}
+.crop-menu button{height:44px !important;border-radius:10px !important;background:transparent !important;color:var(--text) !important;border:0 !important;text-align:start !important;padding:0 12px !important;font-size:14px !important}
+#cropStage{flex:1 1 auto !important;min-height:0 !important;margin:0 12px !important;border-radius:12px !important;overflow:hidden !important;position:relative !important;background:#0b0f13 !important}
+#cropWrap{width:100% !important;height:100% !important;display:flex !important;align-items:center !important;justify-content:center !important}
+#cropImg{max-width:100% !important;max-height:100% !important;width:auto !important;height:auto !important;object-fit:contain !important}
+.crop-empty{position:absolute !important;inset:0 !important;display:flex !important;align-items:center !important;justify-content:center !important}
+.crop-pick{min-height:48px !important;height:48px !important;padding:0 22px !important;border-radius:999px !important;background:linear-gradient(160deg,#3DDC84,#25b96b) !important;color:#06210f !important;border:0 !important;font-weight:700 !important}
+#cropTools{flex:0 0 auto !important;height:48px !important;min-height:48px !important;display:flex !important;align-items:center !important;justify-content:center !important;gap:8px !important;padding:0 12px !important}
+#cropTools button{width:44px !important;min-width:44px !important;height:44px !important;min-height:44px !important;border-radius:12px !important;font-size:20px !important;line-height:1 !important;
+  display:inline-flex !important;align-items:center !important;justify-content:center !important;background:rgba(28,36,44,.92) !important;color:#EAF1F7 !important;border:1px solid rgba(255,255,255,.14) !important;padding:0 !important}
+#cropTools #cropToolAuto[aria-pressed="true"]{color:#3DDC84 !important;border-color:rgba(61,220,132,.45) !important}
+#cropHint{flex:0 0 auto !important;margin:0 12px !important;font-size:12px !important;line-height:1.6 !important;color:var(--text-2) !important;
+  display:-webkit-box !important;-webkit-line-clamp:2 !important;-webkit-box-orient:vertical !important;overflow:hidden !important;max-height:38px !important}
+#cropFields{flex:1 1 auto !important;min-height:0 !important;overflow-y:auto !important;overscroll-behavior:contain !important;-webkit-overflow-scrolling:touch !important;padding:6px 12px 0 !important}
+#cropActions{flex:0 0 auto !important;height:64px !important;min-height:64px !important;display:flex !important;gap:8px !important;align-items:center !important;
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom,0)) !important;box-sizing:border-box !important;background:transparent !important}
+#cropWhole{flex:2 1 0 !important;height:48px !important;min-height:48px !important;border-radius:999px !important;font-weight:700 !important;
+  background:linear-gradient(160deg,#3DDC84,#25b96b) !important;color:#06210f !important;border:0 !important;font-size:15px !important}
+#cropSave{flex:1 1 0 !important;height:48px !important;min-height:48px !important;border-radius:999px !important;font-size:15px !important;
+  background:rgba(28,36,44,.92) !important;color:#EAF1F7 !important;border:1px solid rgba(255,255,255,.14) !important}
+#cropSave[disabled]{opacity:.5 !important}
+#crop .crop-fail{flex:0 0 auto !important;margin:6px 12px 0 !important}
+
+/* v10.811 (لقطة ١:٥٤ على ٣٧٥×٦٤٧): «اختار صورة» كانت ظاهرة فوق الصورة، والحقول شبكة
+   عمودين. القاعدة: زر «اختار صورة» يظهر بس لما مفيش صورة، والحقول صفوف ٦٠px بعرض كامل. */
+#cropStage:has(#cropImg[src]) #cropEmpty{display:none !important}
+#cropEmpty[hidden]{display:none !important}
+#cropFields .field,#cropFields .frow{display:flex !important;flex-direction:row-reverse !important;align-items:center !important;
+  height:60px !important;min-height:60px !important;max-height:60px !important;gap:8px !important;width:100% !important;max-width:100% !important;box-sizing:border-box !important}
+#cropFields .field > label{flex:0 0 auto !important;width:96px !important;max-width:96px !important;font-size:13px !important;text-align:start !important}
+#cropFields .field > input,#cropFields .field input{flex:1 1 auto !important;min-width:0 !important;width:100% !important;height:44px !important;font-size:16px !important;text-align:center !important}
+#cropFields .chips,#cropFields .camchips{display:flex !important;flex-wrap:wrap !important;gap:6px !important}
+
+/* v10.817 (قرار مجدي ١:٥٥): حقول شاشة القص صفوف ٦٠px — اسم ٩٦px + قيمة مرنة، مش شيبس */
+#cropResults .rawdet[open] .rawrow{min-height:60px;display:flex;align-items:center;gap:8px;padding:8px 2px}
+#cropResults .rawdet[open] .rawname{flex:0 0 96px;min-width:96px;font-size:12px;font-weight:700}
+#cropResults .rawdet[open] .rawval{flex:1 1 auto;min-width:0;font-size:13px}
+
+/* v10.831 (عطل مجدي ٣:٠٩ — «مش راضي يخرج»): #crop عليه hidden="" بس display المحسوب flex،
+   فالطبقة بتغطي الشاشة (0,0 · 390×844) وتاكل كل لمسة. أي [hidden] لازم display:none. */
+[hidden]{display:none !important}
+#crop[hidden]{display:none !important}
+
+/* v10.851 (مجدي ٣:٤٥ — «خلفية سوداء تحت زرار الحفظ»): آخر عنصر مايتغطاش بالتاب بار.
+   r17 لازم يبقى موجب وcovers فاضي على ٤٤١×٧٨٥. */
+#screen-scan{padding-bottom:calc(var(--tabH) + 96px + var(--safe-b)) !important}
+body:not(.has-draft) #screen-scan{padding-bottom:calc(var(--tabH) + 96px + var(--safe-b)) !important}
+
+/* v10.858 (قايمة الرفعة ٤:١١) — r10: كل عنصر تفاعلي له استجابة لمس ≤100ms */
+button,a,[role=button],.tab,input[type=button]{transition:transform 90ms ease,background-color 90ms ease,opacity 90ms ease !important}
+button:active,a:active,[role=button]:active,.tab:active{transform:scale(.97) !important;opacity:.85 !important}
+/* r14: الحقول تتقلص مع الحاوية — مفيش عرض ثابت */
+input:not([type=file]),select,textarea{min-width:0 !important;max-width:100% !important;box-sizing:border-box !important}
+
+/* v10.860 (قرار التصميم ٤:١٢): الزر العايم فوق التاب بار بـ12px، والحاوية شفافة تمامًا.
+   المساحة تحته محفوظة بـpadding-bottom في #screen-scan، فمايغطيش محتوى. */
+body:not(.has-draft) #scanFormHolder > #reviewActions{
+  position:fixed !important;left:0 !important;right:0 !important;
+  bottom:calc(var(--tabH) + 12px + var(--safe-b)) !important;
+  padding:0 16px !important;margin:0 !important;z-index:60 !important;
+  background:transparent !important;box-shadow:none !important;border:0 !important;
+}
+body:not(.has-draft) #scanFormHolder > #reviewActions::before{display:none !important}
+body.has-draft #scanFormHolder > #reviewActions{
+  position:fixed !important;left:0 !important;right:0 !important;
+  bottom:calc(var(--tabH) + 12px + var(--safe-b)) !important;
+  padding:0 16px !important;margin:0 !important;z-index:60 !important;
+  background:transparent !important;box-shadow:none !important;border:0 !important;
+}
+
+/* v10.861 (صورة ٤٤١×٧٨٥): زرار «حفظ» كان بيظهر معطّل بكبسولة غامقة عايمة فوق المحتوى
+   ومفيش حاجة تتحفظ. القاعدة: مايظهرش قبل ما يبقى فيه حاجة تتحفظ. */
+body:not(.has-draft) #reviewActions #btnSave{display:none !important}
+body:not(.has-draft) #scanFormHolder > #reviewActions{display:none !important}
+
+/* v10.862 (صورة ٤:١٨): صف شرائح اللون كان بيتقطع عند حافة الشريط — تدرّج خفيف يقول «فيه تحت» */
+body::after{content:'';position:fixed;left:0;right:0;bottom:calc(var(--tabH) + var(--safe-b));height:34px;
+  background:linear-gradient(to top,rgba(11,15,19,.98) 0%,rgba(11,15,19,.85) 45%,rgba(11,15,19,0) 100%);pointer-events:none;z-index:80}
+
+/* v10.864 (٤٤١×٧٨٥: btnSearch بيتقاطع مع #appTitle ٣٧×٢١ والعنوان بيظهر «Log»):
+   شارة الإصدار والعدّاد وكبسولة «تعلّم» مش للمستخدم — تختفي تحت ٤٤١. */
+@media (max-width:441px){
+  #verChip,#buildChip,#syncChip,#learnPill,.verChip,.buildChip{display:none !important}
+  #appTitle{white-space:nowrap !important;overflow:visible !important;flex:0 0 auto !important}
+}
+
+/* v10.866 (قرار ٤:٢٧): «DeviceLog» كاملة تحت ٤٤١ — خط أصغر، مفيش ellipsis، زرار البحث 44×44 مايتحركش */
+@media (max-width:441px){
+  /* v10.867: احجز ٤٤px للزرار + فجوة، وبعدها ظبّط الخط على المساحة المتبقية */
+  header.topbar,#screen-scan .topbar{padding-inline-end:56px !important;gap:8px !important}
+  #appTitle{font-size:14px !important;letter-spacing:0 !important;flex:1 1 auto !important;min-width:0 !important;
+    white-space:nowrap !important;overflow:hidden !important;text-overflow:clip !important}
+  #btnSearch{flex:0 0 44px !important;width:44px !important;min-width:44px !important}
+}
+
+/* ===== v10.879 (قرار ٥:١٩ + حكم ٤:٢٨): شريط علوي بلا تراكب على ٤٤١ =====
+   العطل: .brand-text كان min-width:max-content فيطلع من عموده ويعدّي تحت #btnSearch
+   (العنوان [322..388] والزرار [303..347] = تراكب ٢٥px). القاعدة: العنوان flex:1 min-width:0
+   بلا ellipsis، والزرار عنصر مستقل ٤٤×٤٤، والمسافة بينهم بالـgap مش بالـpadding. */
+@media (max-width:520px){
+  header.topbar{display:flex !important;align-items:center !important;flex-wrap:nowrap !important;
+    gap:8px !important;padding-inline:12px !important;padding-inline-end:12px !important}
+  header.topbar .brand{flex:1 1 auto !important;min-width:0 !important;overflow:hidden !important}
+  header.topbar .brand-text{flex:1 1 auto !important;min-width:0 !important;max-width:100% !important;overflow:hidden !important}
+  header.topbar #appTitle{flex:1 1 auto !important;min-width:0 !important;max-width:100% !important;
+    white-space:nowrap !important;overflow:hidden !important;text-overflow:clip !important}
+  header.topbar .topactions{flex:0 0 auto !important;margin-inline-start:8px !important;gap:4px !important}
+  header.topbar #btnSearch{flex:0 0 44px !important;width:44px !important;min-width:44px !important;max-width:44px !important;
+    height:44px !important;min-height:44px !important;max-height:44px !important;padding:0 !important}
+  header.topbar #btnSearch svg{pointer-events:none !important}
+}
+
+/* ===== v10.880: العنوان بياخد المساحة الفاضية كلها (كان .brand بيتقفل على ٨٧px
+   ويسيب ١٧٤px فاضية على الشمال، فالعنوان اتقصّ 66/50). مفيش max-width على .brand. */
+@media (max-width:520px){
+  header.topbar .brand{flex:1 1 auto !important;min-width:0 !important;max-width:none !important;margin:0 !important;overflow:hidden !important}
+  header.topbar .brand-text{flex:1 1 auto !important;min-width:0 !important;max-width:none !important;margin:0 !important;overflow:hidden !important}
+  header.topbar #appTitle{flex:1 1 auto !important;min-width:0 !important;max-width:none !important;width:auto !important;overflow:hidden !important;text-overflow:clip !important}
+  header.topbar .topactions{flex:0 0 auto !important;margin:0 !important;gap:4px !important}
+}
+
+/* ===== v10.881 (بلاغ فريق الويب ٦:١٢): صف الحقل ٦٠ على ٤٤١ — مش ٥٦ =====
+   السبب: ميديا (max-width:480px) كانت بتفرض ٥٦ على ٤٤١ كمان، و٦٠ هو التصميم والمانيفست.
+   التغيير مقصور على ٤٤١–٤٨٠؛ ٣٧٥–٤٤٠ تفضل ٥٦ زي الموقّع. */
+@media (min-width:441px) and (max-width:480px){
+  #fieldsCard .field,.field{height:60px !important;min-height:60px !important;max-height:60px !important}
+}
+
+/* ===== v10.882 (بلاغ ٦:١٤): قاعدة الإخفاء كانت بتستهدف #verChip/#buildChip —
+   والأسماء الحقيقية #verBadge (١١١px) و#progBadge (٤٥px)، فكانوا بياكلوا ١٦٢px
+   من مساحة الهيدر ويقفلوا .brand على ٩٠px ويقصّوا العنوان 66/54. */
+@media (max-width:441px){
+  #verBadge,#progBadge{display:none !important}
+}
+
+/* ===== v10.883 (بلاغ ٦:١٤ — شرائح القص مقطوعة ١١px):
+   #cropFields كان ٨٩px والمحتوى ١٠٠px (سطرين شرائح ٤٤+٦+٤٤) ⇒ آخر سطر مقصوص ١١px.
+   الحل: الصندوق ياخد ارتفاع محتواه (١٠٠px) والصورة تفقد الـ١١px بدل ما الشرائح تتقطع. */
+#cropFields{height:auto !important;min-height:100px !important;max-height:none !important;overflow:visible !important;padding-bottom:0 !important}
+#cropChips{gap:6px !important}
+
+/* ===== v10.884 (بلاغ ٦:١٤ — ٦ من ١٢ زرار لون تحت التاب بار):
+   #scanForm هو اللي بيسكرول، وكان padding-bottom:0، فآخر صف أزرار بيقع تحت التاب
+   والضغط بيروح للتاب. الحل: مساحة سفلية = ارتفاع التاب + ٨px جوّه السكرول نفسه. */
+@media (max-width:441px){
+  #scanForm{padding-bottom:calc(var(--tabH) + 8px) !important}
+}
+
+/* v10.885: القاعدة السابقة كانت بتخسر ضد قاعدة أعلى في الـspecificity —
+   الحل بنفس أسلوب 4090: html body #scanForm. */
+@media (max-width:441px){
+  html body #scanForm{padding-bottom:calc(var(--tabH) + 8px) !important}
+}
+
+/* ===== v10.893 (بلاغ ٦:١٤ — السجل مش بيعرض صفوفه: #listBody ٣٠px من ٥٠٥ وoverflow:visible
+   فالصفوف بتفيض بره الصندوق). القاعدة: الشاشة عمود flex، الرأس والشرائح ثابتة،
+   والقايمة تاخد الباقي وتمرّر جوّاها، وبمساحة سفلية بقدر التاب. ===== */
+#screen-list{display:flex !important;flex-direction:column !important;overflow:hidden !important;height:100% !important;min-height:0 !important}
+#screen-list > *:not(#listBody){flex:0 0 auto !important}
+#listBody{flex:1 1 auto !important;min-height:0 !important;overflow-y:auto !important;overflow-x:hidden !important;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
+  padding-bottom:calc(var(--tabH,62px) + var(--safe-b,0px) + 12px) !important}
+#listBody::-webkit-scrollbar{width:0;height:0}
+
+/* ===== v10.896 (بلاغ ٦:٥٧ — حالة غير مسجّلة: #listBody ٧٤px ورسالة .empty-state ١٨٦px،
+   فالنص بيتقطع ويحتاج سكرول جوّه صندوق صغير). القاعدة: القايمة الفاضية تاخد مساحة
+   كافية لرسالتها (٢٤٠px أو ٤٥vh) — والقايمة اللي فيها صفوف تفضل زي ما هي وتمرّر. ===== */
+#listBody:has(> .empty-state:only-child){min-height:min(240px, 45vh) !important}
+
+/* ===== v10.898 (قرار ٧:٠٥ — الصفوف بلا إشارة إنها قابلة للضغط): إشارة لمس فورية ===== */
+.dev{cursor:pointer !important;-webkit-tap-highlight-color:rgba(61,220,132,.12);
+  transition:transform 110ms ease,background-color 110ms ease}
+.dev:active{transform:scale(.995);background:rgba(255,255,255,.045)}
+.dev-chev{flex:none;width:16px;height:16px;opacity:.5;margin-inline-start:8px}
+.dev:active .dev-chev{opacity:.8}
+
+/* ===== v10.900 (تصميم-٢٩): شاشة الإرسال ===== */
+/* ١) فجوة شيبس الفترة ٦–٧px → ٨px */
+#screen-send .chips{gap:8px}
+/* ٢) الإجراء الأساسي على الشمال في RTL — «تصدير» بقى أول عنصر (يمين في RTL) */
+html[dir="ltr"] #screen-send .actions{flex-direction:row-reverse}
+/* ٣) «تصدير» و«معاينة» وهما مقفولين (صفر سجلات) — مقفولين بصريًا مش بس functionally */
+#screen-send .btn:disabled{cursor:not-allowed;opacity:.42;box-shadow:none}
+
+/* ===== v10.902 (تصميم-٢٩): أزرار شريط الكاميرا كانت ~٢٦px — الحد الأدنى للمس ٤٠px ===== */
+.camhead-btn,#btnAuto,#camToggle,#btnPick,#btnTorch,#btnLens{height:44px !important;min-height:44px !important;display:inline-flex;align-items:center;justify-content:center}
+
+/* ===== v10.903 (مطابقة قايمة الـ٢٧ — قياس ٧:٣٧ على ٩٠٢) ===== */
+/* #11: فجوة أزرار التوب بار كانت ٤px — المطلوب ≥٨px (العرض الصغير ليه override بـ!important) */
+header.topbar .topactions{gap:8px}
+/* #16: الإجراء الأساسي كان على الشمال في RTL — `.btn.primary{order:1}` كان بيقلبه.
+   في RTL: الأساسي order 0 = أول عنصر = أقصى اليمين. */
+#screen-send .actions .btn.primary{order:0}
+#screen-send .actions .btn.ghost{order:1}
+
+/* ===== v10.903 (بند ٧): 78px فراغ ميت بين آخر القايمة والتاب ===== */
+/* السبب: padding-bottom بتاع main = tabH+16 = 78px، والشاشة نفسها عندها مساحتها.
+   القايمة بتاخد الشاشة لآخرها؛ مساحة آخر صف محفوظة في padding الشاشة نفسه. */
+body:has(#screen-list:not([hidden])) main{padding-bottom:0}
+
+/* ===== v10.903 (بند ١٣): ليبلات الحقول هدفها < ٤٤px — الليبل بيفوكس الخانة فهو هدف لمس ===== */
+#fieldsCard .field > label,
+html.grid-form .card.fields .field > label,
+html.sections-form .sectioncard .field > label { min-height: 44px; display: flex; align-items: center; }
+
+/* ===== v10.903 (قرار مجدي ٧:٤٦ — بند ٢٧): منع زووم iOS من غير ما نقفل الزووم ===== */
+/* كل خانة بتتنقر خطها ≥١٦px (مش حقول المسح بس) عشان iOS مايزوّمش لوحده،
+   و`maximum-scale` اتشال فالزووم بإيد المستخدم شغال. حقول الملفات مش بتتنقر — مستثناة. */
+@media (max-width: 560px) {
+  input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea, select { font-size: 16px !important; }
+  /* v10.903b: قاعدة السطر ٣٤٦٢ بتفرض 11px !important على حقول IMEI/السيريال/الباركود
+     (specificity أعلى) — الحقول دي بالظبط اللي لازم تبقى ١٦px. */
+  #screen-scan .field input.mono,
+  #screen-scan .field input[dir="ltr"],
+  #screen-scan .field input,
+  .field input.mono,
+  .field input[dir="ltr"],
+  #fImei1, #fImei2, #fSerial, #fBarcode, #fCode, #fName, #fSR { font-size: 16px !important; letter-spacing: 0 !important; }
+}
+/* #11: على ٣٧٥ قاعدة (max-width:430px) بتفرض gap:2px !important — لازم نغلبها بنفس القوة */
+@media (max-width: 430px) {
+  header.topbar .topactions{gap: 8px !important}
+}
+
+/* ===== v10.903 (معاينة تقليص الهيدر): ?reduce=1 — مطفي افتراضيًا ===== */
+html.reduce-preview #recTitle,
+html.reduce-preview #unsyncedNote,
+html.reduce-preview #reviewFilter,
+html.reduce-preview #brandChips,
+html.reduce-preview .linkbanner{display:none !important}
+html.reduce-preview #statsBar{height:26px !important;min-height:0 !important;display:flex !important;
+  align-items:center;gap:6px;padding:0 2px !important;font-size:12px;font-weight:700;color:var(--text-2)}
+html.reduce-preview #statsBar > *{background:transparent !important;border:0 !important;box-shadow:none !important;
+  height:auto !important;min-height:0 !important;padding:0 !important;border-radius:0 !important;font-size:12px !important}
+html.reduce-preview #statsBar > *:not(:first-child){margin-inline-start:6px}

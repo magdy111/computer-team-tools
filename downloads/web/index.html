@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="3bc7583a8def30ce51f9325ac171fc19da525b8f" lang="ar" dir="rtl">
+<html data-build="731e26b1d86f24f87a0a68007fccbde437112b3a50c55298f003313ef12bf2db" lang="ar" dir="rtl">
 <head>
 <script>/* v10.638 (أمر مجدي ١٢:٠٩): فلاش اللغة. القيمة المخزّنة بتتحط على <html> قبل أي CSS
    أو رسم، فأول paint بيطلع باللغة الصح — مفيش تحوّل بعد الرسم. */
@@ -13,7 +13,7 @@ try{new MutationObserver(function(){if(h.lang!==l){window.__langLog.changes++;}}
    بيوقف تنفيذه وبيوقف تحليل الصفحة معاه (ده اللي كان بيخلي readyState يفضل loading). */
 setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textContent==="—"||!e.textContent.trim()))e.textContent="بيحمّل…";}catch(x){}},10000);</script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <title>DeviceLog</title>
 <meta name="description" content="تطبيق لتجميع أرقام IMEI من علب الهواتف بالكاميرا وتصديرها شيت إكسل.">
 <meta name="theme-color" content="#0A0E12">
@@ -25,8 +25,8 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
-<link rel="stylesheet" href="css/fonts.css">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/fonts.css?v=731e26b1">
+<link rel="stylesheet" href="css/app.css?v=731e26b1">
 </head>
 <body>
 
@@ -83,9 +83,9 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
     <!-- v10.99: عنصر واحد مسيطر (الكاميرا) + زر أساسي واحد + «من الصور» صغير -->
     <div class="scanhero" id="scanHero">
       <button class="btn hero-scan" id="btnOpenCam" type="button"><svg width="20" height="20"><use href="#i-cam"/></svg><span>امسح العلبة</span></button>
-      <label class="hero-pick" id="btnPickMain" aria-label="من الصور"><svg width="17" height="17"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileInMain" accept="image/*" multiple style="position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0"></label>
+      <label class="hero-pick" id="btnPickMain" aria-label="من الصور"><svg width="17" height="17"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileInMain" accept="image/*" multiple style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;clip-path:inset(50%);pointer-events:none"></label>
       <button class="btn camopen" id="btnCamFallback" type="button" hidden><svg width="18" height="18"><use href="#i-cam"/></svg><span>التقاط بكاميرا الجهاز</span></button>
-      <input type="file" id="fileCam" accept="image/*" capture="environment" style="position:absolute;left:-9999px;top:0;width:1px;height:1px;opacity:0">
+      <input type="file" id="fileCam" accept="image/*" capture="environment" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;clip-path:inset(50%);pointer-events:none">
     </div>
     <div class="learnhint" id="learnHint" hidden>
       <span id="learnHintTxt">وضع التعلّم شغّال — أي حفظ بيتحفظ عينة مش سجل.</span>
@@ -290,8 +290,8 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
     </div>
 
     <div class="actions">
-      <button class="btn ghost" id="btnPreview" type="button"><svg width="17" height="17"><use href="#i-sheet"/></svg><span>معاينة الشيت</span></button>
       <button class="btn primary" id="btnExport" type="button"><svg width="17" height="17"><use href="#i-send"/></svg><span>تصدير وإرسال</span></button>
+      <button class="btn ghost" id="btnPreview" type="button"><svg width="17" height="17"><use href="#i-sheet"/></svg><span>معاينة الشيت</span></button>
     </div>
     <div class="err" id="sendErr" hidden></div>
   </section>
@@ -385,40 +385,66 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 </div>
 
 <div class="crop-modal" id="crop" hidden>
-  <div class="crop-bar">
+  <!-- v10.810 · سبيكة ١:٥٢ — خمس شرائط. العناصر القديمة محفوظة ومخفية عشان الـJS القديم يفضل شغال،
+       والأزرار الجديدة بتنده عليها. -->
+  <div class="crop-bar" id="cropTop">
     <button type="button" id="cropCancel">إلغاء</button>
-    <button type="button" id="cropDone" class="crop-done" data-i18n="actSave">حفظ</button>
-    <div class="crop-zoom" id="cropZoom">
-      <button type="button" data-z="1">١×</button>
-      <button type="button" data-z="2">٢×</button>
-      <button type="button" data-z="3">٣×</button>
-      <button type="button" data-z="4">٤×</button>
+    <button type="button" id="cropMore" aria-label="المزيد" aria-expanded="false">⋯</button>
+    <div class="crop-legacy" hidden>
+      <div class="crop-zoom" id="cropZoom">
+        <button type="button" data-z="1">١×</button>
+        <button type="button" data-z="2">٢×</button>
+        <button type="button" data-z="3">٣×</button>
+        <button type="button" data-z="4">٤×</button>
+      </div>
+      <span id="cropBatch" class="crop-batch"></span>
+      <button type="button" id="cropBatchStop" class="crop-batch-stop">إيقاف</button>
+      <button type="button" id="cropNext" class="crop-next" data-i18n="saveNext">حفظ والتالي</button>
+      <button type="button" id="cropZoomBtn" class="crop-auto on" data-i18n="croppedLbl" aria-pressed="true">المقصوص</button>
+      <button type="button" id="cropRot" class="crop-rot" title="تدوير">↻ 90°</button>
+      <button type="button" id="cropAuto" class="crop-auto on" aria-pressed="true">تلقائي</button>
+      <button type="button" id="cropScan">قراءة المنطقة</button>
+      <button type="button" id="cropDone" class="crop-done" data-i18n="actSave" hidden>حفظ</button>
     </div>
-    <button type="button" id="cropRot" class="crop-rot" title="تدوير">↻ 90°</button>
-    <span id="cropBatch" class="crop-batch" hidden></span>
-    <button type="button" id="cropBatchStop" class="crop-batch-stop" hidden>إيقاف</button>
-    <button type="button" id="cropNext" class="crop-next" data-i18n="saveNext" hidden>حفظ والتالي</button>
-    <button type="button" id="cropAuto" class="crop-auto on" aria-pressed="true">تلقائي</button>
-    <button type="button" id="cropZoomBtn" class="crop-auto on" data-i18n="croppedLbl" aria-pressed="true">المقصوص</button>
-    <button type="button" id="cropScan">قراءة المنطقة</button>
   </div>
+
+  <div class="crop-menu" id="cropMenu" hidden>
+    <button type="button" id="cropMenuArea">قراءة المنطقة</button>
+    <button type="button" id="cropMenuRot">تدوير ٩٠°</button>
+    <button type="button" id="cropMenuDel">حذف الصورة</button>
+  </div>
+
   <div class="crop-stage" id="cropStage">
     <div class="crop-imgwrap" id="cropWrap">
       <img id="cropImg" alt="">
       <div class="sel" id="cropSel" hidden><i class="h tl"></i><i class="h tr"></i><i class="h bl"></i><i class="h br"></i></div>
     </div>
-  </div>
-  <div class="crop-foot">
-    <div class="crop-foot-r">
-      <div class="crop-hint" id="cropHint">زوّم لو الباركود صغير، اسحب بإصبعك حوالين الباركود، وبعدين «قراءة المنطقة». تقدر تحدد أكتر من منطقة.</div>
-      <div class="crop-labels" id="cropLabels" hidden></div>
-      <button type="button" class="crop-whole" id="cropWhole">قراءة الصورة كاملة</button>
+    <div class="crop-empty" id="cropEmpty" hidden>
+      <button type="button" id="cropPick" class="crop-pick">اختار صورة</button>
     </div>
+  </div>
+
+  <div class="crop-tools" id="cropTools">
+    <button type="button" id="cropToolAuto" aria-label="تلقائي" aria-pressed="true">◉</button>
+    <button type="button" id="cropToolRot" aria-label="تدوير ٩٠°">↻</button>
+    <button type="button" id="cropToolArea" aria-label="قراءة المنطقة">▣</button>
+  </div>
+
+  <div class="crop-hint" id="cropHint">«قراءة الصورة كاملة» هي الأساسية — بتقرا الملصق كله. المنطقة اختيار تاني لما تحتاج حقل معين بس.</div>
+
+  <div class="crop-fields" id="cropFields">
+    <div class="crop-labels" id="cropLabels" hidden></div>
     <div class="camchips" id="cropChips" aria-live="polite"></div>
     <div class="chips" id="cropResults"></div>
     <button type="button" class="crop-done" id="cropFinish" data-i18n="cropDone" hidden>تم</button>
   </div>
-    <div class="crop-fail" id="cropFail" hidden>
+
+  <div class="crop-actions" id="cropActions">
+    <button type="button" class="crop-whole primary" id="cropWhole">قراءة الصورة كاملة</button>
+    <button type="button" id="cropSave" class="crop-save" disabled>حفظ</button>
+  </div>
+
+  <div class="crop-fail" id="cropFail" hidden>
       <b id="cropFailT">لا توجد قراءة في هذه المنطقة</b>
       <span id="cropFailB">لا يوجد باركود أو نص واضح في المنطقة المحددة. اقرأ الصورة كاملة، أو أدخل البيانات يدويًا.</span>
       <div class="crop-fail-b">
@@ -440,7 +466,7 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
       <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
     </button>
     <div class="nsbrandlist" id="nsBrandList" hidden></div>
-    <input type="search" id="nsSearch" autocomplete="off" placeholder="ابحث بالاسم أو الماركة">
+    <input type="search" id="nsSearch" autocomplete="off" enterkeyhint="search" placeholder="ابحث بالاسم أو الماركة">
     <div class="nslist" id="nsList"></div>
     <button class="btn ghost" id="nsOwn" type="button"><span id="nsOwnLbl">اكتب بنفسك</span></button>
   </div>
@@ -472,7 +498,7 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
   <div class="detail-card searchcard">
     <div class="nsgrip" aria-hidden="true"></div>
     <div class="shead"><h3 id="searchTitle" data-i18n="searchTitle">بحث</h3><button type="button" class="xbtn" id="searchX" aria-label="إغلاق">×</button></div>
-    <div class="mfield sfield" style="margin:0 0 10px"><input id="searchIn" type="search" autocomplete="off" placeholder="ابحث باسم الفرع أو العضو أو الكود أو IMEI"><button type="button" class="sclear" id="searchClear" aria-label="امسح">×</button></div>
+    <div class="mfield sfield" style="margin:0 0 10px"><input id="searchIn" type="search" autocomplete="off" enterkeyhint="search" placeholder="ابحث باسم الفرع أو العضو أو الكود أو IMEI"><button type="button" class="sclear" id="searchClear" aria-label="امسح">×</button></div>
     <div id="searchOut"><div class="empty">—</div></div>
   </div>
 </div>
@@ -657,16 +683,16 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script defer src="js/i18n.js?v=686"></script>
-<script defer src="js/db.js?v=686"></script>
-<script defer src="js/label.js?v=686"></script>
-<script defer src="js/xlsx.js?v=686"></script>
-<script defer src="js/scan.js?v=686"></script>
-<script defer src="js/brands.js?v=686"></script>
-<script defer src="js/ocr.js?v=686"></script>
-<script defer src="js/logstore.js?v=686"></script>
-<script defer src="js/photos.js?v=686"></script>
-<script defer src="js/app.js?v=686"></script>
+<script defer src="js/i18n.js?v=731e26b1"></script>
+<script defer src="js/db.js?v=731e26b1"></script>
+<script defer src="js/label.js?v=731e26b1"></script>
+<script defer src="js/xlsx.js?v=731e26b1"></script>
+<script defer src="js/scan.js?v=731e26b1"></script>
+<script defer src="js/brands.js?v=731e26b1"></script>
+<script defer src="js/ocr.js?v=731e26b1"></script>
+<script defer src="js/logstore.js?v=731e26b1"></script>
+<script defer src="js/photos.js?v=731e26b1"></script>
+<script defer src="js/app.js?v=731e26b1"></script>
 <div class="photoview" id="photoView" hidden>
   <div class="pvhead"><span id="pvState"></span><button type="button" id="pvClose" aria-label="إغلاق">×</button></div>
   <img id="pvImg" alt="" hidden>
