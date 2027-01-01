@@ -4507,3 +4507,7 @@ body[data-screen="scan"] #progBadge,
 #recScopeBar > button{min-height:32px !important;padding:0 10px !important;font-size:11px !important}
 /* صف القايمة: ٨٩ ⇒ ٨١ (٤px padding من فوق وتحت) — الصف يفضل مقروء ومش كارت */
 #listBody .dev{padding-top:7px !important;padding-bottom:7px !important}
+/* v10.944: ٧px كانت ناقصة لصفين على ٣٧٥ — هيدر اليوم ١٨⇒١٢ والمسافة بين الصفوف ٦⇒٢.
+   الصفوف نفسها ٨٥ زي ما هي. */
+#listBody .dayhead{height:12px !important;min-height:0 !important;line-height:12px !important;font-size:10px !important}
+#listBody .dev{margin-bottom:2px !important}
