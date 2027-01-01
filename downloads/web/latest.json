@@ -1,9 +1,9 @@
 {
- "version": "v10.776",
- "sha256": "18d20c2dfabf757baac4d5cce38d14b934eca6c54b47f6c9be118e036ef3b91f",
- "size": 6158357,
- "builtAt": "2027-01-01T10:07:00Z",
- "build": "6612d8adf82ae5b2e0db6d1f070e30209d4b2c8119e8900f3c0804921567dc44",
+ "version": "v10.779",
+ "sha256": "71f2f670d2a01000429754cfceae90f9ce6b0d12a3ab00934b08452e456b3fb0",
+ "size": 6159368,
+ "builtAt": "2027-01-01T10:38:44Z",
+ "build": "376a38e41ebb9cbe2df1c5cf29d4a1d1d5939ae6abaebf5d1132d17d72858074",
  "count": 86,
  "catalogVersion": 31,
  "files": [
@@ -40,12 +40,12 @@
   {
    "path": "app-version.json",
    "size": 332,
-   "sha256": "d35ed4c1ce9c4fb7246acff1b05320741833cd1a2e4d69a7d560d9e9c5d679cb"
+   "sha256": "75c92b8b3763a37e23e43f99b9e3193aa5f6d1ebc60e84b12b0a0e35229d92ef"
   },
   {
    "path": "index.html",
    "size": 47403,
-   "sha256": "42bb3754910e92c42ecf512351575e9d4a8f8d2c592734c8547266cd76a30d0d"
+   "sha256": "abdf9eeea2cb305c9eaa34b86df918bf412ea4ffbba80995b60f690a3b049fc7"
   },
   {
    "path": "manifest.webmanifest",
@@ -70,7 +70,7 @@
   {
    "path": "sw.js",
    "size": 7553,
-   "sha256": "23a4e9a24eda7e64ddc971eb022511a2d67b87cfc4f7f04fc9afd4a2c8b15541"
+   "sha256": "6f327cfd907bbefcb15b264471a26fde9eb1c21a7bb82de0b2a271f382263bf6"
   },
   {
    "path": "qa/read-table.mjs",
@@ -189,8 +189,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 281631,
-   "sha256": "7089d8a9c0c7168bbf6d3b37362e7c7deaba576ae437d3ab4d4ef5878ffe21d9"
+   "size": 283294,
+   "sha256": "c3d4b29b26d4bda0134ec99840b3ad7eb36f449b9372471bf257086f5729eee2"
   },
   {
    "path": "css/fonts.css",
@@ -199,8 +199,8 @@
   },
   {
    "path": "js/app.js",
-   "size": 1029251,
-   "sha256": "6612d8adf82ae5b2e0db6d1f070e30209d4b2c8119e8900f3c0804921567dc44"
+   "size": 1031174,
+   "sha256": "376a38e41ebb9cbe2df1c5cf29d4a1d1d5939ae6abaebf5d1132d17d72858074"
   },
   {
    "path": "js/bcworker.js",
