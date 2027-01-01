@@ -4300,3 +4300,15 @@ html.reduce-preview #statsBar > *:not(:first-child){margin-inline-start:6px}
    (اتنين منهم)، وسيلكتورها specificity (0,2,1) أعلى من `.topbar .topactions` (0,2,0)
    فقاعدتي القديمة خسرت مهما كان ترتيبها. هنا بنفس الـspecificity وبعدها في الملف. */
 @media (min-width:431px){header.topbar .topactions{gap:8px !important}}
+
+/* ===== v10.908 (بند 2): #screen-list بينتهي عند التاب بار بالظبط (main padding-bottom:0
+   على شاشة القايمة) فـpadding-bottom:74px كان بيخصم 74px مساحة مكررة؛ وكمان
+   #listBody بـmin-height:240px (قاعدة :has(> .empty-state:only-child)) جوه عمود flex
+   بارتفاع محدّد وoverflow:hidden كان بيرفض يتقلّص فبيدفع #verMini تحت التاب بار.
+   الحل: 12px بس (فاصل بصري) + السماح للقايمة تتقلّص وتتزحلق جواها. */
+#screen-list{padding-bottom:12px !important}
+#listBody:has(> .empty-state:only-child){min-height:0 !important}
+
+/* ===== v10.909 (بند 2 — قرار مجدي): #verMini («جهازان محفوظان») مش لازمني،
+   والإحصائيات وفلتر المراجعة يفضلوا. فبنشيله من التخطيط بدل ما ياخد 44px فوق التاب. */
+#verMini{display:none !important}

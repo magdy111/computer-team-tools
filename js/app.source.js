@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.908';
+  const APP_VERSION = 'v10.909';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -8854,12 +8854,41 @@
     if (recScopeNow() === 'all') return true;
     return isMyRecord(d);
   }
+  /* v10.909 (بند مجدي ٢٤/١): سجلات تجربة محلية (model/name يبدأ بـTEST) مش بتتعرض
+     في القايمة ولا شيبس الماركات ولا العدادات. */
+  function isTestRec(d) { return /^\s*TEST/i.test(String((d && (d.model || d.name || d.code)) || '')); }
+  /* v10.909: createdAt مش صالح على صفوف قديمة والسيرفر بيبعت savedAt كمان —
+     بناخد أول تاريخ صالح بدل ما الصف يطلع من العدادات. */
+  function recDate(d) {
+    if (!d) return null;
+    /* v10.909: الصفوف القديمة ممكن يكون createdAt فيها رقم (ثواني أو ملي ثانية)
+       مش ISO — Date.parse بيفشل عليها فالسجل بيطلع من العدادات. بنحاول الشكلين.
+       الترتيب: createdAt → updatedAt → savedAt (savedAt آخر حل لأن الكود بيعتبره
+       مش وقت السجل — تعليق v10.620 في fromServerRec). */
+    const cands = [d.createdAt, d.updatedAt, d.savedAt];
+    for (let i = 0; i < cands.length; i++) {
+      const v = cands[i];
+      if (v === null || v === undefined || v === '') continue;
+      if (typeof v === 'number' || /^\d+$/.test(String(v))) {
+        const n = Number(v);
+        if (!isFinite(n) || n <= 0) continue;
+        if (n > 1e12) return new Date(n);
+        if (n > 1e9) return new Date(n * 1000);
+        continue;
+      }
+      const t = Date.parse(String(v));
+      if (isFinite(t)) return new Date(t);
+    }
+    return null;
+  }
+
   function filtered() {
     const q = state.search.trim().toLowerCase();
     return state.devices.filter(d => {
       /* v10.669 (بلاغ مجدي ٤:٠٣): ده حد الرسم الوحيد للقايمة والعدّاد والتصدير —
          السجل المحذوف ممنوع يعدّي من هنا، حتى لو وصل المصفوفة من مسار قديم. */
       if (!d || d.deleted) return false;
+      if (isTestRec(d)) return false;
       if (!inScope(d)) return false;
       if (state.brand !== '*' && brandOf(d) !== state.brand) return false;
       if (state.newOnly && d.modelStatus !== 'new') return false;
@@ -8970,8 +8999,11 @@
   function renderStats() {
     const tk = todayKey(), yk = yesterdayKey(), mk = monthKey(new Date());
     let today = 0, yest = 0, month = 0;
-    state.devices.forEach(d => {
-      const k = dayKey(new Date(d.createdAt));
+    const __live = (state.devices || []).filter(d => !isTestRec(d));
+    __live.forEach(d => {
+      const dt = recDate(d);
+      if (!dt) return;
+      const k = dayKey(dt);
       if (k === tk) today++;
       if (k === yk) yest++;
       if (k.slice(0, 7) === mk) month++;
@@ -8980,13 +9012,13 @@
     $('#stYest').textContent = num(yest);
     $('#stMonth').textContent = num(month);
     const bar = $('#statsBar');
-    if (bar) bar.hidden = !state.devices.length;
+    if (bar) bar.hidden = !__live.length;
     const sb = $('#sumBrands');
     if (sb) {
-      if (!state.devices.length) { sb.hidden = true; sb.innerHTML = ''; }
+      if (!__live.length) { sb.hidden = true; sb.innerHTML = ''; }
       else {
         const counts = new Map();
-        state.devices.forEach(d => {
+        __live.forEach(d => {
           const b = brandOf(d);
           counts.set(b, (counts.get(b) || 0) + 1);
         });
@@ -9208,12 +9240,13 @@
     } else {
       const groups = new Map();
       shown.forEach(d => {
-        const k = dayKey(new Date(d.createdAt));
+        const dt0 = recDate(d);
+        const k = dt0 ? dayKey(dt0) : 'unknown';
         if (!groups.has(k)) groups.set(k, []);
         groups.get(k).push(d);
       });
       groups.forEach((items, k) => {
-        const dt = new Date(items[0].createdAt);
+        const dt = recDate(items[0]) || new Date();
         let label = longDay(dt);
         if (k === todayKey()) label = T('dayToday') + ' · ' + label;
         else if (k === yesterdayKey()) label = T('dayYest') + ' · ' + label;
