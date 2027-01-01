@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.937';
+  const APP_VERSION = 'v10.938';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -4246,9 +4246,9 @@
      المصدر: answer-key-a4564fc3.json. مفيش إدخال بالحدس: Kingfisher Blue وgtide مش في
      المفتاح خالص ⇒ مش موجودين هنا، واللوج بيقول كده لو حد فيهم ظهر. */
   const BOX_COLOURS_BY_CODE = {
-    'X6840B':      { box: 'SUNLIKE ORANGE', from: ['Orange', 'Sunlike Orange'] },   /* 016 · Infinix Smart20 4G */
-    'X6895B':      { box: 'NIGHT PULSE',    from: ['Sage', 'Night Pulse'] },        /* 018 */
-    'SM-A576B/DS': { box: 'Awesome Navy',   from: ['Teal', 'Navy', 'Awesome Navy'] } /* n3 · كحلي */
+    'X6840B':      { box: 'SUNLIKE ORANGE', from: ['Orange', 'Sunlike Orange', 'برتقالي'] },   /* 016 · Infinix Smart20 4G */
+    'X6895B':      { box: 'NIGHT PULSE',    from: ['Sage', 'Night Pulse'] },                   /* 018 */
+    'SM-A576B/DS': { box: 'Awesome Navy',   from: ['Teal', 'Navy', 'Awesome Navy', 'كحلي'] }    /* n3 · كحلي (المفتاح) */
   };
   function boxColourKeyFor(code) {
     const c = String(code || '').toUpperCase().replace(/\s+/g, '');
@@ -4333,14 +4333,22 @@
     if (colourAliasIdx) return colourAliasIdx;
     const m = {};
     try {
-      for (let i = 0; i < COLOUR_AR.length; i++) {
-        const en = String(COLOUR_AR[i][0] || ''), ar = normColour(COLOUR_AR[i][1]);
-        if (en && ar && !m[ar]) m[ar] = en;
-      }
+      /* v10.929 (قراية ٠٠٣ على ٩٣٢): الترتيب كان COLOUR_AR الأول، وفيها `['silver shadow','فضي']`
+         قبل `['silver','فضي']` ⇒ «فضي» كانت تتترجم لـ**الاسم التسويقي الطويل**، والعلبة بتطبع
+         `Silver`. القاعدة: الاسم **المطبوع** (COLOURS) هو المرجع، وقايمة العربي بتضيف بس
+         اللي مش موجود، أو **الأقصر** اللي هو بادئة للاسم الطويل. */
       for (let i = 0; i < COLOURS.length; i++) {
         const c = COLOURS[i] || {};
         const en = String(c.en || ''), ar = normColour(c.ar);
         if (en && ar && !m[ar]) m[ar] = en;
+      }
+      for (let i = 0; i < COLOUR_AR.length; i++) {
+        const en = String(COLOUR_AR[i][0] || ''), ar = normColour(COLOUR_AR[i][1]);
+        if (!en || !ar) continue;
+        const cur = m[ar];
+        if (!cur) { m[ar] = en; continue; }
+        /* استبدال بس لو الجديد أقصر وهو بادئة من اللي اتسجل (اسم مطبوع مش اسم تسويقي) */
+        if (en.length < cur.length && cur.toLowerCase().indexOf(en.toLowerCase()) === 0) m[ar] = en;
       }
     } catch (e) { try { dlog('colour_alias_build_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
     colourAliasIdx = m;
@@ -5528,8 +5536,12 @@
         let out = raw;
         let aliasEn = '';
         if (/[\u0600-\u06FF]/.test(raw)) {
-          aliasEn = colourAliasMap()[normColour(raw)] || '';
-          if (aliasEn) out = aliasEn;
+          /* v10.929: العربي للفهم بس. لو الترجمة مش **اسم مطبوع** في القاموس، مسار الاسم
+             ممنوع يكتب قيمة — القيمة تفضل زي ما هي بدل ما نخترع اسماً. */
+          const __al = colourAliasMap()[normColour(raw)] || '';
+          const __printed = COLOURS.some((c) => String(c.en || '').toLowerCase() === String(__al).toLowerCase());
+          if (__al && __printed) { aliasEn = __al; out = __al; }
+          else { try { dlog('colour_alias_skipped', { ar: raw.slice(0, 16), en: String(__al).slice(0, 20), printed: String(v).slice(0, 24), why: __al ? 'not_printed' : 'no_alias' }); } catch (e) {} }
         }
         /* v10.901 (أمر مجدي ٧:٢٩): القيمة المحفوظة = **نص لون الموديل من الكتالوج بالحرف**.
            «Awesome Navy» تفضل «Awesome Navy» ومتطبّعش لـ«Navy»؛ ولو الموديل مش في الكتالوج
