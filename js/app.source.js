@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.968';
+  const APP_VERSION = 'v10.969';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -7910,17 +7910,25 @@
   async function photoMarkUploaded(detail) {
     const id = String((detail && detail.recId) || '');
     if (!id) return;
+    /* v10.970 (CI-16 — فقدان صورة بصمت): «uploaded» كانت بتتحسب على ٢xx من غير مفتاح،
+       والمفتاح كان بيتخترع من معرّف السجل. النتيجة: السجل بيقول «مترفعة» والأصل
+       بيتمسح والسيرفر مش عنده حاجة. القاعدة: مفيش مفتاح = مفيش نجاح. */
+    const __key = String((detail && detail.key) || '').trim();
+    if (!__key) {
+      try { dlog('photo_upload_no_key', { id: id.slice(0, 10), kind: String((detail && detail.kind) || 'photo') }); } catch (e) {}
+      return;
+    }
     const d = (state.devices || []).find((x) => String(x.id) === id);
     if (!d) { try { dlog('photo_key_norec', { id: id.slice(0, 10) }); } catch (e) {} return; }
     /* v10.711: الصورة الإضافية للسيريال بتتحفظ في خانتها — مش فوق صورة الأصل */
     if (String((detail && detail.kind) || '') === 'serial') {
-      d.serialPhotoKey = String(detail.key || id);
+      d.serialPhotoKey = __key;
       d.serialPhotoKB = Number(detail.kb) || 0;
       try { await DB.update(d); } catch (e) {}
       try { dlog('serial_photo_key_saved', { id: id.slice(0, 10) }); } catch (e) {}
       return;
     }
-    d.photoKey = String(detail.key || id);
+    d.photoKey = __key;
     d.photoKB = Number(detail.kb) || 0;
     d.photoUploaded = true;
     try { await DB.update(d); } catch (e) {}
@@ -19867,8 +19875,8 @@
         const e = await res.json().catch(() => null);
         if (e && e.error === 'bad_cursor' && !st.cursorReset) {
           st.cursorReset = true;
+          st.needCursorReset = true;   /* v10.969: التصفير بيتنفّذ في syncNow بعد التطبيق */
           st.cursor = '';
-          setPullCursor('');
           return pullPage(code, st);
         }
         throw await httpErr(res);
@@ -19885,8 +19893,10 @@
         st.since = Number((d && (d.nextSince || d.since)) || 0) || 0;
         return d;
       }
+      /* v10.969 (CI-04 — فقدان سجلات): الكيرسور كان بيتكتب هنا **قبل** ما السجلات
+         تتطبق في applyPulled. لو التطبيق فشل، الكيرسور اتحرك والسجلات ضاعت للأبد.
+         بقى بيتحفظ بعد التطبيق بس (في syncNow). */
       st.cursor = String(d.cursor || '');
-      setPullCursor(st.cursor);
       return d;
     }
     const res = await fetch(base + '&since=' + (Number(st.since) || 0), { headers: authHeaders() });
@@ -19894,7 +19904,7 @@
     const d = await res.json();
     if (maybeDeviceUnbound(d)) throw new Error('device_unbound');
     st.since = Number((d && (d.nextSince || d.since)) || st.since || 0) || 0;
-    try { localStorage.setItem('dl.since', String(st.since)); } catch (e) {}
+    /* v10.969 (CI-04): مفيش كتابة هنا — الكيرسور/الوقت بيتحفظوا بعد ما السجلات تتطبق. */
     return d;
   }
 
@@ -19912,7 +19922,7 @@
       if (st.mode === 'since' && !Number(d.nextSince || 0)) break;
     }
     pullMode = st.mode;
-    return { records: recs, devices: devices, you: youOut, mode: st.mode, cursor: st.cursor, since: st.since };
+    return { records: recs, devices: devices, you: youOut, mode: st.mode, cursor: st.cursor, since: st.since, needCursorReset: !!st.needCursorReset };
   }
 
   function trashPut(rec) {
@@ -20831,6 +20841,9 @@
          أي دفع، وإلا النسخة المحلية القديمة بتغطّيه */
       const out = await pullAll(code, identityChanged ? { full: true } : undefined);
       const pulled = await applyPulled(out.records, hadState);
+      /* v10.969 (CI-04): الكيرسور يتقدم بعد ما السجلات اتطبقت — مش قبلها. */
+      if (out.mode === 'cursor' && out.cursor) { try { setPullCursor(out.cursor); } catch (e) {} }
+      if (out.mode === 'cursor' && out.needCursorReset) { try { setPullCursor(''); } catch (e) {} }
       const pushed = await pushDirty(code, cfg);
       /* v10.690 (باج مجدي ٣:٣٢ — شاشة التيم مليانة «أعضاء» والسيرفر بيرجّع ٤):
          هنا كان الكاش بيتكتب من `out.devices` = **قايمة الأجهزة**، فشاشة التيم كانت

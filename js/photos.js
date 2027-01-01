@@ -261,12 +261,18 @@
       h['x-photo-h'] = String(item.h || '');
       if (item.meta && item.meta.model) h['x-photo-model'] = String(item.meta.model).slice(0, 64);
       const res = await fetch(url, { method: 'POST', headers: h, body: item.blob, signal: ctl ? ctl.signal : undefined });
-      let key = '';
+      let key = '', skipped = '';
       try {
         const j = await res.clone().json();
         key = String((j && (j.img_key || j.key || j.id)) || '');
-      } catch (e) { key = ''; }
-      return { ok: !!res.ok, status: res.status, key: key };
+        skipped = String((j && j.skipped) || '');
+      } catch (e) { key = ''; skipped = ''; }
+      /* v10.970 (CI-16): ٢xx من غير مفتاح مش نجاح — إلا حالة واحدة مقصودة:
+         photo_policy='not_needed' بترجع 200 + skipped:'photo_not_needed' + img_key فاضي.
+         في الحالتين التانية مفيش مفتاح = فشل، والأصل يفضل على الجهاز ويتعاد. */
+      const __noKey = res.ok && !String(key || '').trim() && skipped !== 'photo_not_needed';
+      if (__noKey) { try { log('photo_upload_no_key', { status: res.status, rec: String(item.recId || '').slice(0, 10) }); } catch (e) {} }
+      return { ok: !!res.ok && !!key || (res.ok && skipped === 'photo_not_needed'), status: res.status, key: key, skipped: skipped, why: __noKey ? 'no_key' : '' };
     } catch (e) {
       return { ok: false, why: String((e && (e.name + ':' + e.message)) || e).slice(0, 80) };
     } finally {
@@ -286,8 +292,8 @@
         if (r.ok) {
           /* الحذف من الجهاز بعد تأكيد السيرفر بس */
           await del(it.id);
-          log('photo_uploaded', { id: String(it.id), rec: String(it.recId || '').slice(0, 10), kb: Math.round((it.bytes || 0) / 1024), key: String(r.key || '') });
-          emit({ type: 'uploaded', recId: it.recId, key: r.key || '', kb: Math.round((it.bytes || 0) / 1024), kind: (it.meta && it.meta.kind) || '' });
+          log('photo_uploaded', { id: String(it.id), rec: String(it.recId || '').slice(0, 10), kb: Math.round((it.bytes || 0) / 1024), key: String(r.key || ''), skipped: String(r.skipped || '') });
+          emit({ type: 'uploaded', recId: it.recId, key: r.key || '', skipped: r.skipped || '', kb: Math.round((it.bytes || 0) / 1024), kind: (it.meta && it.meta.kind) || '' });
         } else {
           const tries = (Number(it.tries) || 0) + 1;
           it.tries = tries;
