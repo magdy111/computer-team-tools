@@ -1,9 +1,9 @@
 {
- "version": "v10.695",
- "sha256": "f49ca48bc3c7e03022541a975488bd9e78fd0e2f3803d305df899da619f82707",
- "size": 6094274,
- "builtAt": "2027-01-01T04:14:04Z",
- "build": "9a1c3027",
+ "version": "v10.711",
+ "sha256": "f5c1800c0ba40d4b2f8ca000f0500c1bc1ffcad4f07acdf6f0493abc2066d8be",
+ "size": 6121330,
+ "builtAt": "2027-01-01T05:10:34Z",
+ "build": "8de4e3dd",
  "count": 86,
  "files": [
   {
@@ -43,8 +43,8 @@
   },
   {
    "path": "app-version.json",
-   "size": 332,
-   "sha256": "2cb8eb6a13f5cb36d16309e06f5a4151f157d27cdf364571fb93d635da954ef2"
+   "size": 333,
+   "sha256": "46e39105bd2a5ab7b4fd88fb5ed44babde8beea7dc5fe6df70312a4bfc42ff20"
   },
   {
    "path": "assets/patch.json",
@@ -163,8 +163,8 @@
   },
   {
    "path": "css/app.css",
-   "size": 261454,
-   "sha256": "a924786e8dd78f09d61fa4748d3adf07358e4018dc4d70d89b62bb7c43caa734"
+   "size": 268977,
+   "sha256": "64e18b1992e273cd1a2efa61045fc326de354e9072f4b54837efc43cb33dc2dd"
   },
   {
    "path": "css/fonts.css",
@@ -234,12 +234,12 @@
   {
    "path": "index.html",
    "size": 47339,
-   "sha256": "8f3a457a41cfb654c48f723bcc1e74c9cf875372d548b3ad3c21978d1226a40c"
+   "sha256": "ac524e0aa98d8a0e7debdaadd67557ae368aff7c6d233a0cfb9696a904aa83ba"
   },
   {
    "path": "js/app.js",
-   "size": 958402,
-   "sha256": "9a1c30276b507dcece093ee83ce90cbbb1667b24a84c3948e377d5f22d93a17c"
+   "size": 963694,
+   "sha256": "8de4e3ddb23ab4c5fad893b1fbe2b543a4a9370ee86745fc896a9c5243ca6a8d"
   },
   {
    "path": "js/bcworker.js",
@@ -258,8 +258,8 @@
   },
   {
    "path": "js/i18n.js",
-   "size": 161351,
-   "sha256": "d1cf506127c42e9e4ce88f12123f522d4c749f8507e1671e33d459c2c850c17f"
+   "size": 161405,
+   "sha256": "508be1d05c4bac2cba69bca4a17995fb9c5c6a73a0563ea7348f1af7981b2af5"
   },
   {
    "path": "js/label.js",
@@ -334,7 +334,7 @@
   {
    "path": "sw.js",
    "size": 7553,
-   "sha256": "b07cf22bd9ca1b9dfb0fbee704fdc8ca99b43425b2e05c9186d2848942484949"
+   "sha256": "463cabe283ccb3ce1c88212ef49baa8c29c9563fb501a17c3675b2afe26029d9"
   },
   {
    "path": "tac/apple.json",
