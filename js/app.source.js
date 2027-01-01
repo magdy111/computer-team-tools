@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.834';
+  const APP_VERSION = 'v10.836';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -30460,10 +30460,46 @@
       const on = (id, fn) => { const el = document.getElementById(id); if (el && !el.__wired) { el.__wired = 1; el.addEventListener('click', fn); } };
       const tap = (id) => { const t = document.getElementById(id); if (t) { try { t.click(); } catch (e) { try { dlog('crop_wire_err', { id: id }); } catch (x) {} } } };
       const menu = () => document.getElementById('cropMenu');
-      on('cropMore', () => { const m = menu(); if (!m) return; m.hidden = !m.hidden; const b = document.getElementById('cropMore'); if (b) b.setAttribute('aria-expanded', m.hidden ? 'false' : 'true'); });
+      on('cropMore', () => {
+        const m = menu(); if (!m) return;
+        m.hidden = !m.hidden;
+        const b = document.getElementById('cropMore');
+        if (b) b.setAttribute('aria-expanded', m.hidden ? 'false' : 'true');
+        /* v10.835 (تقرير الرقابة ٣:١٧): المنيو كانت بتفتح في أقصى اليمين والزرار في أقصى الشمال.
+           القاعدة: المنيو تلزق بالزرار — بتتحسب من موضعه مش من حافة الشاشة. */
+        try {
+          if (!m.hidden && b) {
+            const r = b.getBoundingClientRect();
+            const mw = m.offsetWidth || 180;
+            const left = Math.max(8, Math.min((window.innerWidth || 375) - mw - 8, r.left + r.width / 2 - mw / 2));
+            m.style.left = Math.round(left) + 'px';
+            m.style.right = 'auto';
+            m.style.top = Math.round(r.bottom + 6) + 'px';
+            try { dlog('crop_menu_anchor', { btn: Math.round(r.left), menuLeft: Math.round(left), w: mw }); } catch (e) {}
+          }
+        } catch (e) {}
+      });
       on('cropMenuArea', () => { const m = menu(); if (m) m.hidden = true; tap('cropScan'); });
       on('cropMenuRot', () => { const m = menu(); if (m) m.hidden = true; tap('cropRot'); });
-      on('cropMenuDel', () => { const m = menu(); if (m) m.hidden = true; try { if (typeof state !== 'undefined') { state.cropImg = null; } } catch (e) {} const im = document.getElementById('cropImg'); if (im) im.removeAttribute('src'); const emp = document.getElementById('cropEmpty'); if (emp) emp.hidden = false; try { dlog('crop_delete', {}); } catch (e) {} });
+      /* v10.835: «حذف الصورة» خطير — تأكيد بضغطة تانية خلال ٤ ثواني، مفيش حذف بضغطة واحدة */
+      on('cropMenuDel', (ev) => {
+        const m = menu();
+        const btn = (ev && ev.currentTarget) || document.getElementById('cropMenuDel');
+        const now = Date.now();
+        if (!window.__cropDelArm || now - window.__cropDelArm > 4000) {
+          window.__cropDelArm = now;
+          try { if (btn) { btn.dataset.orig = btn.textContent; btn.textContent = 'تأكيد الحذف؟'; } } catch (e) {}
+          try { dlog('crop_delete_ask', {}); } catch (e) {}
+          setTimeout(() => { try { if (btn && btn.dataset.orig) btn.textContent = btn.dataset.orig; window.__cropDelArm = 0; } catch (e) {} }, 4000);
+          return;
+        }
+        window.__cropDelArm = 0;
+        if (m) m.hidden = true;
+        try { if (typeof state !== 'undefined') { state.cropImg = null; } } catch (e) {}
+        const im = document.getElementById('cropImg'); if (im) im.removeAttribute('src');
+        const emp = document.getElementById('cropEmpty'); if (emp) emp.hidden = false;
+        try { dlog('crop_delete', {}); } catch (e) {}
+      });
       on('cropToolAuto', () => tap('cropAuto'));
       on('cropToolRot', () => tap('cropRot'));
       on('cropToolArea', () => tap('cropScan'));
