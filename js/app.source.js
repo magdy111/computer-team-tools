@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.911';
+  const APP_VERSION = 'v10.912';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -13446,16 +13446,47 @@
         }
       } catch (e) {}
       if (f.name) {
-        const clean = bestKnownName(f.name);
-        if (clean !== f.name) dlog('name_clean', { was: String(f.name).slice(0, 32), now: clean || '-' });
+        /* v10.911 (قياس ١٥١): الاسم المطبوع على العلبة «Galaxy A17 4G» كان بيتقصّ لـ«Galaxy A17»
+           لأن bestKnownName بتختار أطول اسم **موجود في قائمة**، و«Galaxy A17» موجودة لوحدها.
+           القاعدة: الاسم اللي بيطابق مدخل كتالوج **بالكامل** يفضل حرف بحرف زي ما هو.
+           bestKnownName تفضل للمطابقة الجزئية بس. */
+        let clean = '';
+        try {
+          const __nr = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          const __hit = (typeof catalogFind === 'function') ? catalogFind(f.name) : null;
+          if (__hit && __hit.name && __nr(__hit.name) === __nr(f.name)) clean = String(__hit.name);
+        } catch (e) {}
+        if (!clean) clean = bestKnownName(f.name);
+        if (clean !== f.name) dlog('name_clean', { was: String(f.name).slice(0, 32), now: clean || '-', exact: clean && String(clean) === String(f.name) ? 'same' : 'fuzzy' });
         f.name = clean || '';
         /* v10.637 (أمر مجدي ٩:٤٩): الاسم مايدخلش خانة الكود أبدًا.
            آبل بتطبع الكود Axxxx على العلبة، والكتالوج عنده الاسم ← الكود.
            الكود المقروء لو شكله كود يفضل زي ما هو؛ لو الخانة فيها اسم سوق،
            بنجيب الكود المطبوع من الكتالوج بالاسم، ونعلّمه «مش متأكد» لأن
            القيمة مش موجودة حرفيًا في نص الملصق. */
-        const curCode = String(f.model || '').toUpperCase().replace(/\s+/g, '');
-        if (!codeShapeOk(curCode)) {
+        /* v10.911 (قياس ١٥١): الكود المطبوع بيوصل في `f.code`، والبوابة كانت بتقرا `f.model` بس.
+           فـ«Galaxy A17 4G» (اسم كامل) كانت تخلي الكتالوج يكتب `SM-A175F` **فوق** المطبوع
+           `SM-A175F/DS`. القاعدة: الكود المطبوع السليم الشكل مايتكتبش فوقه كود كتالوج. */
+        const curCode = String(f.code || f.model || '').toUpperCase().replace(/\s+/g, '');
+        /* الشرط: مطبوع **وسليم الشكل** و**معروف في الكتالوج** — الاتفاق هو الدليل.
+           كود مطبوع مش معروف (X6885) يفضل يمشي على مسار الكتالوج زي v10.680. */
+        const __printedKnown = codeShapeOk(curCode) && (function () {
+          try {
+            if (!codeKnown(curCode)) return false;
+            /* لازم الكود المطبوع والاسم يتفقوا على نفس الموديل. ٠٢٣: X6885 كود **موجود**
+               في الكتالوج لموديل تاني، والصح X6886 — فالاتفاق شرط، مش مجرد «معروف». */
+            const __cm = modelFromCode(String(curCode).replace(/\/.*$/, ''));
+            const __nm = clean ? (catalogFind(clean) || null) : null;
+            if (!__cm || !__nm) return true; /* مفيش اسم مطابق: سيب المطبوع يمشي زي الأول */
+            const __a = String(__cm).toLowerCase().replace(/[^a-z0-9]/g, '');
+            const __b = String(__nm.name || __nm).toLowerCase().replace(/[^a-z0-9]/g, '');
+            return __a === __b || __a.indexOf(__b) === 0 || __b.indexOf(__a) === 0;
+          } catch (e) { return false; }
+        })();
+        if (__printedKnown) {
+          try { if (!f.code) f.code = curCode; dlog('code_printed_kept', { v: String(curCode).slice(0, 16), known: 1 }); } catch (e) {}
+        }
+        if (!__printedKnown) {
           const pc = clean ? primaryCodeFor(clean) : '';
           if (pc && codeShapeOk(String(pc).toUpperCase())) {
             f.model = pc;
