@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.936';
+  const APP_VERSION = 'v10.937';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -19246,35 +19246,43 @@
        لو الصفحة اللي شغالة بصمتها غير اللي على السيرفر، نعمل reload واحد، ولو لسه ورا
        بعد الـreload (يعني الـSW نفسه بيخدم كاش قديم) نشيل الـSW والكاشات مرة واحدة
        ونعمل reload تاني. المستخدم مابيشوفش رسالة — بس بينزل على النسخة الصح. */
-    setTimeout(async () => {
-      try {
-        const r = await fetchT('app-version.json?t=' + Date.now(), { cache: 'no-store' }, 6000);
-        if (!r || !r.ok) return;
-        const d = await r.json();
-        const live = String((d && d.build) || '').slice(0, 8);
-        const mine = String(document.documentElement.getAttribute('data-build') || '').slice(0, 8);
-        if (!live || !mine || live === mine) return;
-        const k1 = 'dl.buildBehind_' + live;
-        const k2 = 'dl.swPurged_' + live;
-        try { dlog('build_behind', { mine: mine, live: live }); } catch (e) {}
-        let purged = '';
-        try { purged = localStorage.getItem(k2) || ''; } catch (e) {}
-        if (purged !== live) {
-          /* المرة الأولى: نشيل الـSW والكاشات — ده اللي بيكسر حلقة النسخة القديمة */
-          try { localStorage.setItem(k2, live); } catch (e) {}
-          try { if (navigator.serviceWorker) { const regs = await navigator.serviceWorker.getRegistrations(); for (const g of regs) { try { await g.unregister(); } catch (e) {} } } } catch (e) {}
-          try { const ks = await caches.keys(); for (const k of ks) { try { await caches.delete(k); } catch (e) {} } } catch (e) {}
-          try { cover('build_behind_purge', { mine: mine, live: live }); } catch (e) {}
-          location.reload();
-          return;
-        }
-        let done = '';
-        try { done = localStorage.getItem(k1) || ''; } catch (e) {}
-        if (done === live) return;
-        try { localStorage.setItem(k1, live); } catch (e) {}
+  /* v10.936/937 (بلاغ الرقابة — صفحة مفتوحة بتفضل على النسخة القديمة): فحص البصمة
+     مش رقم النسخة. بيتنادى عند الإقلاع وعند الرجوع للتاب، وبيعمل reload واحد لكل بصمة،
+     ولو لسه ورا بعد الـreload (الـSW نفسه بيخدم كاش قديم) بيشيل الـSW والكاشات مرة
+     واحدة ويعيد. مفيش أي رسالة للمستخدم. */
+  let buildCheckAt = 0;
+  async function checkBuildBehind(force) {
+    try {
+      const now = Date.now();
+      if (!force && now - buildCheckAt < 45000) return;
+      buildCheckAt = now;
+      const r = await fetchT('app-version.json?t=' + Date.now(), { cache: 'no-store' }, 6000);
+      if (!r || !r.ok) return;
+      const d = await r.json();
+      const live = String((d && d.build) || '').slice(0, 8);
+      const mine = String(document.documentElement.getAttribute('data-build') || '').slice(0, 8);
+      if (!live || !mine || live === mine) return;
+      const k1 = 'dl.buildBehind_' + live;
+      const k2 = 'dl.swPurged_' + live;
+      try { dlog('build_behind', { mine: mine, live: live }); } catch (e) {}
+      let purged = '';
+      try { purged = localStorage.getItem(k2) || ''; } catch (e) {}
+      if (purged !== live) {
+        try { localStorage.setItem(k2, live); } catch (e) {}
+        try { if (navigator.serviceWorker) { const regs = await navigator.serviceWorker.getRegistrations(); for (const g of regs) { try { await g.unregister(); } catch (e) {} } } } catch (e) {}
+        try { const ks = await caches.keys(); for (const k of ks) { try { await caches.delete(k); } catch (e) {} } } catch (e) {}
+        try { cover('build_behind_purge', { mine: mine, live: live }); } catch (e) {}
         location.reload();
-      } catch (e) {}
-    }, 2600);
+        return;
+      }
+      let done = '';
+      try { done = localStorage.getItem(k1) || ''; } catch (e) {}
+      if (done === live) return;
+      try { localStorage.setItem(k1, live); } catch (e) {}
+      location.reload();
+    } catch (e) {}
+  }
+    setTimeout(() => { checkBuildBehind(true); }, 2600);
     checkForUpdate();
     checkAppVersion();
     checkMinVersion();
@@ -19284,7 +19292,7 @@
     /* v10.663: كل رجوع للتاب كان بيعمل ٣ فحوص شبكة بلا خنق — جهاز بيرجع للتاب
        كتير بيضرب السيرفر. سقف مرة كل دقيقة لكل نوع. */
     document.addEventListener('visibilitychange', () => { if (!document.hidden && resumeOnce('ml', 60000)) mlRefresh(); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && resumeOnce('ver', 60000)) { checkForUpdate(); checkAppVersion(); } });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && resumeOnce('ver', 60000)) { checkForUpdate(); checkAppVersion(); try { checkBuildBehind(false); } catch (e) {} } });
     /* v10.504: فحص نسخة دوري + عند رجوع التاب — ريفريش هادي ومؤجّل لو فيه شغل مفتوح */
     try { startVersionWatch(); } catch (e) {}
     /* v10.673 (أمر مجدي ٤:٤٣): فحوص النسخة بقت كل ساعة — كانت كل ٥ و١٠ دقايق على ٢١ جهاز */
