@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.954';
+  const APP_VERSION = 'v10.955';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -6667,8 +6667,9 @@
       if (showNote) note.textContent = T('imei2Missing');
     }
     const saveLabel = $('#btnSave span');
-    if (saveLabel) saveLabel.textContent = (state.learnMode === true) ? T('learnSave')
-      : ((hasImei || !serialOnly) ? T('actSave') : T('actSaveNoImei'));
+    /* v10.954: مفيش «حفظ بدون IMEI» — القرار إن السجل من غير IMEI 1 مايتحفظش،
+       فالليبل مايوعدش بحاجة مرفوضة. */
+    if (saveLabel) saveLabel.textContent = (state.learnMode === true) ? T('learnSave') : T('actSave');
     /* v10.669 (بلاغ مجدي ٣:٤٠ — الكارت ٤ صفوف على الآيفون): القياس من الجهاز نفسه.
        عدد الصفوف الظاهرة/الجوه/عرض الشاشة/المحرك — عشان السبب يبان بالأرقام مش بالتخمين. */
     try {
