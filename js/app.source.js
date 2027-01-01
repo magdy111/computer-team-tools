@@ -533,12 +533,25 @@
 
   function colourLabel(name) {
     if (!name) return '';
-    const n = String(name).trim().toLowerCase();
+    const raw = String(name).trim();
+    const n = raw.toLowerCase();
     const hit = COLOURS.find(c => n === c.ar || n === c.en.toLowerCase() || n.indexOf(c.ar) >= 0 || n.indexOf(c.en.toLowerCase()) >= 0);
-    if (!hit) return name;
-    /* v10.523g: الواجهة العربية بتعرض اللون عربي — الإنجليزي للشيت المصدَّر بس (`colourEn`) */
-    if (isArUI()) return hit.ar || colourAr(hit.en) || hit.en;
-    return hit.en;
+    /* v10.901 (قرار مجدي ٧:٢٤ — بغضب): اللون **إنجليزي في كل مكان في الواجهة**، زي ما هو
+       مطبوع على العلبة/الشيبسي. القاموس العربي (`COLOUR_AR`) بقى للمطابقة الداخلية بس،
+       ومش بيوصل للشاشة. اللي متخزّن عربي من قرايات قديمة بيتحوّل لإنجليزي هنا. */
+    if (hit) return hit.en;
+    if (/[\u0600-\u06FF]/.test(raw)) {
+      const flat = raw.replace(/\s+/g, ' ');
+      const pair = COLOUR_AR.find((pr) => String(pr[1] || '').replace(/\s+/g, ' ') === flat);
+      if (pair) return String(pair[0]);
+      try {
+        const v = colourVocab().find((c) => c.normAr && c.normAr === normColour(raw));
+        if (v) return v.en;
+      } catch (e) {}
+      /* مفيش ترجمة مؤكدة → ما نألفش اسم؛ بنسجّل الحالة عشان تتقاس */
+      try { dlog('colour_arabic_unmapped', { v: raw.slice(0, 20) }); } catch (e) {}
+    }
+    return raw;
   }
 
   /* v10.431: خريطة ألوان حقيقية للشرائح — اسم العلبة (إنجليزي/عربي) → لون فعلي */
@@ -581,7 +594,8 @@
     if (list) {
       const hit = list.find((x) => colourCanon(x).toLowerCase() === c.toLowerCase());
       /* v10.649: اسم اللون على العلبة يتبع لغة الواجهة — كان بيفضل عربي في الإنجليزي */
-      if (hit) return isArUI() ? hit : (colourEn(hit) || colourLabel(hit) || hit);
+      /* v10.901 (قرار ٧:٢٤): اسم العلبة إنجليزي دايمًا في الواجهة */
+      if (hit) return colourEn(hit) || colourLabel(hit) || hit;
     }
     return colourLabel(v) || v;
   }
@@ -4105,7 +4119,6 @@
           if (normColour(ar) === q || normColour(en) === q) {
             let hit = null;
             try { hit = colourVocab().find((c) => normColour(c.en) === normColour(en)); } catch (e) { try { dlog('colour_vocab_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
-            /* v10.899: الزوج نفسه هو المرجع لو الڤوكاب مالوش الاسم — مفيش رجوع للمطابقة التقريبية */
             try { dlog('colour_alias_hit', { q: String(text || '').slice(0, 14), en: en, ar: ar, vocab: hit ? 1 : 0 }); } catch (e) {}
             return hit || { en: en, ar: ar || en };
           }
