@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.839';
+  const APP_VERSION = 'v10.840';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -17802,6 +17802,7 @@
           }
         } catch (e) {}
         dlog('whole_done', { ms: Date.now() - __t0, timedOut: !!timedOut, error: String(state.__readError || ''), fields: gotList.length, filled: Object.keys(state.draft || {}).filter((k) => String((state.draft || {})[k] || '').trim()).length, codes: (codes || []).length });
+        try { if (window.__uiProbe) { const __u = window.__uiProbe(); dlog('ui_snapshot', __u.ui); } } catch (e) { try { dlog('ui_probe_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
       } catch (e) {}
       if (noResult) {
         /* v10.262: مفيش نتيجة جديدة؟ نرجّع اللي كان مكتوب بدل ما نسيبه فاضي */
@@ -30518,3 +30519,157 @@
 
   window.__app = { lateLabelResolve, lateSerialResolve, imeiByLabel, logFlushNow, logAge, relayout: () => { try { if (typeof window.__relayout === 'function') window.__relayout(); } catch (e) {} }, logFlushFailed: () => __logFlushFailed, capFlush, capQueueRead, capQueueWrite, capEnqueue, get build() { try { return String(window.__webBuild || (document.documentElement.getAttribute('data-build') || '')); } catch (e) { return ''; } }, ago, paintEmptyStates, applyLastChoices, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, openNotifSheet, notifLoad, prepareStill, prepLines, prepLineCanvases, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead, showAppliedChips, cropDbg: { fitCrop, renderSel, applyCropZoom, pointerToNatural, state: cropState, dispScale }, teamMembers, membersCache, setMembersCache, photoSpace: () => photoUsage(), photoPrune: () => photoSpaceRefresh().then((u)=>photoPrune(u)).then(()=>photoSpaceRefresh()), showPhoto };
 })();
+
+/* ===== v10.840: سبيكة التصميم v1 (قراءة DOM بس) — كل الأرقام CSS px من الجهاز ===== */
+try {
+  window.__uiProbe = function () {
+    const R = (n) => Math.round(n * 10) / 10;
+    const vis = (el) => {
+      try {
+        const cs = getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 2 && r.height > 0 && r.bottom > 0 && r.top < innerHeight;
+      } catch (e) { return false; }
+    };
+    const SEL = 'button, a[href], [role=button], input:not([type=file]), select, textarea, .tab';
+    const scr = Array.from(document.querySelectorAll('.screen')).find((s) => vis(s)) || document.body;
+    const ctrls = Array.from(scr.querySelectorAll(SEL)).filter(vis).map((el) => {
+      const r = el.getBoundingClientRect();
+      return { el: el, id: el.id || (el.className || el.tagName).toString().split(' ')[0].slice(0, 24), w: R(r.width), h: R(r.height), x: R(r.left), y: R(r.top), r: r };
+    });
+    const small = ctrls.filter((c) => c.w < 44 || c.h < 44).map((c) => ({ id: c.id, w: c.w, h: c.h }));
+    const overlaps = [];
+    for (let i = 0; i < ctrls.length; i++) for (let j = i + 1; j < ctrls.length; j++) {
+      const a = ctrls[i].r, b = ctrls[j].r;
+      if (a.contains && a.contains(document.body)) continue;
+      if (ctrls[i].el.contains(ctrls[j].el) || ctrls[j].el.contains(ctrls[i].el)) continue;
+      const ox = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+      const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (ox > 1 && oy > 1) overlaps.push(ctrls[i].id + '|' + ctrls[j].id);
+    }
+    /* r2: أقل فجوة أفقية بين هدفين متجاورين في نفس الصف */
+    let r2 = null;
+    for (let i = 0; i < ctrls.length; i++) for (let j = i + 1; j < ctrls.length; j++) {
+      const a = ctrls[i].r, b = ctrls[j].r;
+      const oy = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+      if (oy <= 10) continue;
+      const gap = (a.right <= b.left) ? (b.left - a.right) : (b.right <= a.left ? (a.left - b.right) : -1);
+      if (gap < 0) continue;
+      if (r2 === null || gap < r2) r2 = R(gap);
+    }
+    /* الشريط السفلي */
+    const bar = document.querySelector('#tabbar, .tabbar, nav.tabbar, #tabBar') || null;
+    const barR = bar && vis(bar) ? bar.getBoundingClientRect() : null;
+    const inBar = (el) => !!(bar && (bar === el || bar.contains(el)));
+    /* r2b: من الشريط العلوي لأول عنصر تفاعلي تحته */
+    let r2b = null;
+    try {
+      const top = document.querySelector('#screen-scan .topbar, .topbar, header') ;
+      const tr = top && vis(top) ? top.getBoundingClientRect() : null;
+      if (tr) {
+        const below = ctrls.filter((c) => c.r.top >= tr.bottom - 1 && !top.contains(c.el));
+        if (below.length) r2b = R(Math.min.apply(null, below.map((c) => c.r.top)) - tr.bottom);
+      }
+    } catch (e) {}
+    /* float.covers + r17 */
+    let covers = [], r17 = null;
+    try {
+      const sc = scr.scrollHeight ? scr : document.scrollingElement;
+      const prev = sc.scrollTop;
+      sc.scrollTop = sc.scrollHeight;
+      const last = ctrls.filter((c) => !inBar(c.el)).map((c) => c.r).sort((a, b) => b.bottom - a.bottom)[0];
+      if (barR && last) {
+        r17 = R(barR.top - last.bottom);
+        if (last.bottom > barR.top) covers = ctrls.filter((c) => !inBar(c.el) && c.r.bottom > barR.top).map((c) => c.id).slice(0, 8);
+      }
+      sc.scrollTop = prev;
+    } catch (e) {}
+    /* rows: شاشة القص */
+    let rows = null;
+    try {
+      const cr = document.getElementById('crop');
+      if (cr && vis(cr)) {
+        const f = Array.from(cr.querySelectorAll('.field, .rawrow')).filter(vis).map((e) => R(e.getBoundingClientRect().height)).sort((a, b) => a - b);
+        if (f.length) rows = { screen: 'crop', count: f.length, min: f[0], max: f[f.length - 1], median: f[Math.floor(f.length / 2)] };
+      }
+    } catch (e) {}
+    /* scale */
+    let scale = null;
+    try {
+      const base = parseFloat(getComputedStyle(document.body).fontSize) || 0;
+      let min = 999;
+      scr.querySelectorAll('*').forEach((el) => { if (!vis(el)) return; if (el.children.length) return; const t = (el.textContent || '').trim(); if (!t) return; const fs = parseFloat(getComputedStyle(el).fontSize) || 0; if (fs && fs < min) min = fs; });
+      scale = { base: R(base), min: min === 999 ? null : R(min) };
+    } catch (e) {}
+    /* rtl.latin_in_ar */
+    const latin = [];
+    try {
+      scr.querySelectorAll('*').forEach((el) => {
+        if (!vis(el) || el.children.length) return;
+        const t = (el.textContent || '').trim();
+        if (!t || t.length > 60) return;
+        if (!/[\u0600-\u06FF]/.test(el.parentElement ? (el.parentElement.textContent || '') : '')) return;
+        const m = t.match(/[A-Za-z]{3,}/g);
+        if (!m) return;
+        if (/^v\d/.test(t) || /^[A-Z0-9\-\/\.]+$/.test(t)) return;
+        latin.push({ sel: (el.id ? '#' + el.id : '.' + String(el.className || el.tagName).split(' ')[0]), text: t.slice(0, 24) });
+      });
+    } catch (e) {}
+    /* r10: :active أو transition <= 100 */
+    let r10 = 0;
+    try {
+      let okc = 0;
+      ctrls.forEach((c) => { const cs = getComputedStyle(c.el); const td = (cs.transitionDuration || '0s').split(',').map((x) => parseFloat(x) * 1000); if (Math.max.apply(null, td) <= 100) okc++; });
+      r10 = okc === ctrls.length;
+    } catch (e) {}
+    /* r13 */
+    let hscroll = 0;
+    try { scr.querySelectorAll('*').forEach((el) => { if (!vis(el)) return; if (el.tagName === 'INPUT' && el.type === 'file') return; if (el.scrollWidth - el.clientWidth > 0) hscroll++; }); } catch (e) {}
+    /* r14: اختبار تقليص حقيقي */
+    let r14 = null;
+    try {
+      const ins = Array.from(scr.querySelectorAll('input:not([type=file]), select, textarea')).filter(vis);
+      if (ins.length) {
+        const w0 = ins.map((e) => e.getBoundingClientRect().width);
+        const de = document.documentElement;
+        const prevW = de.style.width;
+        de.style.width = (innerWidth - 40) + 'px';
+        void de.offsetWidth;
+        const w1 = ins.map((e) => e.getBoundingClientRect().width);
+        de.style.width = prevW;
+        let ok = 0;
+        ins.forEach((e, i) => { if ((w0[i] - w1[i]) >= 0.9 * 40) ok++; });
+        r14 = R(ok * 100 / ins.length) / 100;
+      }
+    } catch (e) {}
+    /* r15 */
+    let r15 = true;
+    try { scr.querySelectorAll('*').forEach((el) => { if (!vis(el) || el.children.length) return; if (!(el.textContent || '').trim()) return; if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) r15 = false; }); } catch (e) {}
+    /* r16: شريط ثابت + إجراء أساسي واحد */
+    let r16 = null;
+    try {
+      const prim = ctrls.filter((c) => /primary|btnSave|btnReqSend|cropDone/.test((c.el.className || '') + ' ' + c.id));
+      r16 = { fixed: !!barR, primary: prim.length, secondary: Math.max(0, ctrls.length - prim.length - 1) };
+    } catch (e) {}
+    /* r5 · r7 · r12 */
+    const r5 = !!(document.querySelector('[data-back], .back') || Array.from(scr.querySelectorAll('*')).some((e) => { const r = e.getBoundingClientRect(); return vis(e) && r.width >= 20 && (r.left <= 1 || r.right >= innerWidth - 1); }));
+    let vib = 0; try { vib = (String(document.documentElement.innerHTML).match(/\.vibrate\s*\(/g) || []).length; } catch (e) {}
+    const r7 = { api: typeof navigator.vibrate === 'function', calls: vib };
+    let r12 = null;
+    try { const ti = Array.from(scr.querySelectorAll('input, textarea')).filter((e) => e.type !== 'file'); if (ti.length) r12 = ti.filter((e) => e.getAttribute('inputmode')).length; } catch (e) {}
+    return {
+      ui: {
+        build: (window.__app && window.__app.version) || '', vw: innerWidth, vh: innerHeight, dpr: window.devicePixelRatio || 1,
+        controls: ctrls.map((c) => ({ id: c.id, w: c.w, h: c.h, y: c.y })).slice(0, 40),
+        controls_small: small, controls_count: ctrls.length,
+        overlaps: overlaps.slice(0, 10),
+        float: barR ? [{ id: bar.id || 'tabbar', top: R(barR.top), bottom: R(barR.bottom), covers: covers }] : [],
+        rows: rows,
+        scale: scale,
+        rtl: { latin_in_ar: latin.slice(0, 6) },
+        rules: { r1: small.length === 0, r2: r2, r2b: r2b, r5: r5, r7: r7, r10: r10, r12: r12, r13: hscroll === 0, r14: r14, r15: r15, r16: r16, r17: r17 }
+      }
+    };
+  };
+} catch (e) {}
