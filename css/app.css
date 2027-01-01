@@ -4493,3 +4493,17 @@ body[data-screen="scan"] #progBadge,
 #screen-scan.active #progBadge{display:inline-flex !important}
 /* v10.940: #progBadge بيعد حقول الدرافت مش السجلات — مخفي على كل الشاشات وكل العروض. */
 #progBadge{display:none !important}
+
+/* ===== v10.941 — سطر اليوم وشريط النطاق جوّه الجسم ===== */
+/* قياس ٣٧٥: الجسم ١٨٧px والصف ٨٩ ⇒ صفين = ١٧٨. اللي بياكل الـ٦٨: شريط النطاق ٤٤
+   + هيدر اليوم ٢٤. هنا بناخد أقصى ما ينفع من غير ما نشيل معلومة:
+   اليوم سطر واحد ١٨px، والنطاق ٣٦px، والهوامش صفر. */
+#listBody .dayhead{min-height:0 !important;height:18px !important;padding:0 2px !important;margin:0 !important;
+  font-size:10.5px !important;line-height:18px !important;display:flex !important;align-items:center !important;gap:6px}
+#listBody .dayhead .d1{font-size:11px !important;font-weight:700 !important}
+#listBody .dayhead .cnt{font-size:10px !important;opacity:.85}
+#listBody .daygroup{margin:0 !important}
+#recScopeBar{max-height:36px !important;min-height:36px !important;margin:0 0 2px !important;padding:0 !important}
+#recScopeBar > button{min-height:32px !important;padding:0 10px !important;font-size:11px !important}
+/* صف القايمة: ٨٩ ⇒ ٨١ (٤px padding من فوق وتحت) — الصف يفضل مقروء ومش كارت */
+#listBody .dev{padding-top:7px !important;padding-bottom:7px !important}
