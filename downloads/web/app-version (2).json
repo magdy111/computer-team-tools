@@ -1,0 +1,12 @@
+{
+  "version": "v10.691",
+  "cache": "imei-log-v779",
+  "min": "v10.483",
+  "build": "f0b3ae827dee82181eeabbd64ad3d213acf470f3b72cde597f10ca3b5244a216",
+  "builtAt": "2027-01-01T00:53:28Z",
+  "contentStamp": "f0b3ae8",
+  "bundleSha": "f0b3ae827dee82181eeabbd64ad3d213acf470f3b72cde597f10ca3b5244a216",
+  "manifestCommit": "302620fa2c162f553122d8a46b3ec4ae4a1096cee77903875231cf7a5b458399",
+  "buildCommit": "9f2580fc7ae54322136b6bd60f69da78b00a8cd8a9e844eb0c27f5be930c0a3d",
+  "buildKind": "commit"
+}
