@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.878';
+  const APP_VERSION = 'v10.893';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -161,12 +161,11 @@
     try {
       const sr = v('serial');
       if (sr) {
-        if (serialAmbiguous(sr)) put('serial', 'serial_ambiguous');
-        else if (!/^[A-Z0-9]{6,16}$/.test(sr)) put('serial', 'serial_pattern');
-        else {
-          const apple = /iphone|ipad|apple/i.test(String((d || {}).name || '')) || /^A\d{4}$/.test(v('code'));
-          if (apple && sr.length !== 10) put('serial', 'serial_len');
-        }
+        /* v10.888 (قرار ٦:٢٣): الحرف الملتبس لوحده مش علامة — العلامة من فاضي/تعارض/نمط مكسور.
+           007 (HDF03GVVJ6) كان بيتعلّم لمجرد إن فيه J وهو صح. */
+        const apple = /iphone|ipad|apple/i.test(String((d || {}).name || '')) || /^A\d{4}$/.test(v('code'));
+        if (!/^[A-Z0-9]{6,16}$/.test(sr)) put('serial', 'serial_pattern');
+        else if (apple && sr.length !== 10) put('serial', 'serial_len');
       }
     } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'serial' }); } catch (e2) {} }
     try { if (v('code') && !codeKnown(v('code'))) put('code', 'code_unknown'); } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'code' }); } catch (e2) {} }
@@ -175,6 +174,25 @@
     ['imei1', 'imei2', 'serial', 'code', 'name'].forEach((k) => { if (!v(k)) out[k] = true; });
     try { if (v('storage')) { const c = srCheck(d); if (c && !c.ok) put('storage', 'storage_mismatch'); } } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'storage' }); } catch (e2) {} }
     return out;
+  }
+  /* v10.888 (قرار ٦:٢٣): مخرج إنهاء واحد — partial + العلامة + الرسم.
+     التلات مخارج بتناديها: الصورة الكاملة العادي · سقف الصورة الكاملة · المنطقة (crop_end). */
+  function finalizeRead(path) {
+    try {
+      const d = state.draft || {};
+      const need = ['imei1', 'imei2', 'serial', 'code', 'name'];
+      const miss = need.filter((k) => !String(d[k] || '').trim());
+      if (!state.__readError && miss.length) state.__readError = 'partial';
+      /* v10.890: لو الحقول كمّلت بعد نداء سابق، الحالة القديمة تتمسح — الإنهاء idempotent */
+      if (!miss.length && state.__readError === 'partial') state.__readError = '';
+      state.unsure = deriveUnsure(d);
+      try { refreshFields(); } catch (e) { try { dlog('read_final_err', { m: String((e && e.message) || e), f: 'refresh' }); } catch (e2) {} }
+      try {
+        dlog('read_final', { path: String(path || ''), error: String(state.__readError || ''), n_missing: miss.length, missing: miss.join(','),
+          unsure: Object.keys(state.unsure).join(','), n_unsure: Object.keys(state.unsure).length,
+          filled: Object.keys(d).filter((k) => String(d[k] || '').trim()).length });
+      } catch (e) {}
+    } catch (e) { try { dlog('read_final_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
   }
   function unsureReason(k) {
     const w = UNSURE_WHY[k];
@@ -6042,7 +6060,8 @@
     const d = state.draft;
     if (d.serial) {
       state.unsure = state.unsure || {};
-      state.unsure.serial = serialAmbiguous(d.serial);
+      /* v10.889: العلامة من الاشتقاق (فاضي/تعارض/نمط) — مش من حرف ملتبس لوحده */
+      try { state.unsure.serial = !!deriveUnsure(d).serial; } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'render' }); } catch (e2) {} }
     }
     /* v10.478: الباركود برقم تحقق غلط = «مش مظبوط» — ومش بيتبعت للسيرفر */
     if (d.barcode) {
@@ -6081,13 +6100,15 @@
       let filled = !!d[k];
       if (k === 'imei1' && d[k] && !luhn(d[k])) filled = false;
       if (k === 'imei2' && d[k] && !luhn(d[k])) filled = false;
-      const serialUnsure = k === 'serial' && !!d[k] && serialAmbiguous(d[k]);
+      /* v10.892 (قرار ٦:٢٣): العلامة تظهر على أي حقل في state.unsure — والفاضي المطلوب جوّاهم */
+      const unField = !!(state.unsure && state.unsure[k]);
+      const serialUnsure = k === 'serial' && unField;
       if (k === 'storage' || k === 'ram') return;   /* صف واحد للاتنين — بيتحسب تحت */
       wrap.classList.toggle('filled', !!d[k]);
       wrap.classList.toggle('bad', k.indexOf('imei') === 0 && !!d[k] && !luhn(d[k]));
-      wrap.classList.toggle('unsure', serialUnsure);
-      if (serialUnsure || (k.indexOf('imei') === 0 && !!d[k] && !luhn(d[k]))) _anyUnsure = true;
-      if (ok) ok.hidden = !filled || serialUnsure;
+      wrap.classList.toggle('unsure', unField);
+      if (unField || (k.indexOf('imei') === 0 && !!d[k] && !luhn(d[k]))) _anyUnsure = true;
+      if (ok) ok.hidden = !filled || unField;
     });
     try { const uh = $('#unsureHint'); if (uh) { uh.hidden = !_anyUnsure; uh.textContent = _anyUnsure ? T('unsureNote') : ''; } } catch (e) {}
     /* صف المساحة والرام: حالة واحدة، والتحقق على نسخ الموديل */
@@ -16502,7 +16523,9 @@
            قبل ما الـIMEI ياخد فرصته. */
         const __needImei = !String(__dE.imei1 || '').trim() && !String(__dE.imei2 || '').trim();
         try { dlog('read_ok', { ms: __msE, got: __gotE.length, early: 1, path: state.readPath || 'region', fields: __gotE.join(','), hold_imei: __needImei ? 1 : 0 }); } catch (e) {}
-        try { dlog('whole_done', { ms: __msE, timedOut: false, error: __gotE.length ? '' : 'no_fields', fields: __gotE.length, filled: __gotE.length, codes: 0, early: 1 }); } catch (e) {}
+        /* v10.888: المخرج البدري كان بيسيب error:"" مع حقول ناقصة — بقى بينادي نفس الإنهاء */
+        try { finalizeRead(state.readPath || 'region'); } catch (e) { try { dlog('read_final_err', { m: String((e && e.message) || e), f: 'early' }); } catch (e2) {} }
+        try { dlog('whole_done', { ms: __msE, timedOut: false, error: String(state.__readError || ''), fields: __gotE.length, filled: __gotE.length, codes: 0, early: 1 }); } catch (e) {}
         if (__needImei) {
           try { dlog('early_hold_imei', { got: __gotE.join(',') }); } catch (e) {}
         } else {
@@ -16846,6 +16869,8 @@
         const __gaps = ['storage', 'code'].filter((k) => !String((state.draft || {})[k] || '').trim());
         if (__gaps.length) { try { state.unsure = state.unsure || {}; __gaps.forEach((k) => { state.unsure[k] = true; }); } catch (e) {} dlog('read_ok_with_gaps', { gaps: __gaps.join(',') }); }
       } catch (e) {}
+      /* v10.891: الإنهاء قبل فحص النقص — المسار ده كان بيخرج بـread.fail قبل أي حساب للعلامة */
+      try { finalizeRead(c.path || 'ok_report'); } catch (e) { try { dlog('read_final_err', { m: String((e && e.message) || e), f: 'okreport' }); } catch (e2) {} }
       if (Number(c.fields) === 0 || __missing.length) {
         const __why = Number(c.fields) === 0 ? 'no_fields' : 'missing_required';
         try { dlog('read.fail', { reason: __why, stage: 'done', ms: Number(c.ms) || null, mime: null, missing: __missing.join(',') }); } catch (e) {}
@@ -17131,6 +17156,8 @@
         const __ms = Date.now() - __t0;
         if (__has.length) {
           dlog('read_ok', { ms: __ms, got: __has.length, deadline: 1, fields: __has.join(',') });
+          /* v10.888: مخرج السقف بينادي نفس الإنهاء */
+          try { finalizeRead('deadline'); } catch (e) { try { dlog('read_final_err', { m: String((e && e.message) || e), f: 'deadline' }); } catch (e2) {} }
           dlog('scan_deadline', { ms: __ms, kept: __has.join(',') });
           try { markUnfilledUnsure('deadline'); } catch (e) {}
         } else {
@@ -17935,15 +17962,8 @@
           const __keep = gotList.filter((lbl) => !((__un.serial && lbl === T('lSerial')) || (__un.code && lbl === T('lCode'))));
           if (__keep.length !== gotList.length) { try { dlog('fields_exclude_unsure', { was: gotList.length, now: __keep.length }); } catch (e) {} gotList.length = 0; __keep.forEach((x) => gotList.push(x)); }
         } catch (e) {}
-        /* v10.873 (قرار ٤:٣٥): القراية الناقصة تتسجل ناقصة — مش ناجحة بسكوت */
-        try {
-          const __dd = state.draft || {};
-          const __need = ['imei1', 'imei2', 'serial', 'code', 'name'];
-          const __miss = __need.filter((k) => !String(__dd[k] || '').trim());
-          if (!state.__readError && __miss.length) { state.__readError = 'partial'; try { dlog('read_partial', { missing: __miss.join(','), n: __miss.length }); } catch (e) {} }
-        } catch (e) {}
-        /* v10.875: العلامة النهائية مشتقة من القيمة — تتكتب مرة واحدة قبل التسليم */
-        try { const __du = deriveUnsure(state.draft); state.unsure = __du; dlog('unsure_derived', { n: Object.keys(__du).length, k: Object.keys(__du).join(',') }); } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'final' }); } catch (e2) {} }
+        /* v10.888: مخرج واحد بيحسب كل حاجة — مفيش حساب هنا */
+        finalizeRead('whole');
         dlog('whole_done', { ms: Date.now() - __t0, timedOut: !!timedOut, error: String(state.__readError || ''), fields: gotList.length, filled: Object.keys(state.draft || {}).filter((k) => String((state.draft || {})[k] || '').trim()).length, codes: (codes || []).length });
         try { if (window.__uiProbe) { const __u = window.__uiProbe(); dlog('ui_snapshot', __u.ui); } } catch (e) { try { dlog('ui_probe_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
       } catch (e) {}
@@ -24341,6 +24361,18 @@
         const hh = Math.round(h.getBoundingClientRect().height);
         if (hh > 0 && root.style.getPropertyValue('--topH') !== hh + 'px') root.style.setProperty('--topH', hh + 'px');
       }
+      /* v10.886 (بلاغ ٦:١٤ — ٦ من ١٢ زرار لون تحت التاب): مساحة سفلية جوّه #scanForm
+         = ارتفاع التاب + ٨px. inline + important لأن قواعد الـstylesheet بتتغلب بالـspecificity. */
+      try {
+        const __padForm = () => {
+          try {
+            const f = document.getElementById('scanForm'); if (!f) return;
+            f.style.setProperty('padding-bottom', innerWidth <= 441 ? 'calc(var(--tabH) + 8px)' : '', 'important');
+            try { dlog('padform', { w: innerWidth, pb: getComputedStyle(f).paddingBottom }); } catch (e) {}
+          } catch (e) { try { dlog('padform_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
+        };
+        __padForm(); addEventListener('resize', __padForm); addEventListener('orientationchange', __padForm);
+      } catch (e) { try { dlog('padform_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
       /* v10.523 (بند التصميم ٤٨): --tabH ثابت ٦٢px وممنوع يتقاس من الشريط —
          الشريط نفسه ارتفاعه calc(--tabH + --safe-b)، فالقياس كان بيرجّع ٦٢ + الآمن
          وبيغذّي نفسه (حلقة ResizeObserver) وبيختلف من شاشة لشاشة. */
@@ -30464,8 +30496,12 @@
             const __barH = Math.round(row.getBoundingClientRect().height) || 64;
             /* v10.719d (قياس: حاويتين تمرير على ١٢٨٠×٨٠٠ و١٥٨٦×٩٠٠، و`#main` فاضل ٥٨px
                مقصوصة بلا طريق). المساحة تتضاف للحاوية اللي بتسكرول فعلًا بس — الكارت. */
-            form.style.setProperty('padding-bottom', '0px', 'important');
+            /* v10.887 (بلاغ ٦:١٤ — ٦ من ١٢ زرار لون تحت التاب): على ٤٤١ المساحة السفلية
+               = ارتفاع التاب + ٨px، مش صفر. صفر كان بيخلي آخر صف أزرار تحت الشريط. */
+            const __formPad = (innerWidth <= 441) ? (__barH + 8) : 0;
+            form.style.setProperty('padding-bottom', __formPad ? (__formPad + 'px') : '0px', 'important');
             form.style.setProperty('scroll-padding-bottom', '0px', 'important');
+            try { dlog('formpad', { w: innerWidth, bar: __barH, pb: __formPad, computed: getComputedStyle(form).paddingBottom }); } catch (e) {}
             if (holder) holder.style.setProperty('scroll-padding-bottom', (__barH + 16) + 'px', 'important');
             /* v10.719b (قياس الخمس مقاسات: آخر عنصر متغطي على ٣٢٠ و١٢٨٠×٨٠٠ و١٥٨٦×٩٠٠):
                السكرول الفعلي بيحصل جوّه #fieldsCard مش #scanForm — فالمساحة تتضاف للاتنين. */
