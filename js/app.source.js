@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.912';
+  const APP_VERSION = 'v10.913';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -30784,8 +30784,17 @@
              سالب وMath.max بتحطه على الأرضية ٢٤٠ — والنتيجة كارت مش بيتـpaint.
              القاعدة: لو التاب بار مش تحت المحتوى فعلًا، الارتفاع من الشاشة ناقص مكان
              بداية #main، مش من التاب بار. الموبايل زي ما هو. */
-          let avail = Math.max(240, tabTop0 - mainTop);
-          if (!(tabTop0 > mainTop) || !(tabH2 > 0)) avail = Math.max(240, Math.round(window.innerHeight - mainTop - Math.max(0, tabH2) - 8));
+          /* v10.913 (لفة القياس: #scanFormHolder بينتهي ٧٠px تحت التاب بار على ٣٧٥ و٤٤١،
+             وelementFromPoint عند حد الفورم بيرجّع `tabbar`): الشاشة بتبدأ بعد الهيدر
+             جوه #main، فالمساحة المتاحة من بدايتها مش من بداية #main. القياس هنا كان
+             من mainTop، فالشاشة بتاخد ٦٥٣px وتبدأ عند ١٤٠ ⇒ ٧٩٣ بينما التاب ٧٢٣.
+             الحل: نحسب من بداية الشاشة نفسها (mainTop لو كانت مخفية أو القيمة غير صالحة). */
+          let __scrTop = mainTop;
+          try {
+            if (scr && !scr.hidden) { const __t = Math.round(scr.getBoundingClientRect().top); if (__t > 0 && __t < tabTop0) __scrTop = __t; }
+          } catch (e) {}
+          let avail = Math.max(240, tabTop0 - __scrTop);
+          if (!(tabTop0 > __scrTop) || !(tabH2 > 0)) avail = Math.max(240, Math.round(window.innerHeight - __scrTop - Math.max(0, tabH2) - 8));
           if (mainEl) {
             mainEl.style.setProperty('display', 'flex', 'important');
             mainEl.style.setProperty('flex-direction', 'column', 'important');
