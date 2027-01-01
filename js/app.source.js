@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.921';
+  const APP_VERSION = 'v10.922';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -7970,7 +7970,9 @@
     const ps = ps0;
     /* المرشح: بريفيو سجل **مرفوع ومتزامن**، ومش ليه قصّة في الطابور */
     const cands = (state.devices || [])
-      .filter((d) => d && d.thumb && d.dirty !== true && !inQueue.has(String(d.id)) && !d.thumbPruned)
+      /* v10.922 (مراجعة الكود): `inQueue` مش موجود — الاسم `inQ`. كان بيرمي
+         ReferenceError في الحالة اللي الدالة اتحطت عشانها (التخزين فوق الحد). */
+      .filter((d) => d && d.thumb && d.dirty !== true && !inQ.has(String(d.id)) && !d.thumbPruned)
       .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
     let freed = 0;
     for (const d of cands) {
@@ -8631,7 +8633,9 @@
         try { showHint(T('imeiDupWarn'), 'warn'); } catch (e) {}
         try { actOp('btnSave', false, 'IMEI ٢ = IMEI ١'); } catch (e) {}
         __deferWhy = 'imei_dup';
-        return;
+        /* v10.922 (مراجعة الكود): الـreturn هنا كان بيخلي `throw __defer(__deferWhy)`
+           تحتيه ميت — فالدالة ترجع عادي، الـwrapper يسجّل result:ok وsavedLock،
+           ومفيش أي سجل بيتكتب. اتشال عشان الـthrow يشتغل زي ما التعليق فوقه بيقول. */
       }
     } catch (e) {}
     if (__deferWhy) throw __defer(__deferWhy);
@@ -8643,10 +8647,12 @@
     };
     /* v10.731 (قرار مجدي ٦:٤٢): مفيش سجل من غير **كود الموديل** و**IMEI 1** — دول اللي
        بيعرّفوا الجهاز. الباقي (رام · سعة · لون · سيريال · باركود) اختياري ويتعلّم ناقص. */
-    if (!String(d.code || '').trim()) throw __rej('no_code', 'الحفظ محتاج كود الموديل.', '#fCode');
-    if (!String(d.imei1 || '').replace(/\D/g, '').trim()) throw __rej('no_imei1', 'الحفظ محتاج IMEI 1 (١٥ رقم صحيحة).', '#fImei1');
-    const serialOnly = false;
-    if (!d.code && !d.name && !d.serial) throw __rej('no_model', T('errModel'), '#fName');
+    /* v10.922 (مراجعة الكود): serialOnly كانت بقيمتين متعاكستين — الشاشة بتحسبها من
+       الدرافت والحفظ بيحطها false، فسجل بسيريال بس بيشوف رسالتين متضادتين والضغط يترفض.
+       قيمة واحدة للاتنين، والـthrow بتاع no_model كان ميت (no_code بيرمي قبله) فاتشال. */
+    const serialOnly = !String(d.imei1 || '').replace(/\D/g, '').trim() && !String(d.imei2 || '').replace(/\D/g, '').trim() && !!String(d.serial || '').trim();
+    if (!serialOnly && !String(d.code || '').trim()) throw __rej('no_code', 'الحفظ محتاج كود الموديل.', '#fCode');
+    if (!serialOnly && !String(d.imei1 || '').replace(/\D/g, '').trim()) throw __rej('no_imei1', 'الحفظ محتاج IMEI 1 (١٥ رقم صحيحة).', '#fImei1');
     if (!serialOnly) {
       /* v10.201: طول غير ١٥ = رفض برسالة فيها الطول اللي كتبه، مش قص */
       const imeiLen = (v) => String(v || '').replace(/\D/g, '').length;
@@ -8686,7 +8692,15 @@
          والقائمة تفضل زي ما هي. المطابقة بالنص، ولو مش موجود بنقراه من التخزين. */
       let cur = state.devices.find((x) => String(x.id) === String(state.editId));
       if (!cur) {
-        try { const all = await DB.all(); const hit = (all || []).find((x) => String(x.id) === String(state.editId)); if (hit) { cur = hit; if (!state.devices.some((y) => String(y.id) === String(hit.id))) state.devices.push(hit); } } catch (e) {}
+        /* v10.922 (مراجعة الكود): لو قراءة التخزين وقعت، `cur` يفضل فاضي والكود
+           بيكمّل كأنه سجل **جديد** — المستخدم يعدّل ويطلع له نسخة تانية والأصل مايتغيرش.
+           بقى يوقف الحفظ ويقول السبب بدل ما يضاعف السجل. */
+        let __dbReadErr = null;
+        try { const all = await DB.all(); const hit = (all || []).find((x) => String(x.id) === String(state.editId)); if (hit) { cur = hit; if (!state.devices.some((y) => String(y.id) === String(hit.id))) state.devices.push(hit); } } catch (e) { __dbReadErr = e; }
+        if (!cur && __dbReadErr) {
+          try { dlog('edit_read_failed', { editId: String(state.editId).slice(0, 16), m: String((__dbReadErr && __dbReadErr.message) || __dbReadErr) }); } catch (e) {}
+          throw __rej('edit_read_failed', 'مش قادر أقرا السجل من التخزين — ماحفظتش عشان مااعملش نسخة تانية. جرّب تاني.', '#btnSave');
+        }
         if (!cur) { try { dlog('edit_lookup_miss', { editId: String(state.editId).slice(0, 16), n: state.devices.length }); } catch (e) {} }
       }
       if (cur) {
@@ -10652,7 +10666,10 @@
          (كانت بتخلي الحفظ اللي بعدها ينشئ سجل جديد بدل ما يعدّل). */
       if (__edit && state.savedLock) { try { dlog('edit_kept_after_save', { editId: __edit.slice(0, 10) }); } catch (e) {} }
       else if (__edit) { try { state.editId = ''; } catch (e) {} try { syncPickOnly(); } catch (e) {} }
-      try { if (!state.savedLock) state.savedLock = false; } catch (e) {}
+      /* v10.922 (مراجعة الكود): `if (!state.savedLock) state.savedLock = false` كانت
+         مابتغيرش حاجة — بعد أول حفظ في الجلسة القفل يفضل true للأبد، والقراية الفاضية
+         مابتعيدش المحاولة على الصورة الكاملة. المفروض يتصفّر هنا. */
+      try { state.savedLock = false; } catch (e) {}
       dlog('crop_open_values', { carried: __n > 0, n: __n, keys: Object.keys(__carried), editIdWas: __edit || '', why: 'pick' });
     } catch (e) {}
     /* v10.669 (قرار مجدي ٣:٥٢): التصفير عند صورة جديدة صح، بس لازم المستخدم يعرف.
