@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.907';
+  const APP_VERSION = 'v10.908';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -200,7 +200,17 @@
        تعارض. ٠٠٣: A3526 + A35Z6 ⇒ A3526 نضيف. realme: RMX5253 + RMX5866 (بعيد) ⇒ تعارض. */
     try {
       const __rawSeen = (typeof state !== 'undefined' && state && Array.isArray(state._codeSeen)) ? state._codeSeen : [];
-      const __seen = __rawSeen.map((x) => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '')).filter(Boolean);
+      /* v10.907: مرشّح الكود اللي بيتحسب في التعارض لازم يكون **كود موديل معقول** —
+         معروف في الكتالوج أو بشكل عيلة (SM-/RMX/CPH/A####/X####/V####). ٠٠٣ نصّها فيه
+         `MFYM4AF/A` (رقم قطعة) وده كان بيتحسب «مرشّح بعيد» فيولّد تعارض وهمي. */
+      const __plausible = (c) => {
+        try {
+          if (codeKnown(c)) return true;
+          if (!codeShapeOk(c)) return false;
+          return /^(SM-[A-Z0-9\/]+|RMX\d{4,5}|CPH\d{4}|A\d{4}[A-Z]?|X\d{4}[A-Z]?|V\d{4}|M[A-Z0-9]{3,})$/.test(c);
+        } catch (e) { return false; }
+      };
+      const __seen = __rawSeen.map((x) => String(x || '').toUpperCase().replace(/[^A-Z0-9\/]/g, '')).filter((x) => x && __plausible(x));
       const __uniq = __seen.filter((x, i) => __seen.indexOf(x) === i);
       const __cur = v('code').toUpperCase();
       if (__cur && __uniq.length > 1) {
@@ -1960,17 +1970,23 @@
 
   const CATALOG_IDX_KEY = 'catalog:index';
 
+  /* v10.907: نسخة شكل الفهرس. فهرس قديم مخزّن في IndexedDB من غير `mc` (model_codes)
+     بيسيب كل الأكواد «مش في الكتالوج» ⇒ كل كود بيتعلّم `code_unknown` (٠٠٣: A3526).
+     أي فهرس شكله قديم بيترمي ويتعاد بناؤه. */
+  const CATALOG_SHAPE = 2;
   function buildCatalogIndex(d, ver) {
     const models = (d.models || []).map((m) => ({
       b: m.brand || '', n: m.name || '', c: m.code || '', s: m.storage || '', r: m.ram || '',
       col: m.colors || m.colours || [], colAr: m.colorsAr || m.coloursAr || [],
       sts: m.storages || [], rms: m.rams || [], mc: m.model_codes || []
     }));
-    return { v: Number(ver && ver.version) || 0, built: Date.now(), models: models };
+    return { v: Number(ver && ver.version) || 0, shape: CATALOG_SHAPE, built: Date.now(), models: models };
   }
 
   function expandCatalogIndex(idx) {
     if (!idx || !Array.isArray(idx.models) || !idx.models.length) return null;
+    /* v10.907: فهرس بلا بصمة شكل = قديم ⇒ يتعاد بناؤه (مش يتقرا ناقص) */
+    if (Number(idx.shape || 0) !== CATALOG_SHAPE) { try { dlog('catalog_index_stale', { shape: Number(idx.shape || 0), want: CATALOG_SHAPE, n: idx.models.length }); } catch (e) {} return null; }
     return {
       models: idx.models.map((m) => ({
         brand: m.b, name: m.n, code: m.c, storage: m.s, ram: m.r,
@@ -4018,7 +4034,10 @@
       let cls = val ? 'ok' : 'empty';
       /* v10.894 (قرار ٦:٥٣): الشرائح بتقرا نفس الاشتقاق بتاع الحقول — مصدر واحد للحقيقة.
          اتشال: علامة «الحرف الملتبس» وعلامة «المسار الضعيف» (liveUnsafe) — الاتنين مش عن القيمة. */
-      const __duC = (function () { try { return deriveUnsure(d); } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'chip' }); } catch (e2) {} return state.unsure || {}; } })();
+      /* v10.907 (قرار مجدي ٨:٥٨): الشريحة بتقرا **نفس** `state.unsure` اللي الحقل بيقراه.
+         كان الرسم بيعيد الحساب بـ`deriveUnsure` من الأول، فالحكم يختلف عن الحقل بعد التنضيف
+         (`unsure_cleared_valid`) — مصدرين لنفس القيمة. التنضيف مكانه `refreshFieldsInner` بس. */
+      const __duC = state.unsure || {};
       const unsure = !!__duC[r.k] || (r.k === 'name' && conf.level === 'conflict');
       if (val && unsure) cls = 'unsure';
       /* v10.719o (قرار مجدي ٩:٠٠): شيلنا علامة الاستفهام — «مش متأكد» لوحدها كافية، والعلامة كانت مش ثابتة في مكانها. */
@@ -6151,8 +6170,10 @@
             /* v10.733b: الموديل الواحد في الكتالوج بيحمل أكتر من كود (SM-A576B · SM-A576B/DS …).
                القاعدة: الكود الأساسي = الجزء قبل أول «/» — والنسخ بتتجمّع عليه.
                لو فضل كود أساسي واحد → مقبول. لو أكتر → فاضي + حدث بالمرشحين (مش تخمين). */
-            const cc = (mm.model_codes || (mm.code ? [mm.code] : [])).map((x) => String(x).toUpperCase());
-            const bases = cc.map((x) => x.split('/')[0].trim()).filter(Boolean);
+            /* v10.907: مصفوفة فاضية [] بتغلب الـfallback لأنها truthy — الكود الأساسي كان بيضيع */
+            const cc = ((mm.model_codes && mm.model_codes.length) ? mm.model_codes : (mm.code ? [mm.code] : [])).map((x) => String(x).toUpperCase());
+            /* v10.907: المعرّف الداخلي (iPhone18,2) مش كود مطبوع — ممنوع يتحط في الخانة */
+            const bases = cc.map((x) => x.split('/')[0].trim()).filter((x) => x && !/^IPHONE\d+,\d+$/i.test(x));
             __uniq2 = bases.filter((x, i, a) => a.indexOf(x) === i);
             try { dlog('code_bases', { n: __uniq2.length, bases: __uniq2.slice(0, 6).join(','), raw: cc.length }); } catch (e) {}
           } catch (e) { try { dlog('code_from_model_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
