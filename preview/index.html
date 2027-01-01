@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="0c7277124e8e45bc703c44239b4f1cda3b6d353ee7141b7f44f2f6d636cae899" lang="ar" dir="rtl">
+<html data-build="5fe60d0d0d3d43403ad938732aeb6bacf52cb338b8eb0954b11dc29a4215fade" lang="ar" dir="rtl">
 <head>
 <script>/* v10.638 (أمر مجدي ١٢:٠٩): فلاش اللغة. القيمة المخزّنة بتتحط على <html> قبل أي CSS
    أو رسم، فأول paint بيطلع باللغة الصح — مفيش تحوّل بعد الرسم. */
@@ -25,8 +25,8 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
-<link rel="stylesheet" href="css/fonts.css?v=0c727712">
-<link rel="stylesheet" href="css/app.css?v=0c727712">
+<link rel="stylesheet" href="css/fonts.css?v=3b553f2b">
+<link rel="stylesheet" href="css/app.css?v=3b553f2b">
 </head>
 <body>
 
@@ -385,40 +385,66 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 </div>
 
 <div class="crop-modal" id="crop" hidden>
-  <div class="crop-bar">
+  <!-- v10.810 · سبيكة ١:٥٢ — خمس شرائط. العناصر القديمة محفوظة ومخفية عشان الـJS القديم يفضل شغال،
+       والأزرار الجديدة بتنده عليها. -->
+  <div class="crop-bar" id="cropTop">
     <button type="button" id="cropCancel">إلغاء</button>
-    <button type="button" id="cropDone" class="crop-done" data-i18n="actSave">حفظ</button>
-    <div class="crop-zoom" id="cropZoom">
-      <button type="button" data-z="1">١×</button>
-      <button type="button" data-z="2">٢×</button>
-      <button type="button" data-z="3">٣×</button>
-      <button type="button" data-z="4">٤×</button>
+    <button type="button" id="cropMore" aria-label="المزيد" aria-expanded="false">⋯</button>
+    <div class="crop-legacy" hidden>
+      <div class="crop-zoom" id="cropZoom">
+        <button type="button" data-z="1">١×</button>
+        <button type="button" data-z="2">٢×</button>
+        <button type="button" data-z="3">٣×</button>
+        <button type="button" data-z="4">٤×</button>
+      </div>
+      <span id="cropBatch" class="crop-batch"></span>
+      <button type="button" id="cropBatchStop" class="crop-batch-stop">إيقاف</button>
+      <button type="button" id="cropNext" class="crop-next" data-i18n="saveNext">حفظ والتالي</button>
+      <button type="button" id="cropZoomBtn" class="crop-auto on" data-i18n="croppedLbl" aria-pressed="true">المقصوص</button>
+      <button type="button" id="cropRot" class="crop-rot" title="تدوير">↻ 90°</button>
+      <button type="button" id="cropAuto" class="crop-auto on" aria-pressed="true">تلقائي</button>
+      <button type="button" id="cropScan">قراءة المنطقة</button>
+      <button type="button" id="cropDone" class="crop-done" data-i18n="actSave">حفظ</button>
     </div>
-    <button type="button" id="cropRot" class="crop-rot" title="تدوير">↻ 90°</button>
-    <span id="cropBatch" class="crop-batch" hidden></span>
-    <button type="button" id="cropBatchStop" class="crop-batch-stop" hidden>إيقاف</button>
-    <button type="button" id="cropNext" class="crop-next" data-i18n="saveNext" hidden>حفظ والتالي</button>
-    <button type="button" id="cropAuto" class="crop-auto on" aria-pressed="true">تلقائي</button>
-    <button type="button" id="cropZoomBtn" class="crop-auto on" data-i18n="croppedLbl" aria-pressed="true">المقصوص</button>
-    <button type="button" id="cropScan">قراءة المنطقة</button>
   </div>
+
+  <div class="crop-menu" id="cropMenu" hidden>
+    <button type="button" id="cropMenuArea">قراءة المنطقة</button>
+    <button type="button" id="cropMenuRot">تدوير ٩٠°</button>
+    <button type="button" id="cropMenuDel">حذف الصورة</button>
+  </div>
+
   <div class="crop-stage" id="cropStage">
     <div class="crop-imgwrap" id="cropWrap">
       <img id="cropImg" alt="">
       <div class="sel" id="cropSel" hidden><i class="h tl"></i><i class="h tr"></i><i class="h bl"></i><i class="h br"></i></div>
     </div>
-  </div>
-  <div class="crop-foot">
-    <div class="crop-foot-r">
-      <div class="crop-hint" id="cropHint">زوّم لو الباركود صغير، اسحب بإصبعك حوالين الباركود، وبعدين «قراءة المنطقة». تقدر تحدد أكتر من منطقة.</div>
-      <div class="crop-labels" id="cropLabels" hidden></div>
-      <button type="button" class="crop-whole" id="cropWhole">قراءة الصورة كاملة</button>
+    <div class="crop-empty" id="cropEmpty" hidden>
+      <button type="button" id="cropPick" class="crop-pick">اختار صورة</button>
     </div>
+  </div>
+
+  <div class="crop-tools" id="cropTools">
+    <button type="button" id="cropToolAuto" aria-label="تلقائي" aria-pressed="true">◉</button>
+    <button type="button" id="cropToolRot" aria-label="تدوير ٩٠°">↻</button>
+    <button type="button" id="cropToolArea" aria-label="قراءة المنطقة">▣</button>
+  </div>
+
+  <div class="crop-hint" id="cropHint">«قراءة الصورة كاملة» هي الأساسية — بتقرا الملصق كله. المنطقة اختيار تاني لما تحتاج حقل معين بس.</div>
+
+  <div class="crop-fields" id="cropFields">
+    <div class="crop-labels" id="cropLabels" hidden></div>
     <div class="camchips" id="cropChips" aria-live="polite"></div>
     <div class="chips" id="cropResults"></div>
     <button type="button" class="crop-done" id="cropFinish" data-i18n="cropDone" hidden>تم</button>
   </div>
-    <div class="crop-fail" id="cropFail" hidden>
+
+  <div class="crop-actions" id="cropActions">
+    <button type="button" class="crop-whole primary" id="cropWhole">قراءة الصورة كاملة</button>
+    <button type="button" id="cropSave" class="crop-save" disabled>حفظ</button>
+  </div>
+
+  <div class="crop-fail" id="cropFail" hidden>
       <b id="cropFailT">لا توجد قراءة في هذه المنطقة</b>
       <span id="cropFailB">لا يوجد باركود أو نص واضح في المنطقة المحددة. اقرأ الصورة كاملة، أو أدخل البيانات يدويًا.</span>
       <div class="crop-fail-b">
@@ -657,16 +683,16 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script defer src="js/i18n.js?v=0c727712"></script>
-<script defer src="js/db.js?v=0c727712"></script>
-<script defer src="js/label.js?v=0c727712"></script>
-<script defer src="js/xlsx.js?v=0c727712"></script>
-<script defer src="js/scan.js?v=0c727712"></script>
-<script defer src="js/brands.js?v=0c727712"></script>
-<script defer src="js/ocr.js?v=0c727712"></script>
-<script defer src="js/logstore.js?v=0c727712"></script>
-<script defer src="js/photos.js?v=0c727712"></script>
-<script defer src="js/app.js?v=0c727712"></script>
+<script defer src="js/i18n.js?v=3b553f2b"></script>
+<script defer src="js/db.js?v=3b553f2b"></script>
+<script defer src="js/label.js?v=3b553f2b"></script>
+<script defer src="js/xlsx.js?v=3b553f2b"></script>
+<script defer src="js/scan.js?v=3b553f2b"></script>
+<script defer src="js/brands.js?v=3b553f2b"></script>
+<script defer src="js/ocr.js?v=3b553f2b"></script>
+<script defer src="js/logstore.js?v=3b553f2b"></script>
+<script defer src="js/photos.js?v=3b553f2b"></script>
+<script defer src="js/app.js?v=3b553f2b"></script>
 <div class="photoview" id="photoView" hidden>
   <div class="pvhead"><span id="pvState"></span><button type="button" id="pvClose" aria-label="إغلاق">×</button></div>
   <img id="pvImg" alt="" hidden>

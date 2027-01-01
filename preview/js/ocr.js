@@ -40,10 +40,14 @@
         new Promise((_, rej) => setTimeout(() => rej(new Error(tag)), ms))
       ]);
       let w = null;
-      try { w = await withTimeout(mk(), 20000, 'ocr-worker-timeout'); }
+      /* v10.812 (أمر الرقابة ١:٥٥): مهلة إنشاء الـworker كانت ٢٠ ثانية ومحاولة تانية واحدة.
+         على WebKit/جهاز بطيء تحميل ٨ ميجا بيعدي العشرين، فالقراية ترجع صفر وتقول «خلص».
+         القاعدة: ٦٠ ثانية للمحاولة، ومحاولة تانية ٦٠، وكل مهلة بتتسجل باسمها. */
+      try { w = await withTimeout(mk(), 60000, 'ocr-worker-timeout'); }
       catch (e1) {
         try { console.warn('ocr worker retry', String(e1 && e1.message || e1)); } catch (e) {}
-        w = await withTimeout(mk(), 30000, 'ocr-worker-timeout-2');
+        try { if (window.__ocrLog) window.__ocrLog('ocr_worker_timeout', { attempt: 1 }); } catch (e) {}
+        w = await withTimeout(mk(), 60000, 'ocr-worker-timeout-2');
       }
       worker = w;
       await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });

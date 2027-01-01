@@ -39,7 +39,8 @@
           const s = document.createElement('script');
           s.src = 'vendor/zxingwasm/reader.js';
           s.async = true;
-          const timer = setTimeout(() => reject(new Error('wasm-timeout')), 20000);
+          /* v10.812: نفس سبب مهلة الـOCR — ٢٠ ثانية مش كفاية على جهاز بطيء. */
+          const timer = setTimeout(() => reject(new Error('wasm-timeout')), 60000);
           s.onload = () => { clearTimeout(timer); resolve(); };
           s.onerror = () => { clearTimeout(timer); reject(new Error('wasm-load-failed')); };
           document.head.appendChild(s);
