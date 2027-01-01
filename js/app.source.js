@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.918';
+  const APP_VERSION = 'v10.919';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -16980,14 +16980,16 @@
         try { dlog('whole_done', { ms: __msE, timedOut: false, error: String(state.__readError || ''), fields: __gotE.length, filled: __gotE.length, codes: 0, early: 1 }); } catch (e) {}
         if (__needImei) {
           try { dlog('early_hold_imei', { got: __gotE.join(',') }); } catch (e) {}
-        } else {
-        try { markUnfilledUnsure('early_close'); } catch (e) {}
-        /* v10.737 (مراجعة مستقلة: «مودال القص مش بيقفل بعد القراية»): القراية خلصت وفيه
-           حقول ⇒ المودال يقفل تلقائي والقيم تفضل مكانها. مفيش مسح لأي قيمة. */
-        try {
-          if (__gotE.length > 0) { dlog('crop_autoclose', { got: __gotE.length }); closeCrop(); }
-        } catch (e) { try { dlog('crop_autoclose_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
         }
+        try { markUnfilledUnsure('early_close'); } catch (e) {}
+        /* v10.919 (بلاغ الرقابة: بعد قراية حقيقية مودال القص بيفضل مفتوح فزرار الحفظ
+           تحته ومش بيتضغط): الإغلاق كان مربوط بشرط وجود IMEI في الدرافت. والدرافت
+           ممكن يكون لسه فاضي في اللحظة دي (الـIMEI بيتحسم بعدها بـlateLabelResolve)،
+           فالشيت يفضل مفتوح ويغطي الحفظ. القاعدة: القراية خلصت وفيه أي حقل ⇒ الشيت يقفل،
+           والقيم تفضل مكانها. الحفظ هو اللي بيتحقق من الـIMEI بعد كده. */
+        try {
+          if (__gotE.length > 0) { dlog('crop_autoclose', { got: __gotE.length, imeiHeld: __needImei ? 1 : 0 }); closeCrop(); }
+        } catch (e) { try { dlog('crop_autoclose_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
         /* v10.689 (REG-562/بند «fields: null»): مسار المنطقة — وهو المسار الوحيد اللي
            الموبايل بيستخدمه — ماكانش بينادي capReport خالص، فالسيرفر عمره ما استلم صف
            حقول من قراية عادية. دلوقتي بيتبعت مع القفل: صف لكل خانة + ver + build. */
