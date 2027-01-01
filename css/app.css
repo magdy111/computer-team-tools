@@ -4394,3 +4394,17 @@ body:has(#screen-scan[hidden]) #progBadge{display:none !important}
    تحت التاب بار (723). الكارت يقف فوق التاب. */
 #searchSheet{padding-bottom:calc(var(--tabH,62px) + 12px) !important}
 #searchSheet .detail-card{max-height:calc(100dvh - var(--tabH,62px) - 24px) !important}
+
+/* ===== v10.928 — القايمة بتنهار لما يبقى فيها صفوف ===== */
+/* (١) شيبس الماركات: عشر شيبس × 44px كانت بتلف على ٤ سطور وتاخد 197px من 375
+   و146px من 441، فالقايمة (flex:1 1 auto مع min-height:0) تاخد الباقي وتنهار.
+   سطر واحد بيتسكرول أفقيًا بدل ما تلف. */
+#brandChips{
+  flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;
+  max-height:44px !important;min-height:44px !important;align-items:center !important;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none}
+#brandChips::-webkit-scrollbar{height:0;display:none}
+#brandChips > button{flex:0 0 auto !important}
+/* (٢) #listBody ماينهارش: أرضية حقيقية فوق الـflex، وإلا أي ارتفاع بياخده اللي فوقه
+   بياكله ويفضل 37px — صف مش مقروء. */
+#listBody{min-height:min(240px, 40vh) !important}
