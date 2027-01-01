@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.957';
+  const APP_VERSION = 'v10.958';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -4435,7 +4435,18 @@
       /* v10.957 (قرار مجدي): شريحة اللون بتشيل عيّنة اللون + الاسم العربي في واجهة عربي.
          اللي بيدوّر على لون مايقراش كلمة إنجليزي. */
       const __lbl = (function () { try { return (I18N.lang === 'en') ? c : (colourAr(c) || c); } catch (e) { return c; } })();
-      const __sw = '<i class="csw"' + (hx ? ' style="background:' + hx + '"' : '') + ' aria-hidden="true"></i>';
+      /* v10.958: حدود العيّنة بتتبع لونها — الداكن بياخد خط فاتح، والفاتح بياخد خط غامق.
+         قبل كده الخط كان فاتح دايمًا، فالعيّنة السودة كانت بتقرا كحلقة فاتحة. */
+      let __cls = 'csw';
+      try {
+        const hh = String(hx || '').replace('#', '');
+        if (hh.length === 6) {
+          const R = parseInt(hh.slice(0, 2), 16), G = parseInt(hh.slice(2, 4), 16), B = parseInt(hh.slice(4, 6), 16);
+          const lum = (0.2126 * R + 0.7152 * G + 0.0722 * B) / 255;
+          __cls += lum < 0.45 ? ' csw-dk' : ' csw-lt';
+        }
+      } catch (e) {}
+      const __sw = '<i class="' + __cls + '"' + (hx ? ' style="background:' + hx + '"' : '') + ' aria-hidden="true"></i>';
       return '<button type="button" class="' + (__on ? 'on' : '') + (hx ? ' cbtn' : '') + '"' + (st ? ' style="' + st + '"' : '') + ' data-col="' + esc(c) + '">' + __sw + '<span>' + esc(__lbl) + '</span></button>';
     }).join('');
     el.hidden = !list.length;

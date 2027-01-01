@@ -4570,3 +4570,9 @@ body[data-screen="scan"] #progBadge,
 #cropTools #cropToolAuto::before{content:'';width:12px;height:12px;border-radius:50%;
   border:2px solid currentColor;box-sizing:border-box;flex:0 0 12px}
 #cropTools #cropToolAuto[aria-pressed="true"]::before{background:currentColor;box-shadow:inset 0 0 0 2px var(--bg,#0A0E12)}
+/* v10.958: عيّنة اللون: التعبئة هي اللون، والحد بيتبع سطوع التعبئة عشان تبان على
+   خلفية الشريحة الغامقة. السودة = خط فاتح رفيع، الفاتحة = خط غامق. */
+#colourChips button .csw{width:20px;height:20px;flex:0 0 20px;border-radius:50%;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+#colourChips button .csw.csw-dk{border:1.5px solid rgba(255,255,255,.85)}
+#colourChips button .csw.csw-lt{border:1.5px solid rgba(0,0,0,.55)}
