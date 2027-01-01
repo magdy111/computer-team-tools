@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.910';
+  const APP_VERSION = 'v10.911';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -8893,6 +8893,9 @@
     return null;
   }
 
+  /* v10.910: مصدر واحد لكل عدّاد — سجل محذوف أو تجربة (TEST) ميتعدّش من هنا. */
+  function liveDevices() { return (state.devices || []).filter(d => d && !d.deleted && !isTestRec(d)); }
+
   function filtered() {
     const q = state.search.trim().toLowerCase();
     return state.devices.filter(d => {
@@ -8916,13 +8919,16 @@
   }
 
   function renderBrandChips() {
+    /* v10.910 (بلاغ الرقابة): الشيبس كانت بتعدّ state.devices كلها — سجلات TEST كانت
+       بتظهر كشيبس ماركة وبتتعد. بقت من liveDevices() زي القايمة والعدادات. */
+    const __live = liveDevices();
     const counts = new Map();
-    state.devices.forEach(d => { const b = brandOf(d); counts.set(b, (counts.get(b) || 0) + 1); });
+    __live.forEach(d => { const b = brandOf(d); counts.set(b, (counts.get(b) || 0) + 1); });
     const items = Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    const newN = state.devices.filter(d => !d.deleted && d.modelStatus === 'new').length;
-    const unsetN = state.devices.filter(d => !d.deleted && d.modelStatus === 'unset').length;
+    const newN = __live.filter(d => d.modelStatus === 'new').length;
+    const unsetN = __live.filter(d => d.modelStatus === 'unset').length;
     let html = '<button type="button" data-brand="*"' + ((state.brand === '*' && !state.newOnly && !state.needsSet) ? ' class="on"' : '') + '>' +
-      esc(T('brandAll')) + '<b>' + num(state.devices.filter(d => !d.deleted).length) + '</b></button>' +
+      esc(T('brandAll')) + '<b>' + num(__live.length) + '</b></button>' +
       (newN ? '<button type="button" class="newchip' + (state.newOnly ? ' on' : '') + '" data-newonly="1">' + esc(T('mdlNew')) + '<b>' + num(newN) + '</b></button>' : '') +
       (unsetN ? '<button type="button" class="unsetchip' + (state.needsSet ? ' on' : '') + '" data-needsset="1">' + esc(T('mdlUnset')) + '<b>' + num(unsetN) + '</b></button>' : '');
     items.forEach(([b, n]) => {
@@ -9010,7 +9016,7 @@
   function renderStats() {
     const tk = todayKey(), yk = yesterdayKey(), mk = monthKey(new Date());
     let today = 0, yest = 0, month = 0;
-    const __live = (state.devices || []).filter(d => !isTestRec(d));
+    const __live = liveDevices();
     __live.forEach(d => {
       const dt = recDate(d);
       if (!dt) return;
