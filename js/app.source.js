@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.966';
+  const APP_VERSION = 'v10.967';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -25394,6 +25394,18 @@
   function setDesc(txt) { return '<div class="setdesc">' + esc(txt) + '</div>'; }
   /* v10.523: فعل في مكانه — زرار مش صف تنقّل، فمفيش سهم «‹» */
   /* v10.523: سطر الجهاز بيتحسب وقت الرسم — ومينفعش يفضل مقاس قديم بعد تدوير الشاشة */
+  /* v10.967 (سؤال الـzoom): سطر مقروء على الشاشة — عرض الشاشة، عرض النافذة،
+     النسبة بينهم، وscale. لو النسبة ٠٫٨٥ يبقى فيه zoom محفوظ ٨٥٪. */
+  function zoomLine() {
+    try {
+      const sw = (window.screen && window.screen.width) || 0;
+      const iw = window.innerWidth || 0;
+      const ratio = (sw && iw) ? (Math.round((iw / sw) * 1000) / 1000) : 0;
+      const vv = window.visualViewport;
+      const sc = vv ? (Math.round(vv.scale * 1000) / 1000) : 0;
+      return 'الشاشة ' + sw + ' · النافذة ' + iw + ' · النسبة ' + ratio + ' · scale ' + sc;
+    } catch (e) { return ''; }
+  }
   function deviceLine() {
     let lab = devLabel() || '—';
     try {
@@ -25720,6 +25732,7 @@
       settingsGroup(T('setGroupInfo'),
         setRow(T('version'), APP_VERSION + (state.buildStamp ? ' · ' + state.buildStamp : '')) +
         '<div class="setrow" id="devRow"><span>' + esc(T('deviceOne')) + '</span><b class="setval" dir="auto">' + esc(deviceLine()) + '</b></div>' +
+        '<div class="setrow" id="zoomRow"><span>العرض والـzoom</span><b class="setval" dir="auto" style="font-size:11px">' + esc(zoomLine()) + '</b></div>' +
         (function () {
           let st = 'notifOff';
           try {
