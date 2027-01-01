@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.965';
+  const APP_VERSION = 'v10.966';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -14201,6 +14201,17 @@
     try { out.build = String(window.__webBuild || document.documentElement.getAttribute('data-build') || '').slice(0, 40); } catch (e) {}
     try { out.standalone = !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; } catch (e) {}
     try { out.vw = window.innerWidth; out.vh = window.innerHeight; out.dpr = window.devicePixelRatio || 1; out.innerW = window.innerWidth; out.innerH = window.innerHeight; } catch (e) {}
+    /* v10.966 (سؤال الـzoom على جهاز مجدي): الأرقام اللي بنحتاجها عشان نعرف هل
+       الـbrowser بيطبّق zoom محفوظ: screen.width مقابل innerWidth، ومعاهم scale.
+       لو screen.width/innerWidth = 0.85 على 375 يبقى فيه zoom محفوظ بنسبة ٨٥٪. */
+    try {
+      out.screenW = (window.screen && window.screen.width) || 0;
+      out.screenH = (window.screen && window.screen.height) || 0;
+      out.ratio = (window.screen && window.screen.width && window.innerWidth) ? (Math.round((window.innerWidth / window.screen.width) * 1000) / 1000) : 0;
+      const vv2 = window.visualViewport;
+      out.vvScale = vv2 ? (Math.round(vv2.scale * 1000) / 1000) : 0;
+      out.outerW = window.outerWidth || 0;
+    } catch (e) {}
     try { const vv = window.visualViewport; if (vv) out.vv = Math.round(vv.width) + 'x' + Math.round(vv.height) + '@' + (Math.round(vv.scale * 100) / 100); } catch (e) {}
     try { out.lang = document.documentElement.lang || ''; out.dir = document.documentElement.dir || ''; } catch (e) {}
     try { out.m430 = !!(window.matchMedia && window.matchMedia('(max-width:430px)').matches); } catch (e) {}
