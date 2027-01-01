@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.967';
+  const APP_VERSION = 'v10.968';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -28744,7 +28744,18 @@
   }
   async function logUploadNow(btn) {
     if (HARNESS_RUN) { try { dlog('log_upload_skip', { why: 'harness' }); } catch (e) {} if (btn) { try { btn.disabled = false; } catch (e) {} } return; }
-    if (!isOwnerNow()) return;
+    /* v10.968 (بلاغ: «مفيش لوج بيوصل» والزرار ساكت): الخروج لما مش owner كان **صامت**
+       — لا توست ولا سطر لوج، فالضغط مابيعملش أي حاجة واللي بيدوس مايعرفش ليه.
+       بقى يقول السبب ويسجّل إن الضغط حصل. */
+    try { dlog('log_upload_press', { owner: !!isOwnerNow(), hasMember: !!myMember() }); } catch (e) {}
+    if (!isOwnerNow()) {
+      try { dlog('log_upload_skip', { why: 'not_owner' }); } catch (e) {}
+      state.logDownloadOpt = true;
+      try { toast(T('logOwnerOnly'), true, T('logFullDl'), () => { try { window.LogStore.download({ gz: false }); } catch (e) {} }); } catch (e) {}
+      try { openSettings(); } catch (e) {}
+      if (btn) { try { btn.disabled = false; } catch (e) {} }
+      return;
+    }
     const t0 = Date.now();
     let payload = null;
     try {
