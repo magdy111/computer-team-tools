@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.972';
+  const APP_VERSION = 'v10.973';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9156,7 +9156,11 @@
   function recScopeNow() {
     const allowed = recScopeAllowed();
     if (allowed !== 'all') return 'mine';
-    return state.recScope === 'mine' ? 'mine' : 'all';
+    /* v10.974 (بلاغ مجدي ١:٥٣ — «شيل سجلات أحمد من سجلاتي»): الافتراضي بقى سجلاتي
+       حتى للمالك. كان الافتراضي 'all' لأي حد عنده صلاحية التيم، فقايمة المالك كانت
+       بتفتح على سجلات كل التيم من غير ما حد يختار. التيم لسه متاح بزر، لكنه مش
+       الافتراضي وعمره ما بيبان كإنه سجلاتي. */
+    return state.recScope === 'all' ? 'all' : 'mine';
   }
   function myBranchId() {
     try { const u = youInfo() || {}; return String(u.branchId || ''); } catch (e) { return ''; }
@@ -19771,6 +19775,12 @@
       savedBy: r.savedBy || '',
       memberId: r.memberId || '',
       deviceId: r.deviceId || '',
+      /* v10.974: الصورة اللي على السيرفر لازم توصل للجهاز. قبل كده المفتاح كان
+         بيتحط لحظة الرفع من نفس الجهاز بس — فجهاز جديد (أو صورة اترفعت من حد تاني)
+         كان بيعرض سجل من غير صورة والسيرفر عنده الصورة. */
+      photoKey: String(r.photo_key || r.photoKey || ''),
+      photoKB: Math.round((Number(r.photo_bytes || r.photoBytes || 0) || 0) / 1024),
+      serialPhotoKey: String(r.serial_photo_key || r.serialPhotoKey || ''),
       modelStatus: r.modelStatus || '',
       deleted: false,
       dirty: false
