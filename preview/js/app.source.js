@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.817';
+  const APP_VERSION = 'v10.819';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -5692,7 +5692,7 @@
         try { if (k === 'name' && typeof nameConfidence === 'function') { const c = nameConfidence(); conf = c ? c.level : null; } } catch (e) {}
         try {
           dlog('field_reject', { k: k, stage: 'post_read', conf: conf, why: why, region: region,
-            lines: boxes && boxes.length ? boxes.length : 0, text: String(state.lastRawText || '').slice(0, 0) });
+            lines: boxes && boxes.length ? boxes.length : 0, val: String((d && d[k]) || '').slice(0, 24), text: String(state.lastRawText || '').slice(0, 24) });
         } catch (e) {}
       });
       try {
@@ -14228,6 +14228,17 @@
        ocrT هو المخرج الوحيد لكل تمريرات الـOCR جوه التحليل، فالسطر ده بيغطيها كلها. */
     const ocrT = (cv, opt) => { const __i = (out.passN = (out.passN || 0) + 1); const __p0 = Date.now();
       const __cw = (cv && cv.width) || 0, __ch = (cv && cv.height) || 0;
+      /* v10.818: فحص الكانفس قبل المحرك — لو كله أصفار فالصورة مش اترسمت */
+      try {
+        const __x = cv && cv.getContext ? cv.getContext('2d') : null;
+        if (__x && __cw > 0 && __ch > 0) {
+          const st = 17, sw2 = Math.max(1, Math.floor(__cw / st)), sh2 = Math.max(1, Math.floor(__ch / st));
+          const dd = __x.getImageData(0, 0, __cw, __ch).data;
+          let sum = 0, asum = 0, n = 0;
+          for (let yy = 0; yy < __ch; yy += st) for (let xx = 0; xx < __cw; xx += st) { const o = (yy * __cw + xx) * 4; sum += dd[o] + dd[o + 1] + dd[o + 2]; asum += dd[o + 3]; n++; }
+          dlog('canvas_probe', { i: __i, w: __cw, h: __ch, px: n, sum: sum, a: asum, blank: sum === 0 });
+        } else { dlog('canvas_probe', { i: __i, w: __cw, h: __ch, ctx: !!__x, blank: null }); }
+      } catch (e) { try { dlog('canvas_probe_err', { i: __i, msg: String((e && e.message) || e).slice(0, 90) }); } catch (e2) {} }
       const __fin = (r) => { try { dlog('ocr_pass', { i: __i, ms: Date.now() - __p0, w: __cw, h: __ch, tgt: (opt && opt.target) || 0, got: r ? 1 : 0, n: (r && r.text) ? r.text.length : 0 }); } catch (e) {}
         /* v10.643 (لوج ١٣:٥٩): النص الخام كان بيتجمع من ٣ مسارات اختيارية بس، فالحصاد
            بيقرا مخزن فاضي في التشغيل السريع (rawLen:0). كل تمريرة بتحط نصها هنا. */
