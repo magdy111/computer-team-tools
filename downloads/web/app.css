@@ -4476,7 +4476,10 @@ body:has(#screen-scan[hidden]) #progBadge{display:none !important}
    من ارتفاع الجسم بالكامل: ١٧٥px بدل ٢٤٩. */
 #screen-list{padding-bottom:0 !important}
 /* (٢) هيدر اليوم ٥٤px لسطر واحد. سطر واحد مضغوط. */
-
+#listBody .dayhead{min-height:0 !important;padding:4px 2px !important;margin:0 !important;
+  font-size:11px !important;line-height:1.3 !important;align-items:center !important}
+#listBody .dayhead .d1{font-size:11.5px !important;font-weight:700 !important}
+#listBody .dayhead .cnt{font-size:10.5px !important}
 
 /* ===== v10.938 — شاشة المسح على ٤٤١ + شارة العدّاد ===== */
 /* (١) #screen-scan على ٤٤١: 140..793 والتاب 723 ⇒ ٧٠px من الفورم تحت الشريط
@@ -4495,84 +4498,16 @@ body[data-screen="scan"] #progBadge,
 /* قياس ٣٧٥: الجسم ١٨٧px والصف ٨٩ ⇒ صفين = ١٧٨. اللي بياكل الـ٦٨: شريط النطاق ٤٤
    + هيدر اليوم ٢٤. هنا بناخد أقصى ما ينفع من غير ما نشيل معلومة:
    اليوم سطر واحد ١٨px، والنطاق ٣٦px، والهوامش صفر. */
-
+#listBody .dayhead{min-height:0 !important;height:18px !important;padding:0 2px !important;margin:0 !important;
+  font-size:10.5px !important;line-height:18px !important;display:flex !important;align-items:center !important;gap:6px}
+#listBody .dayhead .d1{font-size:11px !important;font-weight:700 !important}
+#listBody .dayhead .cnt{font-size:10px !important;opacity:.85}
+#listBody .daygroup{margin:0 !important}
 #recScopeBar{max-height:36px !important;min-height:36px !important;margin:0 0 2px !important;padding:0 !important}
 #recScopeBar > button{min-height:32px !important;padding:0 10px !important;font-size:11px !important}
 /* صف القايمة: ٨٩ ⇒ ٨١ (٤px padding من فوق وتحت) — الصف يفضل مقروء ومش كارت */
-
-
-
-/* ===== v10.951 — الحالة الفاضية + مؤشر إن فيه محتوى تحت في فورم المسح ===== */
-/* (١) الحالة الفاضية: الرسالة والأيقونة في وسط مساحة الجسم، والزرار جزء من الرسالة. */
-#listBody > .empty-state{display:flex !important;flex-direction:column !important;align-items:center !important;
-  justify-content:center !important;min-height:100% !important;padding:24px 20px !important}
-#listBody > .empty-state #emptySignIn{min-height:44px !important;min-width:180px !important}
-/* (٢) فورم المسح: ٦px تلاشي تحت لما يكون فيه محتوى مستمر، وبيتشال عند آخر سكرول.
-   الكلاس .has-more بيتحط من JS بناءً على scrollHeight>clientHeight و scrollTop. */
-#scanForm.has-more{-webkit-mask-image:linear-gradient(to bottom, #000 calc(100% - 6px), transparent 100%);
-  mask-image:linear-gradient(to bottom, #000 calc(100% - 6px), transparent 100%)}
-/* v10.952: زرار الدخول في الحالة الفاضية كان بيمدد ٢٥٧px (flex column بيمدّ الطفل).
-   زرار بارتفاع ٤٤ بالظبط. */
-#listBody > .empty-state #emptySignIn{flex:0 0 auto !important;align-self:center !important;
-  height:44px !important;min-height:44px !important;max-height:44px !important;padding:0 18px !important}
-
-/* ===== v10.953 — شرائح صف القايمة على ٣٧٥ ===== */
-/* المشكلة: max-width:60% + ellipsis على كل شريحة كان بيقص القيمة نفسها
-   («SM-A0…» · «128…» · «SN SN1000…»). في تطبيق زي ده القيمة المقصوصة أسوأ من
-   ليبل مقصوص. الحل: الشريحة على قد محتواها، وسطر الشرائح بيتسكرول أفقيًا بدل
-   ما يلف — الصف يفضل ٦٤px وصفين لسه بيبانوا. */
-#listBody .dev .dev-pills{overflow-x:auto !important;overflow-y:hidden !important;flex-wrap:nowrap !important;
-  max-height:20px !important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-#listBody .dev .dev-pills::-webkit-scrollbar{height:0;display:none}
-#listBody .dev .dev-pills .pill{flex:0 0 auto !important;max-width:none !important;width:auto !important;
-  overflow:visible !important;text-overflow:clip !important;white-space:nowrap !important}
-
-/* ===== v10.956 — شاشة القص: فعل أساسي واحد ===== */
-/* (١) الشرح اللي بيقول أي زرار هو الأساسي بيتشال. لو محتاج جملة تشرحه، الشاشة غلط. */
-#cropHint{display:none !important}
-/* (٢) الدايرة الخضرا (◉) كانت بتقرا كزرار أساسي تاني. لما تكون مفعّلة: حدود خضرا
-   ونص عادي — مش كتلة خضرا. الفعل الأساسي الوحيد في الشاشة هو «قراءة الصورة كاملة». */
-#cropTools #cropToolAuto[aria-pressed="true"]{color:var(--text) !important;
-  border-color:rgba(61,220,132,.55) !important;background:rgba(28,36,44,.92) !important}
-/* (٣) سبب تعطيل الحفظ: سطر كامل فوق الصف، مش عمود جوّاه. */
-#cropActions{height:auto !important;min-height:0 !important;flex-wrap:wrap !important;
-  padding-top:6px !important;row-gap:6px !important}
-#cropActions:has(#cropSave[disabled])::before{flex:1 1 100% !important;order:-1 !important;
-  width:100% !important;text-align:start !important;font-size:11.5px !important;
-  line-height:1.35 !important;padding:0 2px !important;color:var(--muted,#8b98a5)}
-/* (٤) شرائح الحقول: سطر واحد بيتسكرول بدل شبكة عمودين بمسافات مختلفة. */
-#cropChips{display:flex !important;flex-wrap:nowrap !important;grid-template-columns:none !important;
-  overflow-x:auto !important;overflow-y:hidden !important;gap:6px !important;align-items:center !important;
-  max-height:44px !important;scrollbar-width:none}
-#cropChips::-webkit-scrollbar{height:0;display:none}
-#cropChips > *{flex:0 0 auto !important}
-
-/* ===== v10.957 — شيبس اللون · حفظ القص · سطر الحالة · شيبس الحقول · مفتاح تلقائي ===== */
-/* (١) اللون: سطر واحد بيتسكرول، ٤٤px، عيّنة لون + الاسم العربي. */
-#colourChips{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;
-  gap:8px !important;align-items:center !important;max-height:48px !important;padding-bottom:2px !important;scrollbar-width:none}
-#colourChips::-webkit-scrollbar{height:0;display:none}
-#colourChips button{flex:0 0 auto !important;min-height:44px !important;height:44px !important;
-  display:inline-flex !important;align-items:center !important;gap:7px !important;padding:0 12px !important;
-  font-size:13px !important;white-space:nowrap !important}
-#colourChips button .csw{width:18px;height:18px;border-radius:50%;flex:0 0 18px;
-  border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
-/* (٢) «حفظ» في شاشة القص: ٣٠×٤٨ والكلمة محتاجة ٣٤ — مساحة وحد أدنى. */
-#cropSave{min-width:64px !important;padding:0 14px !important;flex:0 0 auto !important}
-/* (٣) سطر الحالة تحت شريط الحفظ مقصوص بالتاب: مساحة التاب على الحاوية. */
-#scanFormHolder{padding-bottom:calc(var(--tabH,62px) + 12px) !important}
-/* (٥) شيبس الحقول في القص: سطر واحد ٤٠px. */
-#cropChips{max-height:40px !important}
-#cropChips > *{min-height:40px !important;height:40px !important}
-/* (٦) مفتاح «تلقائي»: حالته حلقى جوّاه + الكلمة، مفيش تعبئة خضرا. */
-#cropTools #cropToolAuto{width:auto !important;min-width:64px !important;padding:0 10px !important;
-  font-size:12px !important;display:inline-flex !important;align-items:center !important;gap:6px !important}
-#cropTools #cropToolAuto::before{content:'';width:12px;height:12px;border-radius:50%;
-  border:2px solid currentColor;box-sizing:border-box;flex:0 0 12px}
-#cropTools #cropToolAuto[aria-pressed="true"]::before{background:currentColor;box-shadow:inset 0 0 0 2px var(--bg,#0A0E12)}
-/* v10.958: عيّنة اللون: التعبئة هي اللون، والحد بيتبع سطوع التعبئة عشان تبان على
-   خلفية الشريحة الغامقة. السودة = خط فاتح رفيع، الفاتحة = خط غامق. */
-#colourChips button .csw{width:20px;height:20px;flex:0 0 20px;border-radius:50%;
-  box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
-#colourChips button .csw.csw-dk{border:1.5px solid rgba(255,255,255,.85)}
-#colourChips button .csw.csw-lt{border:1.5px solid rgba(0,0,0,.55)}
+#listBody .dev{padding-top:7px !important;padding-bottom:7px !important}
+/* v10.944: ٧px كانت ناقصة لصفين على ٣٧٥ — هيدر اليوم ١٨⇒١٢ والمسافة بين الصفوف ٦⇒٢.
+   الصفوف نفسها ٨٥ زي ما هي. */
+#listBody .dayhead{height:12px !important;min-height:0 !important;line-height:12px !important;font-size:10px !important}
+#listBody .dev{margin-bottom:2px !important}
