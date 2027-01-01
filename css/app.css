@@ -4501,3 +4501,13 @@ body[data-screen="scan"] #progBadge,
 /* صف القايمة: ٨٩ ⇒ ٨١ (٤px padding من فوق وتحت) — الصف يفضل مقروء ومش كارت */
 
 
+
+/* ===== v10.951 — الحالة الفاضية + مؤشر إن فيه محتوى تحت في فورم المسح ===== */
+/* (١) الحالة الفاضية: الرسالة والأيقونة في وسط مساحة الجسم، والزرار جزء من الرسالة. */
+#listBody > .empty-state{display:flex !important;flex-direction:column !important;align-items:center !important;
+  justify-content:center !important;min-height:100% !important;padding:24px 20px !important}
+#listBody > .empty-state #emptySignIn{min-height:44px !important;min-width:180px !important}
+/* (٢) فورم المسح: ٦px تلاشي تحت لما يكون فيه محتوى مستمر، وبيتشال عند آخر سكرول.
+   الكلاس .has-more بيتحط من JS بناءً على scrollHeight>clientHeight و scrollTop. */
+#scanForm.has-more{-webkit-mask-image:linear-gradient(to bottom, #000 calc(100% - 6px), transparent 100%);
+  mask-image:linear-gradient(to bottom, #000 calc(100% - 6px), transparent 100%)}

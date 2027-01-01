@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.950';
+  const APP_VERSION = 'v10.951';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9218,7 +9218,9 @@
     try {
       const el = $('#unsyncedNote');
       if (!el) return;
-      const n = (state.devices || []).filter(d => d && d.dirty).length;
+      /* v10.951: العدّاد كان بيعد كل السجلات على الجهاز، والقايمة بتعرض سجلات النطاق
+         بس — ١٢ «مستحق رفع» جنب ٩ صفوف. العدد بقى من نفس المصدر. */
+      const n = scopedDevices().filter(d => d && d.dirty).length;
       if (!n) { el.hidden = true; el.textContent = ''; return; }
       el.hidden = false;
       el.textContent = T('unsyncedNote', { n: num(n) });
@@ -9456,10 +9458,17 @@
          «اعرض الكل» في الحالة الفاضية. قبل كده الزرار كان بيظهر لحالة «مراجعة» بس،
          فأي فلتر تاني كان بيسيب المستخدم قدام صفر صفوف من غير طريق رجوع. */
       const __anyFilter = !!(String(state.search || '').trim() || state.brand !== '*' || state.newOnly || state.needsSet || state.reviewFilter === true);
-      const act = (__anyFilter && (state.devices || []).length)
+      const act = ((__anyFilter && (state.devices || []).length)
         ? '<button type="button" class="btn ghost" id="emptyShowAll" style="margin-top:10px">' + esc(T('showAll')) + '</button>'
-        : '';
+        : '') +
+        /* v10.951: الرسالة بتقول «سجّل دخول» من غير أي حاجة تتضغط — الزرار بقى جوّاها
+           وبيفتح تاب الفريق (نفس نقطة الدخول، مش نسخة تانية منها). */
+        ((!__anyFilter && (state.devices || []).length)
+          ? '<button type="button" class="btn ghost" id="emptySignIn" style="margin-top:10px">' + esc(T('emptySignInBtn')) + '</button>'
+          : '');
       body.innerHTML = '<div class="empty-state"><svg width="40" height="40"><use href="#i-list"/></svg>' + msg + act + '</div>';
+      const esi = $('#emptySignIn');
+      if (esi) esi.addEventListener('click', () => { try { const t = document.querySelector('[data-tab="team"]'); if (t) t.click(); } catch (e) {} });
       const sa = $('#emptyShowAll');
       if (sa) sa.addEventListener('click', () => {
         state.reviewFilter = false;
@@ -25018,6 +25027,20 @@
       /* v10.886 (بلاغ ٦:١٤ — ٦ من ١٢ زرار لون تحت التاب): مساحة سفلية جوّه #scanForm
          = ارتفاع التاب + ٨px. inline + important لأن قواعد الـstylesheet بتتغلب بالـspecificity. */
       try {
+        /* v10.951: تلاشي ٦px تحت فورم المسح لما يكون فيه محتوى مستمر — بيتشال عند
+           آخر سكرول وعند أي قياس يبيّن إن مفيش فيض. */
+        try {
+          const __fadeForm = () => {
+            const f2 = document.getElementById('scanForm'); if (!f2) return;
+            const over = (f2.scrollHeight - f2.clientHeight) > 2;
+            const atEnd = (f2.scrollTop + f2.clientHeight) >= (f2.scrollHeight - 4);
+            f2.classList.toggle('has-more', over && !atEnd);
+          };
+          __fadeForm();
+          const fEl = document.getElementById('scanForm');
+          if (fEl && !fEl.dataset.fadeWired) { fEl.dataset.fadeWired = '1'; fEl.addEventListener('scroll', __fadeForm, { passive: true }); }
+          addEventListener('resize', __fadeForm);
+        } catch (e) {}
         const __padForm = () => {
           try {
             const f = document.getElementById('scanForm'); if (!f) return;
