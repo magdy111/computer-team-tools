@@ -250,7 +250,7 @@ html,body{overflow-x:clip}
 .field.bad input{color:var(--danger)}
 .field.filled label{color:var(--text-2)}
 .field.unsure input{color:#F5C542}
-.field.unsure label::after{content:' ؟';color:#F5C542;font-weight:700}
+.field.unsure label::after{content:' ؟ راجعها';color:#F5C542;font-weight:700;font-size:11px}
 .suggest{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   margin:2px 0 8px;padding:8px 11px;border-radius:12px;
@@ -4084,3 +4084,39 @@ html body #reviewActions #btnClear{display:inline-flex !important}
    فالطبقة بتغطي الشاشة (0,0 · 390×844) وتاكل كل لمسة. أي [hidden] لازم display:none. */
 [hidden]{display:none !important}
 #crop[hidden]{display:none !important}
+
+/* v10.851 (مجدي ٣:٤٥ — «خلفية سوداء تحت زرار الحفظ»): آخر عنصر مايتغطاش بالتاب بار.
+   r17 لازم يبقى موجب وcovers فاضي على ٤٤١×٧٨٥. */
+#screen-scan{padding-bottom:calc(var(--tabH) + 96px + var(--safe-b)) !important}
+body:not(.has-draft) #screen-scan{padding-bottom:calc(var(--tabH) + 96px + var(--safe-b)) !important}
+
+/* v10.858 (قايمة الرفعة ٤:١١) — r10: كل عنصر تفاعلي له استجابة لمس ≤100ms */
+button,a,[role=button],.tab,input[type=button]{transition:transform 90ms ease,background-color 90ms ease,opacity 90ms ease !important}
+button:active,a:active,[role=button]:active,.tab:active{transform:scale(.97) !important;opacity:.85 !important}
+/* r14: الحقول تتقلص مع الحاوية — مفيش عرض ثابت */
+input:not([type=file]),select,textarea{min-width:0 !important;max-width:100% !important;box-sizing:border-box !important}
+
+/* v10.860 (قرار التصميم ٤:١٢): الزر العايم فوق التاب بار بـ12px، والحاوية شفافة تمامًا.
+   المساحة تحته محفوظة بـpadding-bottom في #screen-scan، فمايغطيش محتوى. */
+body:not(.has-draft) #scanFormHolder > #reviewActions{
+  position:fixed !important;left:0 !important;right:0 !important;
+  bottom:calc(var(--tabH) + 12px + var(--safe-b)) !important;
+  padding:0 16px !important;margin:0 !important;z-index:60 !important;
+  background:transparent !important;box-shadow:none !important;border:0 !important;
+}
+body:not(.has-draft) #scanFormHolder > #reviewActions::before{display:none !important}
+body.has-draft #scanFormHolder > #reviewActions{
+  position:fixed !important;left:0 !important;right:0 !important;
+  bottom:calc(var(--tabH) + 12px + var(--safe-b)) !important;
+  padding:0 16px !important;margin:0 !important;z-index:60 !important;
+  background:transparent !important;box-shadow:none !important;border:0 !important;
+}
+
+/* v10.861 (صورة ٤٤١×٧٨٥): زرار «حفظ» كان بيظهر معطّل بكبسولة غامقة عايمة فوق المحتوى
+   ومفيش حاجة تتحفظ. القاعدة: مايظهرش قبل ما يبقى فيه حاجة تتحفظ. */
+body:not(.has-draft) #reviewActions #btnSave{display:none !important}
+body:not(.has-draft) #scanFormHolder > #reviewActions{display:none !important}
+
+/* v10.862 (صورة ٤:١٨): صف شرائح اللون كان بيتقطع عند حافة الشريط — تدرّج خفيف يقول «فيه تحت» */
+body::after{content:'';position:fixed;left:0;right:0;bottom:calc(var(--tabH) + var(--safe-b));height:34px;
+  background:linear-gradient(to top,rgba(11,15,19,.98) 0%,rgba(11,15,19,.85) 45%,rgba(11,15,19,0) 100%);pointer-events:none;z-index:80}

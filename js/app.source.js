@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.840';
+  const APP_VERSION = 'v10.863';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -5068,6 +5068,32 @@
     /* v10.693 (٠٠٤ I/L): أي كتابة سيريال بتتسوّى مع النص الخام قبل ما تتحفظ — المسار
        اللي بيكتب السيريال (قراية · باركود · شريط) بيتغيّر، والكتابة الأخيرة هي اللي بتعدي. */
     try {
+      /* v10.843 (أمر مجدي ٣:٣٩): بوابة الطول في الكاتب الواحد — كل مسارات السيريال بتمرق من هنا.
+         المطبوع ١١–١٢ خانة. أقل من ١١ = قيمة ناقصة، تتعلّم «مش متأكد» وماتتكتبش كسليمة. */
+      if (k === 'serial' && v) {
+        const __sv = String(v).toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (__sv.length < 11) {
+          try { dlog('serial_reject_short', { len: __sv.length, v: __sv.slice(0, 20), src: String(src || '') }); } catch (e) {}
+          try { state.unsure = state.unsure || {}; state.unsure.serial = true; } catch (e) {}
+          try { markUnsure('serial', 'short'); } catch (e) {}
+          return;
+        }
+      }
+    } catch (e) { try { dlog('serial_len_guard_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
+    try {
+      /* v10.847: بوابة الطول في الكاتب الواحد (١١–١٢ خانة على العلب المطبوعة).
+         أقل من ١١ = قيمة ناقصة: تتعلم «مش متأكد» وماتتكتبش كسليمة. */
+      if (k === 'serial' && v) {
+        const __sv0 = String(v).toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (__sv0.length && !serialLenOk(__sv0)) {
+          try { dlog('serial_reject_short', { len: __sv0.length, v: __sv0.slice(0, 20), src: String(src || '') }); } catch (e) {}
+          try { state.unsure = state.unsure || {}; state.unsure.serial = true; } catch (e) {}
+          try { markUnsure('serial', 'short'); } catch (e) {}
+          return;
+        }
+      }
+    } catch (e) { try { dlog('serial_len_guard_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
+    try {
       if (k === 'serial' && v) {
         const __r = serialILReconcile(String(v));
         if (__r && __r !== String(v)) { try { dlog('serial_il_applied', { was: String(v).slice(0, 20), to: __r.slice(0, 20) }); } catch (e) {} v = __r; }
@@ -5678,6 +5704,18 @@
     /* v10.678a: حارس إعادة دخول — أي دورة refresh→maybeTacFill→refresh بتتقطع عند ٤. */
     if (__refreshDepth > 4) { try { dlog('refresh_recursion_guard', { depth: __refreshDepth }); } catch (e) {} return; }
     __refreshDepth++;
+    /* v10.848 (أمر مجدي ٣:٣٩): بوابة الطول عند الرسم — كل مسارات الكتابة بتمر من هنا.
+       السيريال أقل من ١١ خانة مايتعرضش كسليم: يتشال من الدرافت ويتعلم «راجعها». */
+    try {
+      const __d0 = state.draft || {};
+      const __sv = String(__d0.serial || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (__sv && !serialLenOk(__sv)) {
+        try { dlog('serial_reject_short', { len: __sv.length, v: __sv.slice(0, 20), where: 'render' }); } catch (e) {}
+        __d0.serial = '';
+        try { const __el = document.getElementById('fSerial'); if (__el) __el.value = ''; } catch (e) {}
+        try { state.unsure = state.unsure || {}; state.unsure.serial = true; markUnsure('serial', 'short'); } catch (e) {}
+      }
+    } catch (e) {}
     try { return refreshFieldsInner(); } finally { __refreshDepth--; try { serialNearCheck(); } catch (e) {} try { logFieldRejects(); } catch (e) {}
       /* v10.758: الحلّ المتأخر (تسمية IMEI + سيريال الـOCR) بيتنادى من نقطة واحدة في كل
          رسم — مش من مسار قراية بعينه. القياس على ٧٥٧ أثبت إن النداء من مسار واحد مابيشتغلش
@@ -13136,7 +13174,10 @@
         let s2 = normSerial(raw).replace(/(CHECKER|SERIAL|DATE|MODEL|COLOR|COLOUR|IMEI|EID|SKU|UPC|MADE|ASSEMBLED|FACTORY|NETWORK|EMAIL).*$/, '');
         try { const __fx = serialFixOI(s2); if (__fx !== s2) { try { dlog('serial_oi_pos', { was: s2.slice(0, 20), to: __fx.slice(0, 20) }); } catch (e) {} s2 = __fx; } } catch (e) {}
         if (serialIsImei(s2)) { try { dlog('serial_is_imei_reject', { v: s2.slice(0, 20) }); } catch (e) {} s2 = ''; }
-        const ok = s2.length >= 8 && s2.length <= 16 && /[A-Z]/.test(s2) && /\d/.test(s2) && !/^\d+$/.test(s2);
+        /* v10.842 (أمر مجدي ٣:٣٩): السيريال المطبوع ١١–١٢ خانة. أقل من ١١ = مش سيريال (٠٠٣: FH7674Q51 عشرة). */
+        const okLen = s2.length >= 11 && s2.length <= 16;
+        if (s2 && !okLen) { try { dlog('serial_reject_short', { len: s2.length, v: String(s2).slice(0, 20) }); } catch (e) {} }
+        const ok = okLen && /[A-Z]/.test(s2) && /\d/.test(s2) && !/^\d+$/.test(s2);
         /* O/0 و I/1 أشهر خلط في القراءة — السيريال المطبوع G0Q3X3PHCV اتقرا GOQ3X3PHCV.
            ممنوع نصلّحه بالتخمين، بس لازم يتعلّم «مش متأكد». */
         if (ok && /[OI]/.test(s2) && /\d/.test(s2)) { f.serialUnsure = true; dlog('serial_ambiguous', { v: s2.slice(0, 16) }); }
@@ -16461,6 +16502,22 @@
      مسار الصورة الكاملة بيقرا السطر بحرف O بدل الصفر (HDFO3GVVJ6) وبيقول no_sn_label
      لأن مسحه على نص تاني. الإصلاح: بعد أي قراية، لو السيريال فاضي، نمسح النص الخام
      الأخير ونصلّح خلطات الـOCR المعروفة (O→0 · I/l→1) ونعلّمه «مش متأكد». */
+
+  /* v10.850 (قياس ٤:٠٦: 007 سيرياله الصحيح HDF03GVVJ6 = ١٠ خانات، و٠٠٣ الصح FH7T674Q51 = ١١).
+     الطول الصحيح بيتبع البراند: آيفون ١٠ · سامسونج ١١+ · غير معروف ≥١٠. */
+  function serialLenOk(v) {
+    try {
+      const t = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!t) return false;
+      const d = state.draft || {};
+      const sig = String(d.code || '') + ' ' + String(d.name || '') + ' ' + String(d.brandSel || '');
+      const isIphone = /iphone|ipad|\bA[23]\d{3}\b/i.test(sig);
+      const isSamsung = /samsung|\bSM-[A-Z0-9]/i.test(sig);
+      if (isIphone) return t.length === 10;
+      if (isSamsung) return t.length >= 11;
+      return t.length >= 10;
+    } catch (e) { return true; }
+  }
   function lateSerialResolve(where) {
     try {
       const d = state.draft || {};
@@ -16477,7 +16534,9 @@
         const rawv = cand[0];
         const fixed = rawv.replace(/O/g, '0').replace(/[IL]/g, '1');
         const val = (typeof normSerial === 'function') ? normSerial(fixed) : fixed;
-        if (val && val.length >= 8) {
+        /* v10.849: السيريال المطبوع ١١–١٢ خانة — أقل من ١١ مايتكتبش من المسار المتأخر */
+        if (val && !serialLenOk(val)) { try { dlog('serial_reject_short', { len: val.length, v: val.slice(0, 20), where: 'late' }); } catch (e) {} try { state.unsure = state.unsure || {}; state.unsure.serial = true; } catch (e) {} return false; }
+        if (val) {
           d.serial = val;
           try { const el = document.getElementById('fSerial'); if (el) el.value = val; } catch (e) {}
           try { markUnsure('serial', 'serial_ocr_fix'); } catch (e) {}
@@ -16873,7 +16932,7 @@
      ولو الصفحة ماتت بنلاقي آخر طابع عند أول قراية بعدها ⇒ page_died بالمرحلة والزمن.
      الكتابة نفسها مش هتبقى سبب في تعليق: قيمة صغيرة واحدة، مفيش شبكة. */
   function hbWrite(stage) {
-    try { localStorage.setItem('dl.hb', JSON.stringify({ t: Date.now(), stage: String(stage || ''), ver: APP_VERSION })); } catch (e) {}
+    try { localStorage.setItem('dl.hb', JSON.stringify({ t: Date.now(), stage: String(stage || ''), ver: APP_VERSION, sid: state.hbSid || '' })); } catch (e) {}
   }
   function hbStart() {
     try {
@@ -16888,13 +16947,21 @@
       }, 2000);
     } catch (e) {}
   }
+  try { if (!state.hbSid) state.hbSid = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); } catch (e) {}
+  try {
+    window.addEventListener('pagehide', () => { try { localStorage.removeItem('dl.hb'); } catch (e) {} });
+    document.addEventListener('visibilitychange', () => { try { if (document.visibilityState === 'hidden') localStorage.removeItem('dl.hb'); } catch (e) {} });
+  } catch (e) {}
   function hbCheckPrev() {
     try {
       const raw = localStorage.getItem('dl.hb');
       if (!raw) return;
       const o = JSON.parse(raw);
       const age = Date.now() - (Number(o && o.t) || 0);
-      if (age > 20000 && age < 6 * 3600 * 1000) {
+      /* v10.842 (تقرير ٣:٢٦: `read.fail {ms:9883549}` — ٢٫٧ ساعة على قراية ماتت في ٩ ثواني):
+         النبضة كانت بتفضل في localStorage بعد قفل التطبيق، فأي فتح جديد بيقراها كأنها موت صفحة. */
+      const __sameSid = !!(o && o.sid && state.hbSid && o.sid === state.hbSid);
+      if (!__sameSid && age > 20000 && age < 15 * 60 * 1000) {
         try { dlog('page_died', { stage: String((o && o.stage) || ''), ageMs: age, ver: String((o && o.ver) || '') }); } catch (e) {}
         try { readFailLog('page_died', { stage: String((o && o.stage) || ''), ms: age }); } catch (e) {}
       }
@@ -17715,7 +17782,12 @@
         if (ff.ram && !state.draft.ram && !iph3) setDraftField('ram', String(ff.ram));
         /* REG-200: rot/rotWin = القراية اللي الدوران كسبها (النص المستقيم بيتبدل) — storageReview/ramReview = القيمة اللي parse رفضها من الوايت-ليست */
         try { state.imgRead = true; } catch (e) {}
-        dlog('whole_fields', { ram: ff.ram || '', storage: ff.storage || '', imei1: !!ff.imei1, imei2: !!ff.imei2, serial: !!ff.serial, rot: (res && res.rot) || 0, rotWin: (res && res.rotWin) || [], storageReview: ff.storageReview || '', ramReview: ff.ramReview || '' });
+        /* v10.841 (أمر مجدي ٣:٣٩): الحقل اللي التطبيق نفسه شاكك فيه مايتعلّمش «سليم».
+           الثقة تتبع حالة الشك، مش وجود القيمة. */
+        const __whyTxt = String(state.readOkWhy || '');
+        const __serBad = /serial:(serial_ambiguous|no_sn_label|shape)/.test(__whyTxt) || !!(state.unsure && state.unsure.serial);
+        const __codeBad = /code:code_unverified/.test(__whyTxt) || !!(state.unsure && state.unsure.code);
+        dlog('whole_fields', { ram: ff.ram || '', storage: ff.storage || '', imei1: !!ff.imei1, imei2: !!ff.imei2, serial: (!!ff.serial && !__serBad), serialRaw: !!ff.serial, serialWhy: __serBad ? (state.unsure && state.unsure.serial ? 'unsure' : 'why') : '', code: (!!state.draft && !!String((state.draft || {}).code || '').trim() && !__codeBad), codeWhy: __codeBad ? 'unverified' : '', rot: (res && res.rot) || 0, rotWin: (res && res.rotWin) || [], storageReview: ff.storageReview || '', ramReview: ff.ramReview || '' });
       /* v10.502: تفكيك زمن القراءة بالمراحل */
       try { dlog('whole_stages', { total: Date.now() - __t0, timedOut: timedOut, lastStep: __lastStep, stages: (res && res.stages) || null, partialFields: Object.keys(__partial || {}).filter((k) => __partial[k]), codes: (codes || []).length }); } catch (e) {}
       } catch (e) {}
@@ -17800,6 +17872,23 @@
             try { dlog('read_error', { code: 'no_fields', ms: Date.now() - __t0, codes: (codes || []).length }); } catch (e) {}
             try { toast(T('readFailedWhole'), true); } catch (e) {}
           }
+        } catch (e) {}
+        /* v10.846 (أمر مجدي ٣:٥٧): السيريال أقل من ١١ خانة = مش سيريال. يفضل فاضي ومعلّم،
+           والعدّ مايحسبهوش «اتقرا». الحقل المشكوك فيه مش حقل ناجح. */
+        try {
+          const __sd = state.draft || {};
+          const __sv = String(__sd.serial || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+          if (__sv && __sv.length < 11) {
+            try { dlog('serial_reject_short', { len: __sv.length, v: __sv.slice(0, 20), where: 'read_end' }); } catch (e) {}
+            __sd.serial = '';
+            try { const __el = document.getElementById('fSerial'); if (__el) __el.value = ''; } catch (e) {}
+            try { state.unsure = state.unsure || {}; state.unsure.serial = true; markUnsure('serial', 'short'); } catch (e) {}
+          }
+        } catch (e) {}
+        try {
+          const __un = state.unsure || {};
+          const __keep = gotList.filter((lbl) => !((__un.serial && lbl === T('lSerial')) || (__un.code && lbl === T('lCode'))));
+          if (__keep.length !== gotList.length) { try { dlog('fields_exclude_unsure', { was: gotList.length, now: __keep.length }); } catch (e) {} gotList.length = 0; __keep.forEach((x) => gotList.push(x)); }
         } catch (e) {}
         dlog('whole_done', { ms: Date.now() - __t0, timedOut: !!timedOut, error: String(state.__readError || ''), fields: gotList.length, filled: Object.keys(state.draft || {}).filter((k) => String((state.draft || {})[k] || '').trim()).length, codes: (codes || []).length });
         try { if (window.__uiProbe) { const __u = window.__uiProbe(); dlog('ui_snapshot', __u.ui); } } catch (e) { try { dlog('ui_probe_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
@@ -30575,13 +30664,28 @@ try {
     /* float.covers + r17 */
     let covers = [], r17 = null;
     try {
-      const sc = scr.scrollHeight ? scr : document.scrollingElement;
+      /* v10.852: السكرولر الحقيقي — العنصر اللي فعلاً بيتسكرل، مش الشاشة بالضرورة */
+      let sc = document.scrollingElement || document.documentElement;
+      try {
+        let best = null, bestD = 8;
+        const all = document.querySelectorAll('*');
+        for (let i = 0; i < all.length; i++) {
+          const n = all[i];
+          const d2 = n.scrollHeight - n.clientHeight;
+          if (d2 > bestD) { const cs2 = getComputedStyle(n); if (/(auto|scroll)/.test(cs2.overflowY) || n === document.scrollingElement) { best = n; bestD = d2; } }
+        }
+        if (best) sc = best;
+        try { dlog('ui_scroller', { tag: best ? best.tagName + '#' + (best.id || '') : 'document', d: bestD, sh: best ? best.scrollHeight : 0, ch: best ? best.clientHeight : 0 }); } catch (e) {}
+      } catch (e) {}
       const prev = sc.scrollTop;
       sc.scrollTop = sc.scrollHeight;
-      const last = ctrls.filter((c) => !inBar(c.el)).map((c) => c.r).sort((a, b) => b.bottom - a.bottom)[0];
-      if (barR && last) {
-        r17 = R(barR.top - last.bottom);
-        if (last.bottom > barR.top) covers = ctrls.filter((c) => !inBar(c.el) && c.r.bottom > barR.top).map((c) => c.id).slice(0, 8);
+      /* v10.857: الأبعاد لازم تتقاس بعد السكرول — getBoundingClientRect snapshot مش حي */
+      const fresh = ctrls.map((c) => ({ el: c.el, r: c.el.getBoundingClientRect() })).filter((c) => { const cs3 = getComputedStyle(c.el); return cs3.display !== 'none' && c.r.height > 0; });
+      const barR2 = bar ? bar.getBoundingClientRect() : barR;
+      const last = fresh.filter((c) => !inBar(c.el)).map((c) => c.r).sort((a, b) => b.bottom - a.bottom)[0];
+      if (barR2 && last) {
+        r17 = R(barR2.top - last.bottom);
+        if (last.bottom > barR2.top) covers = fresh.filter((c) => !inBar(c.el) && c.r.bottom > barR2.top).map((c) => (c.el.tagName.toLowerCase()) + '#' + (c.id || '') + '.' + String(c.el.className || '').split(' ')[0] + '@' + Math.round(c.r.top) + '<' + ((c.el.parentElement && (c.el.parentElement.id || c.el.parentElement.className || c.el.parentElement.tagName)) || '')).slice(0, 8);
       }
       sc.scrollTop = prev;
     } catch (e) {}

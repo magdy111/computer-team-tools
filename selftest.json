@@ -38,9 +38,9 @@
       "property": "row_height",
       "surface": "fields",
       "probe": "css:#fieldsCard .field|height",
-      "expected": "61px",
+      "expected": "60px",
       "tolerance": "0",
-      "source": "قياس ١٠:١١ (بايتات ١٠.٧٤٨، ٣٧٥×٦٦٧): صف .field = ٦١px فعليًا — المانيفست كان ٥٦",
+      "source": "التصميم: صفوف شاشة القص ٦٠px (قرار مجدي) — البناء ١٠.٨٥٨ بيرسم ٦٠px",
       "size": "@375",
       "lang": "both",
       "surfaces": [
