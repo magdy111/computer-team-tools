@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.926';
+  const APP_VERSION = 'v10.927';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9053,6 +9053,11 @@
 
   /* v10.910: مصدر واحد لكل عدّاد — سجل محذوف أو تجربة (TEST) ميتعدّش من هنا. */
   function liveDevices() { return (state.devices || []).filter(d => d && !d.deleted && !isTestRec(d)); }
+  /* v10.927 (بلاغ الرقابة): العدّادات وشيبس الماركات كانت بتعدّ liveDevices() اللي
+     **مابتفلترش النطاق**، بينما صفوف القايمة بتيجي من filtered() اللي بتستدعي inScope.
+     النتيجة: مستخدم مش داخل بحساب موظف يشوف «٣ النهاردة» وفوقهم صفر صفوف — رقم
+     بيوعد بحاجة مش موجودة. المصدر بقى واحد: نفس فلتر النطاق اللي القايمة بتستخدمه. */
+  function scopedDevices() { return liveDevices().filter(inScope); }
 
   function filtered() {
     const q = state.search.trim().toLowerCase();
@@ -9079,7 +9084,7 @@
   function renderBrandChips() {
     /* v10.910 (بلاغ الرقابة): الشيبس كانت بتعدّ state.devices كلها — سجلات TEST كانت
        بتظهر كشيبس ماركة وبتتعد. بقت من liveDevices() زي القايمة والعدادات. */
-    const __live = liveDevices();
+    const __live = scopedDevices();
     const counts = new Map();
     __live.forEach(d => { const b = brandOf(d); counts.set(b, (counts.get(b) || 0) + 1); });
     const items = Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
@@ -9174,7 +9179,7 @@
   function renderStats() {
     const tk = todayKey(), yk = yesterdayKey(), mk = monthKey(new Date());
     let today = 0, yest = 0, month = 0;
-    const __live = liveDevices();
+    const __live = scopedDevices();
     __live.forEach(d => {
       const dt = recDate(d);
       if (!dt) return;
@@ -9303,7 +9308,7 @@
     try { paintUnsynced(); } catch (e) {}
     try {
       /* v10.523o: مفيش سجلات خالص؟ شرائح الفلتر كلها أصفار = ضجيج فوق رسالة فاضية */
-      const total0 = (state.devices || []).filter(d => !d.deleted).length;
+      const total0 = scopedDevices().length;   /* v10.927: نفس النطاق — مفيش شيبس بأصفار */
       const bar = $('#filterChips') || document.querySelector('.chips.filters') || document.querySelector('#brandChips');
       if (bar) bar.style.display = total0 ? '' : 'none';
     } catch (e) {}
