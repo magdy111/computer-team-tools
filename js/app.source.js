@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.828';
+  const APP_VERSION = 'v10.830';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -4982,6 +4982,13 @@
       if (i1 && !okL(i1)) { try { dlog('imei_commit_reject', { slot: 1, why: 'luhn_or_len', src: e.source || '' }); } catch (x) {} i1 = ''; }
       if (i2 && !okL(i2)) { try { dlog('imei_commit_reject', { slot: 2, why: 'luhn_or_len', src: e.source || '' }); } catch (x) {} i2 = ''; }
       if (i1 && i2 && i1 === i2) { try { dlog('imei_commit_reject', { slot: 0, why: 'same', src: e.source || '' }); } catch (x) {} i2 = ''; }
+      /* v10.829 (٠٠٧ على اللايف: `imei_slot_final {i1:"ined"}` — الباند كتب قيمة مقطوعة من
+         "Designed" ومسح نتيجة اللافتة). القاعدة: نتيجة اللافتة تكسب دايمًا على الباند. */
+      try {
+        const lb0 = state.imeiLabeled || {};
+        if (lb0.i1 && okL(lb0.i1) && i1 !== lb0.i1) { try { dlog('imei_label_pref', { slot: 1, was: String(i1 || '').slice(-4), to: lb0.i1.slice(-4), src: e.source || '' }); } catch (x) {} i1 = lb0.i1; }
+        if (lb0.i2 && okL(lb0.i2) && i2 !== lb0.i2) { try { dlog('imei_label_pref', { slot: 2, was: String(i2 || '').slice(-4), to: lb0.i2.slice(-4), src: e.source || '' }); } catch (x) {} i2 = lb0.i2; }
+      } catch (x) {}
       let auditSrc = '';
       const lab = state.imeiLabeled || {};
       const labelled = !!(lab.i1 && lab.i2 && lab.i1 !== lab.i2);
@@ -17987,6 +17994,25 @@
     $$('#cropZoom button').forEach(b => b.addEventListener('click', () => setZoom(Number(b.dataset.z))));
     $('#cropFailWhole').addEventListener('click', () => { showCropFail(false); scanWholePhoto(); });
     $('#cropFailManual').addEventListener('click', () => { showCropFail(false); closeCrop(); setTimeout(() => $('#fCode').focus(), 120); });
+    /* v10.830 (عطل مجدي ٣:٠٩ — التطبيق فتح على شاشة قص بمعاينة سوداء و«إلغاء» مابيقفلش):
+       حالة مسترجعة من غير صورة مش شاشة — تتقفل عند التحميل، والإلغاء يشتغل في كل حال. */
+    try {
+      setTimeout(() => {
+        try {
+          const __c = $('#crop'), __im = $('#cropImg');
+          const __has = !!(__im && String(__im.getAttribute('src') || '').trim());
+          if (__c && !__c.hidden && !__has) { try { dlog('crop_guard_closed', { why: 'no_image_on_load' }); } catch (e) {} try { closeCrop(); } catch (e) {} __c.hidden = true; }
+        } catch (e) {}
+      }, 700);
+      const __cb = $('#cropCancel');
+      if (__cb) __cb.addEventListener('click', () => {
+        try {
+          const __im = $('#cropImg');
+          const __has = !!(__im && String(__im.getAttribute('src') || '').trim());
+          if (!__has) { try { dlog('crop_cancel_force', {}); } catch (e) {} try { closeCrop(); } catch (e) {} const __c = $('#crop'); if (__c) __c.hidden = true; }
+        } catch (e) {}
+      }, true);
+    } catch (e) {}
     /* v10.668: «تم» — يقفل شاشة القص بعد نجاح القراية من غير ما يمسح القيم */
     try { const __cd = $('#cropFinish'); if (__cd) __cd.addEventListener('click', () => { try { dlog('crop_done_tap', { got: ['imei1','imei2','serial','code','name'].filter((k)=>String((state.draft||{})[k]||'').trim()).length }); } catch (e) {} closeCrop(); try { toast(T('cropDoneToast')); } catch (e) {} }); } catch (e) {}
     $('#cropCancel').addEventListener('click', () => {
