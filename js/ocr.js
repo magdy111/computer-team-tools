@@ -1327,9 +1327,26 @@
       return '';
     } catch (e) { return ''; }
   }
+  /* v10.689 (REG-562 — القراية الباردة ٤٣ ثانية): تسخين صريح. أول قراية بعد فتح
+     الصفحة كانت بتدفع تمن تحميل tesseract + الـworker + بيانات اللغة جوه القراية نفسها. */
+  async function warm() {
+    try {
+      const w = await getWorker(null);
+      try {
+        const c = document.createElement('canvas'); c.width = 24; c.height = 24;
+        const cx = c.getContext('2d');
+        cx.fillStyle = '#fff'; cx.fillRect(0, 0, 24, 24);
+        cx.fillStyle = '#000'; cx.font = '12px sans-serif'; cx.fillText('A', 4, 16);
+        await w.recognize(c);
+      } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
   window.OCR = {
+    warm: warm,
     colourFromLine: colourFromLine,
     colourFromText: colourFromText,
+    colourFamiliesIn: colourFamiliesIn,
     recognize: recognize,
     readIdBands: readIdBands,
     parse: parse,
