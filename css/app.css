@@ -4032,6 +4032,7 @@ html body #reviewActions #btnClear{display:inline-flex !important}
 /* v10.810 · سبيكة شاشة القص (٣٧٥×٥٤٨): خمس شرائط.
    A علوي ٥٦ · B مسرح · C أدوات ٤٨ · D شرح سطرين · E حقول · F إجراءات ٦٤ */
 #crop{display:flex !important;flex-direction:column !important;height:100dvh !important;max-height:100dvh !important;overflow:hidden !important;box-sizing:border-box !important;padding-bottom:env(safe-area-inset-bottom,0) !important}
+#crop[hidden]{display:none !important}
 #crop .crop-bar{flex:0 0 auto !important;height:56px !important;min-height:56px !important;display:flex !important;align-items:center !important;
   justify-content:space-between !important;gap:8px !important;padding:0 12px !important;box-sizing:border-box !important}
 #cropCancel{min-width:72px !important;height:44px !important;border-radius:999px !important;font-size:15px !important;font-weight:700 !important;
