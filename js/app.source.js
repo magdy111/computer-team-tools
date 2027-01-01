@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.969';
+  const APP_VERSION = 'v10.970';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -5958,7 +5958,37 @@
 
   /* v10.343: طبقة المراجعة — كل حقل «مش متأكد» جنبه صورة الجزء المقروء، والضغط عليها بيكبّرها */
   let _zOv = null;
-  function _cropSrc() { const im = $('#cropImg'); return (im && im.getAttribute('src')) || ''; }
+  /* v10.972 (البند ٧١ — علامة التكبير جنب كل حقل): المصدر كان #cropImg بس،
+     وcloseCrop بيفضّي الـsrc — فالعلامة كانت بتختفي من كل الحقول والدالة بترفض
+     تقول «مفيش صورة». الصورة الحية (lastStill) بتفضل موجودة للدرافت كله، وهي المصدر. */
+  function stillSrcUrl(st) {
+    try {
+      if (!st || !st.src) return '';
+      const s0 = st.src;
+      if (typeof s0 === 'string') return s0;
+      if (s0.tagName === 'IMG') return s0.src || '';
+      if (s0.tagName === 'CANVAS') { try { return s0.toDataURL('image/jpeg', 0.85); } catch (e) { return ''; } }
+    } catch (e) {}
+    return '';
+  }
+  function zoomSource() {
+    try {
+      const im = $('#cropImg');
+      const cr = $('#crop');
+      if (im && im.naturalWidth && im.getAttribute('src') && cr && !cr.hidden) {
+        return { url: im.getAttribute('src'), w: im.naturalWidth, h: im.naturalHeight };
+      }
+    } catch (e) {}
+    const st = lastStill || (cropState && cropState.previewStill) || null;
+    if (st) {
+      const url = stillSrcUrl(st);
+      const w = st.w || (st.src && st.src.width) || 0;
+      const h = st.h || (st.src && st.src.height) || 0;
+      if (url && w && h) return { url: url, w: w, h: h };
+    }
+    return null;
+  }
+  function _cropSrc() { const zs = zoomSource(); return zs ? zs.url : ''; }
   function _regionCss(el, src, r, W, H, zoom) {
     if (!el) return;
     el.style.backgroundImage = 'url("' + src + '")';
@@ -5970,10 +6000,10 @@
     el.style.backgroundPosition = px.toFixed(3) + '% ' + py.toFixed(3) + '%';
   }
   function openZoomFor(key) {
-    const src = _cropSrc();
-    const im = $('#cropImg');
-    if (!src || !im || !im.naturalWidth) { try { toast(T('zoomNoImg'), true); } catch (e) {} return; }
-    const W = im.naturalWidth, H = im.naturalHeight;
+    const zs = zoomSource();
+    if (!zs) { try { toast(T('zoomNoImg'), true); } catch (e) {} return; }
+    const src = zs.url;
+    const W = zs.w, H = zs.h;
     const sel = (typeof cropState !== 'undefined' && cropState && cropState.sel) ? cropState.sel : { x: W * 0.05, y: H * 0.3, w: W * 0.9, h: H * 0.4 };
     if (!_zOv) {
       const ov = document.createElement('div');
@@ -6025,25 +6055,22 @@
     _zOv.hidden = false;
   }
   function wireZoomThumbs() {
-    const src = _cropSrc();
-    const im = $('#cropImg');
-    /* v10.961 (بلاغ مجدي: «الزوم لسه مش متصلح»): closeCrop بيفضّي src، والدالة كانت
-       بترجع قبل ما تشيل الزراير القديمة — فزرار الزوم بيفضل ظاهر على حقل ويقول
-       «مفيش صورة للحتة دي» لما يتضغط. الزراير بتتشال أول ما المصدر يغيب. */
-    if (!src || !im || !im.naturalWidth) {
-      try { document.querySelectorAll('.zthumb').forEach((b) => b.remove()); } catch (e) {}
+    const zs = zoomSource();
+    /* v10.961: الزراير بتتشال أول ما المصدر يغيب — ممنوع زرار يقول «مفيش صورة».
+       v10.972: المصدر بقى الصورة الحية مش #cropImg، والعلامة على **كل** حقل
+       (البند ٧١: ٤ من ٥ رام طلعت واثقة وغلط — الحقل الواثق برضه محتاج يتراجع). */
+    if (!zs) {
+      try { document.querySelectorAll('.zthumb').forEach((b) => { const w = b.closest('.field'); if (w) w.classList.remove('hasZoom'); b.remove(); }); } catch (e) {}
       return;
     }
-    const W = im.naturalWidth, H = im.naturalHeight;
+    const src = zs.url, W = zs.w, H = zs.h;
     const sel = (typeof cropState !== 'undefined' && cropState && cropState.sel) ? cropState.sel : null;
     Object.keys(FIELD_IDS).forEach((k) => {
       const f = $(FIELD_IDS[k]);
       if (!f) return;
       const wrap = f.closest('.field');
       if (!wrap) return;
-      const unsure = wrap.classList.contains('unsure') || wrap.classList.contains('bad');
       let b = wrap.querySelector('.zthumb');
-      if (!unsure) { if (b) b.remove(); return; }
       if (!b) {
         b = document.createElement('button');
         b.type = 'button'; b.className = 'zthumb';
@@ -6051,6 +6078,7 @@
         b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); openZoomFor(k); });
         wrap.appendChild(b);
       }
+      try { wrap.classList.add('hasZoom'); } catch (e) {}
       try { _regionCss(b.querySelector('i'), src, sel || { x: W * 0.05, y: H * 0.3, w: W * 0.9, h: H * 0.4 }, W, H, 1); } catch (e) {}
     });
   }
@@ -6169,6 +6197,9 @@
       }
     } catch (e) {}
     try { return refreshFieldsInner(); } finally { __refreshDepth--; try { serialNearCheck(); } catch (e) {} try { logFieldRejects(); } catch (e) {}
+      /* v10.972: شيت المراجعة مفتوح؟ علامات التكبير تتحدّث مع كل رسم — كانت بتترسم
+         مرة واحدة عند الفتح بس، فأي قراية جديدة مكانتش بتظهر لها علامة. */
+      try { if (typeof sheetIsOpen !== 'undefined' && sheetIsOpen) wireZoomThumbs(); } catch (e) {}
       /* v10.758: الحلّ المتأخر (تسمية IMEI + سيريال الـOCR) بيتنادى من نقطة واحدة في كل
          رسم — مش من مسار قراية بعينه. القياس على ٧٥٧ أثبت إن النداء من مسار واحد مابيشتغلش
          لما القراية تخلص من فرع تاني. */
@@ -7891,6 +7922,9 @@
       ps.onChange((detail) => {
         try { updatePhotoPend(); } catch (e) {}
         try { if (detail && detail.type === 'uploaded' && detail.recId) photoMarkUploaded(detail); } catch (e) {}
+        /* v10.972 (فقدان صورة بصمت): السيرفر بيرفض الصورة ويقول «مش محتاجة» — الصورة
+           بتفضل على الجهاز والراجل لازم يعرف، بدل ما السجل يبان كامل ومفيش صورة. */
+        try { if (detail && detail.type === 'not_stored') photoNotStored(detail); } catch (e) {}
         try { photoSpaceRefresh(); } catch (e) {}
       });
     } catch (e) {}
@@ -7900,7 +7934,7 @@
     if (btn) {
       btn.addEventListener('click', () => {
         try { dlog('photo_retry_tap', {}); } catch (e) {}
-        try { ps.flush(); } catch (e) {}
+        try { ps.flush(true); } catch (e) {}   /* v10.972: «أعد المحاولة» بيعيد اللي اتوقف كمان */
       });
     }
     updatePhotoPend();
@@ -7924,16 +7958,34 @@
     if (String((detail && detail.kind) || '') === 'serial') {
       d.serialPhotoKey = __key;
       d.serialPhotoKB = Number(detail.kb) || 0;
+      d.dirty = true;
+      d.updatedAt = Date.now();
       try { await DB.update(d); } catch (e) {}
       try { dlog('serial_photo_key_saved', { id: id.slice(0, 10) }); } catch (e) {}
+      try { syncNow(null, null, true); } catch (e) {}
       return;
     }
     d.photoKey = __key;
     d.photoKB = Number(detail.kb) || 0;
     d.photoUploaded = true;
+    /* v10.972: السجل يتعلّم dirty ويتدفع تاني بالمفتاح — قبل كده المفتاح كان بيفضل
+       على الموبايل بس، والسيرفر يفضل شايف سجل من غير صورة. */
+    d.dirty = true;
+    d.updatedAt = Date.now();
     try { await DB.update(d); } catch (e) {}
     try { dlog('photo_key_saved', { id: id.slice(0, 10), key: d.photoKey.slice(0, 12) }); } catch (e) {}
+    try { syncNow(null, null, true); } catch (e) {}
     try { if (!$('#detail').hidden && state.detailId === id) openDetail(id); } catch (e) {}
+  }
+
+  /* v10.972: إعلان واحد لكل سجل — الصورة مش على السيرفر، لكنها لسه معانا على الجهاز */
+  const photoNotStoredShown = {};
+  function photoNotStored(detail) {
+    const id = String((detail && detail.recId) || '');
+    try { dlog('photo_not_stored_ui', { id: id.slice(0, 10), kb: Number(detail && detail.kb) || 0, why: String((detail && detail.why) || '') }); } catch (e) {}
+    if (!id || photoNotStoredShown[id]) return;
+    photoNotStoredShown[id] = true;
+    try { toast('الصورة مش اتخزنت على السيرفر — لسه محفوظة على الجهاز', true); } catch (e) {}
   }
 
   function updatePhotoPend() {
@@ -19641,6 +19693,11 @@
       date: d.createdAt || '',
       /* v10.620 (قرار مجدي ٢:٣٠): السيرفر بياخد الوقت الكامل كمان — date تفضل زي ما هي */
       dateIso: d.createdAt || '',
+      /* v10.972 (فقدان صورة بصمت): مفتاح الصورة كان بيفضل على الموبايل ومش بيرجع
+         للسيرفر خالص — فالسيرفر عمره ما عرف إن السجل ده معاه صورة. بقى بيتبعت
+         مع السجل نفسه، وأي رفع ناجح بيعيد دفع السجل عشان المفتاح يوصل. */
+      photo_key: d.photoKey || '',
+      serial_photo_key: d.serialPhotoKey || '',
       createdAt: Date.parse(d.createdAt) || d.updatedAt || Date.now(),
       updatedAt: d.updatedAt || Date.parse(d.createdAt) || Date.now(),
       deleted: false

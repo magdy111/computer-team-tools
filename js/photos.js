@@ -270,9 +270,11 @@
       /* v10.970 (CI-16): ٢xx من غير مفتاح مش نجاح — إلا حالة واحدة مقصودة:
          photo_policy='not_needed' بترجع 200 + skipped:'photo_not_needed' + img_key فاضي.
          في الحالتين التانية مفيش مفتاح = فشل، والأصل يفضل على الجهاز ويتعاد. */
-      const __noKey = res.ok && !String(key || '').trim() && skipped !== 'photo_not_needed';
-      if (__noKey) { try { log('photo_upload_no_key', { status: res.status, rec: String(item.recId || '').slice(0, 10) }); } catch (e) {} }
-      return { ok: !!res.ok && !!key || (res.ok && skipped === 'photo_not_needed'), status: res.status, key: key, skipped: skipped, why: __noKey ? 'no_key' : '' };
+      /* v10.972: skipped:'photo_not_needed' مش نجاح — السيرفر بيقول إن السجل مش محتاج
+         صورة، والأصل كان بيتمسح في السكوت. القاعدة: مفيش مفتاح = مفيش رفع. */
+      const __why = (res.ok && !String(key || '').trim()) ? (skipped === 'photo_not_needed' ? 'not_needed' : 'no_key') : '';
+      if (__why) { try { log('photo_upload_no_key', { status: res.status, why: __why, rec: String(item.recId || '').slice(0, 10) }); } catch (e) {} }
+      return { ok: !!res.ok && !!key, status: res.status, key: key, skipped: skipped, why: __why };
     } catch (e) {
       return { ok: false, why: String((e && (e.name + ':' + e.message)) || e).slice(0, 80) };
     } finally {
@@ -280,7 +282,7 @@
     }
   }
 
-  async function flush() {
+  async function flush(force) {
     if (flushing) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) { schedule(retryDelay(1)); return; }
     flushing = true;
@@ -288,12 +290,26 @@
       const rows = await all();
       for (const it of rows) {
         if (!it || !it.blob) { continue; }   /* مفيش بلوب = مش بنحذفه ولا بنبلعه */
+        /* v10.972: اللي السيرفر قال عليه «مش محتاج» بيتحفظ على الجهاز ومش بيتعاد
+           كل دورة — بيتعاد بس لما حد يدوس «أعد المحاولة» (force). */
+        if (it.hold && !force) { continue; }
+        if (it.hold && force) { it.hold = ''; }
         const r = await uploadOne(it);
         if (r.ok) {
           /* الحذف من الجهاز بعد تأكيد السيرفر بس */
           await del(it.id);
           log('photo_uploaded', { id: String(it.id), rec: String(it.recId || '').slice(0, 10), kb: Math.round((it.bytes || 0) / 1024), key: String(r.key || ''), skipped: String(r.skipped || '') });
           emit({ type: 'uploaded', recId: it.recId, key: r.key || '', skipped: r.skipped || '', kb: Math.round((it.bytes || 0) / 1024), kind: (it.meta && it.meta.kind) || '' });
+        } else if (r.why === 'not_needed') {
+          /* الصورة بتفضل على الجهاز، والسجل بيتعلّم، والناس بتتعرف — مش سكوت */
+          it.hold = 'not_needed';
+          it.tries = (Number(it.tries) || 0) + 1;
+          it.lastErr = 'not_needed';
+          it.lastTryAt = new Date().toISOString();
+          await put(it);
+          log('photo_not_stored', { id: String(it.id), rec: String(it.recId || '').slice(0, 10), kb: Math.round((it.bytes || 0) / 1024) });
+          emit({ type: 'not_stored', recId: it.recId, kb: Math.round((it.bytes || 0) / 1024), kind: (it.meta && it.meta.kind) || '', why: 'not_needed' });
+          break;
         } else {
           const tries = (Number(it.tries) || 0) + 1;
           it.tries = tries;
