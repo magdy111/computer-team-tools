@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.838';
+  const APP_VERSION = 'v10.839';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -17569,7 +17569,7 @@
           const fA = Math.min(3.5, Math.max(1.2, 1400 / Math.max(1, __bw)));
           let best = null, attempts = [];
           for (const bd of bands) {
-            if ((Date.now() - __t0) > 16000) { attempts.push({ tag: bd.tag, skip: 'budget', elapsed: Date.now() - __t0 }); try { state.readBudgetOut = true; dlog('budget_exhausted', { stage: 'bands', ms: Date.now() - __t0 }); } catch (e) {} break; }
+            if ((Date.now() - __t0) > 40000) { attempts.push({ tag: bd.tag, skip: 'budget', elapsed: Date.now() - __t0 }); try { state.readBudgetOut = true; dlog('budget_exhausted', { stage: 'bands', ms: Date.now() - __t0 }); } catch (e) {} break; }
             const hh = Math.max(12, Math.min(Math.min(nh - bd.y0, bd.h), Math.round(__bh * 0.35)));
             if (hh < 12) continue;
             const __cx0 = (bd.x0 != null) ? bd.x0 : __bx;
