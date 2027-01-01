@@ -4427,3 +4427,11 @@ body:has(#screen-scan[hidden]) #progBadge{display:none !important}
 }
 /* (٣) شيبس اللون ٤٠px — هدف لمس ٤٤ */
 .camchips .cc{min-height:44px !important}
+/* v10.932: القاعدة اللي كانت بتكسب على الليبل هي `#screen-send #lFrom{display:flex !important}`
+   (specificity 2 IDs) — فالليبل مااتشالش والحقل فضل 103px والسنة مقصوصة.
+   نفس الـspecificity وبعدها في الملف = تكسب. */
+@media (max-width:520px){
+  #screen-send #lFrom,#screen-send #lTo{display:none !important;min-height:0 !important}
+  #screen-send .datef > input{width:100% !important;flex:1 1 100% !important;min-width:0 !important;
+    padding-inline:10px !important;box-sizing:border-box !important}
+}
