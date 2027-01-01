@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.905';
+  const APP_VERSION = 'v10.906';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -196,9 +196,22 @@
     } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'codevariant' }); } catch (e2) {} }
     /* v10.901 (realme): تعارض قراءتين لنفس العلبة علامة — كان بيتسجل في applyOcrFieldsInner
        وبعدين finalizeRead بيستبدل state.unsure بـderiveUnsure فيتمسح. الحكم من القيمة (المرشّحين). */
+    /* v10.905 (قرار مجدي ٨:٤٥): مرشّح على مسافة تعديل ≤٢ من قيمة في الكتالوج = **تشويه**، مش
+       تعارض. ٠٠٣: A3526 + A35Z6 ⇒ A3526 نضيف. realme: RMX5253 + RMX5866 (بعيد) ⇒ تعارض. */
     try {
-      const __seen = (typeof state !== 'undefined' && state && Array.isArray(state._codeSeen)) ? state._codeSeen : [];
-      if (v('code') && __seen.length > 1) { put('code', 'code_conflict'); try { dlog('code_conflict_derived', { seen: __seen.slice(0, 4).join(',') }); } catch (e) {} }
+      const __rawSeen = (typeof state !== 'undefined' && state && Array.isArray(state._codeSeen)) ? state._codeSeen : [];
+      const __seen = __rawSeen.map((x) => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, '')).filter(Boolean);
+      const __uniq = __seen.filter((x, i) => __seen.indexOf(x) === i);
+      const __cur = v('code').toUpperCase();
+      if (__cur && __uniq.length > 1) {
+        const __known = __uniq.filter((c) => { try { return codeKnown(c); } catch (e) { return false; } });
+        const __others = __uniq.filter((c) => c !== __cur);
+        const __dist = (c) => { try { return Math.min.apply(null, (__known.length ? __known : __uniq).map((k) => lev(c, k))); } catch (e) { return 99; } };
+        const __far = __others.filter((c) => __dist(c) > 2);
+        const __conflict = (__known.length >= 2) || (__known.length === 1 && __far.length > 0);
+        if (__conflict) { put('code', 'code_conflict'); try { dlog('code_conflict_derived', { seen: __uniq.slice(0, 4).join(','), known: __known.length, far: __far.slice(0, 2).join(',') }); } catch (e) {} }
+        else { try { dlog('code_distortion_ignored', { cur: __cur.slice(0, 12), seen: __uniq.slice(0, 4).join(','), known: __known.length }); } catch (e) {} }
+      }
     } catch (e) {}
     /* v10.901 (٠٠٣): «كود مش في الكتالوج» علامة **بس لما الكتالوج يبقى جاهز**. قبل كده
        codeKnown بترجّع false لمجرد إن الكتالوج لسه بيتحمّل — فـA3526 (وهو في الكتالوج)
@@ -482,7 +495,7 @@
   const COLOURS = [
     { ar: 'أزرق سماوي', en: 'Sky Blue', dot: '#4FA8E8' },
     { ar: 'بنفسجي كوبالت', en: 'Cobalt Violet', dot: '#7A5BD6' },
-    { ar: 'فضي', en: 'Silver Shadow', dot: '#C9D2DA' },
+    { ar: 'فضي', en: 'Silver', dot: '#C9D2DA' },   /* v10.905: كان 'Silver Shadow' — اسم كتالوج، والعلبة بتطبع 'Silver' */
     { ar: 'ذهبي وردي', en: 'Pink Gold', dot: '#E0B49B' },
     { ar: 'أسود', en: 'Black', dot: '#151A1F' },
     { ar: 'أزرق', en: 'Blue', dot: '#2D6CDF' },
@@ -2506,7 +2519,8 @@
     ];
     el.innerHTML = rows.map(r => {
       const conf = r.k === 'name' ? nameConfidence() : null;
-      let unsure = (state.unsure && state.unsure[r.k]) || (r.k === 'code' && !!(state.draft && state.draft.codeFromCatalog)) || (conf && conf.level === 'conflict');
+      /* v10.905 (قرار مجدي): deriveUnsure هو المصدر الوحيد — اتشال شرط codeFromCatalog */
+      let unsure = (state.unsure && state.unsure[r.k]) || (conf && conf.level === 'conflict');
       /* v10.530c: شريحة السعة كانت بتعرض «256» بس والرام بيتوه، والصف بيقول 256|8.
          بقت تعرض الاتنين موسومين: «256 جيجا · 8 رام». */
       let val = r.k === 'storage'
@@ -3992,7 +4006,8 @@
       { k: 'name', label: T('lName'), val: String(d.name || pvOnly('name') || '').trim().slice(0, 16), pvo: !d.name && !!pvOnly('name') },
       { k: 'storage', label: T('lStorage'), val: d.storage || pvOnly('storage'), pvo: !d.storage && !!pvOnly('storage') },
       { k: 'ram', label: T('lRam'), val: d.ram || pvOnly('ram'), pvo: !d.ram && !!pvOnly('ram') },
-      { k: 'colour', label: T('lColour'), val: colourLabel(d.colour) || pvOnly('colour'), pvo: !d.colour && !!pvOnly('colour') },
+      /* v10.905 (أمر مجدي): الشريحة بتعرض اسم اللون الإنجليزي زي العلبة — مش العربي */
+      { k: 'colour', label: T('lColour'), val: (function () { try { return colourEn(d.colour) || colourLabel(d.colour); } catch (e) { return colourLabel(d.colour); } })() || pvOnly('colour'), pvo: !d.colour && !!pvOnly('colour') },
       { k: 'serial', label: T('lSerial'), val: tail(d.serial) || tail(pvOnly('serial')), pvo: !d.serial && !!pvOnly('serial') },
       { k: 'barcode', label: T('lBarcode'), val: tail(d.barcode), pvo: false },
       { k: 'code', label: T('lCode'), val: d.code || pvOnly('code'), pvo: !d.code && !!pvOnly('code') }

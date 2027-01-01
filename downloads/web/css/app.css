@@ -4278,3 +4278,19 @@ html.reduce-preview #statsBar{height:26px !important;min-height:0 !important;dis
 html.reduce-preview #statsBar > *{background:transparent !important;border:0 !important;box-shadow:none !important;
   height:auto !important;min-height:0 !important;padding:0 !important;border-radius:0 !important;font-size:12px !important}
 html.reduce-preview #statsBar > *:not(:first-child){margin-inline-start:6px}
+
+/* ===== v10.905 (بند cropFields): سطر 4183 بيكسب بـ overflow:visible !important
+   وسطر 4058 (overflow-y:auto) جوّه @media max-width:430 ⇒ على ٤٤١ الشرائح بتترسم
+   بره #cropFields وتحت زرار «قراءة الصورة كاملة». الحل: height:auto يفضل (عشان
+   مشكلة «آخر سطر مقصوص ١١px») + min-height:0 + overflow-y:auto على كل المقاسات. */
+#cropFields{flex:1 1 auto !important;min-height:0 !important;height:auto !important;
+  overflow-y:auto !important;overscroll-behavior:contain !important;-webkit-overflow-scrolling:touch !important}
+
+/* ===== v10.905 (بند ١١): فجوة أزرار التوب بار ٤px على ٤٤١ (المطلوب ≥8).
+   السبب .topactions (gap:4px) مش .topbar (gap:8px). قاعدة ≤430 بتدي 10px فمش بنلمسها. */
+@media (min-width:431px){.topbar .topactions{gap:8px !important}}
+
+/* ===== v10.905 (بند 13 - ليبلات الارسال): كانت 20-26px والمطلوب >=44.
+   الليبل نفسه هدف لمس - بنكبره من غير ما نغيّر ارتفاع الصف أو المحاذاة. */
+#screen-send #lPeriod,#screen-send #lFrom,#screen-send #lTo,#screen-send #lCols{
+  min-height:44px !important;display:flex !important;align-items:center !important}
