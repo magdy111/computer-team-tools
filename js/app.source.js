@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.953';
+  const APP_VERSION = 'v10.954';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -6555,7 +6555,9 @@
     fieldHint('#hName', modelHint(d.name));
 
     const hasImei = !!d.imei1 && luhn(d.imei1);
-    const serialOnly = !d.imei1 && !d.imei2 && !!d.serial;
+    /* v10.954: نفس القرار على الشاشة — الزرار مايتفعّلش والتلميح بيطلب IMEI 1
+       والليبل مايعرضش «حفظ بدون IMEI». */
+    const serialOnly = false;
     const canSave = !!(d.code || d.name || d.serial) && (hasImei || serialOnly) && (!d.imei2 || luhn(d.imei2));
     const anyInput = !!(d.code || d.name || d.serial || d.imei1 || d.imei2 || d.barcode);
     /* v10.341: زرار الحفظ ميقفش مفعّل وIMEI ناقص/غلط — الحالة المرئية تقول الحقيقة */
@@ -8710,7 +8712,10 @@
     /* v10.922 (مراجعة الكود): serialOnly كانت بقيمتين متعاكستين — الشاشة بتحسبها من
        الدرافت والحفظ بيحطها false، فسجل بسيريال بس بيشوف رسالتين متضادتين والضغط يترفض.
        قيمة واحدة للاتنين، والـthrow بتاع no_model كان ميت (no_code بيرمي قبله) فاتشال. */
-    const serialOnly = !String(d.imei1 || '').replace(/\D/g, '').trim() && !String(d.imei2 || '').replace(/\D/g, '').trim() && !!String(d.serial || '').trim();
+    /* v10.954 (قرار مجدي ١:١٠ص — «لا طبعا متحفظش»): سجل بسيريال ومن غير IMEI 1
+       ممنوع يتحفظ. v10.922 كانت حوّلت الثابت ده لقيمة محسوبة، فالرفض اللي تحت اتخطى.
+       رجع ثابت false: الحراس تحت بترجع تشتغل والبلوك بيرجع. */
+    const serialOnly = false;
     if (!serialOnly && !String(d.code || '').trim()) throw __rej('no_code', 'الحفظ محتاج كود الموديل.', '#fCode');
     if (!serialOnly && !String(d.imei1 || '').replace(/\D/g, '').trim()) throw __rej('no_imei1', 'الحفظ محتاج IMEI 1 (١٥ رقم صحيحة).', '#fImei1');
     if (!serialOnly) {

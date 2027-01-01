@@ -1,9 +1,9 @@
 {
- "version": "v10.953",
- "sha256": "ce5356efed8572092e0ad130498b2fd78c502c492e363e4739418e277e5749a8",
- "size": 7578063,
- "builtAt": "2027-01-01T22:19:43Z",
- "build": "da0011b4cc635eb185155ea77f84c3077b0791819aa7c74952d4fce68ec6879b",
+ "version": "v10.954",
+ "sha256": "3797c9c6277a43d95d06d7c7f13f4f38c6340da50e56c6eaf14d8164034bd888",
+ "size": 7578202,
+ "builtAt": "2027-01-01T23:14:00Z",
+ "build": "877e22ab05ae769acdc04bcd2843b426658a933ebe4274bf83a7edd0c2f96ca5",
  "count": 92,
  "catalogVersion": 31,
  "files": [
@@ -181,7 +181,7 @@
   },
   {
    "path": "js/app.js",
-   "size": 1077307
+   "size": 1077164
   },
   {
    "path": "js/ocr.js",
@@ -189,7 +189,7 @@
   },
   {
    "path": "js/app.source.js",
-   "size": 1898321
+   "size": 1898724
   },
   {
    "path": "js/db.js",
