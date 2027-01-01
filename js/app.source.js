@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.909';
+  const APP_VERSION = 'v10.910';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -1521,11 +1521,14 @@
     'رمادي': 'gray', 'grey': 'gray', 'gray': 'gray',
     'أزرق جليدي': 'icyblue', 'أزرق فاتح': 'icyblue', 'ايسي بلو': 'icyblue',
     'ليلكي': 'lilac', 'lilac': 'lilac', 'فضي': 'silver', 'silver': 'silver',
+    /* v10.909: أسماء كتالوج قديمة اتكتبت قبل v10.906 — تتصلّح لاسم العلبة */
+    'silver shadow': 'silver', 'silver shadow (فضي)': 'silver', 'فضي شادو': 'silver',
     'أخضر': 'green', 'green': 'green', 'أسود': 'black', 'black': 'black'
   };
   async function migrateLegacyColours() {
+    /* v10.909: النسخة ٣ — بتصلّح أسماء كتالوج قديمة زي Silver Shadow → Silver */
     /* v10.453: النسخة ٢ من الترحيل — بتشغّل التحويل لـ«برا بلو» لأجهزة اترحّلت قبل إضافة القاعدة */
-    try { if (localStorage.getItem('dl.colourMigrated') === '2') return; } catch (e) { return; }
+    try { if (localStorage.getItem('dl.colourMigrated') === '3') return; } catch (e) { return; }
     const startedAt = Date.now();
     let changed = 0, skipped = 0;
     try {
@@ -1553,7 +1556,7 @@
         }
       }
     } catch (e) {}
-    try { localStorage.setItem('dl.colourMigrated', '2'); } catch (e) {}
+    try { localStorage.setItem('dl.colourMigrated', '3'); } catch (e) {}
     try { dlog('colour_migrate_done', { changed: changed, skipped: skipped }); } catch (e) {}
     try { if (changed) { renderList(); renderSend(); } } catch (e) {}
   }
@@ -3553,7 +3556,8 @@
     if (hit.name) d.name = hit.name;
     if (hit.storage) d.storage = hit.storage;
     if (hit.ram) d.ram = hit.ram;
-    if (hit.colour) d.colour = hit.colour;
+    /* v10.909: القيمة المقروءة من العلبة تغلب لون الباركود/الكتالوج — الكتالوج بديل بس لو مفيش قراية */
+    if (hit.colour && !String(d.colour || '').trim()) d.colour = hit.colour;
     state.fromBarcode = true;
     ['name', 'storage', 'ram', 'colour'].forEach((f) => {
       const el = FIELD_IDS[f] ? $(FIELD_IDS[f]) : null;
@@ -5022,19 +5026,26 @@
     while((m=reI1.exec(T))) labs.push({slot:"i1",s:m.index,e:m.index+m[0].length});
     labs.sort((a,b)=>a.s-b.s);
     const out={i1:"",i2:"",seen:0,order:"position"};
+    /* v10.909 (قراية ١٥١ — `nums:""` مع ٦ مراسي): المحرّك بيقرا رقم IMEI بـ€/O/B/Z جوه الرقم،
+       والـ15 رقم كانت بتترفض قبل Luhn فالنص كله يطلع صفر أرقام. الإصلاح: تشكيل الحروف
+       المتشابهة جوه الرقم، وLuhn هو الحكم — إصلاح غلط بيسقط في Luhn. */
+    const CONF={'O':'0','Q':'0','I':'1','L':'1','|':'1','!':'1','S':'5','B':'8','Z':'2','G':'6','€':'6'};
+    const normNum=(raw)=>{ let v=''; for (const ch of String(raw)){ const u=ch.toUpperCase(); if(u>='0'&&u<='9') v+=u; else if(CONF[u]) v+=CONF[u]; } return v; };
     const okNum=(v)=>{ if(!v||v.length!==15) return ""; let ok=true; try{ok=luhn(v)}catch(e){ok=true} return ok?v:""; };
     const Tn=T.replace(/IME[I1!L]\s*[\/\\]\s*ME[I1!L]?D|IME[I1!L]\s*[2Z](?!\d)|IME[I1!L]\s*1(?!\d)|IME[I1!L]|ME[I1!L]?D/g,(x)=>" ".repeat(x.length));
+    const NUMRE=/[0-9OQIL|!SBZG€](?:[ \u00a0]?[0-9OQIL|!SBZG€]){14}(?![0-9OQIL|!SBZG€])/g;
+    const findNums=(str)=>((String(str||'').match(NUMRE)||[]).map((x)=>okNum(normNum(x))).filter(Boolean));
     const allNums=[];
-    (Tn.match(/\d(?:[ \u00a0]?\d){14}(?!\d)/g)||[]).forEach((x)=>{ const v=okNum(x.replace(/\s+/g,"")); if(v&&allNums.indexOf(v)<0) allNums.push(v); });
+    findNums(Tn).forEach((v)=>{ if(allNums.indexOf(v)<0) allNums.push(v); });
     let bunched=false;
     for(let i=0;i<labs.length;i++){
       const L=labs[i];
       if(out[L.slot]) continue;
       const stop=(i+1<labs.length)?labs[i+1].s:Math.min(T.length,L.e+120);
       const seg=Tn.slice(L.e,Math.max(L.e,stop));
-      const d=seg.match(/\d(?:[ \u00a0]?\d){14}(?!\d)/);
-      if(!d){ if(i+1<labs.length) bunched=true; continue; }
-      const v=okNum(String(d[0]).replace(/\s+/g,""));
+      const hits=findNums(seg);
+      if(!hits.length){ if(i+1<labs.length) bunched=true; continue; }
+      const v=hits[0];
       if(!v) continue;
       const other=(L.slot==="i1")?out.i2:out.i1;
       if(other&&other===v) continue;
