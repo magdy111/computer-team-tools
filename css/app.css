@@ -4210,3 +4210,10 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:calc(var(--tabH) + v
    فالنص بيتقطع ويحتاج سكرول جوّه صندوق صغير). القاعدة: القايمة الفاضية تاخد مساحة
    كافية لرسالتها (٢٤٠px أو ٤٥vh) — والقايمة اللي فيها صفوف تفضل زي ما هي وتمرّر. ===== */
 #listBody:has(> .empty-state:only-child){min-height:min(240px, 45vh) !important}
+
+/* ===== v10.898 (قرار ٧:٠٥ — الصفوف بلا إشارة إنها قابلة للضغط): إشارة لمس فورية ===== */
+.dev{cursor:pointer !important;-webkit-tap-highlight-color:rgba(61,220,132,.12);
+  transition:transform 110ms ease,background-color 110ms ease}
+.dev:active{transform:scale(.995);background:rgba(255,255,255,.045)}
+.dev-chev{flex:none;width:16px;height:16px;opacity:.5;margin-inline-start:8px}
+.dev:active .dev-chev{opacity:.8}

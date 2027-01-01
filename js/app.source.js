@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.896';
+  const APP_VERSION = 'v10.899';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -4094,6 +4094,27 @@
   function colourSuggest(text) {
     const q = normColour(text);
     if (!q || q.length < 3) return null;
+    /* v10.897 (بلاغ ٦:٥٦ — قاموس الألوان): الاسم العربي المطابق بالحرف في COLOURS يتترجم
+       للكلمة القانونية قبل أي مطابقة تقريبية. قبل كده «سيج» كانت بتطلع «بنفسجي نسيجي»
+       (Tapestry 0.72) و«تركواز» كانت ترجع null. */
+    try {
+      const __alias = (function () {
+        for (let i = 0; i < COLOURS.length; i++) {
+          const en = String(COLOURS[i][0] || ''), ar = String(COLOURS[i][1] || '');
+          if (!en && !ar) continue;
+          if (normColour(ar) === q || normColour(en) === q) {
+            let hit = null;
+            try { hit = colourVocab().find((c) => normColour(c.en) === normColour(en)); } catch (e) { try { dlog('colour_vocab_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
+            /* v10.899: الزوج نفسه هو المرجع لو الڤوكاب مالوش الاسم — مفيش رجوع للمطابقة التقريبية */
+            try { dlog('colour_alias_hit', { q: String(text || '').slice(0, 14), en: en, ar: ar, vocab: hit ? 1 : 0 }); } catch (e) {}
+            return hit || { en: en, ar: ar || en };
+          }
+        }
+        return null;
+      })();
+      if (__alias) { const ar2 = __alias.ar || colourAr(__alias.en) || __alias.en;
+        return { en: __alias.en, ar: ar2, label: (I18N.lang === 'en' ? __alias.en : ar2), score: 1 }; }
+    } catch (e) { try { dlog('colour_alias_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
     let best = null, bs = 0;
     colourVocab().forEach((c) => {
       [c.norm, c.normAr].forEach((cd) => {
@@ -8826,6 +8847,8 @@
       (d.thumb ? '<img class="devthumb" src="' + d.thumb + '" alt="">' : '') +
       '<div class="dev-name">' + esc(d.name || d.code || '—') + '</div>' +
       '<div class="dev-time" dir="ltr">' + timeTxt + '</div>' +
+      /* v10.898 (قرار ٧:٠٥): سهم صغير يقول إن الصف بيتضغط — في RTL بيقع على الشمال */
+      '<svg class="dev-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
       '</div>' +
       /* v10.669 (قرار مجدي ٤:٠٥): صف الشرائح (بيانات) وصف الأزرار (أفعال) منفصلين —
          ممنوع زرار يتشارك سطر ملفوف مع شريحة بيانات على أي عرض. */
