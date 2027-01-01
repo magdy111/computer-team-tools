@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.914';
+  const APP_VERSION = 'v10.916';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -1466,10 +1466,59 @@
      مختلفين، والتطبيق خد اللي فيه L. مفيش check digit في السيريال، فالقيمة الغلط بتعدي
      كأنها صح. القاعدة: عند الاختلاف، **النص الخام يكسب** في مواضع I/L.
      المقارنة بتحصل بعد تصحيح O→0 وبمقارنة تسمح بأزواج الخلط المعروفة (O/0 · O/9 · I/L/1 · S/5 · B/8 · Z/2). */
+  /* v10.914 (أمر مجدي — ٠٠٣): القراءات المتعددة بتتفق **بالموضع** مش بالتوكن الكامل.
+     الإطار = أطول مرشّح. المرشّح الأقصر بحرف واحد بيتحاذى عليه بفجوة واحدة في أفضل موضع،
+     وكل موضع بياخد الأغلبية. التعادل: حرف السطر الخام لو النافذة موجودة فيه، وإلا الحرف
+     قبل الرقم. التكافؤ (Q/0 · O/0 · I/1 …) بيتطبّق **جوه التسوية دي بس** — ممنوع استبدال عام. */
+  function serialMergeCands(cands, rawLine) {
+    const list = (cands || []).filter((c) => c && c.v && /^[A-Z0-9]{8,16}$/.test(String(c.v).toUpperCase()));
+    if (!list.length) return '';
+    let frame = String(list[0].v).toUpperCase();
+    for (const c of list) { const v = String(c.v).toUpperCase(); if (v.length > frame.length) frame = v; }
+    const raw = String(rawLine || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    let win = '';
+    if (raw && raw.length >= frame.length) {
+      let bestD = 99;
+      for (let i = 0; i + frame.length <= raw.length; i++) {
+        const w = raw.substr(i, frame.length); let d = 0;
+        for (let k = 0; k < frame.length; k++) if (w[k] !== frame[k]) d++;
+        if (d < bestD) { bestD = d; win = w; }
+      }
+      if (bestD > 3) win = '';
+    }
+    const aligned = [];
+    for (const c of list) {
+      const v = String(c.v).toUpperCase();
+      if (v.length === frame.length) { aligned.push(v); continue; }
+      if (v.length === frame.length - 1) {
+        let best = '', bestMis = 99;
+        for (let g = 0; g <= v.length; g++) {
+          const cand = v.slice(0, g) + ' ' + v.slice(g);
+          let mis = 0;
+          for (let k = 0; k < frame.length; k++) if (cand[k] !== ' ' && cand[k] !== frame[k]) mis++;
+          if (mis < bestMis) { bestMis = mis; best = cand; }
+        }
+        if (best) aligned.push(best);
+      }
+    }
+    if (!aligned.length) return '';
+    let out = '';
+    for (let i = 0; i < frame.length; i++) {
+      const votes = {};
+      for (const a of aligned) { const ch = a[i]; if (ch && ch !== ' ') votes[ch] = (votes[ch] || 0) + 1; }
+      const ks = Object.keys(votes).sort((x, y) => votes[y] - votes[x] || (x < y ? -1 : 1));
+      let pick = ks[0] || frame[i];
+      if (ks.length > 1 && votes[ks[0]] === votes[ks[1]]) pick = win ? win[i] : (ks.find((k) => /[A-Z]/.test(k)) || ks[0]);
+      out += pick;
+    }
+    return out;
+  }
   function serialILReconcile(cand) {
     try {
       const c = String(cand || '').toUpperCase();
-      if (!c || !/[IL]/.test(c)) return c;
+      /* v10.916: البوابة كانت `/[IL]/` — أي سيريال مفيهوش I أو L كان بيتخطى التسوية خالص
+         (٠٠٣ `FH7674Q51`). التسوية بقت لكل مرشّح؛ ولو مفيش سطر خام بترجع زي ما هي. */
+      if (!c) return c;
       /* v10.693 (قياس ٥:٤٨): النص الخام للمنطقة (lastRawText) مافيهوش سطر الـS/N — القيمة
          الأخيرة بتيجي من قايمة الأكواد (handleCode). فالمقارنة بتتم على **سطر السيريال**
          اللي القراية شافته (state.serialRawLine)، وبعده lastRawText كاحتياطي. */
@@ -1490,12 +1539,45 @@
         for (let k = 0; k < n; k++) if (!eq(c[k], t[k])) d++;
         if (d < bestD) { bestD = d; best = t; if (!d) break; }
       }
-      if (!best || bestD > 2) { try { dlog('serial_il_skipped', { why: 'no_window', bestD: bestD, v: String(c).slice(0, 12) }); } catch (e) {} return c; }
+      /* v10.916: نافذة **أطول بحرف واحد** — المرشّح ناقص حرف (٠٠٣: FH7674Q51 مقابل FH7T674Q51).
+         بنجرّب فجوة واحدة في كل موضع من المرشّح ونقبل النافذة لو المسافة ≤١. */
+      if (!best || bestD > 2) {
+        let b2 = '', b2d = 99;
+        for (let i = 0; i + n + 1 <= clean.length; i++) {
+          const w = clean.slice(i, i + n + 1);
+          for (let g = 0; g <= n; g++) {
+            const cand = c.slice(0, g) + ' ' + c.slice(g);
+            if (cand.length !== w.length) continue;
+            let d = 0;
+            for (let k = 0; k < w.length; k++) if (cand[k] !== ' ' && !eq(cand[k], w[k])) d++;
+            if (d < b2d) { b2d = d; b2 = w; }
+          }
+        }
+        if (b2 && b2d <= 1) {
+          try { dlog('serial_short_window', { was: c.slice(0, 20), to: b2.slice(0, 20), d: b2d }); } catch (e) {}
+          return b2;
+        }
+        try { dlog('serial_il_skipped', { why: 'no_window', bestD: bestD, v: String(c).slice(0, 12) }); } catch (e) {}
+        return c;
+      }
       let out = '';
       for (let i = 0; i < c.length; i++) {
         const ci = c[i], ti = best[i];
         if ((ci === 'I' || ci === 'L') && (ti === 'I' || ti === 'L')) out += ti;
         else out += ci;
+      }
+      /* v10.916 (أمر مجدي — ١٥١): لو كل الفروق بين المرشّح ونافذة السطر الخام حروف متشابهة،
+         **النافذة الخام تكسب بالكامل** — مش بس مواضع I/L. ١٥١: RKGL10IMHTE مقابل RKGL101MHTR
+         (I/1 وR/E) كان بيعدي بـ٢ فرق ويخرج زي ما هو، وبعدين `reject_not_in_raw` يرميه فاضي.
+         الجدول هنا **قرار قبول للنافذة** بس — مفيش أي استبدال عام على القيمة. */
+      if (bestD >= 0 && bestD <= 2 && best !== c) {
+        const HOMO = { I1: 1, L1: 1, IL: 1, O0: 1, O9: 1, S5: 1, B8: 1, Z2: 1, Q0: 1, D0: 1, ER: 1, T7: 1 };
+        let homoOnly = true;
+        for (let i = 0; i < c.length; i++) { if (c[i] !== best[i] && !HOMO[c[i] + best[i]] && !HOMO[best[i] + c[i]]) { homoOnly = false; break; } }
+        if (homoOnly) {
+          try { dlog('serial_raw_wins', { was: c.slice(0, 20), to: best.slice(0, 20), d: bestD }); } catch (e) {}
+          out = best;
+        }
       }
       if (out !== c) { try { dlog('serial_il_reconciled', { was: c.slice(0, 20), to: out.slice(0, 20), raw: best.slice(0, 20), d: bestD }); } catch (e) {} }
       return out;
@@ -5314,12 +5396,25 @@
          المطبوع ١١–١٢ خانة. أقل من ١١ = قيمة ناقصة، تتعلّم «مش متأكد» وماتتكتبش كسليمة. */
       if (k === 'serial' && v) {
         const __sv = String(v).toUpperCase().replace(/[^A-Z0-9]/g, '');
-        if (__sv.length < 11) {
+        if (__sv.length < 8) {
           try { dlog('serial_reject_short', { len: __sv.length, v: __sv.slice(0, 20), src: String(src || '') }); } catch (e) {}
           try { state.unsure = state.unsure || {}; state.unsure.serial = true; } catch (e) {}
           try { markUnsure('serial', 'short'); } catch (e) {}
           return;
         }
+        /* v10.914 (أمر مجدي — ١٥١): عدّي الطول ≠ القيمة صح. ١٥١ `RKGL10IMHTE` ١١ خانة فعدّت
+           البوابة واتخزنت زي ما هي من غير أي مقارنة بسطر S/N الخام. القاعدة: بعد بوابة الطول
+           لازم تسوية مع النص الخام، والنتيجة تتسجل سواء اتغيرت أو لأ. */
+        try {
+          const __rec = serialILReconcile(__sv);
+          const __rawLine = String(state.serialRawLine || '').slice(0, 60);
+          if (__rec && String(__rec).length >= 11 && __rec !== __sv) {
+            try { dlog('serial_reconciled', { in: __sv.slice(0, 20), out: String(__rec).slice(0, 20), raw: __rawLine }); } catch (e) {}
+            v = __rec;
+          } else {
+            try { dlog('serial_reconcile_same', { v: __sv.slice(0, 20), raw: __rawLine, hasRaw: __rawLine ? 1 : 0 }); } catch (e) {}
+          }
+        } catch (e) { try { dlog('serial_reconcile_err', { m: String((e && e.message) || e).slice(0, 60) }); } catch (e2) {} }
       }
     } catch (e) { try { dlog('serial_len_guard_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
     try {
@@ -16073,7 +16168,7 @@
     const _prevFields = {};
     try { Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); _prevFields[k] = el ? el.value : ''; }); } catch (e) {}
     showCropFail(false);
-    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; state.imeiLabeled = { i1: '', i2: '' }; state.imeiSlotFinal = null; state.imeiSlotMode = ''; } catch (e) {}
+    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; state.imeiLabeled = { i1: '', i2: '' }; state.imeiSlotFinal = null; state.imeiSlotMode = ''; state.__slpLogged = 0; state.__slpN = 0; } catch (e) {}
       try { serialPassOff = false; } catch (e) {}   /* v10.682: قراية منطقة جديدة = علم السيريال مفتوح */
       try { state.__readSnap = null; } catch (e) {}   /* v10.702: ممنوع وراثة حقول من قراية قديمة */
     setCropBusy(true);
@@ -16911,7 +17006,7 @@
 
   /* v10.850 (قياس ٤:٠٦: 007 سيرياله الصحيح HDF03GVVJ6 = ١٠ خانات، و٠٠٣ الصح FH7T674Q51 = ١١).
      الطول الصحيح بيتبع البراند: آيفون ١٠ · سامسونج ١١+ · غير معروف ≥١٠. */
-  function serialLenOk(v) {
+  function serialLenOk(v, where) {
     try {
       const t = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (!t) return false;
@@ -16919,7 +17014,12 @@
       const sig = String(d.code || '') + ' ' + String(d.name || '') + ' ' + String(d.brandSel || '');
       const isIphone = /iphone|ipad/i.test(sig);
       const isSamsung = /samsung|\bSM-[A-Z0-9]|\bA\d{3,4}[A-Z]?\b|\bGT-\d/i.test(sig);
-      try { dlog('serial_len_probe', { len: t.length, sig: sig.slice(0, 40), iphone: isIphone ? 1 : 0, samsung: isSamsung ? 1 : 0 }); } catch (e) {}
+      /* v10.914 (أمر مجدي — ١٥١): كانت بتتكتب ٣١ مرة في ٢٦٥ مللي بنفس القيمة بالظبط،
+         وده كان بيطرد أحداث serial_* من حلقة اللوج. سطر واحد لكل قراية + العدّاد. */
+      try {
+        state.__slpN = (Number(state.__slpN) || 0) + 1;
+        if (!state.__slpLogged) { state.__slpLogged = 1; dlog('serial_len_probe', { len: t.length, sig: sig.slice(0, 40), iphone: isIphone ? 1 : 0, samsung: isSamsung ? 1 : 0, n: 1, where: String(where || '?') }); }
+      } catch (e) {}
       /* v10.872: الطول لوحده مش دليل — علبة سامسونج اسمها اتقري «iPhone» (003).
          ممنوع الحذف بالطول. العلامة بتيجي من اتفاق قراءتين، مش من الطول. */
       return true;
@@ -17435,7 +17535,7 @@
     resetReadState();
     const before = JSON.stringify(state.draft);
     showCropFail(false);
-    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; state.imeiLabeled = { i1: '', i2: '' }; state.imeiSlotFinal = null; state.imeiSlotMode = ''; } catch (e) {}
+    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; state.imeiLabeled = { i1: '', i2: '' }; state.imeiSlotFinal = null; state.imeiSlotMode = ''; state.__slpLogged = 0; state.__slpN = 0; } catch (e) {}
     setCropBusy(true);
     const __t0 = Date.now();
     /* v10.876 (أمر ٥:٥١): نبضة كل ٥ ثواني من جوّه التطبيق — نعرف بيها هل القراية ماشية ولا واقفة،
@@ -18152,6 +18252,7 @@
                 const __rx = (best.x0 != null) ? best.x0 : __bx;
                 const __rw = Math.max(40, (best.w != null) ? best.w : __bw);
                 const __votes = {};
+                const __cands = [];
                 for (const __mode of ['plain', 'contrast']) {
                   const __cv = cropCanvas(im, __rx, best.y0, __rw, __rh, 6);
                   if (__mode === 'contrast') { try { boostContrast(__cv); } catch (e) {} }
@@ -18165,13 +18266,21 @@
                   }
                   const __t = String((__o && __o.text) || '').toUpperCase();
                   try { state.lastRawText = String(state.lastRawText || '') + '\n' + __t; } catch (e) {}
-                  (__t.match(/[A-Z0-9]{8,16}/g) || []).forEach((v) => { if (/[A-Z]/.test(v) && /[0-9]/.test(v)) __votes[v] = (__votes[v] || 0) + 1; });
+                  const __toks = (__t.match(/[A-Z0-9]{8,16}/g) || []).filter((v) => /[A-Z]/.test(v) && /[0-9]/.test(v));
+                  __toks.forEach((v) => { __votes[v] = (__votes[v] || 0) + 1; });
+                  if (__toks.length) { let __bt = __toks[0]; for (const __x of __toks) if (__x.length > __bt.length) __bt = __x; __cands.push({ v: __bt, src: __mode }); }
                 }
                 const __ks = Object.keys(__votes).sort((a, b) => __votes[b] - __votes[a] || b.length - a.length);
                 const __top = __ks[0] || '';
                 let __act = 'keep';
-                if (__top && __votes[__top] >= 2) { __ser = __top; __act = 'adopt'; try { state.serialAgree = true; } catch (e) {} }
+                if (__serCur0) __cands.unshift({ v: __serCur0, src: 'first' });
+                let __merged = '';
+                try { __merged = serialMergeCands(__cands, state.serialRawLine || ''); } catch (e) { __merged = ''; }
+                if (__merged && __merged.length >= 8 && __merged !== __ser) { __ser = __merged; __act = 'merge'; }
+                else if (__merged && __merged === __ser) { __act = 'agree'; }
+                else if (__top && __votes[__top] >= 2) { __ser = __top; __act = 'adopt'; try { state.serialAgree = true; } catch (e) {} }
                 else if (__top && __top !== __ser) { state.unsure = state.unsure || {}; state.unsure.serial = true; __act = 'unsure'; }
+                try { if (__cands.length > 1) dlog('serial_merge', { cands: __cands.map((c) => c.src + ':' + c.v).join('|'), merged: __merged, act: __act }); } catch (e) {}
                 try { dlog('serial_reread', { first: __serCur0, top: __top, votes: __votes, act: __act, box: [Math.round(__rx), Math.round(best.y0), Math.round(__rw), __rh] }); } catch (e) {}
               } catch (e) { try { dlog('serial_reread', { err: String(e).slice(0, 80) }); } catch (e2) {} }
               if (__ser && __ser !== String(state.draft.serial || '').toUpperCase().replace(/[^A-Z0-9]/g, '')) setDraftField('serial', __ser);
@@ -27567,9 +27676,17 @@
       __logDirty = true;
       /* v10.667: نفس الحدث بيتكتب في اللوج الكامل (IndexedDB، من غير سقف ٦٠٠) */
       try { if (window.LogStore) LogStore.add(row); } catch (e) {}
+      /* v10.914: حلقة مستقلة لسطور التشخيص — قراية واحدة كانت بتطردها من حلقة الـ٦٠٠ */
+      try {
+        if (/^(serial_|imei_)/.test(String(ev))) {
+          window.__diagLog = window.__diagLog || [];
+          window.__diagLog.push(row);
+          if (window.__diagLog.length > 400) window.__diagLog.shift();
+        }
+      } catch (e) {}
       /* v10.507: سقف على الحجم الكلي مش بس عدد السطور — بنحتفظ بالأحدث ونرمي الأقدم
          عشان كائن كبير مايملاش اللوج ويبطّأ التطبيق */
-      if (dlogBuf.length > 600) {
+      if (dlogBuf.length > 3000) {
         /* v10.657: التقليص كان بيقص الأقدم بصمت — بقى مسجّل عشان نعرف إن حاجة اتمسحت */
         const _dropped = dlogBuf.length - 600;
         dlogBuf = dlogBuf.slice(-600);
@@ -31079,7 +31196,7 @@
     })();
   } catch (e) { try { dlog('crop_wire_boot_err', { m: String((e && e.message) || e).slice(0, 60) }); } catch (x) {} }
 
-  window.__app = { lateLabelResolve, lateSerialResolve, imeiByLabel, logFlushNow, logAge, relayout: () => { try { if (typeof window.__relayout === 'function') window.__relayout(); } catch (e) {} }, logFlushFailed: () => __logFlushFailed, capFlush, capQueueRead, capQueueWrite, capEnqueue, get build() { try { return String(window.__webBuild || (document.documentElement.getAttribute('data-build') || '')); } catch (e) { return ''; } }, ago, paintEmptyStates, applyLastChoices, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, serialFromLines, setDraftField, finalizeRead, codeVerdict, colourDbg: () => ({ colours: COLOURS.map((c) => ({ en: c.en, ar: c.ar })), pairs: COLOUR_AR.length, aliasKeys: Object.keys(colourAliasMap()).length, vocab: colourVocab().length, sample: colourVocab().slice(0, 5).map((c) => ({ en: c.en, ar: c.ar })) }), detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, openNotifSheet, notifLoad, prepareStill, prepLines, prepLineCanvases, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead, showAppliedChips, cropDbg: { fitCrop, renderSel, applyCropZoom, pointerToNatural, state: cropState, dispScale }, teamMembers, membersCache, setMembersCache, photoSpace: () => photoUsage(), photoPrune: () => photoSpaceRefresh().then((u)=>photoPrune(u)).then(()=>photoSpaceRefresh()), showPhoto };
+  window.__app = { serialMergeCands, serialILReconcile, lateLabelResolve, lateSerialResolve, imeiByLabel, logFlushNow, logAge, relayout: () => { try { if (typeof window.__relayout === 'function') window.__relayout(); } catch (e) {} }, logFlushFailed: () => __logFlushFailed, capFlush, capQueueRead, capQueueWrite, capEnqueue, get build() { try { return String(window.__webBuild || (document.documentElement.getAttribute('data-build') || '')); } catch (e) { return ''; } }, ago, paintEmptyStates, applyLastChoices, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, serialFromLines, setDraftField, finalizeRead, codeVerdict, colourDbg: () => ({ colours: COLOURS.map((c) => ({ en: c.en, ar: c.ar })), pairs: COLOUR_AR.length, aliasKeys: Object.keys(colourAliasMap()).length, vocab: colourVocab().length, sample: colourVocab().slice(0, 5).map((c) => ({ en: c.en, ar: c.ar })) }), detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, openNotifSheet, notifLoad, prepareStill, prepLines, prepLineCanvases, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead, showAppliedChips, cropDbg: { fitCrop, renderSel, applyCropZoom, pointerToNatural, state: cropState, dispScale }, teamMembers, membersCache, setMembersCache, photoSpace: () => photoUsage(), photoPrune: () => photoSpaceRefresh().then((u)=>photoPrune(u)).then(()=>photoSpaceRefresh()), showPhoto };
 })();
 
 /* ===== v10.840: سبيكة التصميم v1 (قراءة DOM بس) — كل الأرقام CSS px من الجهاز ===== */
