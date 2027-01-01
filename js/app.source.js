@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.904';
+  const APP_VERSION = 'v10.905';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -4566,7 +4566,10 @@
     /* v10.903 (بند ٢٦): حركة تنقّل بين الشاشات — `.dl-in-next/.dl-in-prev` كانوا معرّفين
        في الـCSS ومستخدمين في السحب بس، مش في التنقل بالتاب. */
     try {
-      const __i = TABS.indexOf(name), __p = TABS.indexOf(__prevTab);
+      /* v10.905 (بند ٢٦): TABS معرّف جوّه IIFE dlGestures فمش في سكوب setTab —
+         كان بيرمي ReferenceError والـcatch الفاضي بيبلعه فالحركة مبتشتغلش. */
+      const __TABS = ['scan', 'list', 'team', 'send'];
+      const __i = __TABS.indexOf(name), __p = __TABS.indexOf(__prevTab);
       if (__i >= 0 && __p >= 0 && __i !== __p) {
         const __scr2 = document.getElementById('screen-' + name);
         if (__scr2) {
@@ -4575,7 +4578,7 @@
           setTimeout(() => { try { __scr2.classList.remove(__cls); } catch (e) {} }, 260);
         }
       }
-    } catch (e) {}
+    } catch (e) { try { dlog('nav_anim_err', { m: String((e && e.message) || e) }); } catch (x) {} }
     try {
       const __scr = $('#screen-scan');
       if (__scr) __scr.style.setProperty('display', name === 'scan' ? 'flex' : 'none', 'important');
