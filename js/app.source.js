@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.941';
+  const APP_VERSION = 'v10.942';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -5555,8 +5555,13 @@
              (عشان «Light Blue» تفضل غير «Blue» والشرائح تتعلّم). مفيش مطابقة ⇒ زي المطبوع.
              (ب) مدخل عربي: نفهمه من القاموس، وبعدها نقرب من ألوان الموديل (احتواء). */
           let __c = __list.filter((c) => normColour(c) === __q);
+          /* v10.941 (قياس اللايف ٩٣٩ — ١٥١): النص المطبوع «Light Blue» كان بيتحول لتهجئة
+             الكتالوج «Light blue». القاعدة: العلبة هي المرجع — لو المطابقة جت من **النص
+             المطبوع** (حتى بحالة أحرف مختلفة) القيمة تفضل زي المطبوع. تهجئة الكتالوج
+             بتُستخدم بس لما المدخل عربي (مفيش نص مطبوع). */
+          let __printedHit = __c.length === 1;
           if (!__c.length && __qa) __c = __list.filter((c) => { const nc = normColour(c); return nc.indexOf(__qa) >= 0 || __qa.indexOf(nc) >= 0; });
-          if (__c.length === 1) __model = __c[0];
+          if (__c.length === 1) { __model = __c[0]; if (__printedHit) __model = ''; }
         } catch (e) {}
         /* v10.901 (أمر مجدي ٧:٣٧): **صفر تعديل على حالة الأحرف**. النص المطبوع بيتحفظ حرف بحرف
            («Night Pulse» تفضل «Night Pulse» مش «NIGHT PULSE»). التكبير اللي كان هنا اتشال.
