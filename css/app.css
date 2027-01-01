@@ -4217,3 +4217,11 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:calc(var(--tabH) + v
 .dev:active{transform:scale(.995);background:rgba(255,255,255,.045)}
 .dev-chev{flex:none;width:16px;height:16px;opacity:.5;margin-inline-start:8px}
 .dev:active .dev-chev{opacity:.8}
+
+/* ===== v10.900 (تصميم-٢٩): شاشة الإرسال ===== */
+/* ١) فجوة شيبس الفترة ٦–٧px → ٨px */
+#screen-send .chips{gap:8px}
+/* ٢) الإجراء الأساسي على الشمال في RTL — «تصدير» بقى أول عنصر (يمين في RTL) */
+html[dir="ltr"] #screen-send .actions{flex-direction:row-reverse}
+/* ٣) «تصدير» و«معاينة» وهما مقفولين (صفر سجلات) — مقفولين بصريًا مش بس functionally */
+#screen-send .btn:disabled{cursor:not-allowed;opacity:.42;box-shadow:none}

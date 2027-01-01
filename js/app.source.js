@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.899';
+  const APP_VERSION = 'v10.900';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9540,6 +9540,15 @@
     }
     const rows = rangeRows();
     $('#sumCount').textContent = num(rows.length);
+    /* v10.900 (تصميم-٢٩): «تصدير» و«معاينة» كانوا مفعّلين وفيه صفر سجلات */
+    try {
+      const __none = rows.length === 0;
+      ['#btnExport', '#btnPreview'].forEach((sel) => {
+        const b = $(sel); if (!b) return;
+        b.disabled = __none;
+        b.setAttribute('aria-disabled', __none ? 'true' : 'false');
+      });
+    } catch (e) {}
     const counts = new Map();
     rows.forEach(d => {
       const k = d.name || d.code || '—';
@@ -9552,7 +9561,8 @@
     const size = rows.length ? buildBlob(rows).size : 0;
     const rn = rows.length;
     const rkey = rn === 1 ? 'rowsMetaOne' : rn === 2 ? 'rowsMetaTwo' : (rn >= 3 && rn <= 10) ? 'rowsMetaFew' : 'rowsMeta';
-    $('#fileMeta').textContent = T(rkey, { n: num(rn), size: fmtSize(size) });
+    /* v10.900 (تصميم-٢٩): «0 أجهزة في الفترة» + «0 صفًا · 0 B» = صفر مكتوب مرتين */
+    $('#fileMeta').textContent = rn === 0 ? T('rowsMetaZero') : T(rkey, { n: num(rn), size: fmtSize(size) });
     const cap = $('#rangeCap');
     if (cap) cap.textContent = rangeCaption();
     /* v10.262: فترة مقلوبة = رسالة واضحة، مش صفر بصمت */
