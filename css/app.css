@@ -4205,3 +4205,8 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:calc(var(--tabH) + v
   -webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
   padding-bottom:calc(var(--tabH,62px) + var(--safe-b,0px) + 12px) !important}
 #listBody::-webkit-scrollbar{width:0;height:0}
+
+/* ===== v10.896 (بلاغ ٦:٥٧ — حالة غير مسجّلة: #listBody ٧٤px ورسالة .empty-state ١٨٦px،
+   فالنص بيتقطع ويحتاج سكرول جوّه صندوق صغير). القاعدة: القايمة الفاضية تاخد مساحة
+   كافية لرسالتها (٢٤٠px أو ٤٥vh) — والقايمة اللي فيها صفوف تفضل زي ما هي وتمرّر. ===== */
+#listBody:has(> .empty-state:only-child){min-height:min(240px, 45vh) !important}
