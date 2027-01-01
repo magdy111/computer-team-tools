@@ -4312,3 +4312,29 @@ html.reduce-preview #statsBar > *:not(:first-child){margin-inline-start:6px}
 /* ===== v10.909 (بند 2 — قرار مجدي): #verMini («جهازان محفوظان») مش لازمني،
    والإحصائيات وفلتر المراجعة يفضلوا. فبنشيله من التخطيط بدل ما ياخد 44px فوق التاب. */
 #verMini{display:none !important}
+
+/* ===== v10.917 — باتشات النقد التصميمي (١،٢،٣،٥،٦،٨،٩) ===== */
+/* (١) #listBody: الـpadding السفلي كان بياكل الارتفاع كله فالرسالة الفاضية مقصوصة */
+#listBody{padding-bottom:0 !important}
+#listBody > .empty-state{padding:14px 16px !important;line-height:1.55 !important}
+#listBody > .empty-state svg{width:30px !important;height:30px !important;margin-bottom:6px !important}
+/* (٢) الفراغ الميت بين #main والتاب بار: يتمدد بدل ارتفاع محسوب */
+#main{flex:1 1 auto !important;min-height:0 !important}
+/* (٥+٩) شاشة الإرسال والقايمة: نفس القاعدة على المقاسين */
+#screen-send,#screen-list{flex:1 1 auto !important;min-height:0 !important}
+/* (٣) إشارة «فيه المزيد» أسفل حاوية تمرير المسح بدل قص حاد */
+#scanForm{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),rgba(0,0,0,0) 100%);
+  mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),rgba(0,0,0,0) 100%)}
+/* (٨) شارة العدّاد: عنصر flex في التوب بار، وتظهر في شاشة المسح بس */
+#progBadge{position:static !important;inset:auto !important;margin-inline-start:8px !important}
+body:has(#screen-scan[hidden]) #progBadge{display:none !important}
+/* (٦) كارت التاريخ: padding أقل ومسافة للمؤشر بدل ما يلزق في الأرقام */
+.datef{padding:4px 8px !important;gap:6px !important}
+.datef input[type="date"]{padding-inline-end:4px !important}
+.datef input[type="date"]::-webkit-calendar-picker-indicator{margin-inline-start:10px !important;opacity:.5 !important}
+
+/* (١١) #cropChips: الحاوية كانت بتعترض اللمس في مساحتها الفاضية وتغطي زرار الحفظ
+   (elementFromPoint عند مركز #btnSave كان بيرجّع div#cropChips). الحاوية نفسها
+   مابتاخدش لمس، والشرائح بس هي اللي بتاخده؛ وارتفاعها بقى على قد محتواها. */
+#cropChips{pointer-events:none !important;height:auto !important;max-height:240px !important;overflow-y:auto !important}
+#cropChips > *{pointer-events:auto !important}

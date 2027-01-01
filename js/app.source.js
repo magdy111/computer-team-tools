@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.916';
+  const APP_VERSION = 'v10.917';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -5027,7 +5027,13 @@
         /* v10.648 (REG-287): التخزين والمقارنة ١٥ رقم متصل · العرض بس بيتجمّع ٦-٦-٣.
            القاعدة في مكان واحد: الدرافت أرقام دايمًا، والحقل بيعرض المنسّق. */
         const clean = String(el.value || '').replace(/\D/g, '');
-        if (state.draft && String(state.draft[k] || '') !== clean) state.draft[k] = clean;
+        /* v10.917 (جذر عطل الحفظ الصامت): الحقل الفاضي كان بيمسح درافت فيه قيمة —
+           كل refreshFields كانت بتفضّي state.draft.imei1 فزرار الحفظ يفضل مقفول
+           من غير سبب. الحقل الفاضي ميمسحش قيمة موجودة. */
+        if (state.draft && String(state.draft[k] || '') !== clean) {
+          if (clean || !String(state.draft[k] || '')) state.draft[k] = clean;
+          else { try { dlog('draft_keep_over_empty_field', { field: k }); } catch (e) {} }
+        }
         const shown = (clean.length === 15) ? (clean.slice(0, 6) + ' ' + clean.slice(6, 12) + ' ' + clean.slice(12)) : clean;
         if (el.value !== shown && document.activeElement !== el) el.value = shown;
       });
@@ -8562,6 +8568,9 @@
         if (!el) return;
         const v = toLatinDigits(String(el.value || '')).trim();
         if (String(state.draft[k] || '') !== v) {
+          /* v10.917: نفس الحماية — خانة فاضية على الشاشة مش إذن بمسح قيمة في الدرافت
+             (وإلا الحفظ بيتبني على فراغ ويترفض بصمت). */
+          if (!v && String(state.draft[k] || '')) { try { dlog('save_sync_skip_empty', { field: k }); } catch (e) {} return; }
           try { dlog('save_sync', { field: k, draft: String(state.draft[k] || '').slice(-4), screen: String(v == null ? '' : v).slice(-4) }); } catch (e) {}
           state.draft[k] = v;
         }
