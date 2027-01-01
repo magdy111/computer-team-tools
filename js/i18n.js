@@ -841,7 +841,7 @@
     otherRecord: 'سجل تاني',
     notPushed: 'مش مرفوع',
     imeiRequired: 'IMEI 1 مطلوب — من غيره السجل مش جهاز',
-    needImei1Save: 'محتاج IMEI 1 قبل الحفظ — 15 رقم',
+    needImei1Save: 'محتاج IMEI 1 قبل الحفظ (لازم يكون ١٥ رقم)',
     newDeviceToast: 'صورة جديدة — بدأنا جهاز جديد',
     pushOnHold: 'مستني تدخّل',
     whyDupImei: 'نفس الـIMEI مسجّل في سجل تاني',
