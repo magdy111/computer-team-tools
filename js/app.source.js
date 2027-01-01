@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.923';
+  const APP_VERSION = 'v10.924';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -31052,7 +31052,9 @@
                = ارتفاع التاب + ٨px، مش صفر. صفر كان بيخلي آخر صف أزرار تحت الشريط. */
             const __formPad = (innerWidth <= 441) ? (__barH + 8) : 0;
             form.style.setProperty('padding-bottom', __formPad ? (__formPad + 'px') : '0px', 'important');
-            form.style.setProperty('scroll-padding-bottom', '0px', 'important');
+            /* v10.924: scroll-padding كان صفر فالحقل اللي التطبيق بيسكرول له (focus أو
+               scrollIntoView) كان بيتحلّ ملزوق في التاب بار. المساحة = التاب + ١٢px. */
+            form.style.setProperty('scroll-padding-bottom', (innerWidth <= 520) ? (__barH + 12) + 'px' : '0px', 'important');
             try { dlog('formpad', { w: innerWidth, bar: __barH, pb: __formPad, computed: getComputedStyle(form).paddingBottom }); } catch (e) {}
             if (holder) holder.style.setProperty('scroll-padding-bottom', (__barH + 16) + 'px', 'important');
             /* v10.719b (قياس الخمس مقاسات: آخر عنصر متغطي على ٣٢٠ و١٢٨٠×٨٠٠ و١٥٨٦×٩٠٠):
