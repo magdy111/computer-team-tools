@@ -128,12 +128,20 @@ const CATCH_BASELINE = {
   else ok('CI-02', 'فرع imei_dup بيرمي defer');
 })();
 
-/* CI-03 · قاعدة «سيريال بس» مكتوبة مرتين بقيمتين. */
+/* CI-03 · IMEI ١ إلزامي — قرار مجدي ٢ يناير ٢٠٢٧ ٠١:١٢: «لا طبعا متحفظش».
+   سجل بسيريال من غير IMEI ١ ممنوع يتحفظ، والشاشة ممنوع تدعو لحفظة زي دي.
+   تاريخ الرجوع: 543c1e2 (v10.922) غيّر `const serialOnly = false` لبُعد محسوب من
+   الدرافت وحطّ `!serialOnly &&` على حارسَي no_code وno_imei1 — فالرفض بقى «حفظ».
+   الفحص ده أشد من «رجّع السطر لـfalse» بالقصد: لو رجع false بس، شرط التخطي بيفضل
+   موجود واللي بعده بيرجّعه تاني. المطلوب يتشال مش يتعطّل. */
 (function () {
   const b = fnBody('saveDeviceInner');
   if (!b) return bad('CI-03', 'saveDeviceInner مش موجودة', '');
-  if (has(b, /const serialOnly\s*=\s*false/)) bad('CI-03', 'serialOnly ثابت false في الحفظ', 'الشاشة بتقول «حفظ بدون IMEI» والحفظ بيرفض');
-  else ok('CI-03', 'قاعدة serialOnly واحدة');
+  if (/(?<![.\w$])serialOnly(?![\w$])/.test(b)) bad('CI-03', 'serialOnly لسه موجودة جوه الحفظ', 'فيه طريق يخلّي سجل من غير IMEI ١ يتحفظ — مجدي قال ترفض');
+  else ok('CI-03', 'مفيش مسار «سيريال بس» في الحفظ');
+  const lbl = (SRC.match(/[^\n]*actSaveNoImei[^\n]*/) || [''])[0];
+  if (/serialOnly/.test(lbl)) bad('CI-03ب', 'نص الزرار بيدعو «حفظ بدون IMEI»', 'الشاشة بتدعو لحفظة الحفظ بيرفضها');
+  else ok('CI-03ب', 'نص الزرار مايدعوش لحفظة مرفوضة');
 })();
 
 /* CI-04 · كيرسور السحب بيتحفظ وقت الرد قبل ما السجلات تتطبق. */
@@ -327,6 +335,64 @@ const CATCH_BASELINE = {
   else ok('CI-25', 'فشل الكتابة مسجّل');
 })();
 
+/* ───────────── ٣ب) كنترولات بتقول «مفيش حاجة» — الحارس على الحالة المرئية ─────────────
+   القاعدة (اتولدت من بلاغ مجدي على زرار الإلغاء، ٢ يناير ٢٠٢٧):
+   أي كنترول بيرفض ويقول «مفيش حاجة» لازم يشتق شرطه من **اللي الشخص شايفه**
+   (قيم الدرافت · ظهور العنصر · قيمة خانة)، مش من فلاج في الذاكرة بيتصفّر في مكان تالت.
+   الفلاجات بتتمسح من كود تاني، فالشرط يبقى غلط من غير ما حد ياخد باله — والحارس
+   بيقول للناس حاجة مش صحيحة عن حالة التطبيق.
+   السابقة: corrNone (v10.399) — الزرار قال «مفيش تصحيحات» والعدّاد قال ٢٣. اتصحّحت
+   بتوحيد الشرط، ورجعت نفس الفئة في زرار الإلغاء وزرار الزوم بعدها بشهور.
+   اللي مش مسموح في الشرط: أي فلاج محفوظ. اللي مسموح: draft · hidden · value ·
+   classList · querySelector · getElementById · $(). */
+
+const NOACT_KEYS = ['nothingToCancel', 'fcNoStill', 'zoomNoImg', 'backupEmpty', 'resyncNone', 'corrNone'];
+/* استثناءات مكتوبة بالسبب — ممنوع يتضاف استثناء من غير سبب هنا. */
+const NOACT_ALLOW = {
+  resyncNone: 'الرسالة عن نتيجة السحب (got) مش عن وجود حاجة؛ الشرط الفعلي هو got === 0 بعد applyPulled — يستاهل إعادة صياغة النص، مش حارس.',
+  corrNone: 'حاليًا متسق: corrCount (7622) والفلتر في المسح (25697) الاتنين br:/gl: — اتسجل هنا كسابقة تاريخية، مش كعيب مفتوح.'
+};
+const VISIBLE = /draft|\.hidden|\.value|classList|querySelector|getElementById|\$\(/;
+
+(function () {
+  const misses = [];
+  NOACT_KEYS.forEach((key) => {
+    if (NOACT_ALLOW[key]) { notes.push('CI-26 — ' + key + ': استثناء مكتوب (' + NOACT_ALLOW[key].slice(0, 40) + '…)'); return; }
+    const at = SRC.indexOf("T('" + key + "')");
+    if (at < 0) { notes.push('CI-26 — ' + key + ': مش مستخدمة في الملف'); return; }
+    const before = SRC.slice(Math.max(0, at - 400), at);
+    const i = Math.max(before.lastIndexOf('if ('), before.lastIndexOf('if('));
+    if (i < 0) { misses.push(key + ' (مفيش if قبلها)'); return; }
+    const open = before.indexOf('(', i);
+    let d = 0, j = open, cond = '';
+    for (; j < before.length; j++) {
+      if (before[j] === '(') d++;
+      else if (before[j] === ')') { d--; if (d === 0) { cond = before.slice(open + 1, j); break; } }
+    }
+    const line = SRC.slice(0, at).split('\n').length;
+    if (!VISIBLE.test(cond)) misses.push(key + ' @' + line + ' ← if (' + cond.trim().slice(0, 70) + ')');
+  });
+  if (misses.length) bad('CI-26', 'حارس «مفيش حاجة» مش بيقرا الحالة المرئية: ' + misses.join(' · '), 'بيقول للناس حاجة غير صحيحة عن حالة التطبيق');
+  else ok('CI-26', 'كل حارس «مفيش حاجة» بيشتق شرطه من الحالة المرئية');
+})();
+
+/* CI-26ب · الشكل التاني لنفس العيب: شرط رفض بيتبني على فلاج محفوظ.
+   الفلاجات دي بتتصفّر في مكان تالت، فبتفضل غلط من غير ما حد ياخد باله. */
+const FLAG_NAMES = ['sheetIsOpen', 'lastStill', 'editId', 'saveBusy', 'logNowBusy', 'dupBlock', 'wasSheet', 'wasEdit'];
+(function () {
+  const hits = [];
+  const re = /if\s*\(([^)]{0,120})\)\s*\{[^}]{0,160}T\('[^']+'\)/g;
+  let m;
+  while ((m = re.exec(SRC))) {
+    const cond = m[1];
+    if (VISIBLE.test(cond)) continue;
+    if (!FLAG_NAMES.some((f) => new RegExp('(?<![.\\w$])_*' + f + '(?![\\w$])').test(cond))) continue;
+    hits.push('@' + SRC.slice(0, m.index).split('\n').length + ' if (' + cond.trim().slice(0, 60) + ')');
+  }
+  if (hits.length) bad('CI-26ب', 'رفض برسالة بيتبني على فلاج: ' + hits.join(' · '), 'نفس عيب زرار الإلغاء');
+  else ok('CI-26ب', 'مفيش رفض برسالة بيتبني على فلاج');
+})();
+
 /* ───────────── ٤) فحص لوج مسجّل (اختياري) ─────────────
    node qa/code-invariants.mjs . --log /downloads/log.json
    الملف: مصفوفة أحداث [{ ev, d, t }] زي dlogBuf بالظبط. */
@@ -383,7 +449,7 @@ if (logPath) {
 export const RUNTIME = [
   { id: 'RT-01', how: 'اقرأ سيريال من صورة سيريالها أقل من ١٠ خانات ⇒ state.unsure.serial === true والخانة ميتصدّرش.' },
   { id: 'RT-02', how: 'املأ IMEI٢ = IMEI١ واضغط حفظ ⇒ العدّاد زي ما هو و save.action.result !== "ok".' },
-  { id: 'RT-03', how: 'سجل بسيريال من غير IMEI: نص الزرار ونتيجة الضغط متفقين.' },
+  { id: 'RT-03', how: 'سجل بسيريال ملى وIMEI ١ فاضي: الضغط ⇒ state.devices.length مايزيدش، والسبب ظاهر (toast أو #scanErr)، وsave.action.result !== "ok"، ونص الزرار مايقولش «حفظ بدون IMEI».' },
   { id: 'RT-04', how: 'احقن فشل في DB.add أثناء السحب ⇒ السجل ييجي في السحب اللي بعده.' },
   { id: 'RT-05', how: 'تغطية: كل T() مستخدمة في شرط لازم تظهر مرة في الهارنس.' },
   { id: 'RT-06', how: 'حفظ ناجح ثم صورة جديدة ⇒ savedLock === false؛ وقراءتين فاشلتين ورا بعض ⇒ auto_whole_fallback مرتين.' },
