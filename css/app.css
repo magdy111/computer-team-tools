@@ -4377,3 +4377,20 @@ body:has(#screen-scan[hidden]) #progBadge{display:none !important}
 .setgroup > h3{min-height:44px;display:flex;align-items:center}
 /* آخر حقل يتحلّ فوق التاب بار لما التطبيق يعمل scrollIntoView للحقل */
 #scanForm{scroll-padding-bottom:calc(var(--tabH,62px) + 12px) !important}
+
+/* ===== v10.925 — شاشة الإرسال · صف التاريخ · شيت البحث ===== */
+/* (١) #main كان عليه padding-bottom 78px: شاشة الإرسال تنتهي 78px فوق التاب بار
+   والمحتوى (آخر عنصر 773) بيعدّي التاب (723). الشاشة تاخد المساحة كلها،
+   والمساحة السفلية تفضل جوّاها زي ما هي. */
+#main{padding-bottom:0 !important}
+/* (٢) صف التاريخ: الليبل والحقل كانوا فوق بعض = 104px حول حقل 44px،
+   والأيقونة ملزوقة في الأرقام. سطر واحد: الليبل أول والحقل ياخد الباقي. */
+@media (max-width:520px){
+  .datef{display:flex !important;align-items:center;gap:8px;min-height:0 !important;height:auto !important;padding:2px 0 !important}
+  .datef > span{flex:0 0 auto !important;min-height:0 !important;height:auto !important;white-space:nowrap}
+  .datef > input{flex:1 1 auto !important;min-width:0 !important;height:44px !important}
+}
+/* (٣) شيت البحث: الكارت كان بياخد الشاشة كلها، فالمحتوى (آخر عنصر 765) بينزل
+   تحت التاب بار (723). الكارت يقف فوق التاب. */
+#searchSheet{padding-bottom:calc(var(--tabH,62px) + 12px) !important}
+#searchSheet .detail-card{max-height:calc(100dvh - var(--tabH,62px) - 24px) !important}
