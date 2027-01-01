@@ -4225,3 +4225,6 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:calc(var(--tabH) + v
 html[dir="ltr"] #screen-send .actions{flex-direction:row-reverse}
 /* ٣) «تصدير» و«معاينة» وهما مقفولين (صفر سجلات) — مقفولين بصريًا مش بس functionally */
 #screen-send .btn:disabled{cursor:not-allowed;opacity:.42;box-shadow:none}
+
+/* ===== v10.902 (تصميم-٢٩): أزرار شريط الكاميرا كانت ~٢٦px — الحد الأدنى للمس ٤٠px ===== */
+.camhead-btn{min-height:40px;display:inline-flex;align-items:center;justify-content:center}

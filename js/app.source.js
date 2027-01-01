@@ -534,23 +534,19 @@
   function colourLabel(name) {
     if (!name) return '';
     const raw = String(name).trim();
-    const n = raw.toLowerCase();
-    const hit = COLOURS.find(c => n === c.ar || n === c.en.toLowerCase() || n.indexOf(c.ar) >= 0 || n.indexOf(c.en.toLowerCase()) >= 0);
-    /* v10.901 (قرار مجدي ٧:٢٤ — بغضب): اللون **إنجليزي في كل مكان في الواجهة**، زي ما هو
-       مطبوع على العلبة/الشيبسي. القاموس العربي (`COLOUR_AR`) بقى للمطابقة الداخلية بس،
-       ومش بيوصل للشاشة. اللي متخزّن عربي من قرايات قديمة بيتحوّل لإنجليزي هنا. */
-    if (hit) return hit.en;
-    if (/[\u0600-\u06FF]/.test(raw)) {
-      const flat = raw.replace(/\s+/g, ' ');
-      const pair = COLOUR_AR.find((pr) => String(pr[1] || '').replace(/\s+/g, ' ') === flat);
-      if (pair) return String(pair[0]);
-      try {
-        const v = colourVocab().find((c) => c.normAr && c.normAr === normColour(raw));
-        if (v) return v.en;
-      } catch (e) {}
-      /* مفيش ترجمة مؤكدة → ما نألفش اسم؛ بنسجّل الحالة عشان تتقاس */
-      try { dlog('colour_arabic_unmapped', { v: raw.slice(0, 20) }); } catch (e) {}
-    }
+    /* v10.901c (قرار مجدي ٧:٢٩ — «حرف بحرف»): القيمة المعروضة = **نص اللون زي ما هو**.
+       ممنوع تصغير · ترجمة · توحيد للون أساسي · تعديل حالة أحرف · قصّ كلمة.
+       الأولوية: المخزّن زي ما هو ← اسم اللون في كتالوج الموديل ← اللي المستخدم كتبه.
+       القاموس العربي للفهم بس، ومش مصدر للقيمة اللي تطلع. */
+    if (!/[\u0600-\u06FF]/.test(raw)) return raw;
+    /* ٢) اسم اللون في كتالوج الموديل (الاسم اللي على العلبة) */
+    try {
+      const v = colourVocab().find((c) => c.normAr && c.normAr === normColour(raw));
+      if (v && v.en) return v.en;
+    } catch (e) {}
+    /* ٣) مفيش كتالوج → القيمة زي ما هي. **مفيش قاموس ومفيش تأليف**:
+       القاموس بيدّي اسم عام (navy blue) مش الاسم اللي على العلبة. */
+    try { dlog('colour_arabic_unmapped', { v: raw.slice(0, 20) }); } catch (e) {}
     return raw;
   }
 
@@ -594,8 +590,8 @@
     if (list) {
       const hit = list.find((x) => colourCanon(x).toLowerCase() === c.toLowerCase());
       /* v10.649: اسم اللون على العلبة يتبع لغة الواجهة — كان بيفضل عربي في الإنجليزي */
-      /* v10.901 (قرار ٧:٢٤): اسم العلبة إنجليزي دايمًا في الواجهة */
-      if (hit) return colourEn(hit) || colourLabel(hit) || hit;
+      /* v10.901c (قرار ٧:٢٩): اسم العلبة زي ما هو — ممنوع التوحيد لاسم قانوني */
+      if (hit) return /[\u0600-\u06FF]/.test(String(hit)) ? colourLabel(hit) : String(hit).trim();
     }
     return colourLabel(v) || v;
   }
@@ -9355,7 +9351,8 @@
       '<button class="btn ghost" id="dReview" type="button"><span>' + esc(T('backToReview')) + '</span></button>' +
       '<button class="btn ghost" id="dDel" type="button" style="color:#FF8A8A"><svg width="16" height="16"><use href="#i-trash"/></svg><span>' + esc(T('dDelete')) + '</span></button>' +
       '</div>' +
-      '<button class="btn primary" id="dClose" type="button"><span>' + esc(T('dClose')) + '</span></button>';
+      /* v10.902 (تصميم-٢٩): «إغلاق» كان أضخم زرار أخضر في شيت التفاصيل — بقى زرار ثانوي */
+      '<button class="btn ghost" id="dClose" type="button"><span>' + esc(T('dClose')) + '</span></button>';
     $('#detail').hidden = false;
 
     const ed = $('#dEdit');
@@ -9472,10 +9469,15 @@
   function colourEn(name) {
     if (!name) return '';
     const raw = String(name).trim();
-    const n = raw.toLowerCase();
-    const hit = COLOURS.find(c => n === String(c.ar || '').toLowerCase() || n === String(c.en || '').toLowerCase() || (c.ar && n.indexOf(String(c.ar).toLowerCase()) >= 0) || (c.en && n.indexOf(String(c.en).toLowerCase()) >= 0));
-    if (hit && hit.en) return hit.en;
-    if (/[\u0600-\u06FF]/.test(raw)) return '';
+    /* v10.901c: الشيت المصدَّر بياخد القيمة زي ما هي حرف بحرف. العربي القديم بس بيتحوّل. */
+    if (!/[\u0600-\u06FF]/.test(raw)) return raw;
+    try {
+      const v = colourVocab().find((c) => c.normAr && c.normAr === normColour(raw));
+      if (v && v.en) return v.en;
+    } catch (e) {}
+    /* v10.902: القيمة العربية اللي مالهاش مقابل في الكتالوج بتفضل زي ما هي —
+       الخانة الفاضية في الشيت أخطر من قيمة عربية (سجل يروح للإدارة بلون ناقص). */
+    try { dlog('colour_export_unmapped', { v: raw.slice(0, 20) }); } catch (e) {}
     return raw;
   }
 
@@ -23586,7 +23588,7 @@
   function teamGateHtml() {
     return '<div class="card" id="teamGate"><div class="card-title">' + esc(T('gateTitle')) + '</div>' +
       '<div class="soon">' + esc(T('gateNote')) + '</div>' +
-      '<div class="mfield" style="margin-top:10px"><label>' + esc(T('joinEmpShort')) + '</label><input id="gateCode" type="text" autocomplete="off" dir="ltr" placeholder="EMP-0000"></div>' +
+      '<div class="mfield" style="margin-top:10px"><label>' + esc(T('joinEmpShort')) + '</label><input id="gateCode" type="text" autocomplete="off" dir="ltr" enterkeyhint="go" placeholder="EMP-0000"></div>' +
       '<div class="soon" id="gateSafe">' + esc(T('gateDataSafe')) + '</div>' +
       localOnlyNote() +
       '<div class="admstat" id="gateStat" hidden></div>' +
