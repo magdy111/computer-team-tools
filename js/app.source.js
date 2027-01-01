@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.913';
+  const APP_VERSION = 'v10.914';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -2507,6 +2507,15 @@
     /* v10.561 (أوردر ٧:٣٨): الحقول النصية قراية بس — الاسم السوقي مالوش كتابة بالإيد
        مهما كان. المساحة/الرام/اللون اختيار من شيبس. */
     if (nameEl) { nameEl.readOnly = true; nameEl.classList.add('pickslot'); }
+    /* v10.914 (قرار مجدي ٢٤/١): IMEI1/IMEI2/السيريال/الباركود/الكود يتكتبوا **في وضع
+       التعديل بس** — مربوط بـstate.editId مش بعلم عام، وبيتقفل تاني في endEdit والحفظ
+       والإلغاء. الاسم/المساحة/الرام/اللون اختيار من شيبس في كل الأحوال (v10.561). */
+    ['#fImei1', '#fImei2', '#fSerial', '#fBarcode', '#fCode'].forEach((sel) => {
+      const el = $(sel);
+      if (!el) return;
+      el.readOnly = !state.editId;
+      el.classList.toggle('typedit', !!state.editId);
+    });
     ['#fStorage', '#fRam', '#fColour'].forEach((sel) => {
       const el = $(sel);
       if (!el) return;
@@ -4875,7 +4884,19 @@
         if (k === 'imei1' || k === 'imei2') { try { hideDupWarn(); } catch (e) {} }
         refreshFields();
       });
-      el.addEventListener('blur', () => { if (k === 'storage' || k === 'ram') state.draft[k] = el.value; });
+      el.addEventListener('blur', () => {
+        if (k === 'storage' || k === 'ram') state.draft[k] = el.value;
+        /* v10.914 (قرار مجدي): قيمة اتكتبت بالإيد فوق قيمة مقروءة — تتسجل مرة واحدة عند
+           الخروج من الحقل: الحقل + القديم + الجديد + إنها يدوية. */
+        try {
+          if (state.editId && (k === 'imei1' || k === 'imei2' || k === 'serial' || k === 'barcode' || k === 'code')) {
+            const __rec = (state.devices || []).find((x) => String(x.id) === String(state.editId));
+            const __was = __rec ? String(__rec[k] || '') : '';
+            const __now = String(state.draft[k] || '');
+            if (__was !== __now) dlog('manual_edit', { f: k, was: __was.slice(0, 24), now: __now.slice(0, 24), manual: true });
+          }
+        } catch (e) {}
+      });
     });
   }
 
@@ -6381,10 +6402,18 @@
       const __stored3 = String(__cur3.imei1 || '').replace(/\D/g, '').length >= 14;
       _imei1Missing = (_dl(d.imei1) !== 15 || !luhn(d.imei1)) && !__stored3;
     } catch (e) { _imei1Missing = _dl(d.imei1) !== 15; }
-    $('#btnSave').disabled = !anyInput || _imei1Missing || _imeiBad1 || _imeiBad2 || !!state.dupBlock || !!state.imeiSlotUnconfirmed;
+    /* v10.914 (قرار مجدي): السيريال اللي **اتكتب بالإيد** لازم ١١-١٦ حرف/رقم — نفس بوابة
+       القراية. القيمة المقروءة مابتتحاكمش هنا عشان مانمنعش حفظ سجل قديم سليم. */
+    let _serialBad = false;
+    try {
+      const __typedSerial = !!(state.typed && state.typed.serial);
+      const __sv = String(d.serial || '').replace(/[\s\-]/g, '').toUpperCase();
+      _serialBad = __typedSerial && !!__sv && !/^[A-Z0-9]{11,16}$/.test(__sv);
+    } catch (e) {}
+    $('#btnSave').disabled = !anyInput || _imei1Missing || _imeiBad1 || _imeiBad2 || _serialBad || !!state.dupBlock || !!state.imeiSlotUnconfirmed;
     try {
       const __dis = !!$('#btnSave').disabled;
-      const __why = !anyInput ? 'no_input' : (_imei1Missing ? 'imei1_missing' : (_imeiBad1 ? 'imei1_bad' : (_imeiBad2 ? 'imei2_bad' : (state.dupBlock ? 'dup' : (state.imeiSlotUnconfirmed ? 'slot_unconfirmed' : '')))));
+      const __why = !anyInput ? 'no_input' : (_imei1Missing ? 'imei1_missing' : (_imeiBad1 ? 'imei1_bad' : (_imeiBad2 ? 'imei2_bad' : (_serialBad ? 'serial_bad' : (state.dupBlock ? 'dup' : (state.imeiSlotUnconfirmed ? 'slot_unconfirmed' : ''))))));
       /* v10.669: الحالة بتتسجل لما تتغيّر بس — مش كل رسم */
       const __sig = (__dis ? '1' : '0') + '|' + __why;
       if (window.__saveBtnSig !== __sig) {
@@ -8438,7 +8467,7 @@
         if (!el) return;
         const v = toLatinDigits(String(el.value || '')).trim();
         if (String(state.draft[k] || '') !== v) {
-          try { dlog('save_sync', { field: k, draft: String(state.draft[k] || '').slice(-4), screen: v.slice(-4) }); } catch (e) {}
+          try { dlog('save_sync', { field: k, draft: String(state.draft[k] || '').slice(-4), screen: String(v == null ? '' : v).slice(-4) }); } catch (e) {}
           state.draft[k] = v;
         }
       });
@@ -8483,7 +8512,7 @@
         d.imei2 = '';
         state.unsure = state.unsure || {};
         state.unsure.imei2 = true;
-        try { dlog('imei_dup_block', { v: a1.slice(-4) }); } catch (e) {}
+        try { dlog('imei_dup_block', { v: String(a1 == null ? '' : a1).slice(-4) }); } catch (e) {}
         try { refreshFields(); } catch (e) {}
         try { toast(T('imeiDupWarn'), true); } catch (e) {}
         try { showHint(T('imeiDupWarn'), 'warn'); } catch (e) {}
@@ -9347,6 +9376,7 @@
     if (bar) { bar.hidden = false; const t = $('#editBarTxt'); if (t) t.textContent = T('editBanner'); }
     try { closeReviewSheet(); } catch (e) {}
     setTab('scan');
+    try { syncPickOnly(); } catch (e) {}   /* v10.914: فتح الحقول الخمسة للكتابة في وضع التعديل */
     setCamCollapsed(true);
     paintDraftValues();
     refreshFields();
@@ -9378,6 +9408,7 @@
     state.dupDraft = null;
     const bar = $('#editBar');
     if (bar) bar.hidden = true;
+    try { syncPickOnly(); } catch (e) {}   /* v10.914: قفل الحقول الخمسة تاني */
     setSaveLabel();
     if (clear !== false) clearDraft();
   }
@@ -10507,7 +10538,7 @@
       /* v10.657: لو لسه محصل حفظ، القراية الجديدة دي تلقائية — مايحقش تمسح وضع التعديل
          (كانت بتخلي الحفظ اللي بعدها ينشئ سجل جديد بدل ما يعدّل). */
       if (__edit && state.savedLock) { try { dlog('edit_kept_after_save', { editId: __edit.slice(0, 10) }); } catch (e) {} }
-      else if (__edit) { try { state.editId = ''; } catch (e) {} }
+      else if (__edit) { try { state.editId = ''; } catch (e) {} try { syncPickOnly(); } catch (e) {} }
       try { if (!state.savedLock) state.savedLock = false; } catch (e) {}
       dlog('crop_open_values', { carried: __n > 0, n: __n, keys: Object.keys(__carried), editIdWas: __edit || '', why: 'pick' });
     } catch (e) {}
@@ -18537,7 +18568,7 @@
     if (dn) dn.addEventListener('click', () => {
       /* تأكيد حقيقي على شاشة القص — قبل كده مفيش غير «إلغاء» */
       try { state.cropAbort = false; setCropBusy(false); } catch (e) {}
-      try { saveDevice(); } catch (e) {}
+      try { const __p2 = saveDevice(); if (__p2 && __p2.catch) __p2.catch((e) => { try { dlog('save_throw', { at: 'cropDone', m: String((e && e.message) || e) }); } catch (x) {} try { toast(T('saveFailed'), true); } catch (x) {} }); } catch (e) {}
       setTimeout(() => { try { if (!$('#crop').hidden) closeCrop(); } catch (e) {} }, 300);
     });
     const bs = $('#cropBatchStop');
@@ -27070,7 +27101,19 @@
       openDetail(id);
     });
 
-    $('#btnSave').addEventListener('click', saveDevice);
+    /* v10.915 (بلاغ الرقابة: الحفظ بيقع بصمت — مفيش سجل ومفيش رسالة): الهاندلر كان
+       بيبعت الدالة async مباشرة، فأي throw جواها كان بيبقى unhandled rejection
+       ومفيش حاجة على الشاشة. بقى بيمسك الفشل، يسجّل الستاك، ويقول للمستخدم. */
+    $('#btnSave').addEventListener('click', () => {
+      const __fail = (e, where) => {
+        try { dlog('save_throw', { at: where, m: String((e && e.message) || e), s: String((e && e.stack) || '').slice(0, 400) }); } catch (x) {}
+        try { toast(T('saveFailed'), true); } catch (x) {}
+      };
+      try {
+        const __p = saveDevice();
+        if (__p && typeof __p.catch === 'function') __p.catch((e) => __fail(e, 'async'));
+      } catch (e) { __fail(e, 'sync'); }
+    });
     try { wireCopyButtons(); } catch (e) {}
     /* v10.201: تحذير قبل ما الصفحة تتقفل وفيه بيانات مش محفوظة */
     window.addEventListener('beforeunload', (ev) => {
@@ -30793,8 +30836,13 @@
           try {
             if (scr && !scr.hidden) { const __t = Math.round(scr.getBoundingClientRect().top); if (__t > 0 && __t < tabTop0) __scrTop = __t; }
           } catch (e) {}
-          let avail = Math.max(240, tabTop0 - __scrTop);
-          if (!(tabTop0 > __scrTop) || !(tabH2 > 0)) avail = Math.max(240, Math.round(window.innerHeight - __scrTop - Math.max(0, tabH2) - 8));
+          /* v10.915 (تصحيح لـ٩١٣): الحساب ده بيغذّي حاجتين مختلفتين — ارتفاع #main
+             وارتفاع الشاشة جواه. خلطهم في قيمة واحدة كان بيقص #main بـ70px (فراغ بين
+             آخره والتاب بار) لأن #main بيبدأ قبل الشاشة. فبقى لكل واحد رقمه. */
+          const __availMain = Math.max(240, tabTop0 - mainTop);
+          const __availScr = Math.max(200, tabTop0 - __scrTop);
+          const avail = __availMain;
+          const availScr = (tabTop0 > __scrTop) ? __availScr : Math.max(200, Math.round(window.innerHeight - __scrTop - Math.max(0, tabH2) - 8));
           if (mainEl) {
             mainEl.style.setProperty('display', 'flex', 'important');
             mainEl.style.setProperty('flex-direction', 'column', 'important');
@@ -30813,7 +30861,7 @@
                ارتفاعه مرتين، والنتيجة فراغ ٧٢px بين آخر الشريط والتاب بار (قياس محلي
                ٣٧٥×٦٦٧: bar.bottom=533 · tab.top=605). الإصلاح: الشاشة تاخد avail
                كامل، والشريط يتزحلق لآخرها بـmargin-top:auto فيمتص الباقي. */
-            const __scrH = Math.max(200, avail);
+            const __scrH = Math.max(200, availScr);
             scr.style.setProperty('height', __scrH + 'px', 'important');
             scr.style.setProperty('max-height', __scrH + 'px', 'important');
             scr.style.setProperty('flex', '0 0 auto', 'important');
