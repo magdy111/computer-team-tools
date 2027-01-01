@@ -3874,3 +3874,24 @@ html,body{overscroll-behavior-y:none !important}
 #fieldsCard{overflow-x:clip !important;max-width:100% !important}
 #fieldsCard .field,#fieldsCard .row{min-width:0 !important}
 #listBody{min-height:0 !important}
+
+/* v10.780 (لفة الشاشات على اللايف ٧٧٩، ٣٧٥×٦٦٧ بلمس حقيقي: #main 549/899 overflow:hidden،
+   وآخر زرار في الإرسال (#btnExport) عند 695 — يعني ٧٠px تحت الشاشة ومش بيتوصل ليهم.
+   وشيت الإعدادات نفس الحكاية: عناصر لحد 1109 والشيت مش حاوية تمرير.
+   القاعدة: كل شاشة/شيت هي حاوية التمرير بتاعتها، والأب يفضل مخفي. */
+#screen-send{overflow-y:auto !important;overflow-x:hidden !important;height:100% !important;min-height:0 !important;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+#settings{overflow-y:auto !important;overflow-x:hidden !important;max-height:100dvh !important;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+#screen-team{overflow-y:auto !important;min-height:0 !important;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+#screen-send::-webkit-scrollbar,#settings::-webkit-scrollbar,#screen-team::-webkit-scrollbar{width:0;height:0}
+
+/* v10.781 (قياس ٣٧٥×٦٦٧ على ٧٨٠: #btnPreview و#btnExport عند 645–695 والتاب بار 605–667 —
+   تقاطع ٢٢px أفقي كامل. السبب إنهم في التدفق العادي تحت محتوى 821px، مش طبقة ثابتة.
+   القاعدة: كل شاشة تسيب مساحة سفلية بقدر التاب بار، فآخر عنصر يقف فوقه بعد التمرير. */
+#screen-send,#screen-list,#screen-team{padding-bottom:calc(var(--tabH,62px) + var(--safe-b,0px) + 12px) !important}
+
+/* v10.782 (بوابة الشاشات: #btnPreview العايم كان بيغطي زرار المساعدة (hlp) جوّه شيت
+   الإعدادات — تقاطع 44×44. القاعدة: الأزرار العايمة بتختفي وأي شيت مفتوح.) */
+body:has(#settings:not([hidden])) #btnPreview,
+body:has(#settings:not([hidden])) #btnExport,
+body.modal-open #btnPreview,
+body.modal-open #btnExport{display:none !important}
