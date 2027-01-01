@@ -4405,6 +4405,6 @@ body:has(#screen-scan[hidden]) #progBadge{display:none !important}
   -webkit-overflow-scrolling:touch;scrollbar-width:none}
 #brandChips::-webkit-scrollbar{height:0;display:none}
 #brandChips > button{flex:0 0 auto !important}
-/* (٢) #listBody ماينهارش: أرضية حقيقية فوق الـflex، وإلا أي ارتفاع بياخده اللي فوقه
-   بياكله ويفضل 37px — صف مش مقروء. */
-#listBody{min-height:min(240px, 40vh) !important}
+/* (٢) أرضية #listBody اتشالت في v10.930: 240px كانت بتطلع تحت شريط التابات
+   (الجسم 471..711 والتاب 605) لأن اللي فوقه 268px + 127px شريط نطاق جوّه الجسم.
+   الجسم مش هو المشكلة — الهيدر والنطاق هما اللي لازم يقصروا الأول. */
