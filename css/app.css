@@ -4120,3 +4120,19 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{display:none !important}
 /* v10.862 (صورة ٤:١٨): صف شرائح اللون كان بيتقطع عند حافة الشريط — تدرّج خفيف يقول «فيه تحت» */
 body::after{content:'';position:fixed;left:0;right:0;bottom:calc(var(--tabH) + var(--safe-b));height:34px;
   background:linear-gradient(to top,rgba(11,15,19,.98) 0%,rgba(11,15,19,.85) 45%,rgba(11,15,19,0) 100%);pointer-events:none;z-index:80}
+
+/* v10.864 (٤٤١×٧٨٥: btnSearch بيتقاطع مع #appTitle ٣٧×٢١ والعنوان بيظهر «Log»):
+   شارة الإصدار والعدّاد وكبسولة «تعلّم» مش للمستخدم — تختفي تحت ٤٤١. */
+@media (max-width:441px){
+  #verChip,#buildChip,#syncChip,#learnPill,.verChip,.buildChip{display:none !important}
+  #appTitle{white-space:nowrap !important;overflow:visible !important;flex:0 0 auto !important}
+}
+
+/* v10.866 (قرار ٤:٢٧): «DeviceLog» كاملة تحت ٤٤١ — خط أصغر، مفيش ellipsis، زرار البحث 44×44 مايتحركش */
+@media (max-width:441px){
+  /* v10.867: احجز ٤٤px للزرار + فجوة، وبعدها ظبّط الخط على المساحة المتبقية */
+  header.topbar,#screen-scan .topbar{padding-inline-end:56px !important;gap:8px !important}
+  #appTitle{font-size:14px !important;letter-spacing:0 !important;flex:1 1 auto !important;min-width:0 !important;
+    white-space:nowrap !important;overflow:hidden !important;text-overflow:clip !important}
+  #btnSearch{flex:0 0 44px !important;width:44px !important;min-width:44px !important}
+}
