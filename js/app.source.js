@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.970';
+  const APP_VERSION = 'v10.971';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -5376,7 +5376,30 @@
     try {
       const e = ev || {};
       const okL = (v) => { try { return !!v && String(v).length === 15 && luhn(String(v)); } catch (x) { return false; } };
-      let i1 = String(e.i1 || ''), i2 = String(e.i2 || '');
+      /* v10.973 (ثلاث بلوكرات في مسار التعديل): القواعد الصارمة دي مكتوبة لقراية
+         من صورة — فيها القيمة بتتأسند بالترتيب فبتتقلب. في التعديل مفيش قراية:
+         القيمة جاية من سجل محفوظ أو من إيد المستخدم، وممنوع تتمسح أو تتعلم «مش متأكد»
+         لأن مفيش لافتة. الوضع الناعم بيحفظ اللي اتقال ويعلّم بس لو الرقم نفسه غلط. */
+      const __soft = e.source === 'edit' || e.source === 'user' || e.permissive === true;
+      const __dig = (v) => String(v == null ? '' : v).replace(/\D/g, '');
+      let i1 = __soft ? __dig(e.i1) : String(e.i1 || '');
+      let i2 = __soft ? __dig(e.i2) : String(e.i2 || '');
+      if (__soft) {
+        const d0 = state.draft || (state.draft = {});
+        if (i1) { d0.imei1 = i1; } else if (e.clear !== false) { d0.imei1 = ''; }
+        if (i2) { d0.imei2 = i2; } else if (e.clear !== false) { d0.imei2 = ''; }
+        try { const a = document.getElementById('fImei1'); if (a) a.value = String(d0.imei1 || ''); } catch (x) {}
+        try { const b = document.getElementById('fImei2'); if (b) b.value = String(d0.imei2 || ''); } catch (x) {}
+        state.imeiSlotFinal = { i1: String(d0.imei1 || ''), i2: String(d0.imei2 || ''), mode: String(e.source || 'soft') };
+        state.imeiSlotMode = String(e.source || 'soft');
+        try {
+          state.unsure = state.unsure || {};
+          if (d0.imei1) state.unsure.imei1 = !okL(d0.imei1); else delete state.unsure.imei1;
+          if (d0.imei2) state.unsure.imei2 = !okL(d0.imei2); else delete state.unsure.imei2;
+        } catch (x) {}
+        try { dlog('imei_commit_soft', { src: String(e.source || ''), i1: String(d0.imei1 || '').slice(-4), i2: String(d0.imei2 || '').slice(-4), ok1: okL(d0.imei1) ? 1 : 0 }); } catch (x) {}
+        return true;
+      }
       if (i1 && !okL(i1)) { try { dlog('imei_commit_reject', { slot: 1, why: 'luhn_or_len', src: e.source || '' }); } catch (x) {} i1 = ''; }
       if (i2 && !okL(i2)) { try { dlog('imei_commit_reject', { slot: 2, why: 'luhn_or_len', src: e.source || '' }); } catch (x) {} i2 = ''; }
       if (i1 && i2 && i1 === i2) { try { dlog('imei_commit_reject', { slot: 0, why: 'same', src: e.source || '' }); } catch (x) {} i2 = ''; }
@@ -9643,6 +9666,10 @@
     const sr = String(rec.sr || '').split('|');
     d.code = rec.code || '';
     d.name = rec.name || '';
+    /* v10.973: القيمة المحفوظة بتتحمّل زي ما هي (أرقام بس) — مش بتمر على بوابة
+       «مفيش لافتة» اللي كانت بتفضّيها وتعلّمها مش متأكد. */
+    try { state.typed = {}; } catch (e) {}
+    try { state.imeiLabeled = null; state.imeiSlotFinal = null; state.imeiSlotMode = ''; } catch (e) {}
     imeiCommit({ i1: rec.imei1 || '', i2: rec.imei2 || '', source: 'edit' });
     d.serial = rec.serial || '';
     try { dlog('serial_writer', { p: 'H_rec_load', v: String(rec.serial || '').slice(0, 20) }); } catch (e) {}
@@ -17338,6 +17365,11 @@
      «مش متأكد». الفراغ أرحم من رقم جهاز غلط في سجل حقيقي. */
   function enforceNoOrdered(where) {
     try {
+      /* v10.973: في التعديل مفيش قراية بالترتيب — القيمة من السجل أو من إيد المستخدم.
+         القاعدة كانت بتمسح الخانتين في كل رسم، فالسجل يفتح فاضي والكتابة تتمسح في
+         نفس اللحظة والحفظ يقفل. ممنوع تشتغل في التعديل ولا فوق كتابة إيد. */
+      if (state.editId) return false;
+      if (state.typed && (state.typed.imei1 || state.typed.imei2)) return false;
       const fin = state.imeiSlotFinal || null;
       const mode = String((fin && fin.mode) || state.imeiSlotMode || '');
       /* v10.760: القاعدة بتحكم على **الدليل** مش على اسم الوضع. أي قيمة اتحطت من غير
