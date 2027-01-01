@@ -1,9 +1,9 @@
 {
- "version": "v10.836",
- "sha256": "37e2f8c0cf71a893cc039882e45b200bab661dae5fa1cb1f36e3952165352bd9",
- "size": 7538184,
- "builtAt": "2027-01-01T13:19:45Z",
- "build": "0853d56ecdd43388b28a8eb33ec955c0ada778df735399cf71299fb1abc4f1fd",
+ "version": "v10.837",
+ "sha256": "e48ba2c23e29812e74503552975b4373ad4ee724a8331df54681d497336fa2e6",
+ "size": 7538338,
+ "builtAt": "2027-01-01T13:23:25Z",
+ "build": "c72af895e56fac6fc7b029602db4fcc6e4eb947ce13b961cd7b4c8498abbc330",
  "count": 92,
  "catalogVersion": 31,
  "files": [
@@ -217,7 +217,7 @@
   },
   {
    "path": "PUBLISH-RULES.md",
-   "size": 1956
+   "size": 2307
   },
   {
    "path": "vendor/qr.min.js",
