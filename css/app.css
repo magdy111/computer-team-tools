@@ -4227,4 +4227,54 @@ html[dir="ltr"] #screen-send .actions{flex-direction:row-reverse}
 #screen-send .btn:disabled{cursor:not-allowed;opacity:.42;box-shadow:none}
 
 /* ===== v10.902 (تصميم-٢٩): أزرار شريط الكاميرا كانت ~٢٦px — الحد الأدنى للمس ٤٠px ===== */
-.camhead-btn{min-height:40px;display:inline-flex;align-items:center;justify-content:center}
+.camhead-btn,#btnAuto,#camToggle,#btnPick,#btnTorch,#btnLens{height:44px !important;min-height:44px !important;display:inline-flex;align-items:center;justify-content:center}
+
+/* ===== v10.903 (مطابقة قايمة الـ٢٧ — قياس ٧:٣٧ على ٩٠٢) ===== */
+/* #11: فجوة أزرار التوب بار كانت ٤px — المطلوب ≥٨px (العرض الصغير ليه override بـ!important) */
+header.topbar .topactions{gap:8px}
+/* #16: الإجراء الأساسي كان على الشمال في RTL — `.btn.primary{order:1}` كان بيقلبه.
+   في RTL: الأساسي order 0 = أول عنصر = أقصى اليمين. */
+#screen-send .actions .btn.primary{order:0}
+#screen-send .actions .btn.ghost{order:1}
+
+/* ===== v10.903 (بند ٧): 78px فراغ ميت بين آخر القايمة والتاب ===== */
+/* السبب: padding-bottom بتاع main = tabH+16 = 78px، والشاشة نفسها عندها مساحتها.
+   القايمة بتاخد الشاشة لآخرها؛ مساحة آخر صف محفوظة في padding الشاشة نفسه. */
+body:has(#screen-list:not([hidden])) main{padding-bottom:0}
+
+/* ===== v10.903 (بند ١٣): ليبلات الحقول هدفها < ٤٤px — الليبل بيفوكس الخانة فهو هدف لمس ===== */
+#fieldsCard .field > label,
+html.grid-form .card.fields .field > label,
+html.sections-form .sectioncard .field > label { min-height: 44px; display: flex; align-items: center; }
+
+/* ===== v10.903 (قرار مجدي ٧:٤٦ — بند ٢٧): منع زووم iOS من غير ما نقفل الزووم ===== */
+/* كل خانة بتتنقر خطها ≥١٦px (مش حقول المسح بس) عشان iOS مايزوّمش لوحده،
+   و`maximum-scale` اتشال فالزووم بإيد المستخدم شغال. حقول الملفات مش بتتنقر — مستثناة. */
+@media (max-width: 560px) {
+  input:not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea, select { font-size: 16px !important; }
+  /* v10.903b: قاعدة السطر ٣٤٦٢ بتفرض 11px !important على حقول IMEI/السيريال/الباركود
+     (specificity أعلى) — الحقول دي بالظبط اللي لازم تبقى ١٦px. */
+  #screen-scan .field input.mono,
+  #screen-scan .field input[dir="ltr"],
+  #screen-scan .field input,
+  .field input.mono,
+  .field input[dir="ltr"],
+  #fImei1, #fImei2, #fSerial, #fBarcode, #fCode, #fName, #fSR { font-size: 16px !important; letter-spacing: 0 !important; }
+}
+/* #11: على ٣٧٥ قاعدة (max-width:430px) بتفرض gap:2px !important — لازم نغلبها بنفس القوة */
+@media (max-width: 430px) {
+  header.topbar .topactions{gap: 8px !important}
+}
+
+/* ===== v10.903 (معاينة تقليص الهيدر): ?reduce=1 — مطفي افتراضيًا ===== */
+html.reduce-preview #recTitle,
+html.reduce-preview #unsyncedNote,
+html.reduce-preview #reviewFilter,
+html.reduce-preview #brandChips,
+html.reduce-preview .linkbanner{display:none !important}
+html.reduce-preview #statsBar{height:26px !important;min-height:0 !important;display:flex !important;
+  align-items:center;gap:6px;padding:0 2px !important;font-size:12px;font-weight:700;color:var(--text-2)}
+html.reduce-preview #statsBar > *{background:transparent !important;border:0 !important;box-shadow:none !important;
+  height:auto !important;min-height:0 !important;padding:0 !important;border-radius:0 !important;font-size:12px !important}
+html.reduce-preview #statsBar > *:not(:first-child){margin-inline-start:6px}

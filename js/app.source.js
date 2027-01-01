@@ -25,6 +25,10 @@
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
+  /* v10.903 (طلب ٧:٥٤ — سامبل تقليص الهيدر): وضع معاينة بـ`?reduce=1`، **مطفي افتراضيًا**.
+     بيخفي/يضغط عناصر أعلى شاشة السجل عشان القياس يكون من كود حقيقي مش حقن DOM. */
+  const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
+  try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
   const APP_VERSION = 'v10.902';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
@@ -4355,7 +4359,9 @@
         refreshFields();
       });
     }
-    const cols = sheetHeaders();
+    /* v10.903 (بند ١٧): أسماء الأعمدة في الواجهة عربي — والتصدير بيفضل إنجليزي
+       (قرار مجدي ٢٩/١٢: الشيت نفسه إنجليزي مهما كانت لغة الواجهة). */
+    const cols = (isArUI() && typeof sheetHeadersAr === 'function') ? sheetHeadersAr() : sheetHeaders();
     /* v10.262: دي أسماء أعمدة الشيت — ليبلز مش أزرار، عشان مايبانش إن ليها ضغط */
     /* v10.489 (تصميم-٢٨/١٠): نص وصفي بفواصل — مش شيبس ولا أزرار */
     $('#sheetCols').innerHTML = '<span class="colplain">' + cols.map((c) => esc(c)).join(' · ') + '</span>';
@@ -4475,6 +4481,7 @@
     } catch (e) { return false; }
   }
   function setTab(name) {
+    const __prevTab = state.tab;
     if (state.tab !== name) haptic('nav');
     state.tab = name;
     /* v10.534 (علامة ١٢): screen.open — screen · size · state */
@@ -4493,6 +4500,19 @@
        والإنلاين-إمبورتانت بيتغلب على `.screen[hidden]` وعلى `hidden` نفسها، فشاشة
        المسح تفضل مرسومة فوق كل الشاشات. هنا بنكتب العرض من نفس المكان اللي بيقرر
        التنقل، فمافيش طريق تاني يخالف القرار. */
+    /* v10.903 (بند ٢٦): حركة تنقّل بين الشاشات — `.dl-in-next/.dl-in-prev` كانوا معرّفين
+       في الـCSS ومستخدمين في السحب بس، مش في التنقل بالتاب. */
+    try {
+      const __i = TABS.indexOf(name), __p = TABS.indexOf(__prevTab);
+      if (__i >= 0 && __p >= 0 && __i !== __p) {
+        const __scr2 = document.getElementById('screen-' + name);
+        if (__scr2) {
+          const __cls = __i > __p ? 'dl-in-next' : 'dl-in-prev';
+          __scr2.classList.add(__cls);
+          setTimeout(() => { try { __scr2.classList.remove(__cls); } catch (e) {} }, 260);
+        }
+      }
+    } catch (e) {}
     try {
       const __scr = $('#screen-scan');
       if (__scr) __scr.style.setProperty('display', name === 'scan' ? 'flex' : 'none', 'important');
@@ -9445,6 +9465,10 @@
   }
 
   /* v10.333: تصدير الشيت إنجليزي دايمًا مهما كانت لغة الواجهة (طلب مجدي) */
+  function sheetHeadersAr() {
+    /* أسماء أعمدة الشيت بالعربي — للعرض في شاشة الإرسال بس. التصدير بياخد sheetHeaders(). */
+    return ['الموديل', 'المساحة/الرام', 'اللون', 'إيمي 1', 'إيمي 2', 'السيريال', 'الباركود', 'التاريخ', 'العضو', 'كود الموظف'];
+  }
   function sheetHeaders() {
     /* v10.472: عمودان للعضو اللي سجّل الجهاز بعد التاريخ (قرار مجدي) */
     /* v10.523: الشيت زي ما مجدي عرّفه بالظبط — ١٠ أعمدة. باركود ستيكر المحل مش هنا،
@@ -23588,7 +23612,7 @@
   function teamGateHtml() {
     return '<div class="card" id="teamGate"><div class="card-title">' + esc(T('gateTitle')) + '</div>' +
       '<div class="soon">' + esc(T('gateNote')) + '</div>' +
-      '<div class="mfield" style="margin-top:10px"><label>' + esc(T('joinEmpShort')) + '</label><input id="gateCode" type="text" autocomplete="off" dir="ltr" enterkeyhint="go" placeholder="EMP-0000"></div>' +
+      '<div class="mfield" style="margin-top:10px"><label>' + esc(T('joinEmpShort')) + '</label><input id="gateCode" type="text" autocomplete="off" dir="ltr" enterkeyhint="go" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="EMP-0000"></div>' +
       '<div class="soon" id="gateSafe">' + esc(T('gateDataSafe')) + '</div>' +
       localOnlyNote() +
       '<div class="admstat" id="gateStat" hidden></div>' +
@@ -24259,7 +24283,13 @@
       const g = $('#gateGo');
       if (g) g.addEventListener('click', gateEnter);
       const gi = $('#gateCode');
-      if (gi) gi.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); gateEnter(); } });
+      if (gi) {
+        gi.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); gateEnter(); } });
+        /* v10.903 (بند ٢١): «دخول» كان مفعّل والحقل فاضي — مقفول لحد ٤ حروف */
+        const syncGo = () => { try { if (g) g.disabled = String(gi.value || '').trim().length < 4; } catch (e) {} };
+        gi.addEventListener('input', syncGo);
+        syncGo();
+      }
       return;
     }
     box.innerHTML = teamSectionHtml();
