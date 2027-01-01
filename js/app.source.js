@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.962';
+  const APP_VERSION = 'v10.963';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -8648,6 +8648,11 @@
     } catch (e) { return ''; }
   }
   async function saveDeviceInner() {
+    /* v10.963: أثناء الحفظ، أي 403 مش هيفتح شيت الربط (شوف httpErr). */
+    state.inSave = true;
+    try { return await __saveDeviceInnerBody(); } finally { state.inSave = false; }
+  }
+  async function __saveDeviceInnerBody() {
     /* v10.523b: الحفظ كان بيقرا state.draft بس. أي انحراف بين الخانة الظاهرة والدرافت
        (قراية فاشلة رجّعت درافت قديم، أو درافت محفوظ من جهاز تاني) معناه حفظ IMEI جهاز على جهاز.
        القاعدة: اللي على الشاشة هو اللي بيتحفظ. */
@@ -19637,8 +19642,12 @@
     try {
       const __c = String(code || '').toLowerCase();
       if (res.status === 403 && (__c.indexOf('member_token') >= 0 || __c.indexOf('token_required') >= 0 || __c === 'unauthorized')) {
-        try { dlog('auth_required', { where: String(where || '').slice(0, 20), code: __c.slice(0, 30) }); } catch (e) {}
-        try { openDevicePinSheet(); } catch (e) {}
+        try { dlog('auth_required', { where: String(where || '').slice(0, 20), code: __c.slice(0, 30), inSave: !!state.inSave }); } catch (e) {}
+        /* v10.963 (بلاغ: حفظ على فورم ناقص بيفتح شيت ربط الجهاز): الحفظ مش مكان
+           إعادة الربط. لو الـ403 جه أثناء حفظ، الرسالة بتاعة الحفظ هي اللي تظهر،
+           والشيت مايفتحش — لأن المشكلة ناقص حقل مش جهاز مش مربوط. */
+        if (!state.inSave) { try { openDevicePinSheet(); } catch (e) {} }
+        else { try { dlog('auth_required_in_save_skip_sheet', {}); } catch (e) {} }
       }
     } catch (e) {}
     return err;
