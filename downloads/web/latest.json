@@ -1,1 +1,379 @@
-{"version": "v10.938", "sha256": "5c01645e1f5b05d7588af4ee907b044924a27ec9de34476024b98a8ad11b217a", "size": 7395741, "builtAt": "2027-01-01T21:31:28Z", "build": "d776a3e8effb42d920c4e1ab83cde3ec9d1adb0a765f4a50f21f384690a0c7a2", "count": 92, "catalogVersion": 31, "files": [{"path": "qa/ui-baseline.json", "size": 17892}, {"path": "qa/ui-allow.json", "size": 8405}, {"path": "qa/ui-baseline.mjs", "size": 9317}, {"path": "qa/read-table.mjs", "size": 6233}, {"path": "tac/samsung.json", "size": 88498}, {"path": "tac/tac.json", "size": 60167}, {"path": "tac/xiaomi.json", "size": 25185}, {"path": "tac/era-2020-plus.json", "size": 71110}, {"path": "tac/others.json", "size": 38157}, {"path": "tac/index.json", "size": 717}, {"path": "tac/transsion.json", "size": 59157}, {"path": "tac/apple.json", "size": 44603}, {"path": "sw.js", "size": 7553}, {"path": "README.md", "size": 6021}, {"path": ".nojekyll", "size": 0}, {"path": "catalog/COLOUR-SOURCES.md", "size": 7942}, {"path": "catalog/MARKETS.md", "size": 1351}, {"path": "catalog/phones.json", "size": 348243}, {"path": "catalog/version.json", "size": 94}, {"path": "version.json", "size": 10474}, {"path": "fonts/noto-sans-arabic-arabic.woff2", "size": 166152}, {"path": "fonts/plex-latin-600.woff2", "size": 20500}, {"path": "fonts/plex-latin-400.woff2", "size": 19164}, {"path": "fonts/plex-arabic-400.woff2", "size": 42848}, {"path": "fonts/noto-sans-arabic-latin.woff2", "size": 31368}, {"path": "fonts/roboto-mono-latin.woff2", "size": 32752}, {"path": "fonts/plex-arabic-600.woff2", "size": 45688}, {"path": "ml-config.json", "size": 273}, {"path": "SHIPPED.md", "size": 4289}, {"path": "selectors.json", "size": 2228}, {"path": "css/fonts.css", "size": 2880}, {"path": "css/app.css", "size": 333947}, {"path": "PERMANENT-ITEMS.md", "size": 54642}, {"path": "js/app.js.orig", "size": 1624984}, {"path": "js/photos.js", "size": 16537}, {"path": "js/i18n.js", "size": 162736}, {"path": "js/brands.js", "size": 5172}, {"path": "js/i18n.js.orig", "size": 144091}, {"path": "js/bcworker.js", "size": 1547}, {"path": "js/app.js.bak-before-crop-restructure", "size": 1331165}, {"path": "js/scan.js", "size": 53405}, {"path": "js/label.js", "size": 8604}, {"path": "js/xlsx.js", "size": 10042}, {"path": "js/app.js", "size": 1075724}, {"path": "js/ocr.js", "size": 76308}, {"path": "js/app.source.js", "size": 1892405}, {"path": "js/db.js", "size": 5411}, {"path": "js/logstore.js", "size": 11170}, {"path": "app-version.json", "size": 332}, {"path": "BATCH-NEXT.md", "size": 27248}, {"path": "assets/patch.json", "size": 3703}, {"path": "manifest.webmanifest", "size": 955}, {"path": "PUBLISH-RULES.md", "size": 2307}, {"path": "vendor/qr.min.js", "size": 757}, {"path": "vendor/bwip-qr.min.js", "size": 1112458}, {"path": "vendor/tesseract/core.js", "size": 3938657}, {"path": "vendor/tesseract/tesseract.min.js", "size": 66695}, {"path": "vendor/tesseract/eng.traineddata", "size": 4113088}, {"path": "vendor/tesseract/worker.min.js", "size": 123724}, {"path": "vendor/heic/libheif.js", "size": 91309}, {"path": "vendor/heic/LICENSE-LGPL-3.0.txt", "size": 44366}, {"path": "vendor/heic/libheif.wasm", "size": 1456884}, {"path": "vendor/zxingwasm/reader.js", "size": 44273}, {"path": "vendor/zxingwasm/zxing_reader.wasm", "size": 958792}, {"path": "vendor/zxing.min.js", "size": 336008}, {"path": "index.html", "size": 48749}, {"path": ".github/workflows/pages.yml", "size": 645}, {"path": "brands/samsung.json", "size": 628}, {"path": "brands/huawei.json", "size": 570}, {"path": "brands/infinix.json", "size": 534}, {"path": "brands/honor.json", "size": 509}, {"path": "brands/oneplus.json", "size": 530}, {"path": "brands/realme.json", "size": 524}, {"path": "brands/itel.json", "size": 588}, {"path": "brands/sony.json", "size": 497}, {"path": "brands/xiaomi.json", "size": 642}, {"path": "brands/tecno.json", "size": 610}, {"path": "brands/motorola.json", "size": 545}, {"path": "brands/google.json", "size": 543}, {"path": "brands/lg.json", "size": 491}, {"path": "brands/nokia.json", "size": 474}, {"path": "brands/vivo.json", "size": 530}, {"path": "brands/index.json", "size": 296}, {"path": "brands/apple.json", "size": 579}, {"path": "brands/oppo.json", "size": 550}, {"path": "icons/icon-192.png", "size": 31436}, {"path": "icons/apple-touch-icon.png", "size": 9817}, {"path": "icons/icon-512.png", "size": 176311}, {"path": "icons/favicon-32.png", "size": 1762}, {"path": "icons/icon-maskable-512.png", "size": 33823}, {"path": ".gitignore", "size": 38}, {"path": "selftest.json", "size": 12006}]}
+{
+ "version": "v10.939",
+ "sha256": "0baf42ed60a44c934f991dff54f06e500b5d3c34cfe6a81b01514c99b0d874ea",
+ "size": 7575458,
+ "builtAt": "2027-01-01T21:34:01Z",
+ "build": "36e9eed08c4bd1fb25306213fce08006469f5d2d53beb6fcb1409dc63eea246e",
+ "count": 92,
+ "catalogVersion": 31,
+ "files": [
+  {
+   "path": "qa/ui-baseline.json",
+   "size": 17892
+  },
+  {
+   "path": "qa/ui-allow.json",
+   "size": 8405
+  },
+  {
+   "path": "qa/ui-baseline.mjs",
+   "size": 9317
+  },
+  {
+   "path": "qa/read-table.mjs",
+   "size": 6233
+  },
+  {
+   "path": "tac/samsung.json",
+   "size": 88498
+  },
+  {
+   "path": "tac/tac.json",
+   "size": 60167
+  },
+  {
+   "path": "tac/xiaomi.json",
+   "size": 25185
+  },
+  {
+   "path": "tac/era-2020-plus.json",
+   "size": 71110
+  },
+  {
+   "path": "tac/others.json",
+   "size": 38157
+  },
+  {
+   "path": "tac/index.json",
+   "size": 717
+  },
+  {
+   "path": "tac/transsion.json",
+   "size": 59157
+  },
+  {
+   "path": "tac/apple.json",
+   "size": 44603
+  },
+  {
+   "path": "sw.js",
+   "size": 7553
+  },
+  {
+   "path": "README.md",
+   "size": 6021
+  },
+  {
+   "path": ".nojekyll",
+   "size": 0
+  },
+  {
+   "path": "catalog/COLOUR-SOURCES.md",
+   "size": 7942
+  },
+  {
+   "path": "catalog/MARKETS.md",
+   "size": 1351
+  },
+  {
+   "path": "catalog/phones.json",
+   "size": 348243
+  },
+  {
+   "path": "catalog/version.json",
+   "size": 94
+  },
+  {
+   "path": "version.json",
+   "size": 10474
+  },
+  {
+   "path": "fonts/noto-sans-arabic-arabic.woff2",
+   "size": 166152
+  },
+  {
+   "path": "fonts/plex-latin-600.woff2",
+   "size": 20500
+  },
+  {
+   "path": "fonts/plex-latin-400.woff2",
+   "size": 19164
+  },
+  {
+   "path": "fonts/plex-arabic-400.woff2",
+   "size": 42848
+  },
+  {
+   "path": "fonts/noto-sans-arabic-latin.woff2",
+   "size": 31368
+  },
+  {
+   "path": "fonts/roboto-mono-latin.woff2",
+   "size": 32752
+  },
+  {
+   "path": "fonts/plex-arabic-600.woff2",
+   "size": 45688
+  },
+  {
+   "path": "ml-config.json",
+   "size": 273
+  },
+  {
+   "path": "SHIPPED.md",
+   "size": 4289
+  },
+  {
+   "path": "selectors.json",
+   "size": 2228
+  },
+  {
+   "path": "css/fonts.css",
+   "size": 2880
+  },
+  {
+   "path": "css/app.css",
+   "size": 334766
+  },
+  {
+   "path": "PERMANENT-ITEMS.md",
+   "size": 54642
+  },
+  {
+   "path": "js/app.js.orig",
+   "size": 1624984
+  },
+  {
+   "path": "js/photos.js",
+   "size": 16537
+  },
+  {
+   "path": "js/i18n.js",
+   "size": 162736
+  },
+  {
+   "path": "js/brands.js",
+   "size": 5172
+  },
+  {
+   "path": "js/i18n.js.orig",
+   "size": 144091
+  },
+  {
+   "path": "js/bcworker.js",
+   "size": 1547
+  },
+  {
+   "path": "js/app.js.bak-before-crop-restructure",
+   "size": 1331165
+  },
+  {
+   "path": "js/scan.js",
+   "size": 53405
+  },
+  {
+   "path": "js/label.js",
+   "size": 8604
+  },
+  {
+   "path": "js/xlsx.js",
+   "size": 10042
+  },
+  {
+   "path": "js/app.js",
+   "size": 1076401
+  },
+  {
+   "path": "js/ocr.js",
+   "size": 76308
+  },
+  {
+   "path": "js/app.source.js",
+   "size": 1894785
+  },
+  {
+   "path": "js/db.js",
+   "size": 5411
+  },
+  {
+   "path": "js/logstore.js",
+   "size": 11170
+  },
+  {
+   "path": "app-version.json",
+   "size": 332
+  },
+  {
+   "path": "BATCH-NEXT.md",
+   "size": 27248
+  },
+  {
+   "path": "assets/patch.json",
+   "size": 3703
+  },
+  {
+   "path": "manifest.webmanifest",
+   "size": 955
+  },
+  {
+   "path": "PUBLISH-RULES.md",
+   "size": 2307
+  },
+  {
+   "path": "vendor/qr.min.js",
+   "size": 757
+  },
+  {
+   "path": "vendor/bwip-qr.min.js",
+   "size": 1112458
+  },
+  {
+   "path": "vendor/tesseract/core.js",
+   "size": 3938657
+  },
+  {
+   "path": "vendor/tesseract/tesseract.min.js",
+   "size": 66695
+  },
+  {
+   "path": "vendor/tesseract/eng.traineddata",
+   "size": 4113088
+  },
+  {
+   "path": "vendor/tesseract/worker.min.js",
+   "size": 123724
+  },
+  {
+   "path": "vendor/heic/libheif.js",
+   "size": 91309
+  },
+  {
+   "path": "vendor/heic/LICENSE-LGPL-3.0.txt",
+   "size": 44366
+  },
+  {
+   "path": "vendor/heic/libheif.wasm",
+   "size": 1456884
+  },
+  {
+   "path": "vendor/zxingwasm/reader.js",
+   "size": 44273
+  },
+  {
+   "path": "vendor/zxingwasm/zxing_reader.wasm",
+   "size": 958792
+  },
+  {
+   "path": "vendor/zxing.min.js",
+   "size": 336008
+  },
+  {
+   "path": "index.html",
+   "size": 48749
+  },
+  {
+   "path": ".github/workflows/pages.yml",
+   "size": 645
+  },
+  {
+   "path": "brands/samsung.json",
+   "size": 628
+  },
+  {
+   "path": "brands/huawei.json",
+   "size": 570
+  },
+  {
+   "path": "brands/infinix.json",
+   "size": 534
+  },
+  {
+   "path": "brands/honor.json",
+   "size": 509
+  },
+  {
+   "path": "brands/oneplus.json",
+   "size": 530
+  },
+  {
+   "path": "brands/realme.json",
+   "size": 524
+  },
+  {
+   "path": "brands/itel.json",
+   "size": 588
+  },
+  {
+   "path": "brands/sony.json",
+   "size": 497
+  },
+  {
+   "path": "brands/xiaomi.json",
+   "size": 642
+  },
+  {
+   "path": "brands/tecno.json",
+   "size": 610
+  },
+  {
+   "path": "brands/motorola.json",
+   "size": 545
+  },
+  {
+   "path": "brands/google.json",
+   "size": 543
+  },
+  {
+   "path": "brands/lg.json",
+   "size": 491
+  },
+  {
+   "path": "brands/nokia.json",
+   "size": 474
+  },
+  {
+   "path": "brands/vivo.json",
+   "size": 530
+  },
+  {
+   "path": "brands/index.json",
+   "size": 296
+  },
+  {
+   "path": "brands/apple.json",
+   "size": 579
+  },
+  {
+   "path": "brands/oppo.json",
+   "size": 550
+  },
+  {
+   "path": "icons/icon-192.png",
+   "size": 31436
+  },
+  {
+   "path": "icons/apple-touch-icon.png",
+   "size": 9817
+  },
+  {
+   "path": "icons/icon-512.png",
+   "size": 176311
+  },
+  {
+   "path": "icons/favicon-32.png",
+   "size": 1762
+  },
+  {
+   "path": "icons/icon-maskable-512.png",
+   "size": 33823
+  },
+  {
+   "path": ".gitignore",
+   "size": 38
+  },
+  {
+   "path": "selftest.json",
+   "size": 12006
+  }
+ ]
+}
