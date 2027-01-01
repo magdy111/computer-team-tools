@@ -4476,10 +4476,7 @@ body:has(#screen-scan[hidden]) #progBadge{display:none !important}
    من ارتفاع الجسم بالكامل: ١٧٥px بدل ٢٤٩. */
 #screen-list{padding-bottom:0 !important}
 /* (٢) هيدر اليوم ٥٤px لسطر واحد. سطر واحد مضغوط. */
-#listBody .dayhead{min-height:0 !important;padding:4px 2px !important;margin:0 !important;
-  font-size:11px !important;line-height:1.3 !important;align-items:center !important}
-#listBody .dayhead .d1{font-size:11.5px !important;font-weight:700 !important}
-#listBody .dayhead .cnt{font-size:10.5px !important}
+
 
 /* ===== v10.938 — شاشة المسح على ٤٤١ + شارة العدّاد ===== */
 /* (١) #screen-scan على ٤٤١: 140..793 والتاب 723 ⇒ ٧٠px من الفورم تحت الشريط
@@ -4498,16 +4495,9 @@ body[data-screen="scan"] #progBadge,
 /* قياس ٣٧٥: الجسم ١٨٧px والصف ٨٩ ⇒ صفين = ١٧٨. اللي بياكل الـ٦٨: شريط النطاق ٤٤
    + هيدر اليوم ٢٤. هنا بناخد أقصى ما ينفع من غير ما نشيل معلومة:
    اليوم سطر واحد ١٨px، والنطاق ٣٦px، والهوامش صفر. */
-#listBody .dayhead{min-height:0 !important;height:18px !important;padding:0 2px !important;margin:0 !important;
-  font-size:10.5px !important;line-height:18px !important;display:flex !important;align-items:center !important;gap:6px}
-#listBody .dayhead .d1{font-size:11px !important;font-weight:700 !important}
-#listBody .dayhead .cnt{font-size:10px !important;opacity:.85}
-#listBody .daygroup{margin:0 !important}
+
 #recScopeBar{max-height:36px !important;min-height:36px !important;margin:0 0 2px !important;padding:0 !important}
 #recScopeBar > button{min-height:32px !important;padding:0 10px !important;font-size:11px !important}
 /* صف القايمة: ٨٩ ⇒ ٨١ (٤px padding من فوق وتحت) — الصف يفضل مقروء ومش كارت */
-#listBody .dev{padding-top:7px !important;padding-bottom:7px !important}
-/* v10.944: ٧px كانت ناقصة لصفين على ٣٧٥ — هيدر اليوم ١٨⇒١٢ والمسافة بين الصفوف ٦⇒٢.
-   الصفوف نفسها ٨٥ زي ما هي. */
-#listBody .dayhead{height:12px !important;min-height:0 !important;line-height:12px !important;font-size:10px !important}
-#listBody .dev{margin-bottom:2px !important}
+
+

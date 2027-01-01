@@ -9666,7 +9666,9 @@
       btn.type = 'button';
       btn.id = 'reviewFilter';
       btn.className = 'chip';
-      host.parentNode.insertBefore(btn, host);
+      /* v10.948: زرار «مراجعة» بقى جوّه سطر الشيبس مش سطر لوحده — كان بياكل ٤٤px
+         من الهيدر، وهي المساحة اللي كانت ناقصة لصفين على ٣٧٥. نفس المعلومات، سطر أقل. */
+      host.insertBefore(btn, host.firstChild);
       btn.addEventListener('click', () => {
         state.reviewFilter = !state.reviewFilter;
         haptic('tap');
