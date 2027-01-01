@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.971';
+  const APP_VERSION = 'v10.972';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -6647,10 +6647,19 @@
     let _serialBad = false;
     try {
       const __typedSerial = !!(state.typed && state.typed.serial);
+      /* v10.973 (بلاغ مسار التعديل): السيريال 87268/Z6VK00053 فيه شرطة مائلة وده سيريال
+         حقيقي مطبوع على العلبة — كان بيترفض فالحفظ يقف. الشرطة المائلة جزء من السيريال،
+         مش حاجة تتشال. المسافات والشرطات بس هي اللي بتتحسب فراغ. */
       const __sv = String(d.serial || '').replace(/[\s\-]/g, '').toUpperCase();
-      _serialBad = __typedSerial && !!__sv && !/^[A-Z0-9]{11,16}$/.test(__sv);
+      _serialBad = __typedSerial && !!__sv && !/^[A-Z0-9\/]{11,16}$/.test(__sv);
     } catch (e) {}
     $('#btnSave').disabled = !anyInput || _imei1Missing || _imeiBad1 || _imeiBad2 || _serialBad || !!state.dupBlock || !!state.imeiSlotUnconfirmed;
+    /* v10.973: سبب الرفض بيتكتب تحت الحقل اللي بيرفض. السيريال الغلط كان بيعرض رسالة
+       IMEI 1 — الرفض لازم يسمّي الحقل الحقيقي. */
+    try {
+      const __hs = $('#hSerial');
+      if (__hs) { const __m = _serialBad ? 'السيريال مش صالح — ١١ إلى ١٦ حرف/رقم' : ''; __hs.hidden = !__m; __hs.textContent = __m; }
+    } catch (e) {}
     try {
       const __dis = !!$('#btnSave').disabled;
       const __why = !anyInput ? 'no_input' : (_imei1Missing ? 'imei1_missing' : (_imeiBad1 ? 'imei1_bad' : (_imeiBad2 ? 'imei2_bad' : (_serialBad ? 'serial_bad' : (state.dupBlock ? 'dup' : (state.imeiSlotUnconfirmed ? 'slot_unconfirmed' : ''))))));
@@ -9022,6 +9031,7 @@
       } catch (e) {}
       try { mlCaptureSample(rec); } catch (e) {}
       /* v10.667: القصّة تتولد وقت الحفظ — بعد ما السجل اتخزن، ومن غير ما الحفظ يستنى الرفع */
+      try { state.typed = {}; } catch (e) {}   /* v10.973: علامة «اتكتب بالإيد» بتاعة السجل مش الجلسة */
       try { photoQueueFor(rec); } catch (e) {}
       try { serialPhotoQueueFor(rec); } catch (e) {}
       try { photoSpaceRefresh().then((u) => photoPrune(u)).then(() => photoSpaceRefresh()); } catch (e) {}

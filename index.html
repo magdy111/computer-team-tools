@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="34d27e4593449c940242cbdb5d252aeed7f1c4589907c6aef591b9f7c85e04fd" lang="ar" dir="rtl">
+<html data-build="73eb3832a3cd76dc0005c542d2f0b46d6ff3150666aafe20ba748dde8c0feaff" lang="ar" dir="rtl">
 <head>
 <script>/* v10.638 (أمر مجدي ١٢:٠٩): فلاش اللغة. القيمة المخزّنة بتتحط على <html> قبل أي CSS
    أو رسم، فأول paint بيطلع باللغة الصح — مفيش تحوّل بعد الرسم. */
@@ -25,8 +25,8 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
-<link rel="stylesheet" href="css/fonts.css?v=34d27e45">
-<link rel="stylesheet" href="css/app.css?v=34d27e45">
+<link rel="stylesheet" href="css/fonts.css?v=73eb3832">
+<link rel="stylesheet" href="css/app.css?v=73eb3832">
 </head>
 <body>
 
@@ -141,6 +141,9 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
         <input id="fSerial" class="mono" dir="ltr" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف" readonly>
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
       </div>
+      <!-- v10.973: سبب الرفض بيتقال تحت الحقل اللي بيرفض — كان الرفض بيقول «محتاج IMEI 1»
+           والسيريال هو اللي واقف. -->
+      <div class="fhint" id="hSerial" hidden></div>
       <!-- v10.561 (أوردر مجدي ٧:٣٩): الباركود وكود الموديل بعد السيريال مباشرة،
            و«تفاصيل» اتشال خالص — مفيش حقل إلزامي مخفي جوه قسم مطوي. -->
       <div class="field" data-f="barcode">
@@ -683,16 +686,16 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script defer src="js/i18n.js?v=34d27e45"></script>
-<script defer src="js/db.js?v=34d27e45"></script>
-<script defer src="js/label.js?v=34d27e45"></script>
-<script defer src="js/xlsx.js?v=34d27e45"></script>
-<script defer src="js/scan.js?v=34d27e45"></script>
-<script defer src="js/brands.js?v=34d27e45"></script>
-<script defer src="js/ocr.js?v=34d27e45"></script>
-<script defer src="js/logstore.js?v=34d27e45"></script>
-<script defer src="js/photos.js?v=34d27e45"></script>
-<script defer src="js/app.js?v=34d27e45"></script>
+<script defer src="js/i18n.js?v=73eb3832"></script>
+<script defer src="js/db.js?v=73eb3832"></script>
+<script defer src="js/label.js?v=73eb3832"></script>
+<script defer src="js/xlsx.js?v=73eb3832"></script>
+<script defer src="js/scan.js?v=73eb3832"></script>
+<script defer src="js/brands.js?v=73eb3832"></script>
+<script defer src="js/ocr.js?v=73eb3832"></script>
+<script defer src="js/logstore.js?v=73eb3832"></script>
+<script defer src="js/photos.js?v=73eb3832"></script>
+<script defer src="js/app.js?v=73eb3832"></script>
 <div class="photoview" id="photoView" hidden>
   <div class="pvhead"><span id="pvState"></span><button type="button" id="pvClose" aria-label="إغلاق">×</button></div>
   <img id="pvImg" alt="" hidden>
