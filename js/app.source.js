@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.963';
+  const APP_VERSION = 'v10.964';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -259,6 +259,27 @@
       state.unsure = deriveUnsure(d);
       try { colourResolveByCode(); } catch (e) {}
       try { refreshFields(); } catch (e) { try { dlog('read_final_err', { m: String((e && e.message) || e), f: 'refresh' }); } catch (e2) {} }
+      /* v10.951 (أمر المالك — توحيد الإنهاء): كل قراية بتخلص من هنا، مهما كان طريقها،
+         وبتسجل المدة والطريق وعدد الحقول وسبب **قرره العميل** — مش سبب بيستنتجه السيرفر.
+         `whole_done` كان بيطلع من طريق واحد بس، فنجاحات كتير كانت بتوصل السيرفر بلا مدة. */
+      try {
+        const __keys = ['imei1', 'imei2', 'serial', 'code', 'name', 'storage', 'ram', 'colour', 'barcode'];
+        const __filled = __keys.filter((k) => String(d[k] || '').trim()).length;
+        const __hasImei = !!String(d.imei1 || '').replace(/\D/g, '').trim();
+        /* v10.952: مش كفاية نقول «وقفت بدري» — لازم نقول وقفت بعد أنهي حقل، عشان الصف نفسه
+           يقول الحكاية بدل ما اللي بيقرا يعيد بناءها من الحقول الفاضية. */
+        /* ترتيب القراية نفسه — الباركود مش منها (بيتقري في مسار تاني) فمش بيوصف وقفة القراية */
+        const __order = ['imei1', 'imei2', 'serial', 'code', 'name', 'storage', 'ram', 'colour'];
+        let __last = '';
+        for (const k of __order) if (String(d[k] || '').trim()) __last = k;
+        const __core = ['imei1', 'imei2', 'serial', 'code', 'name', 'storage'];
+        const __complete = __core.every((k) => String(d[k] || '').trim());
+        const __reason = __filled === 0 ? 'no_fields' : (!__hasImei ? 'missing_imei1' : (__complete ? 'ok' : 'stopped_early'));
+        state.__readN = (Number(state.__readN) || 0) + 1;
+        dlog('read_done', { route: String(path || ''), ms: state.__readT0 ? (Date.now() - state.__readT0) : null,
+          fields: __filled, filled: __filled, reason: __reason, stopped_after: (__reason === 'stopped_early' ? __last : ''),
+          n: state.__readN, err: String(state.__readError || ''), unsure: Object.keys(state.unsure || {}).join(',') });
+      } catch (e) {}
       try {
         dlog('read_final', { path: String(path || ''), error: String(state.__readError || ''), n_missing: miss.length, missing: miss.join(','),
           unsure: Object.keys(state.unsure).join(','), n_unsure: Object.keys(state.unsure).length,
@@ -14819,6 +14840,7 @@
   }
 
   async function analyzeStill(still, onStep, onFields) {
+    try { state.__readT0 = Date.now(); state.__readN = 0; } catch (e) {}
     /* v10.548 (لوج المختبر ٢٩/١٢): قرايتين رجعوا كل الحقول فاضية بـms:0 وstages:{} —
        الشكل ده معناه إن القراية ماشتغلتش أصلًا (محرك مش جاهز) مش إنها فشلت.
        السطر ده بيقول حالة المحرك في لحظة البدء عشان السبب يتقال بالقياس. */
@@ -16344,7 +16366,7 @@
     const _prevFields = {};
     try { Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); _prevFields[k] = el ? el.value : ''; }); } catch (e) {}
     showCropFail(false);
-    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; state.imeiLabeled = { i1: '', i2: '' }; state.imeiSlotFinal = null; state.imeiSlotMode = ''; state.__slpLogged = 0; state.__slpN = 0; } catch (e) {}
+    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; state.imeiLabeled = { i1: '', i2: '' }; state.imeiSlotFinal = null; state.imeiSlotMode = ''; state.__slpLogged = 0; state.__slpN = 0; state.__readT0 = 0; state.__readN = 0; } catch (e) {}
       try { serialPassOff = false; } catch (e) {}   /* v10.682: قراية منطقة جديدة = علم السيريال مفتوح */
       try { state.__readSnap = null; } catch (e) {}   /* v10.702: ممنوع وراثة حقول من قراية قديمة */
     setCropBusy(true);
@@ -17664,6 +17686,9 @@
     try {
       dlog('read.fail', { reason: String(reason || ''), stage: (c.stage || readStageOf(reason) || null), ms: (c.ms === undefined ? null : c.ms), mime: (c.mime || null) });
     } catch (e) {}
+    /* v10.952 (أمر المالك): الفشل والانتهاء بالمهلة لازم يمروا من نفس نقطة الإنهاء —
+       القراية اللي بتعلّق هي أكتر قراية محتاجة صف. قبل كده الطريق ده كان بيخرج بلا read_done. */
+    try { finalizeRead('fail:' + String(reason || 'unknown')); } catch (e) {}
     const payload = {
       reason: reason,
       stage: c.stage || readStageOf(reason),
@@ -17713,7 +17738,7 @@
     resetReadState();
     const before = JSON.stringify(state.draft);
     showCropFail(false);
-    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; state.imeiLabeled = { i1: '', i2: '' }; state.imeiSlotFinal = null; state.imeiSlotMode = ''; state.__slpLogged = 0; state.__slpN = 0; } catch (e) {}
+    try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; state.imeiLabeled = { i1: '', i2: '' }; state.imeiSlotFinal = null; state.imeiSlotMode = ''; state.__slpLogged = 0; state.__slpN = 0; state.__readT0 = 0; state.__readN = 0; } catch (e) {}
     setCropBusy(true);
     const __t0 = Date.now();
     /* v10.876 (أمر ٥:٥١): نبضة كل ٥ ثواني من جوّه التطبيق — نعرف بيها هل القراية ماشية ولا واقفة،
