@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.958';
+  const APP_VERSION = 'v10.959';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -4428,26 +4428,16 @@
         const h2 = String(hx).replace('#', '');
         const r2 = parseInt(h2.slice(0, 2), 16), g2 = parseInt(h2.slice(2, 4), 16), b2 = parseInt(h2.slice(4, 6), 16);
         st += ';box-shadow:0 0 0 2px rgba(' + r2 + ',' + g2 + ',' + b2 + ',.55) inset,0 0 0 1px rgba(' + r2 + ',' + g2 + ',' + b2 + ',.9)';
+        /* v10.959: النص على تعبئة لون الزرار — فاتح على الغامق، غامق على الفاتح */
+        const __lum = (0.2126 * r2 + 0.7152 * g2 + 0.0722 * b2) / 255;
+        st += ';color:' + (__lum > 0.55 ? '#0A0E12' : '#FFFFFF');
       }
       /* v10.649 (بلاغ ٤:٢٤): اللون المحفوظ عربي ('أسود') والقايمة إنجليزي ('Black')،
          فالمقارنة الحرفية كانت بتفشل ومفيش شيبس بيبان عليه إنه المختار — المستخدم يدوس
          على نفس اللون وميحصلش حاجة. المقارنة بقت قانونية. */
-      /* v10.957 (قرار مجدي): شريحة اللون بتشيل عيّنة اللون + الاسم العربي في واجهة عربي.
-         اللي بيدوّر على لون مايقراش كلمة إنجليزي. */
-      const __lbl = (function () { try { return (I18N.lang === 'en') ? c : (colourAr(c) || c); } catch (e) { return c; } })();
-      /* v10.958: حدود العيّنة بتتبع لونها — الداكن بياخد خط فاتح، والفاتح بياخد خط غامق.
-         قبل كده الخط كان فاتح دايمًا، فالعيّنة السودة كانت بتقرا كحلقة فاتحة. */
-      let __cls = 'csw';
-      try {
-        const hh = String(hx || '').replace('#', '');
-        if (hh.length === 6) {
-          const R = parseInt(hh.slice(0, 2), 16), G = parseInt(hh.slice(2, 4), 16), B = parseInt(hh.slice(4, 6), 16);
-          const lum = (0.2126 * R + 0.7152 * G + 0.0722 * B) / 255;
-          __cls += lum < 0.45 ? ' csw-dk' : ' csw-lt';
-        }
-      } catch (e) {}
-      const __sw = '<i class="' + __cls + '"' + (hx ? ' style="background:' + hx + '"' : '') + ' aria-hidden="true"></i>';
-      return '<button type="button" class="' + (__on ? 'on' : '') + (hx ? ' cbtn' : '') + '"' + (st ? ' style="' + st + '"' : '') + ' data-col="' + esc(c) + '">' + __sw + '<span>' + esc(__lbl) + '</span></button>';
+      /* v10.959 (قرار مجدي): مفيش نقطة لون جنب الاسم — الزرار **المختار** هو اللي
+         بياخد لونه، والباقي محايد زي كل زرار في التطبيق. الليبل زي ما كان. */
+      return '<button type="button" class="' + (__on ? 'on' : '') + (hx ? ' cbtn' : '') + '"' + (st ? ' style="' + st + '"' : '') + ' data-col="' + esc(c) + '">' + esc(c) + '</button>';
     }).join('');
     el.hidden = !list.length;
     const note = $('#colourNote');
