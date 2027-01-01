@@ -26,7 +26,7 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const T = (k, v) => window.I18N.t(k, v);
 
-  const APP_VERSION = 'v10.893';
+  const APP_VERSION = 'v10.895';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -168,6 +168,15 @@
         else if (apple && sr.length !== 10) put('serial', 'serial_len');
       }
     } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'serial' }); } catch (e2) {} }
+    /* v10.895 (قرار ٦:٥٣): كود مقروء = بادئة كود في الكتالوج والزيادة نسخة معروفة (/DS …)
+       ⇒ علامة «راجع النسخة»، مش ✓ خضراء. القياس: SM-A175F والصح SM-A175F/DS. */
+    try {
+      const cN = String((d || {}).code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (cN && !out.code && typeof codeIndex !== 'undefined' && codeIndex && codeIndex.__n) {
+        const __sfx = ['DS', 'DSB', 'N', 'E', 'B', 'U', 'D', 'S'].filter((x) => codeIndex[cN + x]);
+        if (__sfx.length) { out.code = true; try { UNSURE_WHY.code = 'code_variant_missing'; } catch (e) {} }
+      }
+    } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'codevariant' }); } catch (e2) {} }
     try { if (v('code') && !codeKnown(v('code'))) put('code', 'code_unknown'); } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'code' }); } catch (e2) {} }
     try { if (v('barcode') && !eanOk(v('barcode'))) put('barcode', 'barcode_bad'); } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'barcode' }); } catch (e2) {} }
     /* v10.878: الحقول المطلوبة الفاضية علامة كمان — القايمة تبقى كاملة ومشتقة من القيمة */
@@ -3942,10 +3951,11 @@
     const html = rows.map(r => {
       const val = r.val || '';
       let cls = val ? 'ok' : 'empty';
-      const unsure = pv ? !!liveUnsafe[r.k] : ((state.unsure && state.unsure[r.k]) || (r.k === 'name' && conf.level === 'conflict'));
+      /* v10.894 (قرار ٦:٥٣): الشرائح بتقرا نفس الاشتقاق بتاع الحقول — مصدر واحد للحقيقة.
+         اتشال: علامة «الحرف الملتبس» وعلامة «المسار الضعيف» (liveUnsafe) — الاتنين مش عن القيمة. */
+      const __duC = (function () { try { return deriveUnsure(d); } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'chip' }); } catch (e2) {} return state.unsure || {}; } })();
+      const unsure = !!__duC[r.k] || (r.k === 'name' && conf.level === 'conflict');
       if (val && unsure) cls = 'unsure';
-      if (val && (r.k === 'imei1' || r.k === 'imei2') && !luhn(d[r.k])) cls = 'unsure';
-      if (val && r.k === 'serial' && (serialAmbiguous(d.serial || val) || (state.unsure && state.unsure.serial))) { cls = 'unsure'; if (serialAmbiguous(d.serial || val) && !UNSURE_WHY.serial) markUnsure('serial', 'serial_ambiguous'); }
       /* v10.719o (قرار مجدي ٩:٠٠): شيلنا علامة الاستفهام — «مش متأكد» لوحدها كافية، والعلامة كانت مش ثابتة في مكانها. */
       const mark = cls === 'ok' ? '<i class="mk">✓</i>' : '';
       if (r.pvo) cls += ' pvo';   /* قيمة من القراءة الحية والحقل لسه فاضي — معلّمة */

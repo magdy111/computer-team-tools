@@ -1,10 +1,10 @@
 {
-  "version": "v10.893",
-  "cache": "imei-log-e4178306",
+  "version": "v10.895",
+  "cache": "imei-log-b1d31216",
   "min": "v10.483",
-  "build": "e4178306d5b427faae92b06f7c0c5f61580498d5b9aae300095536391cc53477",
-  "builtAt": "2027-01-01T16:34:50Z",
-  "contentStamp": "e4178306",
-  "bundleSha": "e4178306d5b427faae92b06f7c0c5f61580498d5b9aae300095536391cc53477",
+  "build": "b1d3121661d4015e5647e16e64e2913296ae47bf1ea86bbe92c73b202b6df137",
+  "builtAt": "2027-01-01T16:57:05Z",
+  "contentStamp": "b1d31216",
+  "bundleSha": "b1d3121661d4015e5647e16e64e2913296ae47bf1ea86bbe92c73b202b6df137",
   "buildKind": "sha256"
 }
