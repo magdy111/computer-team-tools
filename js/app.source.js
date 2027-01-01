@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.930';
+  const APP_VERSION = 'v10.931';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9830,12 +9830,16 @@
   /* ---------------- send ---------------- */
   function rangeRows() {
     /* v10.201: شريحة «آخر ٥» — آخر ٥ سجلات مهما كان التاريخ */
+    /* v10.931 (تناقض الشاشتين): الشيت والمعاينة كانوا بيعدّوا **كل** السجلات على
+       الجهاز، بينما القايمة والعدّادات بيفلتروا النطاق. النتيجة: «٣ أجهزة في الفترة»
+       وفوقها صفر صفوف، وتصدير بيسحب سجلات مش بتاعة اللي فاتح الشاشة. المصدر بقى
+       واحد: scopedDevices() زي القايمة. */
     if (state.range.last5) {
-      return state.devices.slice().sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0, 5);
+      return scopedDevices().slice().sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1)).slice(0, 5);
     }
     const from = state.range.from ? new Date(state.range.from + 'T00:00:00') : null;
     const to = state.range.to ? new Date(state.range.to + 'T23:59:59') : null;
-    return state.devices.filter(d => {
+    return scopedDevices().filter(d => {
       if (d && d.deleted) return false;   /* v10.523: المحذوف مش في الشيت ولا في المعاينة */
       const t = new Date(d.createdAt);
       if (from && t < from) return false;
@@ -9954,6 +9958,14 @@
   }
 
   function renderSend() {
+    /* v10.931: ليبل التاريخ المخفي على الموبايل بياخد aria-label — الحقل يفضل معروف
+       لقارئ الشاشة حتى وهو من غير ليبل ظاهر. */
+    try {
+      [['#lFrom', '#dFrom'], ['#lTo', '#dTo']].forEach(([ls, ds]) => {
+        const l = $(ls), d = $(ds);
+        if (l && d && !d.getAttribute('aria-label')) d.setAttribute('aria-label', String(l.textContent || '').trim());
+      });
+    } catch (e) {}
     /* v10.418: «آخر ٥» بتتجاهل التاريخ — بنفضّي خانات التاريخ ونقفلها عشان مايبانش إن فيه فلتر شغال */
     const l5 = !!state.range.last5;
     ['#dFrom', '#dTo'].forEach((sel) => {
