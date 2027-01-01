@@ -4078,3 +4078,8 @@ html body #reviewActions #btnClear{display:inline-flex !important}
 #cropResults .rawdet[open] .rawrow{min-height:60px;display:flex;align-items:center;gap:8px;padding:8px 2px}
 #cropResults .rawdet[open] .rawname{flex:0 0 96px;min-width:96px;font-size:12px;font-weight:700}
 #cropResults .rawdet[open] .rawval{flex:1 1 auto;min-width:0;font-size:13px}
+
+/* v10.831 (عطل مجدي ٣:٠٩ — «مش راضي يخرج»): #crop عليه hidden="" بس display المحسوب flex،
+   فالطبقة بتغطي الشاشة (0,0 · 390×844) وتاكل كل لمسة. أي [hidden] لازم display:none. */
+[hidden]{display:none !important}
+#crop[hidden]{display:none !important}
