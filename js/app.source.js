@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.959';
+  const APP_VERSION = 'v10.960';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -4437,7 +4437,11 @@
          على نفس اللون وميحصلش حاجة. المقارنة بقت قانونية. */
       /* v10.959 (قرار مجدي): مفيش نقطة لون جنب الاسم — الزرار **المختار** هو اللي
          بياخد لونه، والباقي محايد زي كل زرار في التطبيق. الليبل زي ما كان. */
-      return '<button type="button" class="' + (__on ? 'on' : '') + (hx ? ' cbtn' : '') + '"' + (st ? ' style="' + st + '"' : '') + ' data-col="' + esc(c) + '">' + esc(c) + '</button>';
+      /* v10.960: الستايل المضمّن لازم يغلب قاعدة .on (الأكسنت) — المختار بياخد لونه
+         هو، مش لون الواجهة. عشان كده كل تصريح بيتكتب !important. */
+      const __imp = (css) => String(css || '').split(';').map((d) => d.trim()).filter(Boolean).map((d) => d + ' !important').join(';');
+      const __style = st ? (' style="' + (__on ? __imp(st) : st) + '"') : '';
+      return '<button type="button" class="' + (__on ? 'on' : '') + (hx ? ' cbtn' : '') + '"' + __style + ' data-col="' + esc(c) + '">' + esc(c) + '</button>';
     }).join('');
     el.hidden = !list.length;
     const note = $('#colourNote');
