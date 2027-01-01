@@ -4526,3 +4526,23 @@ body[data-screen="scan"] #progBadge,
 #listBody .dev .dev-pills::-webkit-scrollbar{height:0;display:none}
 #listBody .dev .dev-pills .pill{flex:0 0 auto !important;max-width:none !important;width:auto !important;
   overflow:visible !important;text-overflow:clip !important;white-space:nowrap !important}
+
+/* ===== v10.956 — شاشة القص: فعل أساسي واحد ===== */
+/* (١) الشرح اللي بيقول أي زرار هو الأساسي بيتشال. لو محتاج جملة تشرحه، الشاشة غلط. */
+#cropHint{display:none !important}
+/* (٢) الدايرة الخضرا (◉) كانت بتقرا كزرار أساسي تاني. لما تكون مفعّلة: حدود خضرا
+   ونص عادي — مش كتلة خضرا. الفعل الأساسي الوحيد في الشاشة هو «قراءة الصورة كاملة». */
+#cropTools #cropToolAuto[aria-pressed="true"]{color:var(--text) !important;
+  border-color:rgba(61,220,132,.55) !important;background:rgba(28,36,44,.92) !important}
+/* (٣) سبب تعطيل الحفظ: سطر كامل فوق الصف، مش عمود جوّاه. */
+#cropActions{height:auto !important;min-height:0 !important;flex-wrap:wrap !important;
+  padding-top:6px !important;row-gap:6px !important}
+#cropActions:has(#cropSave[disabled])::before{flex:1 1 100% !important;order:-1 !important;
+  width:100% !important;text-align:start !important;font-size:11.5px !important;
+  line-height:1.35 !important;padding:0 2px !important;color:var(--muted,#8b98a5)}
+/* (٤) شرائح الحقول: سطر واحد بيتسكرول بدل شبكة عمودين بمسافات مختلفة. */
+#cropChips{display:flex !important;flex-wrap:nowrap !important;grid-template-columns:none !important;
+  overflow-x:auto !important;overflow-y:hidden !important;gap:6px !important;align-items:center !important;
+  max-height:44px !important;scrollbar-width:none}
+#cropChips::-webkit-scrollbar{height:0;display:none}
+#cropChips > *{flex:0 0 auto !important}
