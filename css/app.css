@@ -4491,3 +4491,5 @@ body:has(#screen-scan[hidden]) #progBadge{display:none !important}
 #progBadge{display:none !important}
 body[data-screen="scan"] #progBadge,
 #screen-scan.active #progBadge{display:inline-flex !important}
+/* v10.940: #progBadge بيعد حقول الدرافت مش السجلات — مخفي على كل الشاشات وكل العروض. */
+#progBadge{display:none !important}
