@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.949';
+  const APP_VERSION = 'v10.950';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9263,7 +9263,10 @@
     $('#stYest').textContent = num(yest);
     $('#stMonth').textContent = num(month);
     const bar = $('#statsBar');
-    if (bar) bar.hidden = !__live.length;
+    /* v10.950 (بلاغ التصميم: ٠ / ٠ / ٠ جنب «الكل ٩»): التلاتة أصفار معناها إن السطر
+       مالوش أي معلومة — بيقرا كتناقض مع شيبس بيقول ٩. السطر بيختفي لما التلاتة أصفار،
+       وبيرجع أول ما يبقى فيه رقم. الأرقام نفسها مااتلمستش. */
+    if (bar) bar.hidden = (!__live.length) || (today === 0 && yest === 0 && month === 0);
     const sb = $('#sumBrands');
     if (sb) {
       if (!__live.length) { sb.hidden = true; sb.innerHTML = ''; }
