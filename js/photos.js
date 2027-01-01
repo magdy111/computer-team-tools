@@ -9,8 +9,14 @@
   const NAME = 'imei-photo';
   const STORE = 'queue';
   const VER = 1;
-  const MAX_W = 1400;
-  const QUALITY = 0.9;
+  /* v10.729 (قرار مجدي ٩:٢٥ — سقف الرفع نزل): أطول ضلع ١٢٨٠px · JPEG q0.72 ·
+     الهدف ≤١٥٠ كيلو · سقف صارم ٢٠٠ كيلو (السيرفر بيرفض فوقه 413، والريكورد يتسجل
+     بدون صورة). السبب: R2 المجاني ١٠ جيجا و٩٠ يوم احتفاظ × ٦٨٠ صورة/يوم ⇒ متوسط
+     الصورة لازم يفضل تحت ١٦٣ كيلو. */
+  const MAX_W = 1280;
+  const QUALITY = 0.72;
+  const TARGET_KB = 150;
+  const HARD_KB = 200;
   /* مسار الرفع بيتحدد من السيرفر. لحد ما يتقال، الطابور بيجمع على الجهاز
      والعدّاد بيوري العدد — مفيش محاولة على مسار مخمّن. */
   const PATH = '/photo';
@@ -132,6 +138,37 @@
         }
       } catch (e) { reject(idbErr('photo_encode_error', e && e.message)); }
     });
+  }
+
+  /* v10.729: نسخة العرض اللي بتترفع — بتتصغّر لحد ما تدخل تحت السقف الصارم.
+     كل خطوة بتتسجل upload_size / upload_after_compress، والفشل بيتسجل photo_skipped
+     بالسبب والحجم — مفيش رفع صامت ولا صمت على الرفض. */
+  async function encodeUnderCap(canvas) {
+    let blob = await encode(canvas);
+    const first = blob ? blob.size : 0;
+    try { log('upload_size', { kb: Math.round(first / 1024), w: canvas.width, h: canvas.height }); } catch (e) {}
+    if (!blob) return { blob: null, size: 0, skipped: 'encode_failed' };
+    if (first <= HARD_KB * 1024) { try { log('upload_after_compress', { kb: Math.round(first / 1024), pass: 0, w: canvas.width, h: canvas.height }); } catch (e) {} return { blob: blob, size: first, skipped: '' }; }
+    let cur = canvas, q = QUALITY, tries = 0;
+    while (blob && blob.size > HARD_KB * 1024 && tries < 4) {
+      tries++;
+      const k = blob.size > HARD_KB * 1024 * 1.6 ? 0.75 : 0.88;
+      const nc = document.createElement('canvas');
+      nc.width = Math.max(1, Math.round(cur.width * k));
+      nc.height = Math.max(1, Math.round(cur.height * k));
+      const nx = nc.getContext('2d');
+      nx.imageSmoothingEnabled = true; nx.imageSmoothingQuality = 'high';
+      nx.drawImage(cur, 0, 0, nc.width, nc.height);
+      cur = nc;
+      q = Math.max(0.4, q - 0.1);
+      blob = await new Promise((res) => { try { cur.toBlob((b) => res(b), 'image/jpeg', q); } catch (e) { res(null); } });
+      try { log('upload_after_compress', { kb: blob ? Math.round(blob.size / 1024) : 0, pass: tries, w: cur.width, h: cur.height, q: Math.round(q * 100) / 100 }); } catch (e) {}
+    }
+    if (!blob || blob.size > HARD_KB * 1024) {
+      try { log('photo_skipped', { reason: 'too_big', size: blob ? blob.size : 0, kb: blob ? Math.round(blob.size / 1024) : 0, w: cur.width, h: cur.height }); } catch (e) {}
+      return { blob: null, size: blob ? blob.size : 0, skipped: 'too_big' };
+    }
+    return { blob: blob, size: blob.size, skipped: '' };
   }
 
   function newId() {
@@ -293,6 +330,8 @@
 
   window.PhotoStore = {
     MAX_W: MAX_W,
+    HARD_KB: HARD_KB,
+    TARGET_KB: TARGET_KB,
     QUALITY: QUALITY,
     configure(c) {
       if (!c) return;
@@ -308,7 +347,11 @@
       if (!still || !still.src) { log('photo_skip', { why: 'no_still' }); return null; }
       const crop = cropCanvas(still, o.rect);
       if (!crop) { log('photo_skip', { why: 'no_label_box' }); return null; }
-      const blob = await encode(crop.canvas);
+      /* v10.729: الرفع تحت السقف الصارم — لو مش قادر يدخل، الريكورد بيتسجل بدون صورة
+         والحدث photo_skipped بيقول السبب والحجم. */
+      const enc = await encodeUnderCap(crop.canvas);
+      if (!enc.blob) { emit(); return null; }
+      const blob = enc.blob;
       const item = {
         id: newId(),
         recId: String(o.recId || ''),

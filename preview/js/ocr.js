@@ -115,9 +115,16 @@
   }
 
   function preprocess(canvas, maxTarget) {
-    const cap = maxTarget || 2600;
-    const target = Math.min(cap, Math.max(1400, canvas.width * 2));
-    const scale = Math.min(4, Math.max(1, target / canvas.width));
+    /* v10.731 (مواصفة مجدي ٨:٢٣م): هدف الصورة قبل المحرك — أصغر ضلع ١٥٠٠ بكسل، وممنوع
+       تصغير (قرار ٢٥ ديسمبر). قبل كده المقاس كان محسوب من العرض لوحده، فقصّة ٦٠٠×٢٠٠
+       كانت بتدخل المحرك على ٤٦٦ بكسل ارتفاع. */
+    const cap = maxTarget || 3400;
+    const shortSide = Math.min(canvas.width, canvas.height) || 1;
+    const longSide = Math.max(canvas.width, canvas.height) || 1;
+    const byShort = 1500 / shortSide;
+    const byLong = cap / longSide;
+    const scale = Math.max(1, Math.min(4, Math.min(byShort, byLong) < 1 ? 1 : Math.min(byShort, byLong)));
+    const target = Math.round(canvas.width * scale);
     const work = document.createElement('canvas');
     work.width = Math.round(canvas.width * scale);
     work.height = Math.round(canvas.height * scale);
@@ -138,6 +145,13 @@
       rc.drawImage(work, -work.width / 2, -work.height / 2);
       return { canvas: rot, skew: skew };
     }
+    try {
+      window.OCR.lastPre = {
+        src: [canvas.width, canvas.height], out: [work.width, work.height],
+        scale: +scale.toFixed(2), skew: +Number(skew || 0).toFixed(2),
+        short: Math.min(work.width, work.height), downscaled: scale < 1
+      };
+    } catch (e) {}
     return { canvas: work, skew: skew };
   }
 
@@ -297,6 +311,15 @@
   }
   function extractIds(lines) {
     const out = { imei1: '', imei2: '', serial: '', labeled: false };
+    /* v10.668: السطور اللي لافتتها SN/Serial — أي رقم فيها سيريال، وممنوع يتحوّل IMEI
+       حتى لو طوله ١٥ وشكله زي IMEI. ده اللي كان بيودّي سيريال Note 60 في خانة IMEI. */
+    const snLines = new Set();
+    try {
+      lines.forEach((L) => {
+        const t = String(L || '');
+        if (/(^|[^A-Z])(S\s*[\/1I|]\s*N|SN|SERIAL)\s*[:：.#\-]?/i.test(t) && !/IMEI/i.test(t)) snLines.add(t);
+      });
+    } catch (e) {}
     const joined = lines.join('\n');
     let flat = joined;
     // ضوضاء شائعة جوه الأرقام: < بدل 4 و | بدل 1 (بس لما تكون بين رقمين)
@@ -362,6 +385,16 @@
       else if (LAB2.test(after)) slot = 'imei1'; // الرقم اللي بعده IMEI2 يبقى الأول
       const pref = /^(35|86|49|01)/.test(v);
       if (!pref && !luhnOk(v)) continue;
+      /* v10.668: الرقم اللي على سطر لافتته SN/Serial سيريال — مش IMEI، مهما كان شكله */
+      try {
+        const lineStart = flat.lastIndexOf('\n', m.index) + 1;
+        const lineEnd = flat.indexOf('\n', m.index);
+        const lineTxt = flat.slice(lineStart, lineEnd < 0 ? flat.length : lineEnd);
+        if (snLines.has(lineTxt) && !/IMEI/i.test(lineTxt)) {
+          out.serialFromSnLine = lineTxt.slice(0, 60);
+          continue;
+        }
+      } catch (e) {}
       found.push({ v: v, slot: slot, luhn: luhnOk(v), idx: m.index });
     }
     /* v10.281: التعيين حسب موضع النص على الملصق — اللي جنبه «IMEI 1» ياخد خانة ١،
@@ -432,7 +465,13 @@
       if (out.ambiguous) out.pool = [out.ambiguous];
     }
 
-    const serialLine = /(?:\(\s*S\s*\)|S\s*\)|\(\s*5\s*\))?\s*(?:SERIAL|SERIA1|SER1AL|SER\s*NO|S\s*[\/1I|]\s*N|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:.,\-–]{0,3}\s*([A-Z0-9][A-Z0-9\-\/ ]{6,19})/i;
+    /* v10.668 (بلاغ الفرز ٣:٢٥ — ١٠ صور Note 60 سيريال فاضي): المفتاح كان بيدوّر على
+       «S/N» بس. بقى يقبل SN · S/N · Serial · Serial No · Serial Number · Serial# ·
+       والنقطتين العادية والصينية (：). والسيريال الرقمي بالكامل مسموح — التسمية تغلب
+       على شكل الرقم (رقم ١٥–١٦ تحت لافتة SN سيريال، مش IMEI). */
+    /* v10.668b (صور Note 60 حقيقية): الـOCR بيقرا النقطتين كـ `’` أو `.` أو `”` —
+       والقيمة بتيجي ملزوقة أو بعد مسافات. الفواصل بقت تشمل علامات الاقتباس كلها. */
+    const serialLine = /(?:\bSERIAL\s*(?:NO|NUMBER|NUM)?\b|\bSER[I1]AL\b|\bSER\s*NO\b|S\s*[\/1I|]\s*N\b|\bS\s*[N5]\b|\bSN\b)\s*(?:NO|NUMBER|NUM|#)?\s*[:：.,\-–’'"”`]{0,3}\s*([A-Z0-9][A-Z0-9\-\/ ]{6,19})/i;
     const serialWord = /serial|s\s*[\/1I|]\s*n\b|\bsn\b/i;
     for (let i = 0; i < lines.length; i++) {
       const L = lines[i];
@@ -516,6 +555,18 @@
           if (best.length > val.length && best.length <= 22) val = best;
         }
       } catch (e) {}
+      /* v10.668b: لو الـregex الرسمي فشل (لافتة مشوّشة زي `5N’`)، بناخد أطول سلسلة
+         أرقام/حروف بعد لافتة SN في نفس السطر — القيمة الرقمية ١٤–١٧ رقم مقبولة كسيريال
+         لأن اللافتة تغلب على الشكل. */
+      if (!val) {
+        try {
+          const m2 = /(?:^|[^A-Z])(?:S\s*[N5]|S\s*[\/1I|]\s*N|SERIAL)\s*(?:NO|NUMBER)?\s*[^A-Z0-9]{0,4}([A-Z0-9]{8,20})/i.exec(String(L));
+          if (m2) {
+            const cand = m2[1].toUpperCase();
+            if (!/^SM-|^MF[A-Z0-9]{3}/.test(cand) && cand !== out.imei1 && cand !== out.imei2) val = cand;
+          }
+        } catch (e) {}
+      }
       out.serial = val;
       /* v10.638: مصدر القيمة — السطر اللي اتبنت منه، عشان نعرف السيريال جاي من فين */
       out.serialSrc = String(L).slice(0, 70);
@@ -586,6 +637,23 @@
         const a = Number(sum[1]), b = Number(sum[2]);
         const small = Math.min(a, b), big = Math.max(a, b);
         if (small <= 24 && big >= 32) { ram = ram || String(small); storage = storage || String(big); }
+      }
+    }
+    /* v10.667 (REG-408): «4GB | 64GB» — توكنين مفصولين بـ| أو / أو - (علبة 004).
+       القاعدة: الأصغر رام والأكبر سعة لما السعة ≥ 32. */
+    let __srCombined = '';
+    if (!ram || !storage) {
+      const comb = /(\d{1,4})\s*(GB|TB)\s*[|/\-–]\s*(\d{1,4})\s*(GB|TB)/i.exec(up);
+      if (comb) {
+        let a = Number(comb[1]), b = Number(comb[3]);
+        if (/TB/i.test(comb[2])) a *= 1024;
+        if (/TB/i.test(comb[4])) b *= 1024;
+        const small = Math.min(a, b), big = Math.max(a, b);
+        if (small <= 24 && big >= 32) {
+          ram = ram || String(small);
+          storage = storage || String(big);
+          __srCombined = String(comb[0]).slice(0, 24);
+        }
       }
     }
     // 8GB 256GB (لما خط الـ| يتشال في القراءة)
@@ -683,6 +751,7 @@
     if (ram && storage && Number(ram) >= Number(storage)) { ram = ''; }
     if (storage) out.storage = storage;
     if (ram) out.ram = ram;
+    if (__srCombined) out.srCombined = { raw: __srCombined, ram: String(ram || ''), storage: String(storage || '') };
     /* v10.289: آيفون مالوش رام مطبوع، وأي رقم بارت AA###-##### مش موديل */
     try {
       if (/iphone|ipad|apple/i.test(String(out.name || '') + ' ' + String(raw || ''))) out.ram = '';
@@ -1128,7 +1197,9 @@
     lines.forEach((L, i) => {
       const t = String(L.text || '');
       const isImei = /IME|MEID|WME/i.test(t) || /(\d[\d\s]{12,20}\d)/.test(t);
-      const isSerial = /SERIAL|SERIA1|SER1AL|S\s*[\/1I|]\s*N|\bSN\b/i.test(t);
+      /* v10.731g (بلاغ n4 — serial_band anchored:false): نفس مشكلة المرساة في app.js —
+         الـOCR بيرجّع «TSN» مدموجة، والـ`\b` قبل S مش بيتحقق. بقت تقبل T قبلها. */
+      const isSerial = /SERIAL|SERIA1|SER1AL|t?\s*S\s*[\/1I|]\s*N|\bSN\b/i.test(t);
       if (!isImei && !isSerial) return;
       pick.push({ L: L, kind: isImei ? 'imei' : 'serial', i: i });
     });
@@ -1256,9 +1327,26 @@
       return '';
     } catch (e) { return ''; }
   }
+  /* v10.689 (REG-562 — القراية الباردة ٤٣ ثانية): تسخين صريح. أول قراية بعد فتح
+     الصفحة كانت بتدفع تمن تحميل tesseract + الـworker + بيانات اللغة جوه القراية نفسها. */
+  async function warm() {
+    try {
+      const w = await getWorker(null);
+      try {
+        const c = document.createElement('canvas'); c.width = 24; c.height = 24;
+        const cx = c.getContext('2d');
+        cx.fillStyle = '#fff'; cx.fillRect(0, 0, 24, 24);
+        cx.fillStyle = '#000'; cx.font = '12px sans-serif'; cx.fillText('A', 4, 16);
+        await w.recognize(c);
+      } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
   window.OCR = {
+    warm: warm,
     colourFromLine: colourFromLine,
     colourFromText: colourFromText,
+    colourFamiliesIn: colourFamiliesIn,
     recognize: recognize,
     readIdBands: readIdBands,
     parse: parse,
