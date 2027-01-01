@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.960';
+  const APP_VERSION = 'v10.961';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -6027,7 +6027,13 @@
   function wireZoomThumbs() {
     const src = _cropSrc();
     const im = $('#cropImg');
-    if (!src || !im || !im.naturalWidth) return;
+    /* v10.961 (بلاغ مجدي: «الزوم لسه مش متصلح»): closeCrop بيفضّي src، والدالة كانت
+       بترجع قبل ما تشيل الزراير القديمة — فزرار الزوم بيفضل ظاهر على حقل ويقول
+       «مفيش صورة للحتة دي» لما يتضغط. الزراير بتتشال أول ما المصدر يغيب. */
+    if (!src || !im || !im.naturalWidth) {
+      try { document.querySelectorAll('.zthumb').forEach((b) => b.remove()); } catch (e) {}
+      return;
+    }
     const W = im.naturalWidth, H = im.naturalHeight;
     const sel = (typeof cropState !== 'undefined' && cropState && cropState.sel) ? cropState.sel : null;
     Object.keys(FIELD_IDS).forEach((k) => {
@@ -9832,7 +9838,21 @@
     if (dph) dph.addEventListener('click', () => { try { showPhoto(d.id); } catch (e) {} });
     $('#dCopy').addEventListener('click', async () => {
       const txt = [d.imei1, d.imei2].filter(Boolean).join('\n');
-      try { await navigator.clipboard.writeText(txt); toast(T('dCopied')); } catch (e) { toast(T('dCopied')); }
+      /* v10.961 (مراجعة الكود): الـcatch كان بيقول «اتنسخ» برضه — النسخ بيفشل كتير في
+         الـwebview فالمستخدم بيلزق فاضي. نفس نمط باقي الملف: بديل حقيقي، وإلا رسالة فشل. */
+      try {
+        await navigator.clipboard.writeText(txt);
+        toast(T('dCopied'));
+      } catch (e) {
+        let ok2 = false;
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select(); ok2 = document.execCommand('copy'); ta.remove();
+        } catch (e2) { ok2 = false; }
+        if (ok2) toast(T('dCopied'));
+        else { try { window.prompt(T('copyCode'), txt); } catch (e3) { toast(T('copyFail'), true); } }
+      }
     });
     $('#dDel').addEventListener('click', async () => {
       /* v10.464 (35z): تأكيد جوه التطبيق بدل confirm() — الـwebview بيمنع الحوار
@@ -27407,13 +27427,24 @@
         try { if ((state.seenHashes || []).length) { state.seenHashes = []; dlog('dup_guard_reset', { why: 'cancel' }); } } catch (e) {}
         const __wasEdit = !!state.editId;
         const __wasSheet = !!sheetIsOpen;
+        /* v10.961 (بلاغ مجدي: «مفيش حاجة مفتوحة تتلغي» وفيه قراية على الشاشة): الحارس
+           كان بيسأل «مين اللي فتح الشاشة» (تعديل؟ شيت؟) مش «فيه شغل على الشاشة؟».
+           قراية خالصة مابتسيبش تعديل ولا شيت، فكان بيقول مفيش حاجة. الشرط بقى من
+           اللي على الشاشة: أي قيمة في الدرافت أو شاشة القص مفتوحة. */
+        const __draftKeys = ['name', 'code', 'imei1', 'imei2', 'serial', 'storage', 'ram', 'colour', 'barcode', 'shopBarcode'];
+        const __hasDraft = __draftKeys.some((k) => String((state.draft || {})[k] || '').trim());
+        const __cropOpen = (function () {
+          try { const c = $('#crop'); if (!c || c.hidden) return false; return getComputedStyle(c).display !== 'none'; } catch (e) { return false; }
+        })();
         if (state.editId) { endEdit(false); }
         if (sheetIsOpen) { closeReviewSheet(); retakePhoto(); }
-        /* v10.649 (بلاغ ٤:٢٦): «مسح» خمس ضغطات ومفيش أي رد — مفيش شيت ولا تعديل مفتوح.
-           الزرار بيعمل حاجة دايماً: يا يقفل، يا يقول إن مفيش حاجة تتلغي. */
-        if (!__wasEdit && !__wasSheet) {
+        if (__cropOpen) { try { closeCrop(); } catch (e) {} }
+        if (__hasDraft && !__wasEdit) { try { clearDraft(); } catch (e) {} }
+        if (!__wasEdit && !__wasSheet && !__hasDraft && !__cropOpen) {
           try { toast(T('nothingToCancel')); } catch (e) {}
           try { dlog('cancel_idle', { kept: __kept }); } catch (e) {}
+        } else {
+          try { dlog('cancel_done', { draft: __hasDraft, crop: __cropOpen, edit: __wasEdit, sheet: __wasSheet }); } catch (e) {}
         }
       } catch (e) {}
     });
