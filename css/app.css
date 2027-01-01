@@ -4338,3 +4338,7 @@ body:has(#screen-scan[hidden]) #progBadge{display:none !important}
    مابتاخدش لمس، والشرائح بس هي اللي بتاخده؛ وارتفاعها بقى على قد محتواها. */
 #cropChips{pointer-events:none !important;height:auto !important;max-height:240px !important;overflow-y:auto !important}
 #cropChips > *{pointer-events:auto !important}
+
+/* (٤) #screen-send: كان ليه padding-bottom 74px (نفس فخ القايمة) فبياكل المساحة
+   اللي flex:1 بيدّيها، والزرارين بيفضلوا تحت التاب. #main أصلًا بينتهي عند التاب. */
+#screen-send,#screen-team{padding-bottom:12px !important}
