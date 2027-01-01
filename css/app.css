@@ -4342,3 +4342,23 @@ body:has(#screen-scan[hidden]) #progBadge{display:none !important}
 /* (٤) #screen-send: كان ليه padding-bottom 74px (نفس فخ القايمة) فبياكل المساحة
    اللي flex:1 بيدّيها، والزرارين بيفضلوا تحت التاب. #main أصلًا بينتهي عند التاب. */
 #screen-send,#screen-team{padding-bottom:12px !important}
+
+/* ===== v10.921 — بنود وكيل الأزرار (١،٢،٣،٤،٦) ===== */
+/* (١) #fBarcode: 22px عرض على ٣٧٥ مع قيمة ١٣ رقم — الصف يلف والحقل ياخد العرض كامل */
+@media (max-width:430px){
+  .field:has(#fBarcode){flex-wrap:wrap !important}
+  .field > #fBarcode{flex:1 1 100% !important;width:100% !important;min-width:0 !important}
+}
+/* (٢) شرائح اللون: 40px على ٣٧٥ و44 على ٤٤١ — هدف لمس واحد على المقاسين */
+.camchips .cc{min-height:44px !important}
+/* (٣) آخر صف في المسح (اللون + زر الإصلاح) كان بيفضل تحت التاب في أقصى سكرول:
+   مساحة سفلية = التاب + مساحة التوست */
+#scanForm{padding-bottom:calc(var(--tabH,62px) + 84px) !important}
+/* (٤) شرائح نتيجة القراية تحت الهيدر الثابت: مساحة علوية تمنع التراكب */
+#cropChips,#cropResults{scroll-margin-top:80px !important}
+#scanFormHolder > #cropChips:first-child{margin-top:6px !important}
+/* (٦) #cropSave معطّل قبل أي قراية ومفيش سبب مكتوب — سطر واحد يظهر في الحالة دي بس */
+#cropActions:has(#cropSave[disabled])::before{
+  content:"مفيش قراية لسه — صوّر الجهاز أو اختار صورة الأول";
+  display:block;width:100%;text-align:center;font-size:12px;color:var(--muted,#8b98a5);
+  padding:0 12px 4px}

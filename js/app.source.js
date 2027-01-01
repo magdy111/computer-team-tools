@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.920';
+  const APP_VERSION = 'v10.921';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -24283,7 +24283,17 @@
         try { dlog('gate_pending', { code: code.slice(0, 4) + '***', http: res.status }); } catch (e) {}
         return;
       }
-      if (!res.ok) { gateStatSay(pinErrorMsg(res.status, d), true); return; }
+      if (!res.ok) {
+        /* v10.921 (بلاغ الرقابة: كود مش موجود ⇒ 403 والشاشة مابتقولش أي حاجة —
+           الحقل بيتفضى ويرجع للفورم من غير سبب). السبب: pinErrorMsg بترجّع نص فاضي
+           لما الرد مالوش status معروف. بقى فيه نص افتراضي + توست، والتوست بيفضل ظاهر
+           حتى لو الشاشة اتعاد رسمها. */
+        const __m = pinErrorMsg(res.status, d) || T('pinWrong');
+        try { dlog('gate_refused', { http: res.status, body: String(JSON.stringify(d || {})).slice(0, 160), msg: String(__m).slice(0, 40) }); } catch (e) {}
+        gateStatSay(__m, true);
+        try { toast(__m, true); } catch (e) {}
+        return;
+      }
       /* v10.525n: الجهاز الجديد بيرجع pending من السيرفر لحد ما رئيس القسم يوافق.
          المسار ده كان بيعتبره دخول ناجح، فالعضو بيتحط والمزامنة تفشل 403 —
          يعني نصف دخول يبان كأنه عطل. نفس معالجة finishEnter: شاشة انتظار. */
