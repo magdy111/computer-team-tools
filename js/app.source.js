@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1025';
+  const APP_VERSION = 'v10.1026';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -2615,12 +2615,21 @@
       el.readOnly = !__type;
       el.classList.toggle('typedit', __type);
     });
-    ['#fStorage', '#fRam', '#fColour'].forEach((sel) => {
+    /* v10.1026 (بلاغ القراءة ٤:٤٤): اللون كان بيتقفل لما الموديل يبقى معروف،
+       واللون المطبوع على العلبة مش لازم يطابق الكتالوج. اللون بيفضل مكتوب
+       بإيده في كل الحالات؛ المساحة والرام بس هما اللي بيتقفلوا على الشيبس. */
+    ['#fStorage', '#fRam'].forEach((sel) => {
       const el = $(sel);
       if (!el) return;
       el.readOnly = lock;
       el.classList.toggle('pickslot', lock);
     });
+    (function () {
+      const el = $('#fColour');
+      if (!el) return;
+      el.readOnly = false;
+      el.classList.remove('pickslot');
+    })();
     const hint = $('#pickHint');
     if (hint) {
       hint.hidden = !known;
@@ -5222,8 +5231,22 @@
     const Tn=T.replace(/IME[I1!L]\s*[\/\\]\s*ME[I1!L]?D|IME[I1!L]\s*[2Z](?!\d)|IME[I1!L]\s*1(?!\d)|IME[I1!L]|ME[I1!L]?D/g,(x)=>" ".repeat(x.length));
     const NUMRE=/[0-9OQIL|!SBZG€](?:[ \u00a0]?[0-9OQIL|!SBZG€]){14}(?![0-9OQIL|!SBZG€])/g;
     const findNums=(str)=>((String(str||'').match(NUMRE)||[]).map((x)=>okNum(normNum(x))).filter(Boolean));
+    /* v10.1026 (بلاغ القراءة ٤:٤٤): IMEI 1 اتلى بالباركود 359022837214882 — رقم
+       من سطر الباركود دخل شريط الهوية. بنحجب أي منطقة معلّمة باركود/EAN/UPC قبل
+       ما نجمع الأرقام، فالمجموعة اللي بتتوزّع على الخانات مفيهاش باركود. */
+    let Tbar = Tn;
+    try {
+      const BARRE = /BARCODE|BAR\s*CODE|EAN[\s-]?1[34]|UPC|باركود|الباركود/g;
+      let bm;
+      while ((bm = BARRE.exec(Tn))) {
+        const lineEnd = Tn.indexOf('\n', bm.index);
+        const stop = lineEnd < 0 ? Math.min(Tn.length, bm.index + 90) : lineEnd;
+        Tbar = Tbar.slice(0, bm.index) + ' '.repeat(Math.max(0, stop - bm.index)) + Tbar.slice(stop);
+      }
+      if (Tbar !== Tn) { try { dlog('imei_barcode_masked', { n: 1 }); } catch (e) {} }
+    } catch (e) {}
     const allNums=[];
-    findNums(Tn).forEach((v)=>{ if(allNums.indexOf(v)<0) allNums.push(v); });
+    findNums(Tbar).forEach((v)=>{ if(allNums.indexOf(v)<0) allNums.push(v); });
     let bunched=false;
     for(let i=0;i<labs.length;i++){
       const L=labs[i];
@@ -14254,6 +14277,12 @@
          أي 15 رقم متصل على علبة = IMEI، مش سيريال — حتى لو خانة الإيمي لسه فاضية وقتها.
          الشرط القديم كان بيقارن بالدرافت، فالترتيب (سيريال قبل إيمي) بيهرب منه. */
       if (/^\d{15}$/.test(t)) return true;
+      /* v10.1026 (بلاغ القراءة ٤:٤٤): السيريال اتقرا `35765825721488E` — ١٤ رقم وحرف.
+         ده رقم IMEI بحرف OCR على آخره، مش سيريال. القاعدة: ١٣+ رقم مع حرف واحد أو
+         اتنين = شريط الهوية، ممنوع يدخل خانة السيريال. */
+      const raw = String(v || '').toUpperCase();
+      if (/^\d{13,15}[A-Z]$/.test(raw) || /^[A-Z]\d{13,15}$/.test(raw)) return true;
+      if (/^\d{12,15}[A-Z]{2}$/.test(raw)) return true;
       const d = state.draft || {};
       return [d.imei1, d.imei2].some((x) => String(x || '').replace(/\D/g, '') === t);
     } catch (e) { return false; }
