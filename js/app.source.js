@@ -25664,10 +25664,15 @@
     const ctl = ('AbortController' in window) ? new AbortController() : null;
     const to = ctl ? setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 12000) : null;
     try {
-      const res = await fetch(SYNC_BASE + '/team/password', {
+      /* v10.1100 (قياس على السيرفر اللايف ٩:٢٠): الدخول بالباسورد مساره team/enter
+         بـ employeeCode + password — مش مسار team/password. و team/password بيعمل
+         الباسورد الأول وبيرد 409 password_exists لو موجود. اتأكدت بالنداء الحقيقي:
+         enter + password صح = 200 (ok, status approved, memberId, permissions)،
+         وغلط = 401 (reason wrong_password + attemptsLeft). */
+      const res = await fetch(SYNC_BASE + '/team/enter', {
         method: 'POST',
         headers: authHeaders({ 'content-type': 'application/json' }),
-        body: JSON.stringify({ employeeCode: code, phone: phone, password: pwd, deviceId: deviceId() }),
+        body: JSON.stringify({ employeeCode: code, password: pwd, phone: phone, deviceId: deviceId(), deviceToken: deviceToken(), deviceInfo: deviceInfo() }),
         signal: ctl ? ctl.signal : undefined
       });
       let d = null; try { d = await res.json(); } catch (e) {}
@@ -25680,7 +25685,8 @@
       const r = String((d && (d.reason || d.error)) || '');
       let msg = String((d && (d.messageAr || d.message)) || '');
       if (!msg) {
-        if (r === 'password_not_set') msg = T('loginPwdNotSet');
+        if (r === 'password_exists') msg = T('loginPwdExists');
+        else if (r === 'password_not_set') msg = T('loginPwdNotSet');
         else if (r === 'slow_check') msg = T('loginSlow');
         else if (res.status === 429 || r === 'too_many_attempts') msg = T('loginTooMany');
         else msg = T('loginPwdWrong');
@@ -25901,7 +25907,7 @@
         return;
       }
       if (d && (d.reason === 'phone_mismatch' || d.error === 'phone_mismatch')) {
-        gateStatSay(T('loginPhoneMismatch'), true);
+        gateStatSay(String(d.messageAr || d.message || T('loginPhoneMismatch')), true);
         try { dlog('enter_phone_mismatch', { code: code.slice(0, 4) + '***' }); } catch (e) {}
         return;
       }

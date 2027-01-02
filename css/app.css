@@ -5203,3 +5203,30 @@ html body #reviewActions #btnSave,
 html body #reviewActions #btnClear{max-width:calc(50% - 6px) !important;min-width:0 !important;box-sizing:border-box !important}
 html body #reviewActions #btnSave span,
 html body #reviewActions #btnClear span{overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
+/* v10.1100 (لقطة مجدي ٩:١٩): الهيدر داخل على شريط الحالة، والتاب بار مرتفع وفيه فراغ تحته.
+   قاعدة واحدة: الهيدر بياخد مساحة الحافة العلوية في حشوه هو، والتاب بار ملزوق في آخر
+   الشاشة وحشوه السفلي = الحافة الآمنة بس (مش حافة + حشو زيادة). */
+html body .topbar{
+  padding-top:calc(env(safe-area-inset-top, 0px) + 10px) !important;
+  height:auto !important;min-height:calc(56px + env(safe-area-inset-top, 0px)) !important;
+  box-sizing:border-box !important;
+}
+html body .tabbar{
+  bottom:0 !important;
+  height:calc(var(--tabH) + env(safe-area-inset-bottom, 0px)) !important;
+  padding:var(--tabPad) 16px env(safe-area-inset-bottom, 0px) !important;
+  box-sizing:border-box !important;
+}
+/* v10.1101 (لقطة مجدي: «وراها خلفية سودة»): #saveHint بقى سطر عادي جوّه شريط الأزرار
+   وهو اللي كان بيرسم المستطيل الغامق (خلفية .04 + حد ١px). بقى نص عايم بلا صندوق. */
+html body #saveHint, html body #saveHint.is-toast{
+  background:none !important;background-color:transparent !important;border:0 !important;
+  box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  padding:0 !important;margin:0 0 4px !important;border-radius:0 !important;
+  color:#B9C6D2 !important;text-align:center !important;width:100% !important;
+}
+html body #reviewActions, html body #reviewActions.actrow,
+html body #scanFormHolder > #reviewActions{
+  background:none !important;background-color:transparent !important;border:0 !important;
+  box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+}
