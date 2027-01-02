@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1076';
+  const APP_VERSION = 'v10.1077';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -7458,8 +7458,6 @@
         state.colourUnconfirmed = false;
         state.serialHomoglyphAlt = '';
         state.labelDoubt = null;
-        state.ticketBox = null;
-        state.ticketBoxSrc = '';
       } catch (e) {}
       try { dlog('read_state_cleared', { why: why || '' }); } catch (e) {}
       /* v10.530u: عدّاد أجيال — أي كتابة من قراية قديمة بتتشال لو الجيل اتغيّر */
@@ -9023,11 +9021,13 @@
     if (!(s.w > 40) || !iw) return '';
     const bx = Math.round(s.x), by = Math.round(s.y + s.h * 0.28), bw = Math.round(s.w), bh = Math.round(s.h * 0.64);
     if (!(bw > 40 && bh > 40)) return '';
-    const kb = Math.min(2.2, 1600 / Math.max(1, bw));
+    const kb = Math.min(4, 2600 / Math.max(1, bw));
     const band = document.createElement('canvas');
     band.width = Math.max(8, Math.round(bw * kb)); band.height = Math.max(8, Math.round(bh * kb));
-    const bc = band.getContext('2d'); bc.imageSmoothingQuality = 'high';
+    const bc = band.getContext('2d', { willReadFrequently: true }); bc.imageSmoothingQuality = 'high';
     bc.drawImage(img, bx, by, bw, bh, 0, 0, band.width, band.height);
+    /* v10.1077: نفس علاج شريط السيريال — تكبير أعلى + ثنائي Otsu (الملصق أسود على أبيض) */
+    try { otsuBin(bc, band.width, band.height); } catch (e) {}
     let base = null;
     try { base = await snAnchorOnBand(band, 0); } catch (e) { base = null; }
     if (!base || !isFinite(base.skew)) { try { dlog('serial_wide_noskew', {}); } catch (e) {} return ''; }
@@ -18214,7 +18214,15 @@
               const __snWidePartial = /\|PARTIAL$/.test(String(__snWide || ''));
               const __snWideVal = __snWidePartial ? String(__snWide).replace(/\|PARTIAL$/, '') : __snWide;
               const __snAll = __snB || __snHi || __snLow || __snStrip || __snWideVal;
-              if (!String(__dd.serial || '').trim() && __snAll) {
+              const __curSer0 = String((state.draft || {}).serial || '').trim();
+              if (__snAll && __curSer0 && (function () { try { return normSerial(__curSer0) !== normSerial(__snAll); } catch (e) { return __curSer0 !== __snAll; } })()) {
+                /* قراءتين مختلفتين: التمريرة الموسّعة مبنية على سطر فيه لافتة S/N (دليل أقوى
+                   من مسار فردي من غير لافتة)، فقيمتها هي اللي تتخزن — والحقل يتعلّم
+                   «مش متأكد» والقراءتين يتسجلوا. مفيش اختيار في السكوت. */
+                try { setDraftField('serial', __snAll); } catch (e) {}
+                try { state.unsure = state.unsure || {}; state.unsure.serial = true; } catch (e) {}
+                try { dlog('serial_two_reads', { was: String(__curSer0).slice(0, 16), now: String(__snAll).slice(0, 16), src: 'anchored_band' }); } catch (e) {}
+              } else if (!__curSer0 && __snAll) {
                 setDraftField('serial', __snAll);
                 if (__serialFixDirty && __serialFixDirty === __snAll) {
                   try { state.unsure = state.unsure || {}; state.unsure.serial = true; } catch (e) {}
@@ -33097,7 +33105,7 @@
     })();
   } catch (e) { try { dlog('crop_wire_boot_err', { m: String((e && e.message) || e).slice(0, 60) }); } catch (x) {} }
 
-  window.__app = { colourMatchTolerant, readFinalReport, serialHomoglyphTwoReads, nameFromCodeResolve, colourFromCodeResolve, skuModelCrossCheck, colourResolveByCode, boxColourKeyFor, serialMergeCands, serialILReconcile, lateLabelResolve, lateSerialResolve, imeiByLabel, logFlushNow, logAge, relayout: () => { try { if (typeof window.__relayout === 'function') window.__relayout(); } catch (e) {} }, logFlushFailed: () => __logFlushFailed, capFlush, capQueueRead, capQueueWrite, capEnqueue, get build() { try { return String(window.__webBuild || (document.documentElement.getAttribute('data-build') || '')); } catch (e) { return ''; } }, ago, paintEmptyStates, applyLastChoices, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, serialFromLines, setDraftField, finalizeRead, codeVerdict, colourDbg: () => ({ colours: COLOURS.map((c) => ({ en: c.en, ar: c.ar })), pairs: COLOUR_AR.length, aliasKeys: Object.keys(colourAliasMap()).length, vocab: colourVocab().length, sample: colourVocab().slice(0, 5).map((c) => ({ en: c.en, ar: c.ar })) }), detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, openNotifSheet, notifLoad, prepareStill, prepLines, prepLineCanvases, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead, showAppliedChips, cropDbg: { fitCrop, renderSel, applyCropZoom, pointerToNatural, state: cropState, dispScale }, teamMembers, membersCache, setMembersCache, photoSpace: () => photoUsage(), photoPrune: () => photoSpaceRefresh().then((u)=>photoPrune(u)).then(()=>photoSpaceRefresh()), showPhoto };
+  window.__app = { serialWidePass, colourMatchTolerant, readFinalReport, serialHomoglyphTwoReads, nameFromCodeResolve, colourFromCodeResolve, skuModelCrossCheck, colourResolveByCode, boxColourKeyFor, serialMergeCands, serialILReconcile, lateLabelResolve, lateSerialResolve, imeiByLabel, logFlushNow, logAge, relayout: () => { try { if (typeof window.__relayout === 'function') window.__relayout(); } catch (e) {} }, logFlushFailed: () => __logFlushFailed, capFlush, capQueueRead, capQueueWrite, capEnqueue, get build() { try { return String(window.__webBuild || (document.documentElement.getAttribute('data-build') || '')); } catch (e) { return ''; } }, ago, paintEmptyStates, applyLastChoices, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, serialFromLines, setDraftField, finalizeRead, codeVerdict, colourDbg: () => ({ colours: COLOURS.map((c) => ({ en: c.en, ar: c.ar })), pairs: COLOUR_AR.length, aliasKeys: Object.keys(colourAliasMap()).length, vocab: colourVocab().length, sample: colourVocab().slice(0, 5).map((c) => ({ en: c.en, ar: c.ar })) }), detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, openNotifSheet, notifLoad, prepareStill, prepLines, prepLineCanvases, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead, showAppliedChips, cropDbg: { fitCrop, renderSel, applyCropZoom, pointerToNatural, state: cropState, dispScale }, teamMembers, membersCache, setMembersCache, photoSpace: () => photoUsage(), photoPrune: () => photoSpaceRefresh().then((u)=>photoPrune(u)).then(()=>photoSpaceRefresh()), showPhoto };
 })();
 
 /* ===== v10.840: سبيكة التصميم v1 (قراءة DOM بس) — كل الأرقام CSS px من الجهاز ===== */
