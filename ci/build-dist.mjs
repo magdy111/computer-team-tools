@@ -34,7 +34,7 @@ const SOURCE_ONLY = [/^js\/app\.source\.js$/, /\.orig$/, /\.bak/];
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', 'sourcemaps']);
 /* ملفات مصدر/احتياطي ممنوع تتنشر: المصدر المقروء ونسخ *.orig/*.bak
    (فحص 42 في qa/release-audit بيتأكد إن كل نمط منهم ليه فلتر هنا) */
-const SKIP_FILES = [/\.orig$/, /\.bak/, /^js\/app\.source\.js$/, /^\.app\.js\.tmp$/];
+const SKIP_FILES = [/\.orig$/, /\.bak/, /^js\/app\.source\.js$/, /^\.app\.js\.tmp$/, /^downloads\/.+\.patch$/];
 const isPublishSkipped = (r) => SKIP_FILES.some((re) => re.test(r));
 
 const rel = (p) => path.relative(ROOT, p).split(path.sep).join('/');

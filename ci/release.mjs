@@ -29,10 +29,11 @@ const write = (p, s) => fs.writeFileSync(path.join(ROOT, p), s);
 const run = (cmd, args, opts) => execFileSync(cmd, args, { cwd: ROOT, stdio: 'inherit', ...(opts || {}) });
 
 const appVersionPath = path.join(ROOT, 'app-version.json');
+let version = '';
 if (!ONLY_MIRROR) {
 /* ---------- ١) النسخة ---------- */
 const av = JSON.parse(fs.readFileSync(appVersionPath, 'utf8'));
-const version = arg('--version', '');
+version = arg('--version', '');
 if (!version || !/^v\d+\.\d+$/.test(version)) {
   console.error('لازم --version زي v10.1237');
   process.exit(2);
