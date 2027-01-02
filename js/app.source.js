@@ -3185,7 +3185,7 @@
   }
   const LEARN_FIELDS = ['name', 'code', 'storage', 'ram', 'colour', 'barcode', 'serial', 'imei1', 'imei2'];
   const LEARN_LBL = {
-    ar: { name: 'الموديل', code: 'كود الموديل', storage: 'المساحة', ram: 'الرام', sr: 'السعة|الرام', colour: 'اللون', barcode: 'الباركود', serial: 'السيريل', imei1: 'إيمي 1', imei2: 'إيمي 2' },
+    ar: { name: 'الموديل', code: 'كود الموديل', storage: 'المساحة', ram: 'الرام', sr: 'السعة|الرام', colour: 'اللون', barcode: 'الباركود', serial: 'السيريل', imei1: 'IMEI 1', imei2: 'IMEI 2' },
     en: { name: 'Model', code: 'Model code', storage: 'Storage', ram: 'RAM', sr: 'Storage|RAM', colour: 'Colour', barcode: 'Barcode', serial: 'Serial', imei1: 'IMEI 1', imei2: 'IMEI 2' }
   };
   /* v10.525a: مفتاح داخلي ممنوع يوصل للشاشة — اللي مش في القايمة بيرجع فاضي والصف بيتشال */
@@ -4871,9 +4871,9 @@
          هو، مش لون الواجهة. عشان كده كل تصريح بيتكتب !important. */
       const __imp = (css) => String(css || '').split(';').map((d) => d.trim()).filter(Boolean).map((d) => d + ' !important').join(';');
       const __style = st ? (' style="' + (__on ? __imp(st) : st) + '"') : '';
-      let __lbl = c;
-      try { if (__uiAr) { const a2 = colourAr(c); if (a2) __lbl = a2; } } catch (e) {}
-      return '<button type="button" class="' + (__on ? 'on' : '') + (hx ? ' cbtn' : '') + '"' + __style + ' data-col="' + esc(c) + '">' + esc(__lbl) + '</button>';
+      /* v10.1187 (قرار مجدي: «البيانات زي المطبوع، والواجهة عربي»): اسم اللون بيتعرض
+      زي ما الشركة كاتباه — مفيش ترجمة ومفيش تحويل. القيمة والليبل نفس النص. */
+      return '<button type="button" class="' + (__on ? 'on' : '') + (hx ? ' cbtn' : '') + '"' + __style + ' data-col="' + esc(c) + '">' + esc(c) + '</button>';
     }).join('');
     el.hidden = !list.length;
     const note = $('#colourNote');
@@ -6727,8 +6727,8 @@
      (state.draft + خانات الفورم). مفيش moveFormTo ومفيش نسخة تانية من الـinputs،
      ومفيش أي طريق بيحفظ من غير الشاشة دي. */
   const RV_ROWS = [
-    ['imei1', '#fImei1', 'إيمي 1'],
-    ['imei2', '#fImei2', 'إيمي 2'],
+    ['imei1', '#fImei1', 'IMEI 1'],
+    ['imei2', '#fImei2', 'IMEI 2'],
     ['serial', '#fSerial', 'السيريال'],
     ['name', '#fName', 'الاسم السوقي'],
     ['code', '#fCode', 'كود الموديل'],
@@ -7549,7 +7549,7 @@
                          : ('Serial is ' + __sl + ' chars, needs 11-16');
         }
         else if (state.dupBlock) __r = isArUI() ? 'الجهاز متسجل قبل كده' : 'Already recorded';
-        else if (state.imeiSlotUnconfirmed) __r = isArUI() ? 'أكّد ترتيب الإيمي' : 'Confirm IMEI order';
+        else if (state.imeiSlotUnconfirmed) __r = isArUI() ? 'أكّد ترتيب IMEI' : 'Confirm IMEI order';
       }
       state.saveReason = __r;
     } catch (e) {}
@@ -9834,7 +9834,7 @@
         });
         if (__serialIsImei) { try { dlog('save_rejected', { code: 'serial_is_imei', field: '#fSerial', len: __sd.length }); } catch (e) {} }
       } catch (e) {}
-      if (__serialIsImei) throw __rej('serial_is_imei', 'السيريال ده جزء من رقم الإيمي — راجع الخانة أو سيبها فاضية.', '#fSerial');
+      if (__serialIsImei) throw __rej('serial_is_imei', 'السيريال ده جزء من رقم IMEI — راجع الخانة أو سيبها فاضية.', '#fSerial');
     }
     const conf = nameConfidence();
     /* v10.271: تعارض الاسم ملاحظة جانبية — مش يمنع الحفظ */
@@ -11262,7 +11262,7 @@
   /* v10.333: تصدير الشيت إنجليزي دايمًا مهما كانت لغة الواجهة (طلب مجدي) */
   function sheetHeadersAr() {
     /* أسماء أعمدة الشيت بالعربي — للعرض في شاشة الإرسال بس. التصدير بياخد sheetHeaders(). */
-    return ['الموديل', 'المساحة/الرام', 'اللون', 'إيمي 1', 'إيمي 2', 'السيريال', 'الباركود', 'التاريخ', 'العضو', 'كود الموظف'];
+    return ['الموديل', 'المساحة/الرام', 'اللون', 'IMEI 1', 'IMEI 2', 'السيريال', 'الباركود', 'التاريخ', 'العضو', 'كود الموظف'];
   }
   function sheetHeaders() {
     /* v10.472: عمودان للعضو اللي سجّل الجهاز بعد التاريخ (قرار مجدي) */
