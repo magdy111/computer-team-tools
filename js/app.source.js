@@ -24916,6 +24916,16 @@
     if (!m || !sheet) return;
     state.admin.menuId = memberId;
     $('#mmTitle').textContent = m.owner || m.name || T('memberNoName');
+    /* v10.1238: سطر تحت الاسم — الدور والفرع. الفرع من state.branches بالـbranchId،
+       ولو العضو مش مربوط بفرع السطر بيعرض الدور بس، ولو مفيش الاتنين بيتخفي. */
+    try {
+      const roleTxt = m.role ? roleLabel(m.role) : '';
+      const brTxt = ((state.branches || []).find(x => x.branchId === m.branchId) || {}).name || '';
+      const sub = [roleTxt, brTxt].filter(Boolean).join(' · ');
+      const subEl = $('#mmSub'), roleEl = $('#mmRole');
+      if (subEl) { subEl.textContent = sub; subEl.hidden = !sub; }
+      if (roleEl) { roleEl.textContent = roleTxt; roleEl.hidden = !roleTxt; }
+    } catch (e) {}
     const acts = [];
     acts.push('<button class="btn ghost" id="mmOpen" type="button"><span>' + esc(T('admOpenProfile')) + '</span></button>');
     if (m.claimed && m.deviceId && !(m.ownerMember && !adminCode())) acts.push('<button class="btn ghost" id="mmUnclaim" type="button"><span>' + esc(T('unclaim')) + '</span></button>');

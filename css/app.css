@@ -6022,3 +6022,11 @@ html body #sheetScroll table.sheet td.mono{
 #admCodeSheet .mfield input::placeholder{color:#8B9CAC}
 #admSheetOk,#brRenameOk{flex:none;height:50px;min-height:50px;font-size:15.5px}
 #admSheetStat,#brRenameStat{display:block;min-height:18px}
+
+/* v10.1238 (سبيكة الشيتات — memberMenu، البند ٤): هيدر العضو.
+   الاسم 16/700، سطر تحت 12px #8B9CAC (الدور · الفرع)، وشارة الدور.
+   ملاحظة: السبيكة طلبت الشارة 11px/700 — R40 بيرفض أي خط < 12px، فهي 12px. */
+.mmhead{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#mmTitle{font-size:16px;font-weight:700;margin:0}
+.mmrole{border-radius:999px;background:rgba(61,220,132,.14);color:#3DDC84;font-size:12px;font-weight:700;padding:4px 8px;line-height:1.2}
+.mmsub{font-size:12px;color:#8B9CAC;line-height:1.4}
