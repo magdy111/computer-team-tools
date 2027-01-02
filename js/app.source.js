@@ -494,6 +494,16 @@
       try {
         const __keys = ['imei1', 'imei2', 'serial', 'code', 'name', 'storage', 'ram', 'colour', 'barcode'];
         const __filled = __keys.filter((k) => String(d[k] || '').trim()).length;
+        /* v10.1108 (بلاغ ٩:٢٦ — قراية خلصت بحقول فاضية وعدّاد ١/٨ وصفر سبب): القراية
+           اللي مطلعتش حاجة لازم تقول للمستخدم إنها فشلت وإيه اللي يعمله، مش تسيبه
+           مستني ١٠ ثواني على الفاضي. */
+        try {
+          if (__filled <= 1 && !state.__emptyReadSaid) {
+            state.__emptyReadSaid = Date.now();
+            try { toast(T('readEmptyMsg'), true); } catch (e) {}
+            try { dlog('read_empty_result', { filled: __filled, path: String(path || '').slice(0, 20) }); } catch (e) {}
+          } else if (__filled > 1) { state.__emptyReadSaid = 0; }
+        } catch (e) {}
         const __hasImei = !!String(d.imei1 || '').replace(/\D/g, '').trim();
         /* v10.952: مش كفاية نقول «وقفت بدري» — لازم نقول وقفت بعد أنهي حقل، عشان الصف نفسه
            يقول الحكاية بدل ما اللي بيقرا يعيد بناءها من الحقول الفاضية. */
@@ -20946,7 +20956,12 @@
       try { showUpdateBar(true); } catch (e2) {}
       return T('updateNeeded');
     }
-    if (code === 'missing_permission') return T('syncNoPerm');
+    if (code === 'missing_permission') {
+      /* v10.1107 (بلاغ ٩:٢٦ — توست «غير مسموح لك بهذا الإجراء» وسط قراية): الرسالة كانت
+         مبهمة ومابتقولش إيه اللي مسموح. بقت تقول إن القراءة والحفظ شغالين، ونسجل الإجراء. */
+      try { dlog('missing_permission', { msg: String(m).slice(0, 60) }); } catch (e2) {}
+      return T('syncNoPerm');
+    }
     /* v10.246: ممنوع نص تقني للمستخدم — التفاصيل تروح اللوج بس */
     try { dlog('sync_fail_raw', { msg: String(m).slice(0, 80), code: String(code).slice(0, 30) }); } catch (e2) {}
     return T('syncFailFriendly');
