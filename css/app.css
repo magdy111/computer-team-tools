@@ -5690,3 +5690,7 @@ html body #fieldsCard .field > .ok{position:absolute !important;inset-inline-end
    (علامة الحالة)، فالمحتوى بيقصر ٤px والحقل بيتحرك. الحل: الحد محجوز دايمًا شفاف،
    ولونه بيتغيّر بس — مفيش تغيّر في المقاس. */
 html body #fieldsCard .field{border-inline-end:4px solid transparent !important}
+/* v10.1164 (تقرير الرقابة ١٢:٠٧): زرار الصف كان ٤٨px على ٣٩٠ و٥٦ على ٣٢٠/٣٧٥.
+   قيمة واحدة ٥٦ على كل المقاسات — الفرق في العرض بس. */
+html body #reviewActions .btn, html body #reviewActions #btnSave, html body #reviewActions #btnClear{
+  height:56px !important;min-height:56px !important;max-height:56px !important}
