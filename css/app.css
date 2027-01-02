@@ -5751,3 +5751,9 @@ html body #scanFormHolder > #reviewActions{
   margin:0 !important; z-index:30 !important;
 }
 html body #scanFormHolder{padding-bottom:64px !important}
+/* v10.1189 (بند ٢ من بلاغ الصبح): مؤشر تقدم على #cropWhole نفسه أثناء «قراءة الصورة كاملة». */
+.crop-spin{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid currentColor;
+  border-top-color:transparent;margin-inline-end:8px;vertical-align:-2px;animation:cropSpin var(--m-4) linear infinite}
+@keyframes cropSpin{to{transform:rotate(360deg)}}
+html body #cropWhole.busy{opacity:1 !important}
+@media (prefers-reduced-motion: reduce){ .crop-spin{animation-duration:calc(var(--m-4) * 2)} }

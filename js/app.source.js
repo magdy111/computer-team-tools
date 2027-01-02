@@ -11681,6 +11681,21 @@
     if (!btn) return;
     btn.disabled = !!on;
     btn.classList.toggle('busy', !!on);
+    /* v10.1189 (بلاغ الصبح بند ٢): مؤشر التقدم على زرار «قراءة الصورة كاملة» نفسه —
+       القراية الكاملة بتمشي من الزرار ده، وكان بيبان إن الزرار ميت وهو شغال.
+       السبينر عنصر حقيقي (مش ::after) والارتفاع ما بيتغيّرش (flex:2 1 0 بيحكم العرض). */
+    try {
+      const cw = document.getElementById('cropWhole');
+      if (cw) {
+        const want = !!on && !!state.wholeBusy;
+        cw.classList.toggle('busy', want);
+        cw.setAttribute('aria-busy', want ? 'true' : 'false');
+        let sp = cw.querySelector('.crop-spin');
+        if (want && !sp) { sp = document.createElement('span'); sp.className = 'crop-spin'; sp.setAttribute('aria-hidden', 'true'); cw.appendChild(sp); }
+        if (!want && sp && sp.parentNode) sp.parentNode.removeChild(sp);
+        if (!on) state.wholeBusy = false;
+      }
+    } catch (e1) {}
     /* حالة القراءة (خريطة الحركة): إطار القص بينبض، وباقي الشاشة ساكنة. */
     try { const st = document.getElementById('cropStage'); if (st) st.classList.toggle('reading', !!on); } catch (e) {}
     $$('#cropZoom button').forEach(b => { b.disabled = !!on; });
@@ -19311,6 +19326,8 @@
     const prevFields = {};
     try { Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); prevFields[k] = el ? el.value : ''; }); } catch (e) {}
     resetReadState();
+    /* v10.1189: القراية الكاملة بدأت — الزرار ياخد سبينره */
+    try { state.wholeBusy = true; } catch (e) {}
     const before = JSON.stringify(state.draft);
     showCropFail(false);
     try { state.scanClosed = false; state.codeCorrection = null; state.lastRawText = ''; state.imeiSeenRun = []; state.imeiLabeled = { i1: '', i2: '' }; state.imeiSlotFinal = null; state.imeiSlotMode = ''; state.__slpLogged = 0; state.__slpN = 0; } catch (e) {}
