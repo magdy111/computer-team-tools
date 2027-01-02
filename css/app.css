@@ -1110,8 +1110,8 @@ body.pv-on .topbar{top:var(--preview-h)}
 /* v10.61: انتقال التابات بالسحب (زي iOS) */
 @keyframes dlInNext{from{transform:translate3d(26px,0,0);opacity:.55}to{transform:none;opacity:1}}
 @keyframes dlInPrev{from{transform:translate3d(-26px,0,0);opacity:.55}to{transform:none;opacity:1}}
-.screen.dl-in-next{animation:dlInNext 240ms var(--e-std)}
-.screen.dl-in-prev{animation:dlInPrev 240ms var(--e-std)}
+.screen.dl-in-next{animation:dlInNext var(--m-2) var(--e-std)}
+.screen.dl-in-prev{animation:dlInPrev var(--m-2) var(--e-std)}
 /* v10.90: شيلنا will-change من #main — كان بيعمل containing block فشريط الحفظ (fixed) يقف في نص الشاشة */
 
 /* v10.63: مجموعات الأعضاء بالفروع */
@@ -4036,7 +4036,7 @@ html body #reviewActions #btnClear{display:inline-flex !important}
 #cropScan{background:transparent !important;color:var(--text-2) !important;border:1px solid rgba(255,255,255,.14) !important;
   border-radius:999px !important;min-height:44px !important}
 @keyframes cwPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
-#cropWhole.pulse{animation:cwPulse 700ms ease-in-out 3}
+#cropWhole.pulse{animation:cwPulse var(--m-4) ease-in-out 3}
 
 /* v10.810 · سبيكة شاشة القص (٣٧٥×٥٤٨): خمس شرائط.
    A علوي ٥٦ · B مسرح · C أدوات ٤٨ · D شرح سطرين · E حقول · F إجراءات ٦٤ */
@@ -4100,7 +4100,7 @@ html body #reviewActions #btnClear{display:inline-flex !important}
 body:not(.has-draft) #screen-scan{padding-bottom:calc(var(--tabH) + 96px + var(--safe-b)) !important}
 
 /* v10.858 (قايمة الرفعة ٤:١١) — r10: كل عنصر تفاعلي له استجابة لمس ≤100ms */
-button,a,[role=button],.tab,input[type=button]{transition:transform 90ms ease,background-color 90ms ease,opacity 90ms ease !important}
+button,a,[role=button],.tab,input[type=button]{transition:transform var(--m-1) ease,background-color var(--m-1) ease,opacity var(--m-1) ease !important}
 button:active,a:active,[role=button]:active,.tab:active{transform:scale(.97) !important;opacity:.85 !important}
 /* r14: الحقول تتقلص مع الحاوية — مفيش عرض ثابت */
 input:not([type=file]),select,textarea{min-width:0 !important;max-width:100% !important;box-sizing:border-box !important}
@@ -4222,7 +4222,7 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:calc(var(--tabH) + v
 
 /* ===== v10.898 (قرار ٧:٠٥ — الصفوف بلا إشارة إنها قابلة للضغط): إشارة لمس فورية ===== */
 .dev{cursor:pointer !important;-webkit-tap-highlight-color:rgba(61,220,132,.12);
-  transition:transform 110ms ease,background-color 110ms ease}
+  transition:transform var(--m-1) ease,background-color var(--m-1) ease}
 .dev:active{transform:scale(.995);background:rgba(255,255,255,.045)}
 .dev-chev{flex:none;width:16px;height:16px;opacity:.5;margin-inline-start:8px}
 .dev:active .dev-chev{opacity:.8}
