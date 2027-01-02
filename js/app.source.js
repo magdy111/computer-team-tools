@@ -2939,8 +2939,8 @@
        على ٣٧٥. أسماء الحقول الكاملة في الكارت تحت زي ما هي. */
     const rows = [
       { k: 'name', label: T('chipName') },
-      { k: 'imei1', label: 'IMEI 1' },
-      { k: 'imei2', label: 'IMEI 2' },
+      { k: 'imei1', label: T('lImei1') },
+      { k: 'imei2', label: T('lImei2') },
       { k: 'serial', label: T('chipSerial') },
       { k: 'storage', label: T('chipSR') },
       { k: 'colour', label: T('chipColour') },
@@ -3185,7 +3185,7 @@
   }
   const LEARN_FIELDS = ['name', 'code', 'storage', 'ram', 'colour', 'barcode', 'serial', 'imei1', 'imei2'];
   const LEARN_LBL = {
-    ar: { name: 'الموديل', code: 'كود الموديل', storage: 'المساحة', ram: 'الرام', sr: 'السعة|الرام', colour: 'اللون', barcode: 'الباركود', serial: 'السيريل', imei1: 'IMEI 1', imei2: 'IMEI 2' },
+    ar: { name: 'الموديل', code: 'كود الموديل', storage: 'المساحة', ram: 'الرام', sr: 'السعة|الرام', colour: 'اللون', barcode: 'الباركود', serial: 'السيريل', imei1: 'إيمي 1', imei2: 'إيمي 2' },
     en: { name: 'Model', code: 'Model code', storage: 'Storage', ram: 'RAM', sr: 'Storage|RAM', colour: 'Colour', barcode: 'Barcode', serial: 'Serial', imei1: 'IMEI 1', imei2: 'IMEI 2' }
   };
   /* v10.525a: مفتاح داخلي ممنوع يوصل للشاشة — اللي مش في القايمة بيرجع فاضي والصف بيتشال */
@@ -4437,8 +4437,8 @@
     /* v10.719q (لقطة الجهاز: الشرائح بتوري «…4967»): القيمة كاملة في الشريحة — رقم مقصوص = مفيش رقم. */
     const tail = (v) => String(v || '').trim();
     const rows = [
-      { k: 'imei1', label: 'IMEI 1', val: tail(d.imei1) || tail(pvOnly('imei1')), pvo: !d.imei1 && !!pvOnly('imei1') },
-      { k: 'imei2', label: 'IMEI 2', val: tail(d.imei2) || tail(pvOnly('imei2')), pvo: !d.imei2 && !!pvOnly('imei2') },
+      { k: 'imei1', label: T('lImei1'), val: tail(d.imei1) || tail(pvOnly('imei1')), pvo: !d.imei1 && !!pvOnly('imei1') },
+      { k: 'imei2', label: T('lImei2'), val: tail(d.imei2) || tail(pvOnly('imei2')), pvo: !d.imei2 && !!pvOnly('imei2') },
       { k: 'name', label: T('lName'), val: String(d.name || pvOnly('name') || '').trim().slice(0, 16), pvo: !d.name && !!pvOnly('name') },
       { k: 'storage', label: T('lStorage'), val: d.storage || pvOnly('storage'), pvo: !d.storage && !!pvOnly('storage') },
       { k: 'ram', label: T('lRam'), val: d.ram || pvOnly('ram'), pvo: !d.ram && !!pvOnly('ram') },
@@ -4831,7 +4831,11 @@
        و«صحّح» مخفي — يعني اللون مقفول تمامًا. لازم طريق: قايمة عامة لما مفيش كتالوج. */
     /* v10.651 (بلاغ ٥:١١): القايمة العامة كانت عربي وبتظهر في واجهة إنجليزي.
        بقت لاتيني زي أسماء العلبة — والمطابقة بتتم بالـcanon فالقيم القديمة تفضل مفهومة. */
+    /* v10.1185 (بلاغ مجدي: الشرائح إنجليزي في واجهة عربي): القيمة المحفوظة تفضل
+       إنجليزي زي العلبة (v10.901c)، والليبل المعروض عربي في الواجهة العربي.
+       الترتيب زي ما مجدي كتبه. */
     const GENERIC = ['Black', 'White', 'Silver', 'Grey', 'Blue', 'Green', 'Red', 'Gold', 'Purple', 'Orange', 'Pink', 'Yellow'];
+    const __uiAr = (function () { try { const l = (window.I18N && window.I18N.lang) || document.documentElement.getAttribute('lang') || 'ar'; return String(l).slice(0, 2) !== 'en'; } catch (e) { return true; } })();
     const list = exact ? own.slice() : GENERIC.slice();
     const cur = String(state.draft.colour || '').trim();
     /* v10.457: الموديل اللي له ألوان موثقة ميتحطش فيها لون محفوظ من موديل تاني */
@@ -4867,7 +4871,9 @@
          هو، مش لون الواجهة. عشان كده كل تصريح بيتكتب !important. */
       const __imp = (css) => String(css || '').split(';').map((d) => d.trim()).filter(Boolean).map((d) => d + ' !important').join(';');
       const __style = st ? (' style="' + (__on ? __imp(st) : st) + '"') : '';
-      return '<button type="button" class="' + (__on ? 'on' : '') + (hx ? ' cbtn' : '') + '"' + __style + ' data-col="' + esc(c) + '">' + esc(c) + '</button>';
+      let __lbl = c;
+      try { if (__uiAr) { const a2 = colourAr(c); if (a2) __lbl = a2; } } catch (e) {}
+      return '<button type="button" class="' + (__on ? 'on' : '') + (hx ? ' cbtn' : '') + '"' + __style + ' data-col="' + esc(c) + '">' + esc(__lbl) + '</button>';
     }).join('');
     el.hidden = !list.length;
     const note = $('#colourNote');
@@ -5626,7 +5632,8 @@
           document.querySelectorAll(sel + ' .chip').forEach((c) => c.classList.remove('picked'));
         });
         document.querySelectorAll('#storageChips .chip,#ramChips .chip,#colourChips button').forEach((c) => {
-          if (String(c.textContent || '').indexOf(String((state.draft || {})[k] || '')) >= 0) c.classList.add('picked');
+          const __cv = (c.getAttribute && c.getAttribute('data-col')) || c.textContent || '';
+          if (String(__cv).indexOf(String((state.draft || {})[k] || '')) >= 0) c.classList.add('picked');
         });
       } catch (e) {}
     }
@@ -6551,7 +6558,9 @@
       /* v10.1087 (قرار مجدي ٨:٥٦): «0 من 8» في الهيدر كانت بتتقري كعدّاد سجلات.
          كلمة «الحقول» بتفصل — الرقم نفسه ما اتغيرش. */
       /* v10.1088 (قرار مجدي ٩:١٠): العدّاد جنب زرار الحفظ، وبمسافات واضحة «الحقول ٠ / ٨». */
-      if (hc) { hc.innerHTML = esc(T('fieldsWord')) + ' <bdi>' + __dn + '</bdi> / <bdi>' + __tn + '</bdi>'; hc.classList.toggle('full', done === __total); }
+      /* v10.1185 (بلاغ مجدي: العدّاد مقلوب «8 / 0»): الرقمين كانوا رانين منفصلين في سياق
+         RTL فاتعكسوا. بقوا ران LTR واحد معزول — الترتيب البصري = المنطقي «٠ / ٨». */
+      if (hc) { hc.innerHTML = esc(T('fieldsWord')) + ' <bdi dir="ltr" style="unicode-bidi:isolate">' + __dn + ' / ' + __tn + '</bdi>'; hc.classList.toggle('full', done === __total); }
     } catch (e) {}
     const rc = $('#rvCount');
     /* v10.1141: وهو مفتوح، عدّاد المراجعة بيرسمه renderReviewRows (مليان/ناقص) —

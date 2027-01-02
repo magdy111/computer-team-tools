@@ -5732,3 +5732,9 @@ html body .qbtn, html body .periodbtn, html body #listPeriod button{font-size:12
    overflow:visible والقص على #cropStage (اللي بيقص على حدوده فعلاً). */
 html body #cropWrap{overflow:visible !important}
 html body #cropStage{overflow:hidden !important}
+/* v10.1185 (REG-10): أهداف اللمس ٤٤ على كل الشاشات — #qAll كان ٤٣ عرض،
+   وشرائح فلتر الماركات في شيت الاسم كانت ٣٣ ارتفاع. الاستثناء المسمّى ٤٢ للحقول
+   والشرائح في شاشة المسح بس، فمش بيغطي دول. */
+html body #quickChips button{min-width:44px !important;min-height:44px !important}
+html body #nsBrandField{min-height:44px !important}
+html body .namesheet #nsList button, html body .namesheet .nslist button{min-height:44px !important}
