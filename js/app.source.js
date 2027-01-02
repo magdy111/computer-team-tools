@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1002';
+  const APP_VERSION = 'v10.1003';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -5736,6 +5736,18 @@
     } catch (e) {}
     try { if (!state.src) state.src = {}; if (!state.src[k] && String(v == null ? '' : v).trim()) { state.src[k] = 'read'; state.imgRead = true; } } catch (e) {}
     state.draft[k] = v;
+    /* v10.1003: السطر بيقول الناقص قبل ما يدوس حفظ، مش بعدها */
+    try {
+      if (k === 'imei1' || k === 'serial') {
+        const h = $('#missHint');
+        if (h) {
+          const d2 = state.draft || {};
+          const none = !String(d2.imei1 || '').replace(/\D/g, '').length && !String(d2.serial || '').trim();
+          h.textContent = none ? T('needSerialOrImei') : '';
+          h.hidden = !none;
+        }
+      }
+    } catch (e) {}
     const el = $(FIELD_IDS[k]);
     /* v10.193: العرض عربي-هندي في الواجهة العربية، والقيمة المخزنة لاتينية */
     const show = (isArUI() && NUMERIC_FIELDS[k] && !LATIN_FIELDS[k]) ? toArabicDigits(v) : v;
@@ -8631,13 +8643,27 @@
       const __cur = __ed2 ? ((state.devices || []).find((x) => String(x.id) === String(state.editId)) || {}) : {};
       const __hasStored = String(__cur.imei1 || '').replace(/\D/g, '').length >= 14;
       if ((__i1.length < 14 || !luhn(__i1)) && !__hasStored) {
-        try { dlog('save_refused', { why: 'imei1_required', len: __i1.length, editing: __ed2 }); } catch (e) {}
-        toast(T('imeiRequired'), true);
-        try { markUnsure('imei1', 'required'); } catch (e) {}
-        try { const el = $('#fImei1'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } } catch (e) {}
-        try { actOp('btnSave', false, 'IMEI1 مطلوب'); } catch (e) {}
-        return;
+        const __sn = String((state.draft || {}).serial || '').trim();
+        if (__sn) {
+          /* v10.1003: فيه سيريال ⇒ السجل بيتحفظ وعليه علامة «IMEI ناقص» بدل ما يضيع */
+          try { dlog('save_imei_missing', { len: __i1.length, serial: __sn.slice(0, 18), editing: __ed2 }); } catch (e) {}
+        } else {
+          /* مفيش سيريال ولا IMEI = سجل فاضي */
+          try { dlog('save_refused', { why: 'no_imei_no_serial', len: __i1.length, editing: __ed2 }); } catch (e) {}
+          toast(T('needSerialOrImei'), true);
+          try { markUnsure('imei1', 'required'); } catch (e) {}
+          try { const el = $('#fSerial'); if (el) { el.scrollIntoView({ block: 'center' }); el.focus(); } } catch (e) {}
+          try { actOp('btnSave', false, 'مفيش سيريال ولا IMEI'); } catch (e) {}
+          return;
+        }
       }
+      /* v10.1003: تصحيح IMEI لسجل كان ناقص بيتسجل صريح */
+      try {
+        const __cur2 = __ed2 ? ((state.devices || []).find((x) => String(x.id) === String(state.editId)) || {}) : {};
+        if (__ed2 && imeiMissingRec(__cur2) && imeiOk((state.draft || {}).imei1)) {
+          dlog('imei_corrected', { id: String(state.editId || '').slice(0, 12) });
+        }
+      } catch (e) {}
     } catch (e) {}
     /* v10.549 (شرط القبول ٢٩/١٢): ممنوع «حفظ ناجح بصفر حقول». السجل الفاضي مش سجل،
        وإحنا كنا بنحفظه وبنكتب ok. لو مفيش ولا قيمة، الحفظ يرفض ويقول السبب،
@@ -9494,6 +9520,13 @@
       if (k === yk) yest++;
       if (k.slice(0, 7) === mk) month++;
     });
+    /* v10.1003: العدّاد اليومي بيفصل السجلات الناقصة IMEI — تتبان بالعين قبل ما تتلاقى صدفة */
+    let missToday = 0;
+    __live.forEach((d) => { const dt = recDate(d); if (dt && dayKey(dt) === tk && imeiMissingRec(d)) missToday++; });
+    try {
+      const mb = $('#stMissImei');
+      if (mb) { mb.textContent = missToday ? T('imeiMissing') + ' ' + num(missToday) : ''; mb.hidden = !missToday; }
+    } catch (e) {}
     $('#stToday').textContent = num(today);
     $('#stYest').textContent = num(yest);
     $('#stMonth').textContent = num(month);
@@ -9544,6 +9577,8 @@
       (sr ? '<span class="pill mono" dir="ltr">' + esc(sr) + '</span>' : '') +
       (d.colour ? colourPill(d.colour, colourBoxLabel(d.colour, d.name)) : '') +
       (d.serial ? '<span class="pill mono" dir="ltr"><i class="lbl">SN</i>' + esc(d.serial) + '</span>' : '') +
+      /* v10.1003: علامة ظاهرة مش لون — «IMEI ناقص» على الكارت */
+      (imeiMissingRec(d) ? '<span class="pill imeimiss">' + esc(T('imeiMissing')) + '</span>' : '') +
       (d.code ? '<span class="pill mono" dir="ltr">' + esc(d.code) + '</span>' : '') +
       '</div>' +
       (function () {
@@ -9582,6 +9617,11 @@
   }
 
   /* v10.650: سبب رفض الرفع بكلام المستخدم بدل كود السيرفر */
+  /* v10.1003 (قرار مجدي ٣:٣٩): «علّمه واحفظه لحد ما نلاقي حل».
+     السجل بيتحفظ من غير IMEI لو فيه سيريال، وبياخد علامة ظاهرة، والعلامة بتتشال
+     لوحدها أول ما الـIMEI يتصلّح. السجل اللي مالهوش سيريال ولا IMEI لسه مرفوض. */
+  function imeiOk(v) { try { const s = String(v == null ? '' : v).replace(/\D/g, ''); return s.length >= 14 && luhn(s); } catch (e) { return false; } }
+  function imeiMissingRec(d) { return !!d && !imeiOk(d.imei1) && String((d && d.serial) == null ? '' : d.serial).trim().length > 0; }
   function pushReasonText(code) {
     const c = String(code || '').toLowerCase();
     if (c.indexOf('duplicate_imei') >= 0) return T('whyDupImei');
@@ -10042,7 +10082,9 @@
     /* أول ما السجل يتفتح: «اتراجع» على السيرفر (الحالة على السيرفر مش محلية) */
     if (d.reviewed !== true) { try { postReview([id], true); } catch (e) {} }
     const rows = [
-      ['IMEI 1', d.imei1, true],
+      /* v10.1003: العلامة في التفاصيل كمان — مش على الكارت بس */
+      ...(imeiMissingRec(d) ? [[T('imeiMissing'), T('imeiMissingWhy'), false]] : []),
+      ['IMEI 1', d.imei1 || (imeiMissingRec(d) ? T('imeiMissing') : ''), true],
       ['IMEI 2', d.imei2 || T('dNone'), true],
       [T('colSR'), srText(d) || T('dNone'), true],
       [T('colColour'), colourBoxLabel(d.colour, d.name) || T('dNone'), false],
@@ -10262,7 +10304,8 @@
         sr,
         hide('colour', colourEn(d.colour) || ''),
         /* v10.611 (REG-287): صيغة IMEI واحدة في الشيت — أرقام لاتينية متصلة بلا مسافات */
-        hide('imei1', imeiOut(d.imei1)),
+        /* v10.1003: الشيت بيقول «IMEI ناقص» في خانة الـIMEI بدل ما يطلع فاضي */
+        hide('imei1', imeiOk(d.imei1) ? imeiOut(d.imei1) : (imeiMissingRec(d) ? T('imeiMissing') : imeiOut(d.imei1))),
         hide('imei2', imeiOut(d.imei2)),
         hide('serial', d.serial || ''),
         hide('barcode', d.barcode || ''),
