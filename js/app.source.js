@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1050';
+  const APP_VERSION = 'v10.1051';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -2844,10 +2844,11 @@
     const manual = state.manualName === true;
     const lock = known && !manual;
     const nameEl = $('#fName');
-    /* v10.1036 (تقرير التجربة ٥:١٣ — «الاسم والمساحة/الرام readOnly على فورم فاضي»):
-       الاسم السوقي اتكتب بالإيد في كل الأحوال. القراءة تملّيه كاقتراح، والكتابة
-       اليدوية مسموحة دايمًا — مفيش قفل. */
-    if (nameEl) { nameEl.readOnly = false; nameEl.classList.remove('pickslot'); }
+    /* v10.1051 (قرار مجدي ٦:٤٢ صوتيًا): «الرامات والمساحة والألوان واسم الموبايل
+       ما تتكتبش — اختيار من متعدد بس». القاعدة: القيمة اللي بتتكرر على كل الأجهزة
+       (اسم · رام · مساحة · لون) من قايمة عشان تقارير الإدارة تطلع موحدة، والقيمة
+       اللي بتخص جهاز واحد (IMEI · سيريال · باركود · كود) كتابة. */
+    if (nameEl) { nameEl.readOnly = true; nameEl.classList.add('pickslot'); }
     /* v10.914 (قرار مجدي ٢٤/١): IMEI1/IMEI2/السيريال/الباركود/الكود يتكتبوا **في وضع
        التعديل بس** — مربوط بـstate.editId مش بعلم عام، وبيتقفل تاني في endEdit والحفظ
        والإلغاء. الاسم/المساحة/الرام/اللون اختيار من شيبس في كل الأحوال (v10.561). */
@@ -2856,25 +2857,27 @@
       if (!el) return;
       /* v10.1015 (تقرير القراءة): الشاشة كانت بتقول «مش مقروءة — اكتبها» والحقول
          مقفولة. الكتابة مسموحة لما مفيش قراية ناجحة (أو إحنا في وضع التعديل). */
-      const __type = !!(state.editId) || state.imgRead !== true;
-      el.readOnly = !__type;
-      el.classList.toggle('typedit', __type);
+      /* v10.1051 (قرار مجدي): IMEI · سيريال · باركود · كود = كتابة دايمًا — قيم فريدة
+         ملهاش قايمة، فالقفل هنا كان بيمنع التصحيح بالإيد. */
+      const __type = true;
+      el.readOnly = false;
+      el.classList.toggle('typedit', true);
     });
     /* v10.1026 (بلاغ القراءة ٤:٤٤): اللون كان بيتقفل لما الموديل يبقى معروف،
        واللون المطبوع على العلبة مش لازم يطابق الكتالوج. اللون بيفضل مكتوب
        بإيده في كل الحالات؛ المساحة والرام بس هما اللي بيتقفلوا على الشيبس. */
-    /* v10.1036: المساحة والرام برضه مفتوحين للكتابة اليدوية دايمًا — الشيبس اقتراح مش قفل. */
+    /* v10.1051 (قرار مجدي): المساحة والرام اختيار من الشيبس بس — مفيش كتابة ولا لصق. */
     ['#fStorage', '#fRam'].forEach((sel) => {
       const el = $(sel);
       if (!el) return;
-      el.readOnly = false;
-      el.classList.remove('pickslot');
+      el.readOnly = true;
+      el.classList.add('pickslot');
     });
     (function () {
       const el = $('#fColour');
       if (!el) return;
-      el.readOnly = false;
-      el.classList.remove('pickslot');
+      el.readOnly = true;
+      el.classList.add('pickslot');
     })();
     const hint = $('#pickHint');
     if (hint) {
@@ -6332,8 +6335,8 @@
       const __c = String((state.draft || {}).colour || '').trim();
       const __fb = $('#btnFixColour');
       if (__fb) { __fb.hidden = !__c; __fb.style.display = __c ? '' : 'none'; }
-      /* v10.1036: القفل ده كان بيرجّع الحقول readOnly في كل رسم — اتشال خالص. */
-      const __fc = $('#fColour'); if (__fc) __fc.readOnly = false;
+      /* v10.1051 (قرار مجدي ٦:٤٢): الاسم · المساحة · الرام · اللون قايمة بس. */
+      ['#fColour', '#fSR', '#fStorage', '#fRam', '#fName'].forEach((sel) => { const e = $(sel); if (e) { e.readOnly = true; e.classList.add('pickslot'); } });
       document.querySelectorAll('#dnavTabs .dnav-tab').forEach((t) => {
         const k = t.getAttribute('data-mirror');
         const real = document.querySelector('.tabbar .tab[data-tab="' + k + '"]');
