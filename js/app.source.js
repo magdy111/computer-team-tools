@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1033';
+  const APP_VERSION = 'v10.1034';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9098,12 +9098,11 @@
          فالحفظ التاني كان بيعدّي كـ«جديد» والـeditId يفضل null. الحفظ نفسه معناه إن
          الصورة بقت للسجل — فبنصفّرها هنا قبل الترقية. */
       if (!state.editId) state.newPhoto = false;
-      if (!state.editId && state.lastSavedId
-          && (state.devices || []).some((x) => String(x.id) === String(state.lastSavedId))) {
-        state.editId = state.lastSavedId;
-        try { dlog('edit_promoted_at_save', { id: String(state.lastSavedId).slice(0, 10), len: String(state.lastSavedId).length, newPhoto: false }); } catch (e) {}
-        try { setSaveLabel(); } catch (e) {}
-      }
+      /* v10.1034 (قياس ٥:١٢ — «كل علبة بتمسح اللي قبلها»): كان فيه ترقية بتخلّي
+         الحفظ اللي بعد الحفظ تعديلًا على السجل السابق، فيكتب فوقه. ده اتشال:
+         الحفظ بعد الحفظ = سجل جديد. التعديل بيحصل بس لو المستخدم فتح سجل بنفسه
+         (editId بيتحط من openDetail/زر التعديل). */
+      try { dlog('save_mode', { editId: String(state.editId || '') || null, mode: state.editId ? 'edit' : 'new' }); } catch (e) {}
     } catch (e) {}
     if (saveBusy) return;                 /* v10.71: قفل على مستوى الدالة — دوسة واحدة بس */
     saveBusy = true;
