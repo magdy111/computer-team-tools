@@ -4706,6 +4706,8 @@ body.editing .camctl,body.editing #btnCam{display:none !important}
 .hbmiss{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;background:rgba(255,176,64,.16);border:1px solid rgba(255,176,64,.5);color:#FFD79A;font-size:10.5px;font-weight:700}
 .misshint{margin:0 0 8px;padding:8px 10px;border-radius:12px;background:rgba(255,176,64,.12);border:1px solid rgba(255,176,64,.45);color:#FFD79A;font-size:11.5px;line-height:1.5}
 
-/* v10.1003: الشيت بيقف 28px قبل آخر الشاشة — الغطاء بيتمدد لآخر نقطة */
-#notifSheet{inset:0 !important;bottom:0 !important;height:100dvh !important}
+/* v10.1004: السبب الحقيقي للـ28px: قاعدتي أنا. كنت بحدد height:100dvh،
+   وdvh في المتصفح = 639 مش 667، فالغطاء نفسه كان 639. الغطاء بقى inset:0
+   من غير height خالص، فالارتفاع هو ارتفاع النافذة الحقيقي. */
+#notifSheet{inset:0 !important;bottom:0 !important;height:auto !important}
 #notifSheet .notifcard{margin-bottom:0 !important}
