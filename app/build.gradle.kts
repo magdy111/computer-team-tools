@@ -104,7 +104,7 @@ android {
 }
 
 dependencies {
-    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.activity:activity-ktx:1.9.3")
     // the asset loader that gives the web app a real https origin
     implementation("androidx.webkit:webkit:1.11.0")
