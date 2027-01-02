@@ -478,7 +478,7 @@ table.sheet tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
 .crop-imgwrap .sel .br{bottom:-22px;right:-22px}
 .crop-foot{padding:10px 12px calc(10px + var(--safe-b));border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
 .crop-foot-r{display:flex;align-items:flex-end;gap:10px}
-.crop-whole{flex:none;white-space:nowrap;font-size:12px;font-weight:700;color:var(--accent);background:none;border:0;padding:2px 0;text-decoration:underline}
+.crop-whole{flex:none;white-space:nowrap;font-size:12px;font-weight:700;color:#06210F;background:linear-gradient(160deg,#3DDC84,#25b96B);border:0;padding:8px 12px;border-radius:999px;text-decoration:none}
 .crop-hint{flex:1;font-size:11.5px;line-height:1.6;color:var(--muted);font-weight:600}
 #cropScan{position:relative}
 #cropScan.busy{padding-inline-start:30px;opacity:1;color:#052A15}
@@ -5580,3 +5580,9 @@ html body #scanForm{padding-bottom:8px !important}
 html body #saveHint:empty, html body #unsureHint:empty{display:none !important;margin:0 !important;padding:0 !important}
 html body #fieldsCard{padding-bottom:0 !important}
 html body #scanForm{padding-bottom:16px !important}
+/* v10.1147 (لفة الامتثال على 1123، بند ١): `#cropWhole.crop-whole` كان نصه --accent
+   على background:none فوق الصورة → تباين ١.١٨ (زر مش مقروء). خلفية صريحة + نص غامق:
+   #06210F على #3DDC84 = 10.4:1. */
+html body #cropWhole, html body #cropWhole.crop-whole, html body .crop-whole{
+  background:linear-gradient(160deg,#3DDC84,#25b96B) !important;color:#06210F !important;
+  border:0 !important;text-decoration:none !important;padding:8px 12px !important;border-radius:999px !important}
