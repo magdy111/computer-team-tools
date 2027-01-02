@@ -4746,3 +4746,26 @@ body.editing .camctl,body.editing #btnCam{display:none !important}
   max-height:88px !important;min-height:44px !important;align-content:flex-start !important}
 #brandChips > button{flex:0 0 auto !important}
 #brandChips::-webkit-scrollbar{height:0;width:0;display:none}
+
+/* ---------- v10.1011: مقياس ٣٧٥ هو الأساس (طلب مجدي ٣:٥٦ — «لسه كبير») ---------- */
+/* الأرقام كانت مضبوطة على 441؛ على ٣٧٥ بقت أكبر بـ١٧٪. التصغير من النص والحشو
+   الداخلي بس — كل هدف لمس (زرار/شيب/صف) يفضل ٤٤px زي ما هو. */
+@media (max-width:430px){
+  body{font-size:13px !important}
+  #listBody .dev{font-size:13px !important;padding:8px 10px !important}
+  #listBody .dev .dev-pills .pill{font-size:10px !important;padding:2px 7px !important}
+  #listBody .dev .dev-imeis .ik{padding:6px 8px !important}
+  #listBody .dev .dev-imeis .ik b{font-size:12.5px !important}
+  #statsBar{font-size:11.5px !important;padding:5px 8px !important}
+  #screen-list .searchopen{font-size:13px !important}
+  #screen-list .groupbtn{font-size:12px !important}
+  .card{padding:10px !important}
+  .dfield{padding:8px 10px !important}
+  .dfield span{font-size:11px !important}
+  .dfield b{font-size:12.5px !important}
+  .notifrow .ntext b{font-size:12.5px !important}
+  .notifrow .nbody{font-size:11.5px !important}
+  /* الأرضيات: أي هدف لمس يفضل ٤٤px */
+  .btn,.tab,.iconbtn,.searchopen,.groupbtn,.chips button,.scopechip,.datef > span{min-height:44px !important}
+}
+/* ٤٤١ فما فوق: مفيش تصغير — يفضل زي ما هو عشان ما يبقاش مزنوق */
