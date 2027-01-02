@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1048';
+  const APP_VERSION = 'v10.1049';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -5560,6 +5560,24 @@
     while((m=reI1.exec(T))) labs.push({slot:"i1",s:m.index,e:m.index+m[0].length});
     labs.sort((a,b)=>a.s-b.s);
     const out={i1:"",i2:"",seen:0,order:"position"};
+    /* v10.1049 (صورة box-151: العلبة فيها إيميهين مطبوعين تلات مرات — فوق وأ في ب —
+       والقراية كانت بتاخد ترتيب الظهور فبتقلب الخانتين). القاعدة الجديدة: لو النص
+       فيه «IMEI 1 <رقم>» و«IMEI 2 <رقم>» مكتوبين صريح، ده الحكم النهائي ومحدش يعدّله
+       بعد كده — الرقم بيتربط باللافتة اللي جنبه مش بترتيبه في الصفحة. */
+    let __labelledFinal = null;
+    try {
+      const __norm = T.replace(/[^0-9A-Z\n ]+/g, ' ');
+      const __m1 = __norm.match(/IME[I1!L]\s*1\D{0,6}([0-9OQILSBZG€](?:[ ]?[0-9OQILSBZG€]){14})(?![0-9OQILSBZG€])/);
+      const __m2 = __norm.match(/IME[I1!L]\s*[2Z]\D{0,6}([0-9OQILSBZG€](?:[ ]?[0-9OQILSBZG€]){14})(?![0-9OQILSBZG€])/);
+      const __n1 = __m1 ? __m1[1].replace(/ /g, '') : '';
+      const __n2 = __m2 ? __m2[1].replace(/ /g, '') : '';
+      const __ok = (v) => { try { return String(v).length === 15 && luhn(v); } catch (e) { return false; } };
+      if (__n1 && __n2 && __n1 !== __n2 && __ok(__n1) && __ok(__n2)) {
+        __labelledFinal = { i1: __n1, i2: __n2 };
+        try { dlog('imei_labelled_pair', { t1: __n1.slice(-4), t2: __n2.slice(-4) }); } catch (e) {}
+      }
+    } catch (e) {}
+    if (__labelledFinal) { out.i1 = __labelledFinal.i1; out.i2 = __labelledFinal.i2; out.seen = 2; out.order = 'labelled_final'; }
     /* v10.909 (قراية ١٥١ — `nums:""` مع ٦ مراسي): المحرّك بيقرا رقم IMEI بـ€/O/B/Z جوه الرقم،
        والـ15 رقم كانت بتترفض قبل Luhn فالنص كله يطلع صفر أرقام. الإصلاح: تشكيل الحروف
        المتشابهة جوه الرقم، وLuhn هو الحكم — إصلاح غلط بيسقط في Luhn. */
