@@ -2817,7 +2817,10 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   #fieldsCard .cardhead{height:56px !important;min-height:56px !important;max-height:56px !important;padding:0 16px !important}
   #fieldsCard .cardhead .learnpill,#fieldsCard .cardhead .pill,#fieldsCard .cardhead .lpdot{display:none !important}
   .btn.hero-scan,#btnOpenCam{height:48px !important;min-height:48px !important;max-height:48px !important}
-  .learnnote,#learnNote,.note.learnnote{display:none !important}
+  .learnnote,.note.learnnote{display:none !important}
+  /* v10.990 (قرار مجدي): شرح وضع التعلّم بيتعرض على ٣٧٥ زي ٤٤١ — الشاشة كانت بتخفي
+     السطر اللي بيقول إن التعلّم بيحفظ عينات تدريب مش سجلات. */
+  #screen-learn #learnNote{display:block !important}
 }
 @media (min-width:1024px){
   #screen-scan .cardhead-t{font-size:20px !important}
@@ -4665,3 +4668,11 @@ body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}
   font:700 12px/1 inherit;padding:6px 9px;border-radius:10px;cursor:pointer}
 #screen-list .hb-up i{font-style:normal;font-size:13px;line-height:1}
 #screen-list .hb-up[hidden]{display:none}
+/* v10.990 (قرار مجدي — «التعلّم جوه الإعدادات بس»): مفيش أي أثر لوضع التعلّم بره
+   شاشة الإعدادات. الحبة في الهيدر، والملاحظة فوق فورم المسح، والملخص المدمج في
+   شاشة المسح — كلهم بيتشالوا. الشاشة نفسها بتتفتح من صف الإعدادات بس. */
+#learnPill,#learnNoteTop,#learnInline{display:none !important}
+/* v10.990: ترتيب زرارَي شاشة التعلّم ثابت على كل عرض: الأساسي الأخضر على اليمين */
+#screen-learn .lacts{flex-direction:row !important}
+#screen-learn .lacts #learnCam{order:0 !important}
+#screen-learn .lacts #learnPick{order:1 !important}
