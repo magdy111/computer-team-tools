@@ -5330,3 +5330,11 @@ html body #fieldsCard .field.srfield #fStorage{display:none !important}
    الـhidden في HTML معناه «مخفي» — أي CSS بيحوّله لـdisplay تاني بيكسر المعنى ده.
    القاعدة دي على مستوى التطبيق كله، مش استثناء لصف واحد. */
 html body [hidden]{display:none !important}
+/* v10.1122 (الطريقة أ): صف المساحة/الرام بيمتد صفّين في جريد #fieldsCard، والشيبس
+   شقيقته بتاخد الصف التاني. مفيش أي لمس لصفوف تانية. */
+html body #fieldsCard #srField{grid-row:span 2 !important;align-self:start !important}
+html body #fieldsCard #srComboChips{
+  grid-column:1 / -1 !important;display:flex !important;flex-wrap:wrap !important;
+  gap:6px !important;width:100% !important;margin:0 0 6px !important;position:static !important;
+}
+html body #fieldsCard #srComboChips .cbtn{flex:0 0 calc(25% - 5px) !important;width:calc(25% - 5px) !important;min-width:0 !important;height:44px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important}
