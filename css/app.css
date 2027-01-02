@@ -5338,3 +5338,17 @@ html body #fieldsCard #srComboChips{
   gap:6px !important;width:100% !important;margin:0 0 6px !important;position:static !important;
 }
 html body #fieldsCard #srComboChips .cbtn{flex:0 0 calc(25% - 5px) !important;width:calc(25% - 5px) !important;min-width:0 !important;height:44px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important}
+/* v10.1123 (لقطة مجدي: باند فاضي فوق لابل المساحة/الرام): الصف بيمتد صفّين والمحتوى
+   كان متوسّط رأسيًا فبيبان فراغ. اللابل بقى في أول سطر، والشيبس تحته على طول. */
+html body #fieldsCard #srField{
+  display:flex !important;flex-direction:column !important;
+  justify-content:flex-start !important;align-items:stretch !important;
+  align-self:start !important;height:auto !important;min-height:0 !important;padding-top:0 !important;
+}
+html body #fieldsCard #srField > label{order:1 !important;margin:0 !important;padding:0 !important;align-self:flex-end !important}
+html body #fieldsCard #srField > .srwrap{order:2 !important}
+html body #fieldsCard #srField > .ok,html body #fieldsCard #srField > .fhint{order:3 !important}
+/* v10.1123b: اللابل يمين زي باقي اللابلات، وخلفية الصف مش بتترسم في المساحة الفاضية. */
+html body #fieldsCard #srField{background:none !important;border:0 !important;box-shadow:none !important;border-bottom:1px solid var(--line) !important}
+html body #fieldsCard #srField > label{align-self:stretch !important;text-align:right !important;width:100% !important}
+html body #fieldsCard #srField > label::after{content:'' !important}
