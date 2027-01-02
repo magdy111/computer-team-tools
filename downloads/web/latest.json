@@ -1,9 +1,9 @@
 {
- "version": "v10.1083",
- "sha256": "2a4545ed40c25b05e62bb6f566c00d3746915ec281392604162b413a3aa3107e",
- "size": 7655846,
- "builtAt": "2027-01-02T07:16:48Z",
- "build": "55a871daa92236bb3853809faddf933f8ee7175367fa9f67b0a724ddc31b1699",
+ "version": "v10.1084",
+ "sha256": "370762272525633239f930280ac4607e1518231532f74f0134de811b00e3b632",
+ "size": 7656246,
+ "builtAt": "2027-01-02T07:19:26Z",
+ "build": "7ef41d047579a5fcdcb221b432a392f66a7b2e344573bce4aa3b38a4c2cfcedb",
  "count": 92,
  "catalogVersion": 31,
  "files": [
@@ -133,7 +133,7 @@
   },
   {
    "path": "css/app.css",
-   "size": 391598
+   "size": 392861
   },
   {
    "path": "PERMANENT-ITEMS.md",
@@ -145,7 +145,7 @@
   },
   {
    "path": "js/photos.js",
-   "size": 19074
+   "size": 19354
   },
   {
    "path": "js/i18n.js",
