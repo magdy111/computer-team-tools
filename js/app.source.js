@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1071';
+  const APP_VERSION = 'v10.1072';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -10422,7 +10422,23 @@
       html += '<button class="btn ghost" id="listMore" type="button" style="width:100%;margin:10px 0 4px"><span>' +
         esc(T('listMore', { n: num(rows.length - shown.length) })) + '</span></button>';
     }
+    /* v10.1089 (قرار مجدي ٨:٥٧): فلتر بيشيل صفوف بصمت = خطر. سجلات «تجربة» المخفية
+       ليها شريط في آخر القايمة يقول عددها ويفتحها بضغطة. */
+    try {
+      const __hid = (state.devices || []).filter((d) => d && !d.deleted && isTestRec(d)).length;
+      if (__hid) {
+        html += '<button type="button" class="btn ghost" id="showTestRecs" style="margin:12px auto;display:block">'
+          + esc('سجلات تجربة مخفية — ' + __hid) + ' · اعرضهم</button>';
+      }
+    } catch (e) {}
     body.innerHTML = html;
+    try {
+      const __st = $('#showTestRecs');
+      if (__st) __st.addEventListener('click', () => {
+        try { dlog('show_test_recs', { n: (state.devices || []).filter((d) => d && !d.deleted && isTestRec(d)).length }); } catch (e) {}
+        try { state.search = 'TEST'; renderList(); } catch (e) {}
+      });
+    } catch (e) {}
     try {
       $$('#brandChips [data-scope], #recScopeBar button').forEach((b) => b.addEventListener('click', () => {
         state.recScope = b.dataset.scope === 'all' ? 'all' : 'mine';
