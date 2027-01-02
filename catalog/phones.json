@@ -1,6 +1,6 @@
 {
  "schema": "devicelog.catalog.v1",
- "generated": "2027-01-01",
+ "generated": "2027-01-02",
  "coverage": "Phones announced 2025-2026, Egypt-relevant brands. Tablets and China-only variants excluded.",
  "fields": {
   "brand": "brand key used by the app",
@@ -26,7 +26,7 @@
   "Apple rows: the source listing does not print 5G, all 2025-2026 iPhones are 5G so network is set to 5G.",
   "Nokia and Lava returned no 2025-2026 phones with readable storage/RAM, so they are absent rather than guessed."
  ],
- "count": 513,
+ "count": 515,
  "models": [
   {
    "brand": "Apple",
@@ -8465,8 +8465,10 @@
    "rams": [
     "8GB"
    ],
-   "model_codes": [],
-   "code": "",
+   "model_codes": [
+    "CPH3013"
+   ],
+   "code": "CPH3013",
    "spec_source": "https://www.oppo.com/en/smartphones/series-reno/reno17-f/specs/"
   },
   {
@@ -20113,6 +20115,83 @@
    ],
    "code": "V2559UA",
    "spec_source": "https://www.gsmarena.com/vivo_iqoo_z11i_5g-14771.php"
+  },
+  {
+   "brand": "Honor",
+   "sub_brand": "",
+   "name": "Play 90 Pro",
+   "network": "5G",
+   "storage": [
+    "256"
+   ],
+   "ram": [
+    "6"
+   ],
+   "variant_flags": [
+    "Pro"
+   ],
+   "announced": "Dec 2026",
+   "source": "https://www.honor.com/cn/phones/honor-changwan90-pro/",
+   "colors": [
+    "Phantom Night Black"
+   ],
+   "colorsAr": [
+    "أسود الليل"
+   ],
+   "storages": [
+    "256GB"
+   ],
+   "rams": [
+    "6GB"
+   ],
+   "model_codes": [],
+   "code": "",
+   "spec_source": "https://www.honor.com/cn/shop/product/10086038302406.html",
+   "official_source": "https://www.honor.com/cn/phones/honor-changwan90-pro/"
+  },
+  {
+   "brand": "OPPO",
+   "sub_brand": "",
+   "name": "Reno17",
+   "network": "5G",
+   "storage": [
+    "256",
+    "512",
+    "1TB"
+   ],
+   "ram": [
+    "8",
+    "12"
+   ],
+   "variant_flags": [],
+   "announced": "Nov 2026",
+   "source": "https://www.oppo.com/en/smartphones/series-reno/reno17/specs/",
+   "colors": [
+    "Wonder Blue",
+    "Moonlight White",
+    "Cozy Brown"
+   ],
+   "colorsAr": [
+    "أزرق عجيب",
+    "أبيض ضوء القمر",
+    "بني دافئ"
+   ],
+   "storages": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "rams": [
+    "8GB",
+    "12GB"
+   ],
+   "model_codes": [
+    "CPH2975",
+    "PYK110"
+   ],
+   "code": "CPH2975",
+   "spec_source": "https://www.oppo.com/en/smartphones/series-reno/reno17/specs/",
+   "official_source": "https://www.oppo.com/cn/smartphones/series-reno/reno17/specs/"
   }
  ],
  "code_conflicts": [
