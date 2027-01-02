@@ -24928,6 +24928,8 @@
     const canDelete = !(m.ownerMember && !adminCode()) && m.deviceId !== deviceId() && !isLastManager(m);
     if (canDelete && !m.deviceId) acts.push('<button class="btn ghost danger" id="mmDelete" type="button"><span>' + esc(T('admDelete')) + '</span></button>');
     if (canDelete && m.deviceId) acts.push('<div class="soon">' + esc(T('admDeleteUnlinkFirst')) + '</div>');
+    /* v10.1238: مفيش إجراءات = سطر بيقولها، مش صندوق فاضي */
+    if (!acts.length) acts.push('<div class="shempty">' + esc(T('mmNoActions')) + '</div>');
     $('#mmActions').innerHTML = acts.join('');
     sheet.hidden = false;
     ensureSheetClose();

@@ -815,9 +815,9 @@ html.sections-form .sectioncard .chips{padding:8px 0 4px}
 .mmeta{display:block;font-size:11px;color:var(--muted);margin-top:4px;line-height:1.55;white-space:normal;overflow-wrap:anywhere}
 .mdots{width:30px;height:30px;border-radius:9px;border:1px solid var(--line-2);background:rgba(255,255,255,.03);color:var(--text-2);font-size:16px;line-height:1;display:grid;place-items:center;flex:0 0 auto;padding:0;cursor:pointer}
 .mready{font-style:normal;font-size:10px;font-weight:700;padding:2px 7px;border-radius:999px;color:#9FD4FF;background:rgba(90,170,255,.13);border:1px solid rgba(90,170,255,.32);white-space:nowrap;flex:0 0 auto}
-#mmActions{display:flex;flex-direction:column;gap:9px}
+#mmActions{display:flex;flex-direction:column;gap:8px}
 #mmActions .btn{width:100%;flex:0 0 auto}
-#memberMenu .detail-card{padding-bottom:calc(20px + var(--safe-b));gap:14px}
+#memberMenu .detail-card{padding-bottom:calc(16px + var(--safe-b));gap:12px}
 #mmTitle{white-space:normal;overflow-wrap:anywhere;line-height:1.45}
 .sethead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 6px;position:sticky;top:0;background:var(--bg-2);z-index:2}
 .sethead h2{margin:0;font-size:17px;font-weight:700}
@@ -6008,3 +6008,10 @@ html body #sheetScroll table.sheet td.mono{
    نفس فخ branchEnter: .btn فيه flex:1 1 0% فـflex-basis بتغلب height. */
 #brJoinGo{flex:none;height:50px;min-height:50px;font-size:15.5px}
 #brJoinStat{display:block;min-height:18px}
+
+/* v10.1238 (سبيكة الشيتات — memberMenu): كان gap 14px ومسافة سفلية 20px ومقبض ناقص،
+   وأزراره 12px على 50px. بقى متسق مع باقي الشيتات، وله سطر لما مفيش إجراءات. */
+#memberMenu .nsgrip{margin-bottom:0}
+#memberMenu .btn.danger,#memberMenu .btn.ghost.danger{color:#FF8A8A;border-color:rgba(255,90,90,.35)}
+#mmActions .btn{height:50px;min-height:50px;font-size:12px}
+.shempty{font-size:12px;color:#8B9CAC;text-align:center;padding:12px 8px}
