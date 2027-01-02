@@ -4948,3 +4948,39 @@ header.topbar .cnt-badge#hdrCount.full{background:rgba(61,220,132,.3)}
 #scanFormHolder{overflow-y:auto !important;overflow-x:hidden !important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0 !important}
 #scanFormHolder > .scanform{padding-bottom:calc(var(--tabH) + var(--safe-b) + 20px) !important}
 #screen-scan{min-height:0 !important;overflow:hidden !important}
+/* v10.1059 (تصحيح مجدي ٧:٢٥): الصف معكوس — الاسم أول السطر من اليمين (بداية القراية في
+   العربي) والخانة على شماله. كان الباركود لوحده row-reverse فبيبان مختلف عن كل الصفوف. */
+#screen-scan .field{flex-direction:row-reverse !important}
+#screen-scan .field > label{order:0 !important;text-align:start !important}
+#screen-scan .field > input,
+#screen-scan .field > select,
+#screen-scan .field > .srwrap,
+#screen-scan .field > .barcodewrap{order:1 !important}
+#screen-scan .field > *:not(label):not(#storageChips):not(#ramChips):not(#fieldChips):not(#colourChips):not(.ok):not(.fhint):not(.slotph):not(.zoommark){order:1 !important}
+#screen-scan .field > #storageChips,
+#screen-scan .field > #ramChips,
+#screen-scan .field > #fieldChips,
+#screen-scan .field > #colourChips{order:2 !important}
+/* v10.1059b: الصف بقى grid بعمودين محددين — ده يضمن إن كل الصفوف بنفس التقاسيم بالظبط،
+   والاسم أول عمود من اليمين (dir=rtl) والخانة على شماله. flex كان بيقلب مرتين مع RTL. */
+#screen-scan .field{display:grid !important;grid-template-columns:var(--lw) 1fr !important;column-gap:10px !important;row-gap:4px;align-items:center;flex-wrap:nowrap !important}
+#screen-scan .field > label{grid-column:1 !important;grid-row:1 !important;width:auto !important;min-width:0 !important;max-width:none !important;text-align:start !important;justify-self:start;order:0 !important}
+#screen-scan .field > input,
+#screen-scan .field > select,
+#screen-scan .field > .srwrap,
+#screen-scan .field > .barcodewrap{grid-column:2 !important;grid-row:1 !important;width:100% !important;max-width:100% !important;min-width:0 !important;flex:none !important;order:1 !important}
+#screen-scan .field > .srwrap > input,
+#screen-scan .field > .srwrap > select{width:100% !important;min-width:0 !important}
+#screen-scan .field > #storageChips,
+#screen-scan .field > #ramChips,
+#screen-scan .field > #fieldChips,
+#screen-scan .field > #colourChips{grid-column:1 / -1 !important;grid-row:2 !important;order:2 !important}
+#screen-scan .field > .ok,
+#screen-scan .field > .fhint,
+#screen-scan .field > .slotph,
+#screen-scan .field > .zoommark{position:absolute !important;pointer-events:none}
+/* v10.1059c: قاعدة v10.1058b كانت أقوى في الأولوية (فيها :not(#id) = id إضافي)، فكانت
+   بتضغط الخانة لـ92px جوّه الـgrid. نفس الأولوية هنا، لكن بعدها = بتغلب. */
+#screen-scan .field > *:not(label):not(#storageChips):not(#ramChips):not(#fieldChips):not(#colourChips):not(.ok):not(.fhint):not(.slotph):not(.zoommark){
+  width:100% !important;max-width:100% !important;flex:none !important
+}

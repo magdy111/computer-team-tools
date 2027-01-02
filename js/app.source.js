@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1058';
+  const APP_VERSION = 'v10.1059';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9234,13 +9234,19 @@
       const __r = e || {};
       if (__r.dlDefer) {
         __saveResult = 'deferred';
+        try { state.__lastDefer = String(__r.dlDefer); } catch (er) {}
         try { dlog('save_deferred', { why: String(__r.dlDefer) }); } catch (er) {}
       } else if (__r.dlReject) {
         __saveResult = 'rejected';
+        try { state.__lastRejectMsg = String(__r.message || ''); } catch (er) {}
         try { dlog('save_rejected', { code: String(__r.dlCode || ''), field: String(__r.dlField || ''), msg: String(__r.message || '').slice(0, 60) }); } catch (er) {}
       } else if (__r.dlQuiet) {
         __saveResult = 'fail';
         try { dlog('save_fail_quiet', { code: String(__r.dlCode || '') }); } catch (er) {}
+        /* v10.1060 (أمر مجدي ٧:٢٧ — «الحفظ بيضيع بصمت»): كل ضغطة حفظ لازم تنتهي بسجل
+           أو برسالة. الفرع ده كان بيسجّل في اللوج وبس. */
+        try { toast(T('saveFailed'), true); } catch (er) {}
+        try { const rb = $('#btnRetrySave'); if (rb) rb.hidden = false; } catch (er) {}
       } else {
         try { dlog('save_throw', { m: String((e && e.message) || e).slice(0, 80) }); } catch (er) {}
         try { actOp('btnSave', false, 'خطأ: ' + String((e && e.message) || e).slice(0, 50)); } catch (er) {}
@@ -9249,6 +9255,29 @@
       }
     }
     finally {
+      /* v10.1060: «اتأجل» و«مرفوض» مش نهاية مقبولة في صمت — لازم رسالة فيها فعل واضح.
+         كل مسار بيقول ليه، وكل زرار بيكمّل لنفس الحفظ (مش حفظ جديد من الأول). */
+      try {
+        if (__saveResult === 'deferred') {
+          const __why = String((state.__lastDefer || ''));
+          if (__why === 'dup' || __why === 'server_dup') {
+            askYesNo('الجهاز ده متسجل قبل كده — تحفظ نسخة تانية؟', 'احفظ برضه', () => { try { state.forceDup = true; } catch (e) {} try { saveDevice(); } catch (e) {} });
+            dlog('save_end_prompt', { why: __why });
+          } else if (__why === 'name_confirm') {
+            askYesNo('الاسم مش متأكد منه — تحفظ زي ما هو؟', 'احفظ برضه', () => {
+              try { const dd = state.draft || {}; state.nameConfirm = { sig: [dd.name, dd.code, dd.imei1].join('|'), at: Date.now() }; } catch (e) {}
+              try { saveDevice(); } catch (e) {}
+            });
+            dlog('save_end_prompt', { why: __why });
+          } else {
+            toast(T('saveFailed'), true);
+            dlog('save_end_prompt', { why: __why || 'unknown' });
+          }
+        } else if (__saveResult === 'rejected') {
+          toast(String((state.__lastRejectMsg || '') || T('saveFailed')), true);
+          dlog('save_end_prompt', { why: 'rejected' });
+        }
+      } catch (er) { try { dlog('save_end_prompt_err', { m: String((er && er.message) || er).slice(0, 60) }); } catch (e3) {} }
       /* v10.534: save.action — deviceId · fields · result · ms */
       try {
         /* v10.541: rows بعد الحفظ — عشان «result:ok والفهرس زي ما هو» يبان في اللوج نفسه */
@@ -9638,7 +9667,9 @@
       /* v10.267: التخزين اللي مش بيرد له رسالة مختلفة عن «المساحة ممتلئة» */
       const code = String((e && e.code) || '');
       const stuck = code === 'idb_blocked' || code === 'idb_open_timeout' || code === 'idb_unavailable' || /_timeout$/.test(code);
-      const msg = T(stuck ? 'saveStuck' : 'saveFailed');
+      const __quota = /quota/i.test(reason) || code === 'QuotaExceededError';
+      if (__quota) { try { dlog('save_quota_full', { reason: reason.slice(0, 60) }); } catch (er) {} }
+      const msg = __quota ? 'مساحة الجهاز امتلأت — السجل مش اتحفظ. فرّغ مساحة وحاول تاني.' : T(stuck ? 'saveStuck' : 'saveFailed');
       try { actOp('btnSave', false, msg); } catch (er) {}
       try { errEl.textContent = msg; errEl.hidden = false; } catch (er) {}
       try { toast(msg, true); } catch (er) {}
