@@ -4747,51 +4747,15 @@ body.editing .camctl,body.editing #btnCam{display:none !important}
 #brandChips > button{flex:0 0 auto !important}
 #brandChips::-webkit-scrollbar{height:0;width:0;display:none}
 
-/* ---------- v10.1011: مقياس ٣٧٥ هو الأساس (طلب مجدي ٣:٥٦ — «لسه كبير») ---------- */
-/* الأرقام كانت مضبوطة على 441؛ على ٣٧٥ بقت أكبر بـ١٧٪. التصغير من النص والحشو
-   الداخلي بس — كل هدف لمس (زرار/شيب/صف) يفضل ٤٤px زي ما هو. */
-@media (max-width:430px){
-  body{font-size:13px !important}
-  #listBody .dev{font-size:13px !important;padding:8px 10px !important}
-  #listBody .dev .dev-pills .pill{font-size:10px !important;padding:2px 7px !important}
-  #listBody .dev .dev-imeis .ik{padding:6px 8px !important}
-  #listBody .dev .dev-imeis .ik b{font-size:12.5px !important}
-  #statsBar{font-size:11.5px !important;padding:5px 8px !important}
-  #screen-list .searchopen{font-size:13px !important}
-  #screen-list .groupbtn{font-size:12px !important}
-  .card{padding:10px !important}
-  .dfield{padding:8px 10px !important}
-  .dfield span{font-size:11px !important}
-  .dfield b{font-size:12.5px !important}
-  .notifrow .ntext b{font-size:12.5px !important}
-  .notifrow .nbody{font-size:11.5px !important}
-  /* الأرضيات: أي هدف لمس يفضل ٤٤px */
-  .btn,.tab,.iconbtn,.searchopen,.groupbtn,.chips button,.scopechip,.datef > span{min-height:44px !important}
-}
-/* ٤٤١ فما فوق: مفيش تصغير — يفضل زي ما هو عشان ما يبقاش مزنوق */
 
-/* ---------- v10.1012: خطوة واضحة تانية أصغر على ٣٧٥ (طلب مجدي ٤:٠٦) ---------- */
-/* الأرضيات: أي حاجة تتفاعل بلمس تفضل ٤٤px، وخانتا IMEI لازم يفضلوا مقروئين كاملين. */
-@media (max-width:430px){
-  body{font-size:12px !important}
-  #listBody .dev{font-size:12px !important;padding:7px 9px !important}
-  #listBody .dev .dev-pills .pill{font-size:9.5px !important;padding:2px 6px !important}
-  #listBody .dev .dev-imeis .ik{padding:5px 7px !important}
-  #listBody .dev .dev-imeis .ik b{font-size:12px !important;letter-spacing:0 !important}
-  #listBody .dev .dev-imeis .ik span{font-size:9.5px !important}
-  #statsBar{font-size:11px !important;padding:4px 7px !important}
-  #screen-list .searchopen{font-size:12px !important}
-  #screen-list .groupbtn{font-size:11.5px !important}
-  .card{padding:7px !important}
-  .card-title{font-size:12px !important}
-  .dfield{padding:7px 9px !important}
-  .dfield span{font-size:10.5px !important}
-  .dfield b{font-size:12px !important}
-  .field, .mfield{min-height:44px !important}
-  .field > label, .field label{font-size:10.5px !important;padding-block:0 !important}
-  .notifrow .ntext b{font-size:12px !important}
-  .notifrow .nbody{font-size:11px !important}
-  .notifrow .ntime{font-size:10.5px !important}
-  .chips button,.scopechip{font-size:11px !important}
-  .btn,.tab,.iconbtn,.searchopen,.groupbtn,.chips button,.scopechip,.datef > span{min-height:44px !important}
+
+/* ---------- v10.1013 (طلب مجدي ٤:١٣): المقاس اللي هو وافق عليه هو مقاس ٨٥٪ ---------- */
+/* التصغير اليدوي للنص اتشال بالكامل — التصميم المضبوط على ٤٤١ رجع زي ما كان.
+   وبدله: الصفحة كلها بتتعرض بـzoom 0.85 تحت ٤٤١، فاللي على شاشة ٣٧٥ بيشوف
+   نفس تخطيط ٤٤١ مرسوم بـ٨٥٪. مقيس: التاب بار على 667 بالظبط، مفيش سكرول أفقي
+   (docScroll = 375 = innerWidth)، والـbody بيتخطّط على ٤٤١ وبعدين يتصغّر.
+   zoom على html مش transform: transform بيحوّل أي position:fixed جواه لعنصر
+   متحوّل، فكان هيبوّظ التاب بار وصفوف الأفعال. */
+@media (max-width:440px){
+  html{zoom:0.85}
 }
