@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1055';
+  const APP_VERSION = 'v10.1056';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -11562,12 +11562,13 @@
     return await new Promise((r) => { try { cv.toBlob((b) => r(b || null), 'image/jpeg', 0.92); } catch (e) { r(null); } });
   }
   async function toJpegIfHeic(file) {
+    /* v10.1056 (بلاغ مجدي ٧:١٧ — «HEIC بينزّل ١٫٤ ميجا wasm قبل ما يبدأ»):
+       الأولوية للمتصفح: createImageBitmap من غير race ثابت. لو فكّها (Safari على iOS
+       بيفك HEIC أصلاً) مفيش أي تنزيل. الـwasm بينزل بس لو الملف HEIC فعلًا وفك
+       المتصفح فشل — مش قبل كده. */
     try {
       if (!window.createImageBitmap) return null;
-      const bmp = await Promise.race([
-        createImageBitmap(file),
-        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000))
-      ]);
+      const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
       const c = document.createElement('canvas');
       c.width = bmp.width || 1; c.height = bmp.height || 1;
       c.getContext('2d').drawImage(bmp, 0, 0);
@@ -11698,7 +11699,29 @@
       });
       return;
     }
-    const url = URL.createObjectURL(file);
+    /* v10.1056 (حل مجدي «أحسن الحلول» ٧:١٨): الصور الكبيرة بتتصغّر **وقت الفك**
+       بـcreateImageBitmap({resizeWidth}) — المتصفح بيفك بدقة أقل من الأول، فمفيش
+       انتظار لفك ٤٦٠٨×٦١٤٤ كامل والقراية مش محتاجة الدقة دي. */
+    let __file = file;
+    try {
+      if (SHRINK_ON_DECODE && Number(file.size) > 1500000 && window.createImageBitmap) {
+        const __t0 = Date.now();
+        const __bmp = await createImageBitmap(file, { resizeWidth: 2048, imageOrientation: 'from-image' }).catch(() => null);
+        if (__bmp) {
+          const __c = document.createElement('canvas');
+          __c.width = __bmp.width || 1; __c.height = __bmp.height || 1;
+          __c.getContext('2d').drawImage(__bmp, 0, 0);
+          const __blob = await new Promise((res) => { try { __c.toBlob(res, 'image/jpeg', 0.9); } catch (e) { res(null); } });
+          if (__blob) {
+            try { __file = new File([__blob], (String(file.name || 'photo').replace(/\.[^.]+$/, '') || 'photo') + '.jpg', { type: 'image/jpeg' }); } catch (e) { __file = __blob; }
+            try { __file.__converted = true; } catch (e) {}
+            try { cover('img_shrunk_on_decode', { inKB: Math.round(Number(file.size) / 1024), outKB: Math.round(Number(__blob.size) / 1024), w: __c.width, h: __c.height, ms: Date.now() - __t0 }); } catch (e) {}
+          }
+        }
+      }
+    } catch (e) { try { dlog('img_shrink_err', { m: String((e && e.message) || e) }); } catch (er) {} }
+    const url = URL.createObjectURL(__file);
+    try { cropState.openAt = Date.now(); } catch (e) {}
     /* v10.377: صور المعرض — مفيش زووم خالص: قص وبس */
     cropState.noZoom = true;
     try {
@@ -11737,15 +11760,18 @@
     cropState.failCount = 0;
     cropState.failedOnce = false;
     try { setCropBusy(true); } catch (e) {}
-    /* v10.423: سقف ٣ ثواني لأي فتح صورة — الواجهة ما تتجمّدش أبدًا */
+    /* v10.1056 (بلاغ مجدي ٧:١٧ — «مهلة ٣ ثواني بتقول صورة غير مدعومة لصورة سليمة»):
+       المؤقت الثابت اتشال. الفشل الحقيقي بييجي من img.onerror / decode() بس.
+       البطء ملوش علاقة بالدعم: بعد ١٢ ثانية بنقول «لسه بتفتح» وبنكمل استنى —
+       مفيش طريق مسدود ومفيش رسالة «غير مدعومة» على صورة سليمة. */
     clearTimeout(cropState.openTimer);
     cropState.openTimer = setTimeout(() => {
       try {
         if (img && img.complete && img.naturalWidth) return;
-        try { cover('img_open_timeout', { type: cropState.fileType || '', size: Number(file.size) || 0 }); } catch (e) {}
-        cropImgFail();
+        try { cover('img_open_slow', { type: cropState.fileType || '', size: Number(file.size) || 0, ms: Date.now() - (cropState.openAt || Date.now()) }); } catch (e) {}
+        try { toast(isArUI() ? 'الصورة كبيرة — لسه بتفتح…' : 'Large photo - still opening…'); } catch (e) {}
       } catch (e) {}
-    }, 3000);
+    }, 12000);
     img.onload = () => {
       clearTimeout(cropState.openTimer);
       try { setCropBusy(false); } catch (e) {}
@@ -18669,6 +18695,9 @@
     } catch (e) {}
     return payload;
   }
+  /* v10.1056: تصغير وقت الفك جاهز بس **مطفي** لحد ما مجدي يوافق — بيحسّن السرعة والرام
+     وبيقلّل دقة النص الصغير. تشغيله = true هنا وبس. */
+  const SHRINK_ON_DECODE = false;
   async function scanWholePhoto() {
     /* v10.525a (بند ٦٩): خريطة مصدر/منطقة لكل حقل في القراية دي */
     const __meta = {};
