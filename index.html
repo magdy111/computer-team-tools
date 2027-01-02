@@ -114,7 +114,7 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
       </div>
       <div class="field pick" data-f="name">
         <label for="fName" id="lName">الاسم السوقي</label>
-        <input id="fName" autocomplete="off" placeholder="اسم الموديل" readonly>
+        <input id="fName" autocomplete="off" placeholder="مثال: REDMI 17" data-ph0="مثال: REDMI 17" readonly>
         <button type="button" class="pickbtn" id="namePick" aria-label="اختر من القائمة"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
         <div class="fhint" id="hName" hidden></div>
@@ -127,19 +127,19 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
       <div class="chipsnote" id="pickHint" hidden></div>
       <div class="field" data-f="imei1">
         <label for="fImei1" id="lImei1">IMEI 1</label>
-        <input id="fImei1" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="IMEI الأول" readonly>
+        <input id="fImei1" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="IMEI الأول" readonly data-ph0="">
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
         <div class="fhint" id="hImei1" hidden></div>
       </div>
       <div class="field" data-f="imei2">
         <label for="fImei2" id="lImei2">IMEI 2</label>
-        <input id="fImei2" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="IMEI التاني" readonly>
+        <input id="fImei2" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="IMEI التاني" readonly data-ph0="">
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
         <div class="fhint" id="hImei2" hidden></div>
       </div>
       <div class="field" data-f="serial">
         <label for="fSerial" id="lSerial">السيريال</label>
-        <input id="fSerial" class="mono" dir="ltr" autocomplete="off" spellcheck="false" placeholder="السيريال (S/N)" readonly>
+        <input id="fSerial" class="mono" dir="ltr" autocomplete="off" spellcheck="false" placeholder="السيريال (S/N)" readonly data-ph0="">
         <!-- v10.1032: بديل السيريال المقترح لما فيه توأم (2/Z · 0/O …) — يظهر جنب القيمة،
              والقيمة تتغيّر بس لما هو يدوس عليه -->
         <button type="button" class="altser" id="serialAltChip" hidden></button>
@@ -152,12 +152,12 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
            و«تفاصيل» اتشال خالص — مفيش حقل إلزامي مخفي جوه قسم مطوي. -->
       <div class="field" data-f="barcode">
         <label for="fBarcode" id="lBarcode">الباركود</label>
-        <input id="fBarcode" class="mono" dir="ltr" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="الباركود EAN" readonly>
+        <input id="fBarcode" class="mono" dir="ltr" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="الباركود EAN" readonly data-ph0="">
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
       </div>
       <div class="field" data-f="code">
         <label for="fCode" id="lCode">كود الموديل</label>
-        <input id="fCode" dir="ltr" inputmode="text" autocomplete="off" spellcheck="false" placeholder="كود الموديل" readonly>
+        <input id="fCode" dir="ltr" inputmode="text" autocomplete="off" spellcheck="false" placeholder="مثال: 2606FRN72Y" data-ph0="مثال: 2606FRN72Y" readonly>
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
       </div>
       <div class="field srfield" data-f="storage" data-f2="ram" id="srField">

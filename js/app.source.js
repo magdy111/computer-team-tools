@@ -5534,7 +5534,12 @@
         /* v10.604 (بلاغ ١٠:٢١): «مش موجود» لازم تبان نص رمادي جوّه خانة القيمة
            لكل حقل فاضي — مش عنصر مخفي عرضه صفر. */
         /* v10.637 (m08): النص كان عربي ثابت في الواجهة الإنجليزية — بقى مفتاح ترجمة */
-        try { if (inp) inp.setAttribute('placeholder', empty ? T('absentPh') : ''); } catch (e) {}
+        try {
+          /* الوضع الخامل = مفيش قراية ولا درافت ولا تعديل ⇒ المثال (أو فاضي) */
+          const __idleNow = (emptyMode || 'idle') === 'idle' ||
+            (!state.imgRead && !state.editId && !String((state.draft || {}).code || '').trim());
+          if (inp) inp.setAttribute('placeholder', empty ? (__idleNow ? (inp.dataset.ph0 || '') : T('absentPh')) : '');
+        } catch (e) {}
         try { if (inp) inp.style.color = empty ? 'rgb(108,128,145)' : ''; } catch (e) {}
         if (sg) sg.hidden = !(empty && !isAbsent);
         f.classList.toggle('is-absent', isAbsent);
@@ -32968,8 +32973,10 @@
     if (mode === 'done' && k !== 'sr') {
       try { const r = emptyReason(k); if (r) return r; } catch (e) {}
     }
-    /* v10.609 (بلاغ مجدي ١٠:٣٧): كان الخانة الفاضية بتوري «128|8» و«Titanium Black»
-       — داتا مش موجودة على الشاشة. الحالة الهادية بقت «مش موجود» بس. */
+    /* v10.1137 (قرار مجدي ١٠:٢٥): في الوضع الخامل مفيش «مش موجود» — الخانة بتوري
+       مثال (placeholder من data-ph0) أو تفضل فاضية. «مش موجود» للحالة اللي بعد
+       قراية فاشلة بس (mode === 'done'). */
+    if ((mode || 'idle') === 'idle') return '';
     return slotPhText();
   }
   /* الخانات اللي بيتطبق عليها «بيقرا…» — لو القراية على خانة واحدة بس، دي هي */
@@ -32994,6 +33001,9 @@
   }
   function paintEmptyStates(mode, keys) {
     emptyMode = mode || 'idle';
+    /* v10.1137: أول رسم بعد الإقلاع كان بيعرض «مش موجود» على فورم فاضي.
+       القاعدة: مفيش قراية ولا درافت ⇒ الوضع الخامل (مثال أو فاضي). */
+    try { if (!state.imgRead && !state.editId && !String((state.draft || {}).code || '').trim()) emptyMode = 'idle'; } catch (e) {}
     try { markReadingFields(emptyMode === 'reading', keys); } catch (e) {}
     try {
       Object.keys(EMPTY_IDS).forEach(function (k) {
