@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1037';
+  const APP_VERSION = 'v10.1038';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9868,6 +9868,10 @@
         renderList(); return;
       }
       state.brand = btn.dataset.brand || '*';
+      /* v10.1038 (قياس الرقابة ٥:٢٩ — «كل الماركات بتعرض ١٠ من ٢٠ وصفر للعضو التاني»):
+         الشيبس دي كانت فلتر ماركات بس، والنطاق بيفضل «سجلاتي». الرقم بقى نطاق التيم،
+         فلازم الضغطة تفتح النطاق اللي الرقم بيوصفه — وإلا الرقم بيكدب. */
+      if (state.brand === '*' && recScopeAllowed() === 'all') state.recScope = 'all';
       state.newOnly = false;
       state.needsSet = false;
       /* v10.1032: «كل الماركات» معناها كل السجلات المتاحة — بتفتح نطاق التيم لو مسموح */
@@ -10008,7 +10012,11 @@
       /* v10.1003: علامة ظاهرة مش لون — «IMEI ناقص» على الكارت */
       (imeiMissingRec(d) ? '<span class="pill imeimiss">' + esc(T('imeiMissing')) + '</span>' : '') +
       (d.serialUnconfirmed ? '<span class="pill serialunc">' + esc(T('serialUnconfirmed')) + '</span>' : '') +
-      ((!myMember() || !String(d.memberId || '').trim()) ? '<span class="pill localonly">' + esc(T('notUploaded')) + '</span>' : '') +
+      /* v10.1038 (تقرير التجربة ٥:١٣ — «السجل الجديد مفيهوش شريحة مش مرفوع»):
+         الشريحة كانت بتظهر بس لما السجل مالوش memberId، فسجل محفوظ بعضوية ولسه
+         متدفعش كان بيبان كأنه مرفوع. القاعدة: أي سجل لسه عليه dirty=true بيقول
+         «مش مرفوع» لحد ما الرفع ينجح ويشيل العلامة. */
+      ((d.dirty === true || !myMember() || !String(d.memberId || '').trim()) ? '<span class="pill localonly">' + esc(T('notUploaded')) + '</span>' : '') +
       (d.code ? '<span class="pill mono" dir="ltr">' + esc(d.code) + '</span>' : '') +
       '</div>' +
       (function () {

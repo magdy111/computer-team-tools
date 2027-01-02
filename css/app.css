@@ -4644,7 +4644,11 @@ body.editing .camctl,body.editing #btnCam{display:none !important}
 /* v10.1001 (تقرير التدقيق): الزرّين كانوا 38px تحت حد الـ44 — صغّرناهم زمان عشان سطر البحث */
 #screen-list .searchopen,#screen-list .groupbtn{height:44px !important;min-height:44px !important}
 #screen-list #brandChips{margin:0 0 4px !important;padding-top:0 !important;padding-bottom:0 !important}
-#screen-list #brandChips .chip,#screen-list #brandChips .scopechip{height:34px !important;min-height:34px !important}
+#screen-list #brandChips .chip{height:34px !important;min-height:34px !important}
+/* v10.1038 (قياس الرقابة ٥:٢٩ على 1036): «سجلاتي» ٤٦×٣٤ — القاعدة اللي فوق بتغلب
+   أي min-height:44 لأنها أخص (آي دي + آي دي + كلاس). شريحة النطاق بقت ٤٤ على
+   الحالتين (المفعّلة والراحة)، وشرائح الفلتر العادية سايبينها ٣٤. */
+#screen-list #brandChips .scopechip,#screen-list #brandChips .scopechip.on{height:44px !important;min-height:44px !important}
 /* v10.989 (بلاغ مجدي — البلوك طويل والسطر هرب): قاعدة قديمة كانت بتقفل #statsBar على
    44px وبتدي كل ابن min-height:38 — فالسطر التاني كان بيطلع بره البلوك ويغطي البحث.
    البلوك بقى بيتقاس على محتواه، وأولاده بحجمهم الطبيعي. الشكل زي العيّنة: الرقم
