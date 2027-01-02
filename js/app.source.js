@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1007';
+  const APP_VERSION = 'v10.1008';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -26035,7 +26035,11 @@
             name: (e.id ? '#' + e.id : '') || (String(e.className || '').split(' ')[0] ? '.' + String(e.className || '').split(' ')[0] : e.tagName.toLowerCase()) };
         }
       }
-      const head = 'w ' + iw + ' · screen ' + sw + ' · scale ' + sc;
+      /* v10.1008: الأرقام اللي بتفرّق بين «المتصفح وسّع» و«حاجة في الصفحة وسّعت» */
+      const vvw = Math.round(vv.width || 0);
+      const scw = Math.round((document.scrollingElement || document.documentElement || {}).scrollWidth || 0);
+      const m441 = (window.matchMedia && window.matchMedia('(min-width:441px)').matches) ? 'أي' : 'لأ';
+      const head = 'w ' + iw + ' · screen ' + sw + ' · scale ' + sc + ' · vv ' + vvw + ' · scroll ' + scw + ' · 441 ' + m441;
       if (!widest) return head + ' · مفيش عنصر بيعدّي الشاشة';
       return head + ' · أوسع عنصر ' + widest.name + ' · عرض ' + widest.w + ' · حده ' + widest.right + ' · بره ' + num(over);
     } catch (e) { return 'تشخيص العرض مش متاح'; }
