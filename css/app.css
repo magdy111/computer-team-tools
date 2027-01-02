@@ -3375,7 +3375,7 @@ html[lang="en"] .field > label{width:127px !important;max-width:127px !important
    اختفاؤه كان بيخلي التعديل يبان كأنه فشل. وجوده + تعطيله بيقول «فيه حفظ هنا، لسه مش جاهز». */
 body:not(.has-draft) #scanFormHolder > #reviewActions{display:flex !important;justify-content:center !important;padding:6px 0 calc(var(--tabH) + 14px + var(--safe-b)) !important}
 body:not(.has-draft) #reviewActions > *:not(#btnSave):not(#btnClear):not(#hdrCount){display:none !important}
-body:not(.has-draft) #btnSave{opacity:.55 !important;pointer-events:none !important;filter:grayscale(.35) !important}
+body:not(.has-draft) #btnSave{opacity:1 !important;pointer-events:none !important}  /* v10.1089: مفيش شفافية — المعطّل رمادي صلب */
 
 /* ===== v10.647b (صور ١٥:١٣): قيمة المساحة/الرام اتقصّت «N..» والزرار نصّه تحت التاب بار ===== */
 @media (max-width:480px){
@@ -3956,8 +3956,8 @@ body.modal-open #btnExport{display:none !important}
 #reviewActions{background:none !important;border:0 !important;box-shadow:none !important}
 
 /* v10.794: «حفظ» ظاهر دايمًا — متعطّل بشكل واضح (باهت) بدل ما يختفي. */
-#btnSave[disabled],#btnSave[aria-disabled="true"]{display:inline-flex !important;opacity:.5 !important;filter:grayscale(.3) !important;pointer-events:auto !important}
-body:not(.has-draft) #btnSave{opacity:.5 !important;filter:grayscale(.3) !important;pointer-events:auto !important}
+#btnSave[disabled],#btnSave[aria-disabled="true"]{display:inline-flex !important;opacity:1 !important;pointer-events:auto !important}
+body:not(.has-draft) #btnSave{opacity:1 !important;pointer-events:auto !important}
 
 /* v10.796 (أمر مجدي ١:٢٢ — «الشريط يبقى عايم ومش مغطي حاجة»). الشريط السفلي بقى
    ثابت فوق التاب بار، والمحتوى بياخد مساحة سفلية بقدره + التاب بار + ١٦px، فآخر
@@ -4770,7 +4770,7 @@ body.editing .camctl,body.editing #btnCam{display:none !important}
 /* السبب: 4124 بتخفي الزرار على الفورم الفاضي، وبعد قراية فاضية has-draft بيتحط
    فالزرار يظهر معطّل. سلوكين لحالة واحدة. القاعدة الواحدة: ظاهر دايمًا، معطّل
    لما مينفعش، والسبب مكتوب جنبه في #saveHint. */
-body:not(.has-draft) #reviewActions #btnSave{display:inline-flex !important;opacity:.5 !important;filter:grayscale(.3) !important;pointer-events:auto !important}
+body:not(.has-draft) #reviewActions #btnSave{display:inline-flex !important;opacity:1 !important;pointer-events:auto !important}
 body:not(.has-draft) #saveHint{display:block !important}
 
 /* ---------- v10.1017 (تصحيح مجدي ٤:٢٤): صغّر المكوّنات، مش الشاشة ---------- */
@@ -5074,3 +5074,37 @@ header.topbar .cnt-badge#hdrCount.full{background:rgba(61,220,132,.3)}
 #reviewActions #hdrCount{order:-1;flex:0 0 auto;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* v10.1088: فراغ ميت بين آخر خانة (اللون) والتاب بار */
 #screen-scan{padding-bottom:calc(var(--tabH) + var(--safe-b) + 18px)}
+
+/* v10.1089 (قرار مجدي ٩:١١ — «مفيش زرار شبه شفاف»): الحفظ والإلغاء لون صلب في كل حالة.
+   الشغال = الأخضر الكامل. المعطّل = رمادي صلب بنص مقروء. مفيش opacity ولا rgba شفاف. */
+#reviewActions #btnSave{opacity:1 !important;filter:none !important}
+#reviewActions #btnSave:disabled,#reviewActions #btnSave[aria-disabled="true"]{
+  opacity:1 !important;filter:none !important;
+  background:#3A4551 !important;color:#E6EDF4 !important;border:1px solid #4A5766 !important;box-shadow:none !important;
+}
+#reviewActions #btnSave:disabled span,#reviewActions #btnSave[aria-disabled="true"] span{color:#E6EDF4 !important;opacity:1 !important}
+#reviewActions #btnSave:disabled svg,#reviewActions #btnSave[aria-disabled="true"] svg{color:#E6EDF4 !important;opacity:1 !important}
+#reviewActions #btnClear{opacity:1 !important;filter:none !important;background:#2A333D !important;color:#DCE6EF !important;border:1px solid #3D4A57 !important}
+#reviewActions #btnClear span,#reviewActions #btnClear svg{color:#DCE6EF !important;opacity:1 !important}
+#reviewActions .btn{opacity:1 !important}
+/* v10.1089 (مقاس: شرائح اللون بتتقص تحت التاب بار ٢٠px): الشاشة تعمل سكرول
+   ومساحة سفلية بمقدار التاب بار + الآمن. */
+#screen-scan{overflow-y:auto !important;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--tabH) + var(--safe-b) + 24px) !important}
+/* v10.1090 (قياس: القواعد السابقة ما اتطبقتش على الحفظ ولا على السكرول — الأولوية كانت أقل
+   من قواعد فيها :not(#id)). بنرفع الأولوية وبنحدد background-color صريح. */
+html body #reviewActions #btnSave,
+html body #reviewActions #btnSave:disabled,
+html body #reviewActions #btnSave[aria-disabled="true"]{
+  opacity:1 !important;filter:none !important;
+  background:#3A4551 !important;background-color:#3A4551 !important;color:#E6EDF4 !important;
+  border:1px solid #4A5766 !important;box-shadow:none !important;
+}
+html body #reviewActions #btnSave:not(:disabled):not([aria-disabled="true"]){
+  background:linear-gradient(160deg,#3DDC84,#27B96C) !important;background-color:#27B96C !important;color:#fff !important;border:0 !important;
+}
+html body #reviewActions #btnSave span, html body #reviewActions #btnSave svg{color:inherit !important;opacity:1 !important}
+html body #screen-scan{overflow-y:auto !important;overflow-x:hidden !important;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--tabH) + var(--safe-b) + 24px) !important}
+/* v10.1091: الإلغاء لون صلب كمان + المساحة السفلية على الحاوية اللي بتسكرول فعلًا (#scanForm). */
+html body #reviewActions #btnClear{opacity:1 !important;filter:none !important;background:#2A333D !important;background-color:#2A333D !important;color:#DCE6EF !important;border:1px solid #3D4A57 !important}
+html body #reviewActions #btnClear span, html body #reviewActions #btnClear svg{color:#DCE6EF !important;opacity:1 !important}
+html body #scanForm{padding-bottom:calc(var(--tabH) + var(--safe-b) + 40px) !important}
