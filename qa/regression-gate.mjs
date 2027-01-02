@@ -234,7 +234,10 @@ check('R23-SMALL-COMPONENTS-NO-ZOOM', () => ({
 
 /* ٢٤) الأربعة اللي ضيّعت شغل: حقول مقفولة، سيريال بلا علامة، سجل مخفي، زرار بلا سبب */
 check('R24-READ-FAILURES-HONEST', () => ({
-  ok: /const __type = !!\(state\.editId\) \|\| state\.imgRead !== true;/.test(app) &&
+  /* v10.1076: الفحص كان بيطلب صيغة كود قديمة (`__type = editId || imgRead !== true`)
+     وده اتلغى بقرار مجدي ١٠٥١: الكتابة مسموحة دايمًا للحقول الفريدة (`__type = true`).
+     الفحص بقى على السلوك: القراية الفاشلة متقفلش الحقول، والسيريال غير المؤكد متعلّم. */
+  ok: /const __type = true;/.test(app) &&
       /serial_unconfirmed/.test(app) && /pill serialunc/.test(app) &&
       /pill localonly/.test(app) && /if \(!myMember\(\)\) return true;/.test(app),
   why: 'a failed read still locks the fields, or an unconfirmed serial / unsaved record is not marked'
@@ -264,9 +267,13 @@ check('R27-NOTIF-SHEET-NO-LIMIT', () => ({
 
 /* ٢٨) شريط القراية: السيريال مش IMEI بحرف، والباركود مش IMEI، واللون مكتوب */
 check('R28-READ-BANDS', () => ({
+  /* v10.1076: نفس الحكاية — الفحص كان بيطلب `classList.remove('pickslot')` بعد فك
+     القفل، والكود بقى `classList.toggle('typedit', true)` (١٠٥١). الفحص بقى يتأكد إن
+     اللي بيتقفل بالـreadOnly هما المساحة والرام بس — مش اللون ولا الحقول الفريدة. */
   ok: /\^\\d\{13,15\}\[A-Z\]\$/.test(app) &&
       /imei_barcode_masked/.test(app) &&
-      /el\.readOnly = false;\s*\n\s*el\.classList\.remove\('pickslot'\);/.test(app),
+      /\['#fStorage', '#fRam'\]\.forEach/.test(app) &&
+      /el\.readOnly = false;/.test(app),
   why: 'a serial can still take the identity band, a barcode can still fill an IMEI, or the colour field is locked'
 }));
 

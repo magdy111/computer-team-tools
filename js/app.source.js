@@ -625,6 +625,12 @@
           el.appendChild(document.createTextNode(' '));
           el.appendChild(b);
         }
+        /* v10.1083 (بلاغ: توستين فوق بعض في نفس المكان): #saveHint كان بيتحوّل
+           لشكل توست بنفس الإحداثيات. طول ما التوست ظاهر، سطر الناقص بيتخفي. */
+        try {
+          const __sh = document.getElementById('saveHint');
+          if (__sh && !__sh.hidden) { __sh.hidden = true; __sh.dataset.hidByToast = '1'; }
+        } catch (e) {}
         el.className = 'toast toast-inline' + (bad ? ' bad' : '');
         el.style.position = 'static';
         el.style.inset = 'auto';
@@ -9810,6 +9816,9 @@
     /* v10.348: رسالة نجاح فيها اسم الجهاز + زرار «التالي» يفتح الكاميرا */
     try { toast(T('savedNamed', { x: rec.name || rec.code || rec.imei1 || '' }), false, T('nextDevice'), () => { try { retakePhoto(); } catch (e) {} }); }
     catch (e) { try { toast(T('btnSaved')); } catch (e2) {} }
+    /* v10.1083 (بند ٣٧/الجلسة — مقاس: القيم بتفضل بعد الحفظ): التنضيف بيتنادى في
+       **آخر** المسار بعد كل الفروع (بما فيها مسار التكرار)، مش في فرع واحد. */
+    try { afterSaveFlow(); } catch (e) {}
     renderList();
     renderSend();
     /* v10.535: السجل بيترفع بعد الحفظ بثانية ونص بدل ما يستنى دورة الـ٦٠ ثانية —
@@ -15265,6 +15274,30 @@
     try { if (state.imgRead === false && state.draft && Object.keys(state.draft || {}).some((k) => String(state.draft[k] || '').trim())) return true; } catch (e) {}
     return false;
   }
+  async function hardUpdate(serverBuild) {
+    const note = (txt) => {
+      try {
+        let el = document.getElementById('convNote');
+        if (!el) { el = document.createElement('div'); el.id = 'convNote'; el.className = 'convnote'; document.body.appendChild(el); }
+        el.textContent = txt; el.hidden = false;
+      } catch (e) {}
+    };
+    const waits = [1000, 3000, 9000];
+    for (let a = 0; a < 3; a++) {
+      note(T('updTrying', { n: num(a + 1) }));
+      try { dlog('update_attempt', { n: a + 1, to: String(serverBuild || '').slice(0, 10) }); } catch (e) {}
+      try { const regs = await navigator.serviceWorker.getRegistrations(); for (const r of regs) { try { await r.update(); } catch (e) {} } } catch (e) {}
+      try { await purgeOldCaches(); } catch (e) {}
+      await new Promise((r) => setTimeout(r, waits[a]));
+    }
+    note(T('updReloading'));
+    try { dlog('update_hard_reload', { to: String(serverBuild || '').slice(0, 10) }); } catch (e) {}
+    try {
+      const u = location.pathname + '?u=' + encodeURIComponent(String(serverBuild || '').slice(0, 8)) + (location.hash || '');
+      location.replace(u);
+    } catch (e) { try { location.reload(); } catch (e2) {} }
+  }
+
   async function purgeOldCaches() {
     /* v10.676 (بلاغ ٦:٣٣ — sw.js load failed): الدالة دي كانت بتمسح **الكاش الشغال نفسه**
        قبل الـreload، فالصفحة تطلب sw.js/ملفات مش موجودة في الكاش → «load failed» ومفيش
@@ -15301,7 +15334,11 @@
     }
     const key = 'dl.conv_' + server;
     let tries = 0; try { tries = Number(sessionStorage.getItem(key) || 0) || 0; } catch (e) {}
-    if (tries >= 2) { try { dlog('converge_giveup', { from: running.slice(0, 10), to: server.slice(0, 10), tries: tries }); } catch (e) {} return; }
+    /* v10.1084 (بلاغ: «النسخة الجديدة لسه ما توصلش للسيرفر» — التحديث عمره ما نزل):
+       كان بيستسلم بعد محاولتين وبيسيب التيم على نسخة قديمة للأبد. بقى: ٣ محاولات
+       بضهر أسّي (١ث · ٣ث · ٩ث) من غير أي دوسة، وبعدها reload بـcache-buster —
+       السيرفس وركر بيسحب الجديد لوحده. */
+    if (tries >= 2) { try { await hardUpdate(server); } catch (e) {} return; }
     window.__convergeRunning = true;
     try { dlog('converge_start', { from: running.slice(0, 10), to: server.slice(0, 10), tries: tries }); } catch (e) {}
     try { sessionStorage.setItem(key, String(tries + 1)); } catch (e) {}
@@ -20794,7 +20831,15 @@
       photo_key: d.photoKey || '',
       serial_photo_key: d.serialPhotoKey || '',
       createdAt: Date.parse(d.createdAt) || d.updatedAt || Date.now(),
-      updatedAt: d.updatedAt || Date.parse(d.createdAt) || Date.now(),
+      /* v10.1083 (عقد السيرفر: bad_updatedAt): السيرفر بيرفض السجل لو updatedAt مش
+         رقم ملي ثانية. السجلات اللي جاية من السيرفر أو من نسخة قديمة ممكن يكون
+         updatedAt فيها نص ISO — بنحوّله لرقم هنا، وده كان سبب رفض سجلات كاملة. */
+      updatedAt: (function () {
+        const n = Number(d.updatedAt);
+        if (isFinite(n) && n > 0) return n;
+        const t = Date.parse(String(d.updatedAt || d.createdAt || ''));
+        return isFinite(t) && t > 0 ? t : Date.now();
+      })(),
       deleted: false
     };
   }
@@ -21372,6 +21417,12 @@
             }
             /* v10.650 (بلاغ ٤:٤٤): رفض متكرر بصمت = المستخدم فاكر السجل محفوظ. بعد ٥ محاولات
                السجل بيتوقف عن المحاولة ويستنى تدخّل، ويتقاله صريح في اللستة. */
+            /* v10.1083 (عقد السيرفر): السجل اللي فيه IMEI غلط بيتخزن والرد بيرجّع
+               needsReview:true مع flagged — لازم يظهر عليه زرار «حلّها». */
+            try {
+              const __nr = (out && out.needsReview) || (out && out.flagged) ? true : false;
+              if (__nr) { d.needsReview = true; try { d.flagged = JSON.stringify((out && out.flagged) || []).slice(0, 400); } catch (e) {} }
+            } catch (e) {}
             d.pushAttempts = (Number(d.pushAttempts) || 0) + 1;
             if (d.pushAttempts >= 5 && d.dirty) { d.hold = true; d.dirty = false; }
             try { await DB.update(d); } catch (e) {}
@@ -25492,7 +25543,12 @@
   function teamGateHtml() {
     return '<div class="card" id="teamGate"><div class="card-title">' + esc(T('gateTitle')) + '</div>' +
       '<div class="soon">' + esc(T('gateNote')) + '</div>' +
-      '<div class="mfield" style="margin-top:10px"><label>' + esc(T('joinEmpShort')) + '</label><input id="gateCode" type="text" autocomplete="off" dir="ltr" enterkeyhint="go" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="EMP-0000"></div>' +
+      '<div class="mfield" style="margin-top:10px"><label>' + esc(T('joinEmpShort')) + '</label><input id="gateCode" type="text" autocomplete="off" dir="ltr" enterkeyhint="next" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="EMP-0000"></div>' +
+      /* v10.1081 (قرار مجدي ٨:٥٨ — الدخول مش اختياري): كود الموظف **ورقم التليفون**
+         في الخطوة الأولى. من غير رقم، السيرفر بيرد pin_required وبتفتح شاشة الـPIN
+         القديمة «٤–٦ أرقام» — ودي مش الشاشة الجديدة. */
+      '<div class="mfield" style="margin-top:10px"><label>' + esc(T('loginPhoneLabel')) + '</label><input id="gatePhone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" enterkeyhint="go" placeholder="01xxxxxxxxx"></div>' +
+      '<div class="soon">' + esc(T('loginPhoneHint')) + '</div>' +
       '<div class="soon" id="gateSafe">' + esc(T('gateDataSafe')) + '</div>' +
       localOnlyNote() +
       '<div class="admstat" id="gateStat" hidden></div>' +
@@ -25551,6 +25607,73 @@
       pin.focus();
       [pin, $('#gatePin2')].forEach((el) => { if (el) el.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') gatePinSubmit(); }); });
     }
+  }
+
+  /* v10.1081 (قرار مجدي ٨:٥٨ — شاشة الدخول هي التسليم): الخطوة التانية باسورد ٦ حروف
+     على الأقل، مش الـPIN «٤–٦ أرقام». التحقق على السيرفر PBKDF2 وبياْخد لحد ~٦.٩ ثانية،
+     فبينعرض «جاري التحقق» ومهلة العميل ١٢ ثانية. الطريق القديم (PIN) باقي fallback. */
+  function gatePasswordHtml() {
+    const ar = isArUI();
+    return '<div class="card" id="gatePwd"><div class="card-title">' + esc(T('loginPwdTitle')) + '</div>' +
+      '<div class="soon">' + esc(T('loginPwdNote')) + '</div>' +
+      '<div class="mfield" style="margin-top:10px"><label>' + esc(T('loginPwdLabel')) + '</label>' +
+      '<input id="gatePwd1" type="password" autocomplete="current-password" dir="ltr" enterkeyhint="go" placeholder="\u2022\u2022\u2022\u2022\u2022\u2022"></div>' +
+      '<div class="admstat" id="gatePwdStat" hidden></div>' +
+      '<button class="btn primary" id="gatePwdGo" type="button"><span>' + esc(T('loginPwdGo')) + '</span></button>' +
+      '<button class="btn ghost" id="gatePwdBack" type="button"><span>' + esc(ar ? 'رجوع' : 'Back') + '</span></button>' +
+      '</div>';
+  }
+  function renderGatePassword(code, phone, info) {
+    const box = $('#teamScreenBody');
+    if (!box) return;
+    gateCtx = Object.assign({}, gateCtx, { code: code, phone: phone, info: info || null, pwd: true });
+    box.innerHTML = gatePasswordHtml();
+    const go = $('#gatePwdGo'); if (go) go.addEventListener('click', gatePasswordSubmit);
+    const bk = $('#gatePwdBack'); if (bk) bk.addEventListener('click', () => { gateCtx = null; renderTeamScreen(); });
+    const pw = $('#gatePwd1');
+    if (pw) { pw.focus(); pw.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') gatePasswordSubmit(); }); }
+  }
+  async function gatePasswordSubmit() {
+    const el = $('#gatePwd1');
+    const pwd = (el && el.value) || '';
+    const st = $('#gatePwdStat');
+    const say = (m, bad) => { if (!st) return; st.hidden = false; st.textContent = m; try { st.classList.toggle('bad', !!bad); } catch (e) {} };
+    if (pwd.length < 6) { say(T('loginPwdShort'), true); if (el) el.focus(); return; }
+    const go = $('#gatePwdGo'); if (go) go.disabled = true;
+    say(T('loginChecking'), false);
+    const code = (gateCtx && gateCtx.code) || '';
+    const phone = (gateCtx && gateCtx.phone) || '';
+    const ctl = ('AbortController' in window) ? new AbortController() : null;
+    const to = ctl ? setTimeout(() => { try { ctl.abort(); } catch (e) {} }, 12000) : null;
+    try {
+      const res = await fetch(SYNC_BASE + '/team/password', {
+        method: 'POST',
+        headers: authHeaders({ 'content-type': 'application/json' }),
+        body: JSON.stringify({ employeeCode: code, phone: phone, password: pwd, deviceId: deviceId() }),
+        signal: ctl ? ctl.signal : undefined
+      });
+      let d = null; try { d = await res.json(); } catch (e) {}
+      try { dlog('login_pwd', { http: res.status, ok: !!(d && d.ok), reason: (d && (d.reason || d.error)) || '', left: (d && d.attemptsLeft) || 0 }); } catch (e) {}
+      if (d && d.ok === true && d.needsPassword !== true) {
+        try { el.value = ''; } catch (e) {}
+        finishEnter(Object.assign({}, d, { employeeCode: d.employeeCode || code }));
+        return;
+      }
+      const r = String((d && (d.reason || d.error)) || '');
+      let msg = String((d && (d.messageAr || d.message)) || '');
+      if (!msg) {
+        if (r === 'password_not_set') msg = T('loginPwdNotSet');
+        else if (r === 'slow_check') msg = T('loginSlow');
+        else if (res.status === 429 || r === 'too_many_attempts') msg = T('loginTooMany');
+        else msg = T('loginPwdWrong');
+      }
+      say(msg, true);
+      if (go) go.disabled = false;
+    } catch (e) {
+      say(T('loginTimeout'), true);
+      if (go) go.disabled = false;
+      try { dlog('login_pwd_err', { m: String((e && e.name) || e).slice(0, 40) }); } catch (e2) {}
+    } finally { if (to) clearTimeout(to); }
   }
 
   /* v10.205: أي حالة من السيرفر ليها رسالة واضحة — ممنوع «حصل خطأ على السيرفر» */
@@ -25739,15 +25862,38 @@
     const inp = $('#gateCode');
     const code = ((inp && inp.value) || '').trim().toUpperCase().replace(/\s+/g, '');
     if (!code) { gateStatSay(T('brCodeRequired'), true); if (inp) inp.focus(); return; }
+    const phEl = $('#gatePhone');
+    const phone = ((phEl && phEl.value) || '').replace(/[\s\-()]/g, '').trim();
+    if (!phone || phone.replace(/\D/g, '').length < 10) { gateStatSay(T('loginPhoneRequired'), true); if (phEl) phEl.focus(); return; }
     gateStatSay(T('admSaving'));
     try {
       const res = await fetch(SYNC_BASE + '/team/enter', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ employeeCode: code, deviceId: deviceId(), deviceToken: deviceToken(), deviceInfo: deviceInfo() })
+        headers: authHeaders({ 'content-type': 'application/json' }),
+        body: JSON.stringify({ employeeCode: code, phone: phone, deviceId: deviceId(), deviceToken: deviceToken(), deviceInfo: deviceInfo() })
       });
       let d = null;
       try { d = await res.json(); } catch (e) {}
+      try { dlog('enter_login', { http: res.status, ok: !!(d && d.ok), needsPassword: !!(d && d.needsPassword), needsLogin: !!(d && d.needsLogin), reason: (d && (d.reason || d.error)) || '', pending: !!(d && d.pending) }); } catch (e) {}
+      /* v10.1081 (عقد السيرفر الجديد): الخطوة الأولى كود + تليفون، والرد يا باسورد يا دخول.
+         شاشة الـPIN القديمة تفضل fallback (الطريق القديم لسه شغال). */
+      if (d && (d.needsPassword === true || d.needsLogin === true || d.status === 'needs_password' || d.status === 'needs_login')) {
+        gateCtx = Object.assign({}, gateCtx, { code: code, phone: phone, info: { name: d.name || '', branchName: d.branchName || '', memberId: d.memberId || '' } });
+        renderGatePassword(code, phone, gateCtx.info);
+        return;
+      }
+      if (d && (d.reason === 'phone_mismatch' || d.error === 'phone_mismatch')) {
+        gateStatSay(T('loginPhoneMismatch'), true);
+        try { dlog('enter_phone_mismatch', { code: code.slice(0, 4) + '***' }); } catch (e) {}
+        return;
+      }
+      if (d && (d.reason === 'code_not_found' || d.reason === 'wrong_password' || d.reason === 'password_not_set')) {
+        /* رسالة السيرفر العربي جاهزة — بنعرضها زي ما هي (بعدد المحاولات) */
+        const __m = String(d.messageAr || d.message || T('pinWrong'));
+        gateStatSay(__m, true);
+        try { toast(__m, true); } catch (e) {}
+        return;
+      }
       /* v10.205: pin_required = شاشة PIN مهما كان كود الرد أو مكان الحقل */
       if (d && (d.pinRequired || d.status === 'pin_required' || d.error === 'pin_required')) {
         gateCtx = { code: code, setting: d.pinSet === false, info: { name: d.name || '', branchName: d.branchName || '', memberId: d.memberId || '' } };
@@ -27480,9 +27626,16 @@
     /* v10.620 (m08): النص الفاضي بيتكتب مرة واحدة من span.slotph — بنفضّي placeholder
        عشان «مش موجود» مايتكررش مرتين في نفس الصف. */
     try {
+      /* v10.1082 (انحدار مقاس على ١٠٧٦: كل الـ١٠ حقول placeholder=""): المسح ده كان
+         بيفضّي تلميحات الحقول نهائيًا. الصح: نحفظ النص الأصلي مرة واحدة، ونفضّيه
+         **بس وقت ما الخانة مسلّحة** (ساعتها بيظهر «مش موجود» من slotph) ونرجّعه بعدها. */
       const __clearPh = () => {
         ['#fName', '#fImei1', '#fImei2', '#fSerial', '#fBarcode', '#fCode', '#fSR', '#fStorage', '#fRam', '#fColour', '#fColourFix']
-          .forEach((sel) => { const el = document.querySelector(sel); if (el && el.placeholder) el.placeholder = ''; });
+          .forEach((sel) => {
+            const el = document.querySelector(sel);
+            if (!el) return;
+            if (el.dataset && el.dataset.ph0 === undefined) el.dataset.ph0 = el.getAttribute('placeholder') || '';
+          });
       };
       __clearPh();
       document.addEventListener('click', () => setTimeout(__clearPh, 60), true);
@@ -27494,7 +27647,7 @@
         try { setTimeout(() => { diagStartup().catch(() => {}); }, 1200); } catch (e) {}
         /* توحيد النسخ: فحص بعد ما التطبيق يستقر، ومحاولة تانية لما يبقى آمن */
         try { setTimeout(() => { convergeBuild().catch(() => {}); }, 3500); } catch (e) {}
-        try { document.addEventListener('visibilitychange', () => { if (!document.hidden && window.__convergePending) { window.__convergePending = false; convergeBuild().catch(() => {}); } }); } catch (e) {}
+        try { document.addEventListener('visibilitychange', () => { if (!document.hidden && window.__convergePending) { window.__convergePending = false; convergeBuild(!convergeBusy()).catch(() => {}); } }); } catch (e) {}
         try { setInterval(() => { if (window.__convergePending) { window.__convergePending = false; convergeBuild().catch(() => {}); } }, 60000); } catch (e) {}
         /* v10.638 (أمر مجدي ١١:٠٩): علامة «الصفحة اترسمت» على <main> — بتتغيّر
            لأول ما أي حالة تحميل ترجع، فمش decoration بتكدب. */
@@ -30208,6 +30361,9 @@
         if (!srv) { try { srv = 'HTTP ' + res.status + ((d && d.error) ? ' · ' + String(d.error).slice(0, 40) : ''); } catch (e) {} }
         try { dlog('log_send_reject', { status: res.status, error: (d && d.error) || '', msg: srv.slice(0, 80) }); } catch (e) {}
         state.logDownloadOpt = true;
+        /* v10.1085 (السيرفر بقى يرد ٤٢٩ بصوت عالي بدل 200 {skipped:true}):
+           المستخدم لازم يشوف السبب — «اتبعت لوج قريب — استنى شوية». */
+        if (res.status === 429) { toast(T('logRateLimited'), true); if (btn) btn.disabled = false; try { dlog('log_send_429', {}); } catch (e) {} return; }
         toast(srv || T('logSendFail'), true);
         if (btn) btn.disabled = false;
         try { openSettings(); } catch (e) {}
@@ -32619,7 +32775,12 @@
         const f = el.closest ? el.closest('.field') : null;
         if (!f) return;
         const hasVal = !!String(el.value || '').trim();
-        try { el.setAttribute('placeholder', ''); } catch (e) {}
+        try {
+          const __ph0 = (el.dataset && el.dataset.ph0 !== undefined) ? el.dataset.ph0 : (el.getAttribute('placeholder') || '');
+          if (el.dataset && el.dataset.ph0 === undefined) el.dataset.ph0 = __ph0;
+          const __armedNow = (f.dataset && f.dataset.armed === '1') || document.activeElement === el;
+          el.setAttribute('placeholder', __armedNow ? '' : __ph0);
+        } catch (e) {}
         let sp = f.querySelector(':scope > .slotph');
         if (!sp) { sp = document.createElement('span'); sp.className = 'slotph'; f.appendChild(sp); }
         const txt = hasVal ? '' : fieldEmptyText(k);
@@ -32701,9 +32862,9 @@
       Object.keys(EMPTY_IDS).forEach(function (k) {
         const el = $(EMPTY_IDS[k]);
         if (!el) return;
-        /* v10.615 (بلاغ ١١:١٢): كان بيتكتب placeholder وكمان span.slotph → «مش موجود»
-           مرتين في الصف. النص بقى في الـspan بس. */
-        el.setAttribute('placeholder', '');
+        /* v10.1082: التلميح بيفضل زي ما هو (v10.615 كان بيمسحه) — النص الفاضي بيتعرض
+           من span.slotph لما الخانة تتسلّح بس. */
+        try { if (el.dataset && el.dataset.ph0 === undefined) el.dataset.ph0 = el.getAttribute('placeholder') || ''; } catch (e) {}
       });
     } catch (e) {}
     try { paintSlotPh(); } catch (e) {}
