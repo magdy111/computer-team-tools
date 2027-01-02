@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1069';
+  const APP_VERSION = 'v10.1070';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -6416,7 +6416,9 @@
     /* v10.1033: نفس الرقم في الهيدر — عدّاد واحد للحقول، ظاهر قبل فتح أي شيت */
     try {
       const hc = $('#hdrCount');
-      if (hc) { hc.innerHTML = txtHtml; hc.classList.toggle('full', done === __total); }
+      /* v10.1087 (قرار مجدي ٨:٥٦): «0 من 8» في الهيدر كانت بتتقري كعدّاد سجلات.
+         كلمة «الحقول» بتفصل — الرقم نفسه ما اتغيرش. */
+      if (hc) { hc.innerHTML = 'الحقول ' + txtHtml; hc.classList.toggle('full', done === __total); }
     } catch (e) {}
     const rc = $('#rvCount');
     if (rc) {
@@ -10890,7 +10892,8 @@
       st = raw;
     }
     if (st && rm) return st + '|' + rm;
-    return st || rm || '';
+    /* v10.1087: «128|» — شرطة بدون رام. الفاصل يطلع بس لما الاتنين موجودين. */
+    return String(st || rm || '').replace(/[|\s]+$/g, '');
   }
 
   /* v10.611 (REG-287): أي IMEI بيتعرض أو بيتصدّر بيتطبع بأرقام لاتينية متصلة.
