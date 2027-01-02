@@ -5432,7 +5432,7 @@ html body #crop #cropSave{flex:0 0 auto !important;min-width:96px !important;pad
 html body #crop #cropActions button{text-decoration:none !important}
 /* ===== v10.1131: البنود الأربعة على شاشة المسح ===== */
 /* (١) التحذير تحت آخر صف ما يتغطاش بصف الأكشن اللاصق */
-html body #scanForm{padding-bottom:calc(var(--actH,96px) + 14px) !important}
+html body #scanForm{padding-bottom:calc(var(--actH,96px) + 12px) !important}
 /* (٢) التاب بار شفاف زي ما هو — التابات مقروءة فوق أي محتوى بظل نص خفيف */
 html body .tabbar .tab{color:#A9BACA !important;text-shadow:0 1px 3px rgba(0,0,0,.9) !important}
 html body .tabbar .tab.on,html body .tabbar .tab.active{color:#3DDC84 !important;text-shadow:0 1px 3px rgba(0,0,0,.9) !important}

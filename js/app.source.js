@@ -6377,7 +6377,8 @@
       const a = $('#reviewActions'), f = $('#scanForm');
       if (!a || !f) return;
       const h = Math.round(a.getBoundingClientRect().height);
-      if (h) { f.style.setProperty('--actH', h + 'px'); f.style.paddingBottom = (h + 14) + 'px'; }
+      /* الارتفاع بيتخزن في متغيّر واحد، والـCSS هو اللي بيستخدمه (التحذير لاصق فوق الصف) */
+      if (h) { f.style.setProperty('--actH', h + 'px'); f.style.paddingBottom = (h + 12) + 'px'; }
       /* الصف بيطول لما يظهر سطر السبب — الرصد بيمسك التغيّر ده، مش أول قياس بس */
       try {
         if (!window.__actRO && window.ResizeObserver) {
