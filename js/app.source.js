@@ -2364,7 +2364,7 @@
   function buildCatalogIndex(d, ver) {
     const models = (d.models || []).map((m) => ({
       b: m.brand || '', n: m.name || '', c: m.code || '', s: m.storage || '', r: m.ram || '',
-      col: m.colors || m.colours || [], colAr: m.colorsAr || m.coloursAr || [],
+      col: m.colors || m.colours || [], colAr: [],
       sts: m.storages || [], rms: m.rams || [], mc: m.model_codes || []
     }));
     return { v: Number(ver && ver.version) || 0, shape: CATALOG_SHAPE, built: Date.now(), models: models };
@@ -2377,7 +2377,7 @@
     return {
       models: idx.models.map((m) => ({
         brand: m.b, name: m.n, code: m.c, storage: m.s, ram: m.r,
-        colors: m.col || [], colorsAr: m.colAr || [], storages: m.sts || [], rams: m.rms || [], model_codes: m.mc || []
+        colors: m.col || [], storages: m.sts || [], rams: m.rms || [], model_codes: m.mc || []
       }))
     };
   }
@@ -2696,7 +2696,9 @@
     const st = (hit.storages && hit.storages.length ? hit.storages : (hit.storage || [])).map(sizeNum);
     const rm = (hit.rams && hit.rams.length ? hit.rams : (hit.ram || [])).map(sizeNum);
     const col = (hit.colors || hit.colours || []).slice();
-    const colAr = (hit.colorsAr || hit.coloursAr || []).slice();
+    /* v10.1188 (قرار مجدي: «لا مش عايز الألوان تترجم خالص»): مفيش مسار عربي للألوان —
+       colorsAr اتشال من المسار خالص، مش fallback ولا خيار. */
+    const colAr = [];
     return { storage: st, ram: rm, network: hit.network || '', colours: col, coloursAr: colAr };
   }
 
@@ -4642,7 +4644,7 @@
     const seen = {}, out = [];
     try {
       ((catalog && catalog.models) || []).forEach((m) => {
-        const en = m.colors || [], ar = m.colorsAr || [];
+        const en = m.colors || [], ar = [];
         en.forEach((c, i) => {
           const e = String(c || '').trim();
           if (!e) return;

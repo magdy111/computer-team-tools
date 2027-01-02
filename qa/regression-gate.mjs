@@ -508,6 +508,20 @@ check('R47-TOAST-NO-OVERLAP', () => {
   return { ok: /no toast overlap/.test(out), why: out.trim().split('\n').slice(-1)[0].slice(0, 140) };
 });
 
+/* ٤٨) أسماء الألوان: باسم الشركة من الكتالوج حرف بحرف في كل سطح — مفيش نسخة عربية. */
+check('R48-COLOURS-VERBATIM', () => {
+  const src = fs.readFileSync(path.join(root, 'js', 'app.source.js'), 'utf8');
+  const reads = (src.match(/colou?rsAr\s*\|\|/g) || []).length;
+  if (reads > 0) return { ok: false, why: 'colorsAr still read in ' + reads + ' place(s)' };
+  let out = '';
+  try {
+    out = require('node:child_process').execFileSync('node', [path.join(root, 'qa', 'chips-lang.mjs'), root], { encoding: 'utf8', timeout: 90000 });
+  } catch (e) {
+    return { ok: false, why: String((e.stdout || '') + (e.stderr || '')).split('\n').filter((l) => l.indexOf('✗') === 0).slice(0, 2).join(' | ') || 'chips-lang failed' };
+  }
+  return { ok: /all latin/.test(out), why: out.trim().split('\n').slice(-1)[0].slice(0, 140) };
+});
+
 const failed = checks.filter((c) => !c.ok);
 checks.forEach((c) => console.log((c.ok ? '✓ ' : '✗ ') + c.name + (c.ok ? '' : ' — ' + c.why)));
 console.log('بوابة الانحدار: ' + (checks.length - failed.length) + ' ناجح · ' + failed.length + ' فاشل');
