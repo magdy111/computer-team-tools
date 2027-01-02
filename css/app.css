@@ -4839,3 +4839,15 @@ header.topbar .cnt-badge#hdrCount.full{background:rgba(61,220,132,.3)}
 
 /* v10.1034 (قياس ٥:١٢): شريحة النطاق المفعّلة كانت ٣٤px — القاعدة مش واصلة للحالة .on */
 #brandChips .scopechip.on, #brandChips .scopechip, .scopechip.on{min-height:44px !important;height:auto !important}
+
+/* v10.1040 (تشخيص فريق نسخ الويب ٥:٣٦ + قياسي على 75868cec عند 1600×813):
+   على العرض الكبير body بيرجع display:block، فـflex:1 على #main مالهاش أثر:
+   #main كان 240px و#listBody 10px وscrollHeight 4751 — القايمة فاضية بصريًا
+   وفيها ٢٨ صف. الحل: ارتفاع محدد لـ#main على أي عرض ≥٧٠٠، والقايمة تتسكرول
+   جواها بدل ما تختفي. وشارة النسخة (تشخيص) بتختفي بره الموبايل. */
+@media (min-width:700px){
+  #main{height:calc(100dvh - 56px - var(--sat) - 62px - var(--sab)) !important;min-height:0 !important}
+  #screen-list,#screen-send{height:100% !important;min-height:0 !important}
+  #listBody{overflow-y:auto !important;overflow-x:hidden !important;min-height:0 !important}
+  #verBadge{display:none !important}
+}

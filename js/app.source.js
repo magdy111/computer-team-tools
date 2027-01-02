@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1039';
+  const APP_VERSION = 'v10.1040';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -6326,14 +6326,25 @@
     /* v10.755 (مراجعة التصميم ١٠:٤٩: «مكتوب 0 من 8 وبيترسم 8 من 0»): علامة RLM في
        أول النص بتخلي الأرقام تتبدل مواضعها في الـbidi. الحل: كل رقم في <bdi> لوحده —
        العزل بيحكم كل رقم على حدة، فالترتيب البصري يطابق «0 من 8» في العربي والإنجليزي. */
-    const txtHtml = '<bdi>' + String(done) + '</bdi> ' + esc(T('rvOf')) + ' <bdi>8</bdi>';
-    const txt = String(done) + ' ' + T('rvOf') + ' 8';
+    /* v10.1040 (تقرير ٥:٣٦ — «8 من 6»: المقام كان ثابت ٨ في الكود): المقام بقى
+       عدد الحقول القابلة للتعبئة فعلًا — الحقل اللي مصدره «مش موجود» (absent)
+       مش بيتحسب في المقام ولا في البسط، وممنوع البسط يعدّي المقام. */
+    let __total = 8;
+    try {
+      let __absent = 0;
+      ['name', 'imei1', 'imei2', 'serial', 'barcode', 'code', 'colour'].forEach((k) => { if (srcOf(k) === 'absent') __absent++; });
+      if (srcOf('storage') === 'absent' && srcOf('ram') === 'absent') __absent++;
+      __total = Math.max(1, 8 - __absent);
+      if (done > __total) done = __total;
+    } catch (e) {}
+    const txtHtml = '<bdi>' + String(done) + '</bdi> ' + esc(T('rvOf')) + ' <bdi>' + String(__total) + '</bdi>';
+    const txt = String(done) + ' ' + T('rvOf') + ' ' + String(__total);
     const b = $('#progBadge');
-    if (b) { b.innerHTML = txtHtml; b.classList.toggle('full', done === 8); }
+    if (b) { b.innerHTML = txtHtml; b.classList.toggle('full', done === __total); }
     /* v10.1033: نفس الرقم في الهيدر — عدّاد واحد للحقول، ظاهر قبل فتح أي شيت */
     try {
       const hc = $('#hdrCount');
-      if (hc) { hc.innerHTML = txtHtml; hc.classList.toggle('full', done === 8); }
+      if (hc) { hc.innerHTML = txtHtml; hc.classList.toggle('full', done === __total); }
     } catch (e) {}
     const rc = $('#rvCount');
     if (rc) {
