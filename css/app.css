@@ -4879,3 +4879,29 @@ header.topbar .cnt-badge#hdrCount.full{background:rgba(61,220,132,.3)}
   /* خط الحقول ١٦ — أقل من كده iOS بيعمل zoom تلقائي عند الكتابة */
   #fieldsCard input,#fieldsCard select,#fieldsCard textarea{font-size:16px !important}
 }
+
+/* ---------- v10.1057 (أمر مجدي ٧:٢١ — صوت + لقطة): عمود الاسم بعرض ثابت، وكل الخانات
+   على نفس الخط الرأسي من الشمال. قبل كده طول نص الاسم هو اللي كان بيحدد عرض الصندوق
+   اللي جنبه (باركود 155 مقابل 231 على 375)، والشيبس جوه الصف بتاكل من عرض الصندوق. ---------- */
+#screen-scan{--fld-lbl:clamp(98px,29vw,112px)}
+#screen-scan .field > label{
+  flex:0 0 var(--fld-lbl) !important;width:var(--fld-lbl) !important;min-width:var(--fld-lbl) !important;max-width:var(--fld-lbl) !important;
+  text-align:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+#screen-scan .field > input{flex:1 1 0 !important;width:auto !important;min-width:0 !important}
+#screen-scan .field > .codewrap{flex:1 1 0 !important;min-width:0 !important}
+/* الصفوف اللي فيها شيبس جوّه الصف (المساحة/الرام) — الشيبس تنزل سطر تحت الصندوق */
+#screen-scan .field{flex-wrap:wrap}
+#screen-scan .field > #storageChips,
+#screen-scan .field > #ramChips,
+#screen-scan .field > #fieldChips{flex:1 1 100% !important;margin:4px 0 6px}
+/* آخر صف (الألوان) كان بيتقطع تحت شريط التنقل */
+#scanFormHolder > .scanform{padding-bottom:calc(var(--tabH) + var(--safe-b) + 12px)}
+/* v10.1057b: علامة الصح (.ok) كانت بتاكل من عرض الصندوق في صف الباركود — بقت متراكبة على
+   الطرف، والصندوق ياخد كامل المساحة. و.srwrap (المساحة/الرام) صندوق زي أي صندوق. */
+#screen-scan .field{position:relative}
+#screen-scan .field > .ok{position:absolute;inset-inline-end:2px;top:50%;transform:translateY(-50%);z-index:2}
+#screen-scan .field > .srwrap{flex:1 1 0 !important;min-width:0 !important;width:100% !important}
+#screen-scan .field > .srwrap > input{flex:1 1 0 !important;min-width:0 !important}
+#screen-scan .field > input{padding-inline-end:26px}
+#screen-scan .field > .srwrap > input{padding-inline-end:0}
