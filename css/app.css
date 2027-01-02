@@ -5061,3 +5061,9 @@ header.topbar .cnt-badge#hdrCount.full{background:rgba(61,220,132,.3)}
    فوق التاب بار، فالمحتوى محتاج مساحة سفلية تساوي ارتفاعها عشان مفيش حقل يتغطى. */
 #scanFormHolder > .scanform{padding-bottom:calc(var(--tabH) + var(--safe-b) + 104px) !important}
 .toast{max-height:64px;overflow:hidden}
+/* v10.1085 (دفعة ٦ — البانر بيمنع التابات): كان fixed على bottom:8px فوق التاب بار
+   (z-index 9998) فكان بيلقط كل دوسة على التابات. دلوقتي فوق البار بمسافة، ومفيش
+   عنصر عايم بيغطي التابات. */
+.updnotice{bottom:calc(var(--tabH) + var(--safe-b) + 10px) !important;z-index:9998}
+.updnotice .updnotice-act,.updnotice button{pointer-events:auto}
+.tabbar{z-index:9999 !important}
