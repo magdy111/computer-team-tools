@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1031';
+  const APP_VERSION = 'v10.1032';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -463,6 +463,7 @@
       try { nameFromCodeResolve(); } catch (e) {}
       try { colourFromCodeResolve(); } catch (e) {}
       try { refreshFields(); } catch (e) { try { dlog('read_final_err', { m: String((e && e.message) || e), f: 'refresh' }); } catch (e2) {} }
+      try { paintSerialAlt(); } catch (e) {}
       /* v10.951 (أمر المالك — توحيد الإنهاء): كل قراية بتخلص من هنا، مهما كان طريقها،
          وبتسجل المدة والطريق وعدد الحقول وسبب **قرره العميل** — مش سبب بيستنتجه السيرفر.
          `whole_done` كان بيطلع من طريق واحد بس، فنجاحات كتير كانت بتوصل السيرفر بلا مدة. */
@@ -9791,8 +9792,12 @@
     const items = Array.from(counts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     const newN = __live.filter(d => d.modelStatus === 'new').length;
     const unsetN = __live.filter(d => d.modelStatus === 'unset').length;
+    /* v10.1032 (تقرير الرقابة ٤:٥٩): «كل الماركات» كانت بتعدّ نطاق «سجلاتي» بس (١٠ من ٢٠).
+       الرقم بقى = اللي هيرجع فعلاً لما تتضغط: لو صلاحية التيم متاحة، الضغط بيفتح نطاق
+       التيم كله وبيعرض كل السجلات، فالرقم بقى كل السجلات المتاحة. */
+    const __allCount = (recScopeAllowed() === 'all') ? liveDevices().length : __live.length;
     let html = scopeChipsHtml() + '<button type="button" data-brand="*"' + ((state.brand === '*' && !state.newOnly && !state.needsSet) ? ' class="on"' : '') + '>' +
-      esc(T('brandAll')) + '<b>' + num(__live.length) + '</b></button>' +
+      esc(T('brandAll')) + '<b>' + num(__allCount) + '</b></button>' +
       (newN ? '<button type="button" class="newchip' + (state.newOnly ? ' on' : '') + '" data-newonly="1">' + esc(T('mdlNew')) + '<b>' + num(newN) + '</b></button>' : '') +
       (unsetN ? '<button type="button" class="unsetchip' + (state.needsSet ? ' on' : '') + '" data-needsset="1">' + esc(T('mdlUnset')) + '<b>' + num(unsetN) + '</b></button>' : '');
     items.forEach(([b, n]) => {
@@ -9817,6 +9822,8 @@
       state.brand = btn.dataset.brand || '*';
       state.newOnly = false;
       state.needsSet = false;
+      /* v10.1032: «كل الماركات» معناها كل السجلات المتاحة — بتفتح نطاق التيم لو مسموح */
+      try { if (state.brand === '*' && recScopeAllowed() === 'all') state.recScope = 'all'; } catch (e) {}
       renderList();
     }));
   }
@@ -26512,6 +26519,27 @@
       if (!widest) return head + ' · مفيش عنصر بيعدّي الشاشة';
       return head + ' · أوسع عنصر ' + widest.name + ' · عرض ' + widest.w + ' · حده ' + widest.right + ' · بره ' + num(over);
     } catch (e) { return 'تشخيص العرض مش متاح'; }
+  }
+  /* v10.1032: شريحة البديل — تتحدث بعد أي قراية، وبتطبّق البديل بضغطة */
+  function paintSerialAlt() {
+    try {
+      const chip = $('#serialAltChip');
+      if (!chip) return;
+      const alt = String(state.serialAlt || '');
+      const cur = String((state.draft || {}).serial || '');
+      if (!alt || alt === cur.toUpperCase()) { chip.hidden = true; chip.textContent = ''; return; }
+      chip.hidden = false;
+      chip.textContent = alt;
+      chip.setAttribute('aria-label', alt);
+      if (!chip.__wired) {
+        chip.__wired = true;
+        chip.addEventListener('click', () => {
+          try { setDraftField('serial', String(state.serialAlt || '')); state.unsure = state.unsure || {}; delete state.unsure.serial; } catch (e) {}
+          try { dlog('serial_alt_applied', { v: String(state.serialAlt || '').slice(0, 20) }); } catch (e) {}
+          paintSerialAlt();
+        });
+      }
+    } catch (e) {}
   }
   function paintWideLine() {
     try {
