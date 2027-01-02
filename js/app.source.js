@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1041';
+  const APP_VERSION = 'v10.1042';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -6780,25 +6780,15 @@
       /* v10.731h (بلاغ مجدي ٨:٤٣م — علبة بـ٣ IMEI): الاسترجاع كان بياخد seen[0] وseen[1]
          بس، فالتالت عمره ما بيتسجل. بقى حلقة على كل اللي اتلقى بترتيبه في النص، والزيادة
          عن الخانتين بتتحفظ في state.imeiExtra مع حدث بدل ما تختفي في السكوت. */
-      const slots = ['imei1', 'imei2'];
-      const extra = [];
-      seen.forEach((v, i) => {
-        if (i < slots.length) {
-          const k = slots[i];
-          if (!d[k] && v !== d[slots[0]] && v !== d[slots[1]]) {
-            /* v10.766 (تتبع ?diag على مسار الصورة الكاملة): ده كان آخر كاتب مباشر —
-               بيسطّر الدوم والدرافت وبيحط الأرقام **بترتيب ظهورهم** (وهو اللي بيقلب).
-               بقى بيمر من الكاتب الواحد، ومصدره 'unknown' — يعني بيتمنع إلا لو فيه دليل
-               تسمية، والتسمية/الاستبعاد بيحلّوا بعدها بمصدرهم الصح. */
-            try { imeiCommit({ i1: (k === 'imei1' ? v : (d.imei1 || '')), i2: (k === 'imei2' ? v : (d.imei2 || '')), source: 'unknown' }); } catch (e) {}
-            try { dlog('imei_recovered', { slot: i + 1, tail: v.slice(-4), via: 'imeiCommit' }); } catch (e) {}
-          }
-        } else { extra.push(v); }
-      });
+      /* v10.1042 (تقرير ٥:٣٥ — نفس الصورة، نتيجة مختلفة، والحقول بتتقلب): الاسترجاع
+         ده كان بيحط الأرقام في الخانات **بترتيب ظهورهم** في القراية (seen[i] →
+         imei(i+1))، فالترتيب بيتحدد بسرعة الـOCR مش بالصورة، وده اللي بيقلب الخانتين
+         وبيولّد IMEI 2 مش موجود. الأرقام اللي شوفناها وملقتش لها خانة بتتسجل في
+         state.imeiExtra بس — ممنوع تتكتب في خانة من غير دليل تسمية. */
+      const extra = seen.filter((v) => v !== d.imei1 && v !== d.imei2);
       if (extra.length) {
         try { state.imeiExtra = extra; } catch (e) {}
-        try { dlog('imei_recovered_overflow', { n: extra.length, slot: slots.length + 1, slots: extra.map((v, i) => (slots.length + i + 1)).join(','), tails: extra.map((v) => v.slice(-4)).join(',') }); } catch (e) {}
-        try { markUnsure('imei2', 'imei_more_than_two'); } catch (e) {}
+        try { dlog('imei_unplaced', { n: extra.length, tails: extra.map((v) => v.slice(-4)).join(',') }); } catch (e) {}
       }
     } catch (e) {}
     try { fcMarks(); } catch (e) {}
@@ -16126,12 +16116,11 @@
       if (fin2 && fin2 !== out.fields.imei1) out.fields.imei2 = fin2;
       else if (v2 && v2 !== out.fields.imei1) out.fields.imei2 = v2;
       else if (!fin2) out.fields.imei2 = '';
-      /* رقم ملتبس واحد (الملصق فيه IMEI واحد مطبوع) → يملا الخانة الفاضية */
-      if (!out.fields.imei1 || !out.fields.imei2) {
-        let pBest = '', pW = 0;
-        Object.keys(pv).forEach((v) => { if (v !== out.fields.imei1 && v !== out.fields.imei2 && okL2(v) && pv[v] > pW) { pW = pv[v]; pBest = v; } });
-        if (pBest && pW >= 2) { if (!out.fields.imei1) out.fields.imei1 = pBest; else if (!out.fields.imei2) out.fields.imei2 = pBest; }
-      }
+      /* v10.1042 (تقرير ٥:٣٤ — «IMEI 2 اتولد من غير ما يكون على العلبة»): الحشو
+         ده كان بياخد أحسن رقم من البركة (pv) ويحطه في الخانة الفاضية، فالعلبة اللي
+         فيها IMEI واحد كانت بتطلع بـIMEI 2 مخترع. ممنوع. الخانة بتتكتب بس لو
+         الرقم اتشاف في الخانة دي (s2>0) أو قرار الملصق قال كده. */
+      try { if (!out.fields.imei1 && v1) out.fields.imei1 = v1; } catch (e) {}
       /* القاعدتين الأخيرتين: الخانتين عمرهم ما يبقوا نفس الرقم، وقيمة فاشلة في Luhn
          عمرها ما تتكتب في خانة مهما كانت الثقة. */
       if (out.fields.imei1 && out.fields.imei2 && String(out.fields.imei1) === String(out.fields.imei2)) {
@@ -18639,18 +18628,15 @@
         /* v10.645: القيمة اللي اتقرت في imei_slot بتضيع لأن beginNewRead بتصفّر الدرافت
            في نص التشغيل. قبل ما نقفل، بنرجّع الرقم اللي اتشاف وعدّى Luhn لو الخانة فاضية. */
         try {
+          /* v10.1042 (تقرير ٥:٣٥ — «نفس الصورة بتدي نتيجة مختلفة كل مرة»): الحشو
+             ده كان بيدي الأرقام لخانات بالترتيب اللي وصلت بيه (__seen[i] → imei(i+1))،
+             فالنتيجة بتتغير حسب سرعة الـOCR مش حسب الصورة. ممنوع ترتيب. الرقم اللي
+             شوفناه وملوش خانة معروفة بيتسجل في state.imeiExtra وبس، والخانات
+             بتتملا من قرار الملصق أو أصوات الخانة نفسها. */
           const __seen = (state.imeiSeenRun || []).map((v) => String(v || '').replace(/\D/g, '')).filter((v) => v.length === 15 && luhn(v));
           const __dd = state.draft || (state.draft = {});
-          /* v10.731h: نفس الحلقة على كل الأرقام مش اتنين بس */
-          const __slots = ['imei1', 'imei2'];
-          const __extra = [];
-          __seen.forEach((v, i) => {
-            if (i < __slots.length) {
-              const k = __slots[i];
-              if (!__dd[k] && v !== __dd[__slots[0]] && v !== __dd[__slots[1]]) { setDraftField(k, v); dlog('imei_recovered', { slot: i + 1, tail: v.slice(-4) }); }
-            } else { __extra.push(v); }
-          });
-          if (__extra.length) { try { state.imeiExtra = __extra; dlog('imei_recovered_overflow', { n: __extra.length, slot: __slots.length + 1, tails: __extra.map((v) => v.slice(-4)).join(',') }); } catch (e) {} }
+          const __extra = __seen.filter((v) => v !== __dd.imei1 && v !== __dd.imei2);
+          if (__extra.length) { try { state.imeiExtra = __extra; dlog('imei_unplaced', { n: __extra.length, tails: __extra.map((v) => v.slice(-4)).join(',') }); } catch (e) {} }
         } catch (e) {}
         const __d = state.draft || {};
         const __has = ['imei1', 'imei2', 'serial', 'model', 'storage'].filter((k) => __d[k]);
