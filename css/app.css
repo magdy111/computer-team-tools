@@ -5994,3 +5994,12 @@ html body #sheetScroll table.sheet td.mono{
    بيبان دايمًا عشان الكارت مايقفزش لما رسالة تظهر، وله سطر محجوز. */
 #brEnterGo{flex:none;height:50px;min-height:50px;font-size:15.5px}
 #brEnterStat{display:block;min-height:18px}
+
+/* v10.1238 (سبيكة الشيتات — inviteJoin): الحقل كان عريان (44px · radius 0 · شفاف)،
+   ومفيش خلفية معتمة، والمقبض ناقص، وزر الإغلاق في الركن الغلط. */
+#inviteJoin .detail-card{position:relative}
+#inviteJoin .xbtn{position:absolute;inset-inline-end:12px;top:12px}
+#inviteJoin .mfield input{height:48px;border-radius:12px;background:#18212B;border:1px solid #4A6379}
+#inviteJoin .mfield input::placeholder{color:#8B9CAC}
+#invGo{flex:none;height:50px;min-height:50px;font-size:15.5px}
+#invStat{display:block;min-height:18px}

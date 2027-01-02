@@ -1248,7 +1248,8 @@
     setPh('#search', T('phSearchList'));
     setPh('#nsSearch', T('phSearchName'));
     setPh('#searchIn', T('phSearchTeam'));
-    setPh('#invEmp', T('phEmpCode'));
+    /* v10.1238: الـplaceholder كان بيكرر نص الليبل بالحرف — بقى مثال الشكل بدل التكرار. */
+    setPh('#invEmp', 'EMP-0000');
     setAria('#namePick', T('ariaPick'));
     setAria('#btnShot', T('ariaShot'));
     setAria('#btnPick', T('ariaPhotos'));
