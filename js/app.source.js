@@ -22987,7 +22987,7 @@
     const name = ((inp && inp.value) || '').trim();
     if (!name) { toast(T('brOwnerNeedName'), true); if (inp) inp.focus(); return; }
     try {
-      await adminCall('/admin/branches', { name: name });
+      await adminCall('/admin/branches', { name: name, action: 'create' });
       if (inp) inp.value = '';
       toast(T('brOwnerCreated'));
       await brLoadBranches();
@@ -33017,3 +33017,133 @@ try {
     };
   };
 } catch (e) {}
+
+/* ===== re-auth for the dangerous five (2 Jan 2027, owner's decision) =====
+   A session alone may not delete a record, stop/block a device, change a code, change permissions or
+   export. Those ask for the member's own PIN, the server checks it, and the confirmation lasts 90
+   seconds. This block wraps fetch instead of editing the bundle: it adds x-reauth to the dangerous
+   paths, prompts once when it is missing or expired, and retries a 403 reauth_required a single time.
+   Server side: POST /admin/reauth {pin} -> {token, exp}; gate on 16 paths. */
+(function () {
+  var DANGEROUS = [
+    ['/admin/records/delete','POST'], ['/admin/records/purge','POST'],
+    ['/admin/data-quality/delete','POST'], ['/admin/data-quality/clear','POST'],
+    ['/admin/device/delete','POST'], ['/admin/devices/revoke','POST'],
+    ['/admin/member/block','POST'], ['/admin/members/suspend','POST'],
+    ['/admin/members/delete','POST'], ['/admin/member','POST'],
+    ['/admin/member/perms','POST'], ['/admin/member/role','POST'],
+    ['/admin/members/update','POST'], ['/admin/export','GET'],
+    ['/admin/backup','GET'], ['/admin/backup/run','POST']
+  ];
+  var cache = { tok: '', exp: 0 };
+  function pathOf(u) {
+    var s = String(u || '');
+    try { s = new URL(s, location.href).pathname; } catch (e) { s = s.split('?')[0]; }
+    return s;
+  }
+  function isDangerous(p, m) {
+    var mm = String(m || 'GET').toUpperCase();
+    for (var i = 0; i < DANGEROUS.length; i++) if (DANGEROUS[i][0] === p && DANGEROUS[i][1] === mm) return true;
+    return false;
+  }
+  function hdrGet(h, name) {
+    if (!h) return '';
+    try { if (typeof h.get === 'function') return h.get(name) || ''; } catch (e) {}
+    for (var k in h) if (k.toLowerCase() === name) return String(h[k] || '');
+    return '';
+  }
+  function hdrSet(init, name, value) {
+    init.headers = init.headers || {};
+    try {
+      if (typeof init.headers.set === 'function') { init.headers.set(name, value); return; }
+    } catch (e) {}
+    init.headers[name] = value;
+  }
+  function askPin() {
+    return new Promise(function (resolve) {
+      var old = document.getElementById('dlReauthWrap');
+      if (old) old.remove();
+      var wrap = document.createElement('div');
+      wrap.id = 'dlReauthWrap';
+      wrap.setAttribute('style', 'position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px');
+      var box = document.createElement('div');
+      box.setAttribute('style', 'background:#fff;color:#111;border-radius:14px;padding:18px;max-width:340px;width:100%;font:15px/1.5 system-ui,sans-serif');
+      box.innerHTML = '<div style="font-weight:700;margin-bottom:6px">تأكيد برقمك السري</div>' +
+        '<div style="color:#555;margin-bottom:12px">الفعل ده بيغيّر بيانات. اكتب الرقم السري (٤–٦ أرقام).</div>' +
+        '<input id="dlReauthPin" inputmode="numeric" autocomplete="off" maxlength="6" ' +
+        'style="width:100%;box-sizing:border-box;padding:12px;font-size:20px;letter-spacing:6px;text-align:center;border:1px solid #ccc;border-radius:10px" />' +
+        '<div id="dlReauthErr" style="color:#b00020;font-size:13px;min-height:18px;margin-top:6px"></div>' +
+        '<div style="display:flex;gap:8px;margin-top:10px">' +
+        '<button id="dlReauthOk" style="flex:1;padding:12px;border:0;border-radius:10px;background:#1f7a4d;color:#fff;font-weight:700">تأكيد</button>' +
+        '<button id="dlReauthNo" style="flex:0 0 90px;padding:12px;border:1px solid #ccc;border-radius:10px;background:#fff">إلغاء</button>' +
+        '</div>';
+      wrap.appendChild(box);
+      document.body.appendChild(wrap);
+      var inp = document.getElementById('dlReauthPin');
+      var err = document.getElementById('dlReauthErr');
+      function done(v) { try { wrap.remove(); } catch (e) {} resolve(v); }
+      document.getElementById('dlReauthOk').onclick = function () {
+        var v = String(inp.value || '').replace(/\D/g, '');
+        if (!/^\d{4,6}$/.test(v)) { err.textContent = 'الرقم من ٤ لـ٦ أرقام.'; return; }
+        done(v);
+      };
+      document.getElementById('dlReauthNo').onclick = function () { done(''); };
+      inp.onkeydown = function (ev) { if (ev.key === 'Enter') document.getElementById('dlReauthOk').click(); };
+      setTimeout(function () { try { inp.focus(); } catch (e) {} }, 60);
+    });
+  }
+  function baseOf(u) {
+    var s = String(u || '');
+    try { var x = new URL(s, location.href); return x.origin; } catch (e) { return ''; }
+  }
+  async function mint(init, base) {
+    var pin = await askPin();
+    if (!pin) { var c = new Error('reauth_cancelled'); c.code = 'reauth_cancelled'; throw c; }
+    var h = { 'content-type': 'application/json' };
+    var mt = hdrGet(init.headers, 'x-member-token'); if (mt) h['x-member-token'] = mt;
+    var ac = hdrGet(init.headers, 'x-admin-code'); if (ac) h['x-admin-code'] = ac;
+    var dv = hdrGet(init.headers, 'x-device-id'); if (dv) h['x-device-id'] = dv;
+    var r = await origFetch.call(window, base + '/admin/reauth', { method: 'POST', headers: h, body: JSON.stringify({ pin: pin }) });
+    var d = null; try { d = await r.json(); } catch (e) { d = null; }
+    if (!r.ok || !d || !d.token) {
+      var e = new Error((d && d.error) || 'reauth_failed');
+      e.code = (d && d.error) || 'reauth_failed'; e.status = r.status; e.data = d;
+      if (e.code === 'wrong_pin') { try { alert('الرقم السري غلط.'); } catch (x) {} }
+      throw e;
+    }
+    cache.tok = d.token;
+    cache.exp = Number(d.exp) || (Date.now() + 80000);
+    return cache.tok;
+  }
+  var origFetch = window.fetch;
+  if (!origFetch) return;
+  window.fetch = async function (input, init) {
+    var url = (typeof input === 'string') ? input : ((input && input.url) || '');
+    init = init || {};
+    var method = String(init.method || (input && input.method) || 'GET').toUpperCase();
+    var p = pathOf(url);
+    if (!isDangerous(p, method)) return origFetch.call(this, input, init);
+    var base = baseOf(url) || '';
+    var fresh = cache.tok && cache.exp > Date.now() + 2000;
+    if (!fresh) {
+      try { await mint(init, base); }
+      catch (e) {
+        if (e && e.code === 'reauth_cancelled') return new Response(JSON.stringify({ error: 'reauth_cancelled', messageAr: 'اتلغى التأكيد — الفعل ما اتنفذش.', messageEn: 'Confirmation cancelled; nothing was done.' }), { status: 403, headers: { 'content-type': 'application/json' } });
+        throw e;
+      }
+    }
+    hdrSet(init, 'x-reauth', cache.tok);
+    var res = await origFetch.call(this, input, init);
+    if (res && res.status === 403) {
+      var body = null;
+      try { body = await res.clone().json(); } catch (e) { body = null; }
+      if (body && body.error === 'reauth_required') {
+        cache.tok = ''; cache.exp = 0;
+        await mint(init, base);
+        hdrSet(init, 'x-reauth', cache.tok);
+        res = await origFetch.call(this, input, init);
+      }
+    }
+    return res;
+  };
+})();
