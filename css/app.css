@@ -3374,7 +3374,7 @@ html[lang="en"] .field > label{width:127px !important;max-width:127px !important
 /* ===== v10.647 (قرار مجدي ١٥:١٢): زرار الحفظ يفضل ظاهر ومعطّل في الحالة الفاضية =====
    اختفاؤه كان بيخلي التعديل يبان كأنه فشل. وجوده + تعطيله بيقول «فيه حفظ هنا، لسه مش جاهز». */
 body:not(.has-draft) #scanFormHolder > #reviewActions{display:flex !important;justify-content:center !important;padding:6px 0 calc(var(--tabH) + 14px + var(--safe-b)) !important}
-body:not(.has-draft) #reviewActions > *:not(#btnSave):not(#btnClear){display:none !important}
+body:not(.has-draft) #reviewActions > *:not(#btnSave):not(#btnClear):not(#hdrCount){display:none !important}
 body:not(.has-draft) #btnSave{opacity:.55 !important;pointer-events:none !important;filter:grayscale(.35) !important}
 
 /* ===== v10.647b (صور ١٥:١٣): قيمة المساحة/الرام اتقصّت «N..» والزرار نصّه تحت التاب بار ===== */
@@ -5067,3 +5067,10 @@ header.topbar .cnt-badge#hdrCount.full{background:rgba(61,220,132,.3)}
 .updnotice{bottom:calc(var(--tabH) + var(--safe-b) + 10px) !important;z-index:9998}
 .updnotice .updnotice-act,.updnotice button{pointer-events:auto}
 .tabbar{z-index:9999 !important}
+
+/* v10.1088 (قرار مجدي ٩:١٠): عدّاد الحقول خرج من الهيدر — العنوان ينفرد بمساحته،
+   والعدّاد بقى جنب زرار «حفظ» في مكانه الطبيعي قبل الحفظ. */
+#reviewActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#reviewActions #hdrCount{order:-1;flex:0 0 auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* v10.1088: فراغ ميت بين آخر خانة (اللون) والتاب بار */
+#screen-scan{padding-bottom:calc(var(--tabH) + var(--safe-b) + 18px)}

@@ -6424,7 +6424,8 @@
       const hc = $('#hdrCount');
       /* v10.1087 (قرار مجدي ٨:٥٦): «0 من 8» في الهيدر كانت بتتقري كعدّاد سجلات.
          كلمة «الحقول» بتفصل — الرقم نفسه ما اتغيرش. */
-      if (hc) { hc.innerHTML = 'الحقول ' + txtHtml; hc.classList.toggle('full', done === __total); }
+      /* v10.1088 (قرار مجدي ٩:١٠): العدّاد جنب زرار الحفظ، وبمسافات واضحة «الحقول ٠ / ٨». */
+      if (hc) { hc.innerHTML = esc(T('fieldsWord')) + ' <bdi>' + __dn + '</bdi> / <bdi>' + __tn + '</bdi>'; hc.classList.toggle('full', done === __total); }
     } catch (e) {}
     const rc = $('#rvCount');
     if (rc) {
