@@ -5663,3 +5663,10 @@ html body #rvThumb{display:flex !important;align-items:center !important;gap:8px
 html body #rvThumb[hidden]{display:none !important}
 html body #rvThumb img{width:44px !important;height:44px !important;border-radius:8px !important;object-fit:cover !important;display:block !important}
 html body #rvThumb #rvThumbTxt{font-size:12px !important;color:var(--text-2,#9BAAB8) !important;line-height:1.2 !important}
+/* ===== T8 (خريطة الحركة): التوست بيطلع ٢٠٠ms --e-in بعد ما الشيت يقفل (٣٠٠ms).
+   التتابع في afterSaveFlow، والحركة هنا. */
+@keyframes toastIn{ from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+html body #toast:not([hidden]){animation:toastIn var(--m-2) var(--e-in) both}
+@media (prefers-reduced-motion: reduce){
+  html body #toast:not([hidden]){animation:none !important}
+}
