@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1072';
+  const APP_VERSION = 'v10.1073';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9968,7 +9968,9 @@
       /* v10.669 (بلاغ مجدي ٤:٠٣): ده حد الرسم الوحيد للقايمة والعدّاد والتصدير —
          السجل المحذوف ممنوع يعدّي من هنا، حتى لو وصل المصفوفة من مسار قديم. */
       if (!d || d.deleted) return false;
-      if (isTestRec(d)) return false;
+      /* v10.1090 (دفعة ٧): سجل عليه خطأ رفع (pushError) ممنوع يختفي — حتى لو كان
+         «تجربة». سجل مرفوض من غير ظهور = طريق مسدود. */
+      if (isTestRec(d) && !String(d.pushError || '').trim()) return false;
       if (!inScope(d)) return false;
       if (state.brand !== '*' && brandOf(d) !== state.brand) return false;
       if (state.newOnly && d.modelStatus !== 'new') return false;
