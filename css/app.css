@@ -5647,3 +5647,12 @@ html body .editbar.out{transform:translateY(-100%) !important;opacity:0 !importa
   html body .editbar{transform:none !important;transition:opacity var(--m-1) !important}
   html body .editbar.out{transform:none !important}
 }
+/* ===== T5 (خريطة الحركة): الكاميرا → القص — الصورة بتكبر من مركزها.
+   الخريطة قايلة ٣٥٠ms، وسلّم التوكنز فيه ٣٠٠ و٤٠٠ بس (قاعدة «٤ مدد») —
+   استخدمت --m-4 (٤٠٠، «انتقال كبير») والفرق اتسجل للمشرف. التوب بار والتاب ساكنين. */
+@keyframes cropZoomIn{ from{transform:scale(1.06);opacity:.6} to{transform:scale(1);opacity:1} }
+html body #crop:not([hidden]) #cropImg{animation:cropZoomIn var(--m-4) var(--e-in) both}
+html body #crop:not([hidden]) #cropStage{animation:none}
+@media (prefers-reduced-motion: reduce){
+  html body #crop:not([hidden]) #cropImg{animation:none !important}
+}
