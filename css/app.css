@@ -5672,3 +5672,12 @@ html body #toast:not([hidden]){animation:toastIn var(--m-2) var(--e-in) both}
 @media (prefers-reduced-motion: reduce){
   html body #toast:not([hidden]){animation:none !important}
 }
+/* ===== T7: المعرض → اختيار صورة → القص. الصورة ٢٠٠ms، وإطار القص ١٥٠ms بعدها. */
+@keyframes pickImgIn{ from{opacity:0} to{opacity:1} }
+@keyframes pickFrameIn{ from{opacity:0;transform:scale(.98)} to{opacity:1;transform:none} }
+html body #crop.pick-in #cropImg{animation:pickImgIn var(--m-2) var(--e-std) both}
+html body #crop.pick-in:not(.pick-frame) #cropSel{opacity:0}
+html body #crop.pick-frame #cropSel{animation:pickFrameIn var(--m-1) var(--e-std) both}
+@media (prefers-reduced-motion: reduce){
+  html body #crop.pick-in #cropImg, html body #crop.pick-frame #cropBox{animation:none !important}
+}

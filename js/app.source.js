@@ -12226,6 +12226,16 @@
     img.src = url;
     try { wireCropZoomBtn(); } catch (e) {}
     $('#crop').hidden = false;
+    /* T7 (خريطة الحركة): مسار المعرض — الصورة تظهر ٢٠٠ms، وإطار القص يرسم بعدها ١٥٠ms. */
+    try {
+      const cropEl = $('#crop');
+      const fromGallery = (window.__pickSrc === 'fileInMain');
+      cropEl.classList.remove('pick-in', 'pick-frame');
+      if (fromGallery) {
+        cropEl.classList.add('pick-in');
+        setTimeout(() => { try { cropEl.classList.add('pick-frame'); } catch (e) {} }, 200);
+      }
+    } catch (e) {}
     try { state.cropOpenedAt = Date.now(); } catch (e) {}
     showCropFail(false);
     try {
