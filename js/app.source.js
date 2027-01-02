@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1001';
+  const APP_VERSION = 'v10.1002';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -25965,7 +25965,52 @@
     } catch (e) {}
   }
 
+  /* v10.1002 (طلب مجدي ٣:٣٥): سطر واحد في شاشة المعلومات بيقول مين اللي بيوسّع الشاشة
+     على جهازه هو — بيتحسب كل مرة الشاشة تتفتح، مش مرة واحدة عند الإقلاع. */
+  function wideLineText() {
+    try {
+      const vv = window.visualViewport || {};
+      const iw = Math.round(window.innerWidth || 0);
+      const sw = Math.round((window.screen && window.screen.width) || 0);
+      const sc = vv.scale ? (Math.round(vv.scale * 100) / 100) : 1;
+      let widest = null, over = 0;
+      const all = document.querySelectorAll('body *');
+      for (let i = 0; i < all.length; i++) {
+        const e = all[i];
+        const r = e.getBoundingClientRect();
+        if (!r || (!r.width && !r.height)) continue;
+        const right = Math.round(r.right);
+        if (right > iw + 1) over++;
+        if (!widest || r.width > widest.w) {
+          widest = { w: Math.round(r.width), right: right, sw: Math.round(e.scrollWidth || 0),
+            name: (e.id ? '#' + e.id : '') || (String(e.className || '').split(' ')[0] ? '.' + String(e.className || '').split(' ')[0] : e.tagName.toLowerCase()) };
+        }
+      }
+      const head = 'w ' + iw + ' · screen ' + sw + ' · scale ' + sc;
+      if (!widest) return head + ' · مفيش عنصر بيعدّي الشاشة';
+      return head + ' · أوسع عنصر ' + widest.name + ' · عرض ' + widest.w + ' · حده ' + widest.right + ' · بره ' + num(over);
+    } catch (e) { return 'تشخيص العرض مش متاح'; }
+  }
+  function paintWideLine() {
+    try {
+      const card = $('#settingsCard');
+      if (!card) return;
+      let el = card.querySelector('#wideLine');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'wideLine';
+        el.className = 'wideline';
+        const head = card.querySelector('.sethead');
+        if (head && head.nextSibling) card.insertBefore(el, head.nextSibling);
+        else if (head) card.appendChild(el);
+        else card.insertBefore(el, card.firstChild);
+      }
+      el.textContent = wideLineText();
+    } catch (e) {}
+  }
+
   function openSettings() {
+    try { setTimeout(paintWideLine, 0); } catch (e) {}
     const n = state.devices.length;
     const cfg = syncCfg();
     const lang = I18N.lang;
@@ -30513,7 +30558,12 @@
   }
   function notifRecount() {
     notifUnreadN = (notifItems || []).filter((x) => !nreadIs(x)).length;
-    try { const ab = $('#btnNotifAll'); if (ab) { ab.disabled = notifUnreadN === 0; ab.classList.toggle('off', notifUnreadN === 0); } } catch (e) {}
+    /* v10.1002: الرقم في عنوان الشيت — يتشاف من غير ما تفتح حاجة تانية */
+    try {
+      const t = $('#notifTitle');
+      if (t) t.textContent = T('notifTitle') + (notifUnreadN > 0 ? ' (' + num(notifUnreadN) + ')' : '');
+    } catch (e) {}
+    try { const ab = $('#btnNotifClear'); if (ab) { ab.disabled = notifUnreadN === 0; ab.classList.toggle('off', notifUnreadN === 0); } } catch (e) {}
     paintBell();
   }
 
@@ -30645,7 +30695,8 @@
     if (!sheet) return;
     const ttl = $('#notifTitle'); if (ttl) ttl.textContent = T('notifTitle');
     const pb0 = $('#btnPushOn span'); if (pb0) pb0.textContent = T('pushOn');
-    const ab0 = $('#btnNotifAll span'); if (ab0) ab0.textContent = T('notifAll');
+    try { sheet.classList.remove('closing'); } catch (e) {}
+    try { if (__notifCloseTimer) { clearTimeout(__notifCloseTimer); __notifCloseTimer = 0; } } catch (e) {}
     if (!notifReady()) {
       sheet.hidden = false;
       lockBody(true);
@@ -30661,9 +30712,7 @@
     const pb = $('#btnPushOn span'); if (pb) pb.textContent = T('pushOn');
     const card = document.querySelector('#notifSheet .notifcard');
     if (card) card.classList.remove('namesheet');
-    const ab = $('#btnNotifAll span'); if (ab) ab.textContent = T('notifAll');
-    /* v10.525a: الزرار مخفي لحد ما يبقى فيه حالة غير مقروء بجد */
-    const abBtn = $('#btnNotifAll'); if (abBtn) abBtn.hidden = true;
+    /* v10.1002: زرار واحد ظاهر — «تحديد الكل كمقروء»، واللي بيعمله هو اللي اسمه */
     const cb0 = $('#btnNotifClear span'); if (cb0) cb0.textContent = T('notifClear');
     paintPushState();
     await notifLoad();
@@ -30672,10 +30721,20 @@
   }
 
 
+  /* v10.1002: قفلة الشيت بقى ليها حركة بنفس عائلة وطول الفتحة (0.17s)،
+     ولو اتفتح تاني وهي بتقفل الحركة بتتلغي من غير ما الشيت يختفي. */
+  let __notifCloseTimer = 0;
   function closeNotifSheet() {
     const sheet = $('#notifSheet');
-    if (sheet) sheet.hidden = true;
-    lockBody(false);
+    if (!sheet) { lockBody(false); return; }
+    if (sheet.hidden) { lockBody(false); return; }
+    try { sheet.classList.add('closing'); } catch (e) {}
+    if (__notifCloseTimer) { clearTimeout(__notifCloseTimer); __notifCloseTimer = 0; }
+    __notifCloseTimer = setTimeout(() => {
+      __notifCloseTimer = 0;
+      try { if (sheet.classList.contains('closing')) { sheet.classList.remove('closing'); sheet.hidden = true; } } catch (e) {}
+      lockBody(false);
+    }, 170);
   }
 
   function notifGo(it) {
@@ -30959,6 +31018,15 @@
   } catch (e) {}
 
   function paintPushState() {
+    /* v10.1002: لما المتصفح يرفض الإشعارات، الزرار بيتقفل وبيقوم سبب الإقفال.
+       قبل كده كان بيفضل شغال بنفس الاسم كأنه لسه فيه حاجة تتعمل منه. */
+    try {
+      const btn = $('#btnPushOn');
+      const lbl = $('#btnPushOnLbl') || $('#btnPushOn span');
+      const blocked = (pushState === 'pushDenied' || pushState === 'pushUnsupported' || pushState === 'pushIos');
+      if (btn) btn.disabled = blocked;
+      if (lbl) lbl.textContent = blocked ? T(pushState) : T('pushOn');
+    } catch (e) {}
     const el = $('#notifState');
     if (!el) return;
     /* v10.999: «الخدمة مقفولة على السيرفر» حالة صريحة — مش نجاح ومش فشل شبكة */
@@ -31061,10 +31129,14 @@
       if (!notifReady()) { toast(T('notifNoTeam'), true); return; }
       if (!(notifItems || []).length) { toast(T('notifEmpty'), true); return; }
       if (!confirm(T('notifClearAsk'))) return;
-      try { await fetch(SYNC_BASE + '/notifications/clear', { method: 'POST', headers: notifHeaders({ 'content-type': 'application/json' }), body: '{}' }); } catch (e) {}
-      notifItems = [];
+      /* v10.1002: الزرار اسمه «تحديد الكل كمقروء» — بيعمل ده بالظبط: بيعلم مقروء
+         وبيسيب الصفوف مكانها. قبل كده كان بيمسح القايمة محليًا واسمه «مسح الكل». */
+      const ids = (notifItems || []).map((x) => String(x.id || '')).filter(Boolean);
+      try { await notifRead({ ids: ids, all: true }); } catch (e) {}
+      notifItems = (notifItems || []).map((x) => Object.assign({}, x, { read: true }));
       nreadMarkAll(Date.now());
-      const l0 = $('#notifList'); if (l0) l0.innerHTML = '<div class="empty">' + esc(T('notifEmpty')) + '</div>';
+      const l0 = $('#notifList');
+      if (l0) l0.innerHTML = notifItems.length ? notifItems.map(notifRowHtml).join('') : '<div class="empty">' + esc(T('notifEmpty')) + '</div>';
       notifRecount();
       toast(T('notifClearDone'));
     });

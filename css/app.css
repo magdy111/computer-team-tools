@@ -4682,3 +4682,21 @@ body.editing .camctl,body.editing #btnCam{display:none !important}
     padding:8px 0 calc(8px + var(--safe-b)) !important;
     background:linear-gradient(to top,var(--bg) 62%,rgba(10,14,18,.85) 84%,rgba(10,14,18,0) 100%) !important}
 }
+
+/* ---------- v10.1002: شيت الإشعارات (تقرير تصميم) ---------- */
+/* الهيدر والزراير ثابتين، القايمة بس هي اللي بتسكرول */
+#notifSheet .notifcard{display:flex;flex-direction:column;gap:10px;max-height:100dvh !important;overflow:hidden !important;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+#notifSheet .notifcard .notiflist{flex:1 1 auto;min-height:0;max-height:none !important;overflow-y:auto;overscroll-behavior:contain}
+#notifSheet .notifcard .notiflist.noscroll{overflow:visible;max-height:none}
+/* حالة الضغط على الصف — زي باقي التطبيق */
+.notifrow:active{background:rgba(255,255,255,.07)}
+.notifrow.unread:active{background:rgba(61,200,100,.12)}
+/* قفلة بنفس عائلة وطول الفتحة، وقابلة للإلغاء لو اتفتح تاني */
+@keyframes sheetout{from{transform:none;opacity:1}to{transform:translateY(14px);opacity:.9}}
+@keyframes fadeback{from{opacity:1}to{opacity:0}}
+#notifSheet.closing .notifcard{animation:sheetout .17s cubic-bezier(.22,.61,.36,1) both}
+#notifSheet.closing .sheet-backdrop{animation:fadeback .17s ease both}
+/* سطر تشخيص العرض في الإعدادات — سطر واحد قصير يتقرا على الموبايل */
+.wideline{display:block;margin:6px 2px 10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;
+  background:rgba(255,255,255,.03);color:var(--text-2);font-size:11px;line-height:1.5;direction:ltr;text-align:left;
+  font-family:var(--mono);word-break:break-word}
