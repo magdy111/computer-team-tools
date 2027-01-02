@@ -4984,3 +4984,59 @@ header.topbar .cnt-badge#hdrCount.full{background:rgba(61,220,132,.3)}
 #screen-scan .field > *:not(label):not(#storageChips):not(#ramChips):not(#fieldChips):not(#colourChips):not(.ok):not(.fhint):not(.slotph):not(.zoommark){
   width:100% !important;max-width:100% !important;flex:none !important
 }
+/* v10.1061 (بند المراجع ٧:٤٨ — ارتداد ١٠٥٩): شرائح اللون نزلت لـ33px. الزرار مش بيتصغّر
+   تحت 44×44 — ده حد اللمس. لو المساحة ضيقة الشرائح تلف، مش تتقلّص. */
+#screen-scan .cbtn,
+#screen-scan .chips button,
+#colourChips button,
+#storageChips button,
+#ramChips button{min-height:44px !important;min-width:44px !important;height:auto !important}
+/* v10.1063 (بند مجدي ٧:٥٠ — «الخانات داخلة في بعضها»): الفراغ بين الصفوف كان ٧px والزاوية
+   ~١٦px، فالزوايا بتلمس بعضها والفراغ الأغمق بيبان كشق. القاعدة: الفراغ ≥ نص قطر الزاوية. */
+#screen-scan .field{margin-bottom:14px !important}
+#screen-scan .field:last-child{margin-bottom:0 !important}
+/* v10.1064 (قرار مجدي ٧:٥٠): الاسم فوق الخانة — عمود واحد. كل اسم يبدأ من نفس الحد
+   اليمين، وكل خانة بعرض الشاشة كامل. الفراغ الميت بيروح، والصفوف تقصر. */
+#screen-scan .field{grid-template-columns:1fr !important;row-gap:6px !important}
+#screen-scan .field > label{grid-column:1 !important;grid-row:1 !important;justify-self:start !important;text-align:start !important}
+#screen-scan .field > input,
+#screen-scan .field > select,
+#screen-scan .field > .srwrap,
+#screen-scan .field > .barcodewrap{grid-column:1 !important;grid-row:2 !important;width:100% !important}
+#screen-scan .field > #storageChips,
+#screen-scan .field > #ramChips,
+#screen-scan .field > #fieldChips,
+#screen-scan .field > #colourChips{grid-column:1 !important;grid-row:3 !important}
+#scanFormHolder > .scanform{padding-bottom:calc(var(--tabH) + var(--safe-b) + 24px) !important}
+/* v10.1065 (قرار مجدي ٧:٥١ — اختار (ب)): الاسم جنب الخانة على نفس الصف، فراغ ١٠px،
+   والخانة تاخد الباقي (بتقصر لو الاسم طويل — مقبول). مفيش عمود اسم ثابت: هو اللي كان
+   بيعمل الفراغ الميت. flex مش grid، ومفيش justify-self (بتعرّج الأسماء). */
+#screen-scan .field{display:flex !important;flex-direction:row !important;flex-wrap:wrap !important;column-gap:10px !important;row-gap:6px !important;align-items:center !important;grid-template-columns:none !important}
+#screen-scan .field > label{flex:0 0 auto !important;width:auto !important;min-width:0 !important;max-width:none !important;text-align:start !important;justify-self:auto !important;order:0 !important;white-space:nowrap}
+#screen-scan .field > *:not(label):not(#storageChips):not(#ramChips):not(#fieldChips):not(#colourChips):not(.ok):not(.fhint):not(.slotph):not(.zoommark){
+  flex:1 1 0 !important;width:auto !important;max-width:100% !important;min-width:0 !important;order:1 !important
+}
+#screen-scan .field > #storageChips,
+#screen-scan .field > #ramChips,
+#screen-scan .field > #fieldChips,
+#screen-scan .field > #colourChips{flex:1 1 100% !important;order:2 !important;margin:2px 0 4px !important}
+/* v10.1066 (مجدي ٨:٢٠ — «خانة الباركود طالعة على خانة السيريال»): أي عنصر في صف الحقل
+   مش الاسم ومش الخانة بيطلع من التدفق — مكانه محجوز مش مسحوب من الخانة ولا من الصف اللي بعده. */
+#screen-scan .field > .ok,
+#screen-scan .field > .fhint,
+#screen-scan .field > .slotph,
+#screen-scan .field > .zoommark,
+#screen-scan .field > button{position:absolute !important;pointer-events:none;inset-inline-end:4px;top:50%;transform:translateY(-50%)}
+#screen-scan .field{position:relative !important}
+/* v10.1070 (مجدي ٨:٣٦ — القص السفلي): #scanFormHolder كان overflow:hidden و#fieldsCard
+   أطول منه، فالحاوية كانت بتقصّ آخر الكارت (الزوايا السفلية والحد السفلي). السكرول
+   الحقيقي على #scanForm — فالحاوية تبقى visible، والحاوية اللي بعدها ما تقصّش. */
+#scanFormHolder{overflow:visible !important}
+#scanFormHolder > .scanform{overflow:visible !important}
+#fieldsCard{overflow:visible !important}
+/* v10.1073 (مجدي ٨:٢٥): الرسائل العامة كانت بتترسم ورا شريط التنقل — التوست مالوش
+   z-index خالص والبار z-index:30. القاعدة: طبقة الرسائل أعلى من أي عنصر، وفوق البار
+   بمسافة صغيرة (مش تحته ولا مغطية التاب النشط). */
+.toast{z-index:400 !important;bottom:calc(var(--tabH) + var(--safe-b) + 10px) !important}
+.updatebar{z-index:400 !important}
+#saveHint.is-toast{z-index:401 !important}

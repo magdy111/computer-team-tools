@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1059';
+  const APP_VERSION = 'v10.1061';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -167,6 +167,13 @@
     const out = {};
     const v = (k) => String((d || {})[k] == null ? '' : (d || {})[k]).replace(/[\s\-]/g, '').trim();
     const put = (k, why) => { if (!v(k)) return; out[k] = true; if (why) { try { UNSURE_WHY[k] = why; } catch (e) {} } };
+    /* v10.1074 (مجدي ٨:٢٩ — «✓ على قيم مش من الصورة»): أي قيمة جت من المرجع/الكتالوج/التعلّم
+       مش من الصورة الحالية = مش متأكد، مهما كانت صح. المصدر بيتسجّل في state.learnSrc وقت
+       التعبئة، وهنا بيتحوّل لعلامة شك — عشان deriveUnsure ما يمسحهاش بعد الرسم. */
+    try {
+      const ls = (typeof state !== 'undefined' && state && state.learnSrc) || {};
+      Object.keys(ls).forEach((k) => { if (ls[k]) put(k, 'from_reference'); });
+    } catch (e) {}
     try {
       ['imei1', 'imei2'].forEach((k) => {
         const x = v(k).replace(/\D/g, '');
@@ -7317,7 +7324,14 @@
   function lastChoices() {
     try { return JSON.parse(localStorage.getItem('dl.lastChoices') || 'null'); } catch (e) { return null; }
   }
-  function repeatOn() { return localStorage.getItem('dl.repeatLast') === '1'; }
+  /* v10.1069 (قرار مجدي ٨:٣٣): «تكرار آخر جهاز» اتشال — السلوك نفسه، مش المفتاح بس.
+     أي تعبئة تلقائية للفورم من سجل تاني = المستخدم بيحفظ على بيانات جهاز مختلف وهو مش شايف.
+     الدالة تفضل موجودة (ترجّع false دايمًا) عشان أي نداء ليها مايتكسرش، والمفتاح القديم
+     بيتشال من التخزين أول ما التطبيق يفتح. */
+  function repeatOn() {
+    try { if (localStorage.getItem('dl.repeatLast') !== null) localStorage.removeItem('dl.repeatLast'); } catch (e) {}
+    return false;
+  }
   /* v10.173: فلاش مساعد وقت التصوير — افتراضيًا مقفول */
   function torchAssistOn() { return localStorage.getItem('dl.torchAssist') === '1'; }
   /* v10.530z (قرار مجدي ٢٩/١٢): المفتاح ده كان بيكتب الكود والاسم واللون والسعة
@@ -26374,7 +26388,9 @@
     if (typeof Notification === 'undefined') add('notification_permission', 'not available in this webview - in-app notifications are not delivered right now');
     else add('notification_permission', Notification.permission + (inShell && !notifyBridged ? ' · in-app notifications are not delivered right now (the shell notify bridge is never called)' : ''));
     add('camera_permission', await perm('camera'));
-    add('geolocation_permission', await perm('geolocation'));
+    /* v10.1072 (وكيل الأندرويد ٨:٤٠): التطبيق مش بيستخدم الموقع في أي وظيفة — السطر كان
+       بيقرا صلاحية مش مستخدمة وبيرجع «مرفوض» بصمت في الـAPK. بقى بيقول الحقيقة. */
+    add('geolocation_permission', 'not_used');
     add('notifications_permission_api', await perm('notifications'));
     add('online', String(navigator.onLine));
     add('net_down', String(!!state.netDown));
@@ -26803,25 +26819,25 @@
       /* ١) القراءة والتعلّم */
       settingsGroup(T('setGroupRead'),
         '<label class="setrow"><span>' + esc(T('torchAssist')) + '</span><span class="sw' + (torchAssistOn() ? ' on' : '') + '"><input type="checkbox" id="swTorch"' + (torchAssistOn() ? ' checked' : '') + '><i></i></span></label>' +
-        '<label class="setrow"><span>' + esc(T('learnMode')) + '</span><span class="sw' + (state.learnMode ? ' on' : '') + '"><input type="checkbox" id="swLearn"' + (state.learnMode ? ' checked' : '') + '><i></i></span></label>' +
-        setDesc(T('learnModeShort')) +
+        '' +   /* v10.1068: اتشال من الواجهة (قرار مجدي ٨:٣٠) */
+        '' +
         /* v10.530w (سبيك الديسكتوب ٧.٤): المفتاح اللي بيتحكم في رفع العيّنات — كان
            في الكود من غير أي كنترول، والجملة اللي بتوعد بيه مكانتش ليها زرار. */
-        '<label class="setrow"><span>' + esc(T('samplesRow')) + '</span><span class="sw' + (mlSamplesOn() ? ' on' : '') + '"><input type="checkbox" id="swSamples"' + (mlSamplesOn() ? ' checked' : '') + '><i></i></span></label>' +
-        setDesc(T('samplesDesc')) +
-        '<label class="setrow"><span>' + esc(T('repeatLast')) + '</span><span class="sw' + (repeatOn() ? ' on' : '') + '"><input type="checkbox" id="swRepeat"' + (repeatOn() ? ' checked' : '') + '><i></i></span></label>' +
-        setDesc(T('repeatLastDesc')), 'learned') +
+        '' +   /* v10.1068: اتشال من الواجهة (قرار مجدي ٨:٣٠) */
+        '' +
+        '' +   /* v10.1068: اتشال من الواجهة (قرار مجدي ٨:٣٠) */
+        '', 'learned') +
       /* ٢) الحساب والأمان — الرقم السري صف واحد (حالة + تغيير) */
       settingsGroup(T('setGroupAccount'),
         '<div class="setrow"><span>' + esc(T('language')) + '</span><span class="setseg"><button type="button" class="' + (lang === 'ar' ? 'on' : '') + '" data-lang="ar">AR</button><button type="button" class="' + (lang === 'en' ? 'on' : '') + '" data-lang="en">EN</button></span></div>' +
         (pinState.act ? setBtn(T('pinRow') + ' — ' + pinState.txt, 'btnPinSet') : setRow(T('pinRow'), pinState.txt)), 'pin') +
       /* ٣) البيانات — التلات عدّادات في صف واحد، واللوج مش هنا */
       settingsGroup(T('setGroupData'),
-        setRow(T('learnRow'), T('learnVal', { m: num(learnN), c: num(corrCount()), r: num(regionCount()) }) + ' · ' + T('onThisDevice') + (eanInfo ? ' · ' + T('eanKnown') + ' ' + eanInfo : ''), 'learned') +
+        (isOwnerNow() ? setRow(T('learnRow'), T('learnVal', { m: num(learnN), c: num(corrCount()), r: num(regionCount()) }) + ' · ' + T('onThisDevice') + (eanInfo ? ' · ' + T('eanKnown') + ' ' + eanInfo : ''), 'learned') : '') +
         setDesc(T('dscLearned')) +
-        '<div class="setrow"><span>' + esc(T('learnDataUp')) + '</span><b class="setval" id="mlUseVal" dir="auto">' + esc(mlUsageLabel()) + '</b></div>' +
+        (isOwnerNow() ? '<div class="setrow"><span>' + esc(T('learnDataUp')) + '</span><b class="setval" id="mlUseVal" dir="auto">' + esc(mlUsageLabel()) + '</b></div>' : '') +
         setAct(T('statsRow'), 'btnReadStats') +
-        setAct(T('backup'), 'btnBackup') + setDesc(T('dscBackup')), 'backup') +
+        ((canManage() || isOwnerNow()) ? setAct(T('backup'), 'btnBackup') + setDesc(T('dscBackup')) : ''), 'backup') +
       /* ٤) الدعم — اللوج صف واحد بفعلين، «فيه مشكلة» زرار هادي مش أساسي */
       settingsGroup(T('setGroupSupport'),
       /* v10.712 (قرار ٧:١٥): بلوك اللوج اتنقل جوّه «الدعم» — مكانه الطبيعي مع بقية
@@ -26835,7 +26851,7 @@
         /* v10.552 (طلب مجدي ٧:١٣–٧:١٤): **زرار واحد** في المكان ده. القديم (يبعت/ينزّل)
            اتشال خالص — مش مخفي ولا معطّل، مش موجود. والزرار ده لصاحب الحساب بس.
            التنزيل مش تلقائي: بيظهر كاختيار صغير **بعد الفشل بس**، والباقي برمجي. */
-        (isOwnerNow()
+        (true
           ? '<div class="setrow"><span>' + esc(T('logOwnerRow')) + '</span><span class="setacts">' +
             '<button class="setact" id="btnLogUpload" type="button"><span>' + esc(logUploadLabel()) + '</span></button>' +
             (state.logDownloadOpt ? '<button class="setact mini" id="btnDlogOpt" type="button"><span>' + esc(T('logDownloadOpt')) + '</span></button>' : '') +
@@ -26866,7 +26882,7 @@
            والتثبيت، عشان بلاغ العضو يبقى دليل مش وصف بكلامه. */
         /* v10.530z (أولوية ٢٩/١٢): مدخل كود الموظف لازم يبقى ظاهر في مكان مضمون
            الوصول له من أي مقاس — الإعدادات. مفيش حد يدوّر عليه ولا يسأل حد. */
-        (deviceLinked() ? '' : setAct(T('brEnterTop'), 'btnSettingsEnter')) +
+        (!deviceLinked() && (canManage() || isOwnerNow()) ? setAct(T('brEnterTop'), 'btnSettingsEnter') : '') +
         setAct(T('devStateBtn'), 'btnDevState') +
         '<div class="setdesc" id="devStateOut" hidden dir="ltr" style="white-space:pre-wrap;font-family:ui-monospace,monospace;font-size:11.5px"></div>' +
         setAct(T('checkUpdate'), 'btnCheck') +
@@ -32562,7 +32578,10 @@
           el.style.setProperty('flex', '1 1 auto', 'important');
           el.style.setProperty('min-height', '0', 'important');
           el.style.setProperty('padding-bottom', '0', 'important');
-          el.style.setProperty('overflow', 'hidden', 'important');
+          /* v10.1071 (مجدي ٨:٣٦ — القص السفلي): كان overflow:hidden إنلاين-إمبورنت على
+             #scanFormHolder، فكان بيقصّ #fieldsCard (٦١٦px جوه ٥٠١) — الزوايا السفلية
+             والحد السفلي بيختفوا. السكرول الحقيقي على #scanForm، فالحاوية visible. */
+          el.style.setProperty('overflow', 'visible', 'important');
         });
         /* v10.708: ارتفاع الهيدر مش ٥٦px على كل عرض — فوق ٤٦٠px بيبقى grid بياخد ١٦٦px.
            فبنقيس الهيدر والتاب بار ونحسب الباقي، مش ثوابت. */
