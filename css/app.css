@@ -5624,9 +5624,15 @@ html body #scanForm #reviewActions{
   display:flex !important;flex-wrap:nowrap !important;align-items:center !important;
   gap:8px !important;padding:8px 12px !important}
 html body #reviewActions #hdrCount{flex:0 0 auto !important;order:0 !important;margin:0 !important;
-  font-size:12px !important;line-height:1 !important;white-space:nowrap !important;padding:6px 10px !important}
+  font-size:12px !important;line-height:1 !important;white-space:nowrap !important;padding:8px 12px !important}
 html body #reviewActions #btnSave{flex:1 1 auto !important;order:1 !important;min-width:0 !important;height:48px !important;margin:0 !important}
 html body #reviewActions #btnClear{flex:0 0 auto !important;order:2 !important;height:48px !important;
   margin:0 !important;padding-inline:12px !important;width:auto !important;max-width:none !important}
 /* v10.1153b: أسماء الألوان الطويلة كانت واخدة سطر كامل لكل شريحة — قصّ بـellipsis */
 html body #colourChips .cbtn{max-width:calc(50% - 4px) !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important;flex:0 1 auto !important}
+/* v10.1154 (قرار مجدي ١١:٤٥): خلفية الشريط معتمة — المحتوى اللي بيمر تحته يختفي
+   وراه مش يبان من خلاله. لون الخلفية نفسه، بلا شفافية وبلا blur. */
+html body #scanForm #reviewActions, html body #reviewActions.actrow{
+  background:#0B0F13 !important;background-image:none !important;
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  opacity:1 !important}
