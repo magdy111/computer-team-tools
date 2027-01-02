@@ -5269,3 +5269,13 @@ html body .card-title{line-height:1.55 !important;overflow:visible !important;pa
   html body #main{max-width:1480px !important;margin-inline:auto !important}
   html body .topbar{max-width:1480px !important;margin-inline:auto !important;padding-inline:calc(var(--pad) + 12px) !important}
 }
+/* v10.1109 (سطح المكتب ٤K: السايدبار ملزوق في حرف الشاشة والمسافة بينه وبين المحتوى
+   بتكبر مع العرض — ٦px على ١٦٠٠ و١١٣٠px على ٣٨٤٠). القاعدة: السايدبار والمحتوى
+   على نفس الحافة — الاتنين جوّه نفس الصندوق المتمركز. */
+@media (min-width:1400px){
+  html body .dnav{inset-inline-start:max(0px, calc(50% - 740px)) !important}
+  html body #main{
+    max-width:1180px !important;margin-inline:auto !important;
+    padding-inline-start:24px !important;box-sizing:border-box !important;
+  }
+}
