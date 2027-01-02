@@ -5430,3 +5430,15 @@ html body #crop #cropFields{flex:0 0 auto !important}
 html body #crop #cropActions{width:100% !important;box-sizing:border-box !important}
 html body #crop #cropSave{flex:0 0 auto !important;min-width:96px !important;padding-inline:14px !important}
 html body #crop #cropActions button{text-decoration:none !important}
+/* ===== v10.1131: البنود الأربعة على شاشة المسح ===== */
+/* (١) التحذير تحت آخر صف ما يتغطاش بصف الأكشن اللاصق */
+html body #scanForm{padding-bottom:calc(var(--actH,96px) + 14px) !important}
+/* (٢) التاب بار شفاف زي ما هو — التابات مقروءة فوق أي محتوى بظل نص خفيف */
+html body .tabbar .tab{color:#A9BACA !important;text-shadow:0 1px 3px rgba(0,0,0,.9) !important}
+html body .tabbar .tab.on,html body .tabbar .tab.active{color:#3DDC84 !important;text-shadow:0 1px 3px rgba(0,0,0,.9) !important}
+/* (٤) الحقل «مش متأكد» عليه علامة واضحة على الشاشة نفسها */
+html body #fieldsCard .field.unsure{border-inline-end:4px solid #F5C542 !important;border-radius:10px !important;
+  background:rgba(245,197,66,.09) !important;box-shadow:inset 0 0 0 1px rgba(245,197,66,.35) !important}
+html body #fieldsCard .field.unsure > label{color:#F5C542 !important}
+html body #fieldsCard .field.unsure > label::after{content:' ؟' !important;color:#F5C542 !important;
+  font-weight:800 !important;font-size:12px !important}

@@ -6369,8 +6369,27 @@
       } catch (e) {}
     }, 900);
   } catch (e) {}
+  /* v10.1131 (بند ١ — تحذير IMEI 2 كان بيتقطع): صف الأكشن لاصق فوق المحتوى،
+     وارتفاعه بيتغيّر (سطر سبب + زرارين بيلفّوا). الـpadding السفلي بيتقاس منه
+     بدل رقم ثابت، فالتحذير وآخر صف بيوصلوا كاملين فوقه. */
+  function actSyncPad() {
+    try {
+      const a = $('#reviewActions'), f = $('#scanForm');
+      if (!a || !f) return;
+      const h = Math.round(a.getBoundingClientRect().height);
+      if (h) { f.style.setProperty('--actH', h + 'px'); f.style.paddingBottom = (h + 14) + 'px'; }
+      /* الصف بيطول لما يظهر سطر السبب — الرصد بيمسك التغيّر ده، مش أول قياس بس */
+      try {
+        if (!window.__actRO && window.ResizeObserver) {
+          window.__actRO = new ResizeObserver(() => { try { actSyncPad(); } catch (e) {} });
+          window.__actRO.observe(a);
+        }
+      } catch (e) {}
+    } catch (e) {}
+  }
   function updateCounts() {
     try { wireFieldTools(); } catch (e) {}
+    try { actSyncPad(); } catch (e) {}
     /* v10.575: «صحّح» يظهر بس لما فيه لون، وخانة اللون قراية/شيبس مش كتابة */
     /* v10.577 (قرار ٨:٣٦): قبل الدخول مفيش بنود إدارة خالص، وبعد الدخول تظهر
        لصاحب الصلاحية بس. الشريط بيوري التابات بس، والعنوان بيتغير حسب الدور.
@@ -18075,7 +18094,7 @@
         }
         if (noLabel) { toast(T('cropNoLabel'), true); return; }
         if (got.length) toast(T('ocrFound', { x: got.join(' · ') }));
-        else toast(T('cropNoRead'), true);
+        else toast(T('readNone'), true);
       } catch (e) {}
       /* v10.98: القصّ اليدوي = بيانات تدريب — نحفظ المنطقة نسبيًا لو القراءة طلعت كاملة */
       try {
@@ -19469,7 +19488,7 @@
         /* v10.791 (أمر الرقابة ١:١١ — «عدّيه = فشل معلن»). قبل كده القراية اللي بتعدي
            السقف كانت بترجع timedOut=false وصفر حقول. القاعدة: تعدية السقف خطأ باسمه. */
         try { state.__readError = 'timeout'; dlog('read_error', { code: 'timeout', stage: String(__lastStep || ''), cap: READ_CAP_MS, ms: Date.now() - __t0 }); } catch (e) {}
-        try { toast(T('readFailedWhole'), true); } catch (e) {}
+        try { toast(T('readNone'), true); } catch (e) {}
       }
       /* v10.638 (أمر مجدي ١٢:٠٨): applyKnowledge بتحمّل ملفات الكتالوج — لو الشبكة علّقت،
          القراية كلها بتعلّق من غير حدث. سقف ٥ ثواني وحدث مسجّل. */
@@ -19806,7 +19825,7 @@
            بسببها، وزر إعادة، مهما كان السبب (وقت/محرك مش جاهز/مفيش نص). */
         try {
           if (!cropState.loadFailed) showCropFail(true, 'whole');
-          toast(why === 'engine_timeout' ? T('readFailedWhole') : T('cropNoReadWhole'), true);
+          toast(why === 'engine_timeout' ? T('readNone') : T('readNone'), true);
           const rb = $('#cropFailB');
           if (rb) rb.hidden = false;
         } catch (e) {}
@@ -19830,7 +19849,7 @@
         if (now.ram && now.ram !== was.ram) gotList.push(T('lRam'));
         if (now.colour && now.colour !== was.colour) gotList.push(T('lColour'));
         if (gotList.length) toast(T('ocrFound', { x: gotList.join(' · ') }));
-        else if (!(codes && codes.length) && !timedOut) toast(T('cropNoReadWhole'), true);
+        else if (!(codes && codes.length) && !timedOut) toast(T('readNone'), true);
         /* v10.675k: نفس الشريط المرساة على مسار «الصورة كاملة» كمان — ٠٠٣ كان بيرجع
            IMEI 1 فاضي على المسار ده (التسجيل في analyzeStill بس كان ناقص). */
         /* v10.676: الشريط بيمشي بس لو فاضل وقت في ميزانية القراية (١٥ ثانية)، وبسقف ٤ ثواني */
@@ -19866,7 +19885,7 @@
           if (__filledN === 0 && !timedOut) {
             state.__readError = 'no_fields';
             try { dlog('read_error', { code: 'no_fields', ms: Date.now() - __t0, codes: (codes || []).length }); } catch (e) {}
-            try { toast(T('readFailedWhole'), true); } catch (e) {}
+            try { toast(T('readNone'), true); } catch (e) {}
           }
         } catch (e) {}
         /* v10.846 (أمر مجدي ٣:٥٧): السيريال أقل من ١١ خانة = مش سيريال. يفضل فاضي ومعلّم،
@@ -19919,7 +19938,7 @@
       }
     } catch (e) {
       showCropFail(true, 'whole');
-      try { toast(T('readFailedWhole'), true); } catch (e2) {}
+      try { toast(T('readNone'), true); } catch (e2) {}
       /* v10.262: استثناء وسط القراية ما يمسحش اللي كان مكتوب */
       try {
         const pd = JSON.parse(prevDraft || '{}');
