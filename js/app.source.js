@@ -32877,8 +32877,11 @@
         const __armed = (f.dataset && f.dataset.armed === '1') || document.activeElement === el;
         sp.hidden = hasVal || !txt || !__armed;
         try {
+          /* v10.1112 (لقطة مجدي على ١٠٩٣: زرار «صوّر» أخضر راكب فوق خانة «المساحة/الرام»
+             وبازق الخانات على جنب): زرار التصوير مالوش مكان جوّه صف الحقول.
+             القاعدة: مفيش زرار جوه الصف نهائي — الصف خانات فاضية بس. */
           const __sh = f.querySelector('.fshoot');
-          if (__sh) { __sh.style.setProperty('display', (!hasVal && __armed) ? '' : 'none', 'important'); }
+          if (__sh) { __sh.style.setProperty('display', 'none', 'important'); }
         } catch (e) {}
         /* v10.638 (أمر مجدي ١١:٢٢): `left` ثابت كان بيسيب النص فوق الليبل بعد تغيير
            اللغة (الليبل بيتوسّع و`left` بيفضل على قيمته القديمة). بقى محسوب في كل

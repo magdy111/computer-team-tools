@@ -5296,3 +5296,12 @@ html body #reviewActions, html body #toastDock, html body .actrow{
 html body #reviewActions #btnSave, html body #reviewActions #btnClear{
   box-shadow:none !important;text-shadow:none !important;
 }
+/* v10.1112 (لقطة ١٠٩٣): مفيش أي زرار تصوير/صور جوّه صف الحقول — لا في المساحة/الرام
+   ولا غيرها. الصف خانات فاضية بس، وما بيتزقش لما حاجة تظهر أو تختفي. */
+html body .field .fshoot,
+html body #fieldsCard .fshoot,
+html body #screen-scan .fshoot{display:none !important;visibility:hidden !important;width:0 !important;height:0 !important;margin:0 !important;padding:0 !important;border:0 !important}
+/* خانات المساحة/الرام: ثلاث خانات متساوية ثابتة العرض */
+html body #fieldsCard .field input{min-width:0 !important}
+html body #fieldsCard .field.srrow input,
+html body #fieldsCard .field:has(#fSR) input{flex:1 1 0 !important;width:auto !important}
