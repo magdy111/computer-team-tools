@@ -4756,13 +4756,7 @@ body.editing .camctl,body.editing #btnCam{display:none !important}
    (docScroll = 375 = innerWidth)، والـbody بيتخطّط على ٤٤١ وبعدين يتصغّر.
    zoom على html مش transform: transform بيحوّل أي position:fixed جواه لعنصر
    متحوّل، فكان هيبوّظ التاب بار وصفوف الأفعال. */
-@media (max-width:440px){
-  html{zoom:0.85}
-  /* v10.1014: التاب بار بيتعوّض ١/٠٫٨٥ فبيرجع ٦٢px بالظبط زي الأصل — مقيس:
-     62px ارتفاع، حده 667، ومفيش حزام فاضي تحته ولا فوقه. من غير التعويض كان
-     بيرجع 53px وبيبان رفيع وفاضي. */
-  .tabbar{zoom:1.176470588 !important}
-}
+/* v10.1017: الـzoom اتشال بالكامل — المقاس بيتصغّر في المكوّنات نفسها، مش الشاشة */
 
 /* v10.1015: علامتين ظاهرتين — سيريال مش مؤكد، وسجل مش مرفوع */
 .pill.serialunc{background:rgba(120,170,255,.18);border:1px solid rgba(120,170,255,.55);color:#BFD8FF;font-weight:700}
@@ -4774,3 +4768,34 @@ body.editing .camctl,body.editing #btnCam{display:none !important}
    لما مينفعش، والسبب مكتوب جنبه في #saveHint. */
 body:not(.has-draft) #reviewActions #btnSave{display:inline-flex !important;opacity:.5 !important;filter:grayscale(.3) !important;pointer-events:auto !important}
 body:not(.has-draft) #saveHint{display:block !important}
+
+/* ---------- v10.1017 (تصحيح مجدي ٤:٢٤): صغّر المكوّنات، مش الشاشة ---------- */
+/* الـzoom على الصفحة خرّب التواريخ والأبعاد والتخطيط. ده تصغير حقيقي للعناصر:
+   النص والحشو والفراغات، وكل هدف لمس يفضل ٤٤px. */
+@media (max-width:440px){
+  body{font-size:11px !important}
+  #listBody .dev{font-size:11px !important;padding:4px 8px !important;margin-bottom:6px !important}
+  #listBody .dev .dev-pills .pill{font-size:8.5px !important;padding:2px 6px !important}
+  #listBody .dev .dev-imeis .ik{padding:4px 6px !important}
+  #listBody .dev .dev-imeis .ik b{font-size:11px !important;letter-spacing:0 !important}
+  #listBody .dev .dev-imeis .ik span{font-size:9px !important}
+  #listBody .dev .dev-name{font-size:12px !important}
+  #statsBar{font-size:10.5px !important;padding:3px 7px !important;min-height:34px !important}
+  #screen-list .searchopen{font-size:11px !important}
+  #screen-list .groupbtn{font-size:10.5px !important}
+  #brandChips{gap:4px !important;max-height:76px !important;min-height:40px !important}
+  #brandChips > button{font-size:10px !important;padding:0 8px !important}
+  .card{padding:6px !important;margin-bottom:6px !important}
+  .card-title{font-size:11px !important;margin-bottom:4px !important}
+  .dfield{padding:5px 8px !important}
+  .dfield span{font-size:9.5px !important}
+  .dfield b{font-size:11px !important}
+  .field, .mfield{min-height:44px !important}
+  .field > label, .field label{font-size:9.5px !important}
+  .topbar{min-height:48px !important;padding-block:2px !important}
+  .notifrow .ntext b{font-size:11px !important}
+  .notifrow .nbody{font-size:10px !important}
+  .notifrow .ntime{font-size:9.5px !important}
+  .chips button,.scopechip{font-size:10px !important}
+  .btn,.tab,.iconbtn,.searchopen,.groupbtn,.chips button,.scopechip,.datef > span{min-height:44px !important}
+}

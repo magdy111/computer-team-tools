@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1016';
+  const APP_VERSION = 'v10.1017';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -10336,6 +10336,24 @@
     });
   }
 
+  /* v10.1017: حقول التاريخ نصّية بصيغة يوم/شهر/سنة — المتصفح هو اللي كان بيرسم
+     «Jan 2, 2027» جوه حقل type=date مهما كانت لغة الواجهة. الصيغة المعروضة دي
+     بتاعتنا، والقيمة الداخلية ISO في data-iso. */
+  function dmyToIso(v) {
+    const m = String(v == null ? '' : v).trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+    if (!m) return '';
+    let y = Number(m[3]); if (y < 100) y += 2000;
+    const d = Number(m[1]), mo = Number(m[2]);
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return '';
+    return y + '-' + String(mo).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+  }
+  function isoToDmy(v) {
+    const m = String(v == null ? '' : v).trim().match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    return m ? (m[3] + '/' + m[2] + '/' + m[1]) : '';
+  }
+  function dateIn(sel) { const el = $(sel); return el ? (el.dataset.iso || dmyToIso(el.value)) : ''; }
+  function setDateIn(sel, iso) { const el = $(sel); if (!el) return; el.dataset.iso = iso || ''; el.value = isoToDmy(iso); }
+
   function renderSend() {
     /* v10.931: ليبل التاريخ المخفي على الموبايل بياخد aria-label — الحقل يفضل معروف
        لقارئ الشاشة حتى وهو من غير ليبل ظاهر. */
@@ -10358,12 +10376,12 @@
       el.disabled = l5;
       if (l5) el.value = '';
     });
-    if (!l5 && !$('#dFrom').value && !state.range.from) {
+    if (!l5 && !dateIn('#dFrom') && !state.range.from) {
       const now = new Date();
       state.range.from = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-01';
       state.range.to = todayKey();
-      $('#dFrom').value = state.range.from;
-      $('#dTo').value = state.range.to;
+      setDateIn('#dFrom', state.range.from);
+      setDateIn('#dTo', state.range.to);
     }
     const rows = rangeRows();
     $('#sumCount').textContent = num(rows.length);
@@ -28008,8 +28026,8 @@
       searchT = setTimeout(renderList, 150);
     });
 
-    $('#dFrom').addEventListener('change', (e) => { state.range.last5 = false; state.range.from = e.target.value; renderSend(); });
-    $('#dTo').addEventListener('change', (e) => { state.range.last5 = false; state.range.to = e.target.value; renderSend(); });
+    $('#dFrom').addEventListener('change', (e) => { state.range.last5 = false; state.range.from = dmyToIso(e.target.value); e.target.dataset.iso = state.range.from; renderSend(); });
+    $('#dTo').addEventListener('change', (e) => { state.range.last5 = false; state.range.to = dmyToIso(e.target.value); e.target.dataset.iso = state.range.to; renderSend(); });
 
     $('#quickChips').addEventListener('click', (e) => {
       const b = e.target.closest('button[data-q]');
@@ -28033,7 +28051,7 @@
       if (q === 'last5') { renderSend(); $$('#quickChips button').forEach(x => x.classList.toggle('on', x === b)); return; }
       state.range.from = from; state.range.to = to;
       $('#dFrom').disabled = false; $('#dTo').disabled = false;
-      $('#dFrom').value = from; $('#dTo').value = to;
+      setDateIn('#dFrom', from); setDateIn('#dTo', to);
       $$('#quickChips button').forEach(x => x.classList.toggle('on', x === b));
       renderSend();
     });
