@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1136';
+  const APP_VERSION = 'v10.1137';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -33020,7 +33020,10 @@
           const __ph0 = (el.dataset && el.dataset.ph0 !== undefined) ? el.dataset.ph0 : (el.getAttribute('placeholder') || '');
           if (el.dataset && el.dataset.ph0 === undefined) el.dataset.ph0 = __ph0;
           const __armedNow = (f.dataset && f.dataset.armed === '1') || document.activeElement === el;
-          el.setAttribute('placeholder', __armedNow ? '' : __ph0);
+          /* v10.1162 (رفض التصميم ١٢:٠٠): السامبل اللاتيني جوه نص عربي كان بيتقلب
+             («2606:مثالFRN72Y»). عزل اتجاه حوالين القيمة اللاتينية بـFDI/PDI. */
+          const __ph = __armedNow ? '' : String(__ph0 || '').replace(/([A-Za-z0-9][A-Za-z0-9\/._-]*)/, '\u2068$1\u2069');
+          el.setAttribute('placeholder', __ph);
         } catch (e) {}
         let sp = f.querySelector(':scope > .slotph');
         if (!sp) { sp = document.createElement('span'); sp.className = 'slotph'; f.appendChild(sp); }
