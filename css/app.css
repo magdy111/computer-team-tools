@@ -4610,3 +4610,11 @@ body.editing .camctl,body.editing #btnCam{display:none !important}
    الصفحة كلها تصغر. مش بيغيّر تخطيط أي عنصر، بس بيمنع التوسّع. */
 html{max-width:100%;overflow-x:hidden}
 body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}
+/* v10.982 (بلاغ مجدي على الكارت الطويل): سطر الشرائح كان بيتسحب أفقيًا وبيسيب
+   أول القيمة بره الشاشة — «SM-A185G/DS» بقت «A185G/DS» و«Palm Green» ضاع أولها.
+   القاعدة الجديدة: الشرائح بتلف على سطرين بدل ما تتسحب. القيمة كاملة أو السطر
+   بيتلف، ومفيش قص. + القايمة بتسيب مساحة للتاب بار عشان آخر صف مايتقطعش. */
+#listBody .dev .dev-pills{overflow-x:visible !important;overflow-y:visible !important;
+  flex-wrap:wrap !important;max-height:none !important;scrollbar-width:auto}
+#listBody .dev .dev-pills .pill{white-space:normal !important;word-break:normal !important;overflow-wrap:anywhere}
+#screen-list{padding-bottom:calc(var(--tabH) + var(--safe-b) + 12px) !important}
