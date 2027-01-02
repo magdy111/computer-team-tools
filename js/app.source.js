@@ -6380,7 +6380,10 @@
         f.style.setProperty('--actH', h + 'px');
         /* v10.1151 (قرار مجدي ١١:٤١): صف الزراير بقى fixed فوق التاب بار — الفورم
            لازم يسيب مساحة بقده + ٢٤px فآخر صف بيتوصل قبل الشريط. */
-        f.style.setProperty('padding-bottom', (h + 24) + 'px', 'important');
+        /* v10.1156 (قرار مجدي ١١:٤٩): مفيش حشو سفلي كحل — منطقة السكرول نفسها بتخلص
+           فوق الشريط (padding-bottom على #scanFormHolder في CSS)، فالمحتوى مايقدرش
+           يعدّي تحت الشريط أصلاً. */
+        f.style.setProperty('padding-bottom', '0px', 'important');
         /* v10.1144: الحشو ٨٤/١٤٢ كان جوه الكارت — بيتشال نهائي والسكرول على الحاوية */
         const card = $('#fieldsCard');
         if (card) card.style.setProperty('padding-bottom', '8px', 'important');
@@ -33206,7 +33209,8 @@
         /* v10.719 (طلب مجدي ٨:٣٩): الزرار عايم لوحده — مفيش حاوية بخلفية أو blur حواليه. */
         /* v10.1155 (قرار مجدي ١١:٤٦): الشريط كان JS بيحطّه transparent إنلاين-إمبورنت،
            فأي قاعدة CSS بتتغلب عليه والمحتوى بيبان من وراه. الخلفية معتمة من هنا. */
-        row.style.setProperty('background', '#0B0F13', 'important');
+        /* v10.1158 (قرار مجدي ١١:٥٠): الزراير على خلفية الصفحة نفسها — مفيش خلفية ولا خط. */
+        row.style.setProperty('background', 'transparent', 'important');
         row.style.setProperty('backdrop-filter', 'none', 'important');
         row.style.setProperty('-webkit-backdrop-filter', 'none', 'important');
         row.style.setProperty('box-shadow', 'none', 'important');
