@@ -471,6 +471,19 @@ check('R44-MOTION-ALLOWLIST', () => {
   return { ok: true, why: unused.length ? 'allowlist entry no longer used: ' + unused.map((a) => a.pattern).join(',') : '' };
 });
 
+/* ٤٥) صفر سكرول أفقي على ٣٢٠/٣٧٥/٤٤١ في كل شاشة (قاعدة مجدي ١:٣٣م — شرط مش نتيجة). */
+check('R45-NO-HSCROLL', () => {
+  let out = '';
+  try {
+    out = require('node:child_process').execFileSync('node', [path.join(root, 'qa', 'hscroll.mjs'), root], { encoding: 'utf8', timeout: 120000 });
+  } catch (e) {
+    out = String((e.stdout || '') + (e.stderr || ''));
+    const line = out.split('\n').filter((l) => l.indexOf('✗') === 0).slice(0, 2).join(' | ');
+    return { ok: false, why: 'horizontal scroll: ' + (line || out.slice(0, 120)) };
+  }
+  return { ok: /zero horizontal scroll/.test(out), why: out.trim().slice(0, 160) };
+});
+
 const failed = checks.filter((c) => !c.ok);
 checks.forEach((c) => console.log((c.ok ? '✓ ' : '✗ ') + c.name + (c.ok ? '' : ' — ' + c.why)));
 console.log('بوابة الانحدار: ' + (checks.length - failed.length) + ' ناجح · ' + failed.length + ' فاشل');
