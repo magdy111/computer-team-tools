@@ -33204,7 +33204,9 @@
         row.style.setProperty('box-sizing', 'border-box', 'important');
         row.style.setProperty('z-index', '5', 'important');
         /* v10.719 (طلب مجدي ٨:٣٩): الزرار عايم لوحده — مفيش حاوية بخلفية أو blur حواليه. */
-        row.style.setProperty('background', 'transparent', 'important');
+        /* v10.1155 (قرار مجدي ١١:٤٦): الشريط كان JS بيحطّه transparent إنلاين-إمبورنت،
+           فأي قاعدة CSS بتتغلب عليه والمحتوى بيبان من وراه. الخلفية معتمة من هنا. */
+        row.style.setProperty('background', '#0B0F13', 'important');
         row.style.setProperty('backdrop-filter', 'none', 'important');
         row.style.setProperty('-webkit-backdrop-filter', 'none', 'important');
         row.style.setProperty('box-shadow', 'none', 'important');
