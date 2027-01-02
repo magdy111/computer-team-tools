@@ -29695,7 +29695,31 @@
     mlRefreshT = setTimeout(() => { mlLoadConfig().then(() => mlFlushSoon()).catch(() => {}); }, 2000);
   }
   function mlQueue() { try { return JSON.parse(localStorage.getItem(MLQ_KEY) || '[]') || []; } catch (e) { return []; } }
-  function mlSaveQueue(q) { try { localStorage.setItem(MLQ_KEY, JSON.stringify((q || []).slice(-40))); } catch (e) {} }
+  /* v10.1110 (بند ٣٤ — سقف localStorage): الكتابة كانت بتفشل بصمت لما المساحة تتملّى،
+     فالعينة تضيع من غير ما حد يعرف. بقى: نحاول بحجم أصغر، ولو لسه فشل نقول للمستخدم
+     ونسجل الحدث — وبنحسب نسبة الاستخدام قبل الكتابة. */
+  function lsUsedChars() {
+    try { let n = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); const v = localStorage.getItem(k) || ''; n += k.length + v.length; } return n; } catch (e) { return 0; }
+  }
+  function mlSaveQueue(q) {
+    const tryWrite = (arr) => { try { localStorage.setItem(MLQ_KEY, JSON.stringify(arr)); return true; } catch (e) { return false; } };
+    const full = (q || []).slice(-40);
+    if (tryWrite(full)) {
+      try {
+        const used = lsUsedChars();
+        if (used > 4.2e6 && !state.__quotaWarned) { state.__quotaWarned = true; try { toast(T('quotaWarnMsg'), true); } catch (e) {} try { dlog('quota_near_full', { used: used }); } catch (e) {} }
+      } catch (e) {}
+      return;
+    }
+    /* المساحة اتملّت — نقلّل العينات ونحاول تاني، ولو لسه مفيش مكان نقولها صريح */
+    let n = full.length;
+    while (n > 1 && !tryWrite(full.slice(-n))) n = Math.floor(n / 2);
+    try { dlog('quota_write_failed', { want: full.length, kept: n, used: lsUsedChars() }); } catch (e) {}
+    if (!state.__quotaWarned) {
+      state.__quotaWarned = true;
+      try { toast(T('quotaFullMsg'), true); } catch (e) {}
+    }
+  }
   function mlHash(str) {
     let h = 5381;
     for (let i = 0; i < str.length; i++) h = ((h * 33) ^ str.charCodeAt(i)) >>> 0;
