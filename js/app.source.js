@@ -6473,7 +6473,9 @@
       if (hc) { hc.innerHTML = esc(T('fieldsWord')) + ' <bdi>' + __dn + '</bdi> / <bdi>' + __tn + '</bdi>'; hc.classList.toggle('full', done === __total); }
     } catch (e) {}
     const rc = $('#rvCount');
-    if (rc) {
+    /* v10.1141: وهو مفتوح، عدّاد المراجعة بيرسمه renderReviewRows (مليان/ناقص) —
+       updateCounts ما يكتبش عليه. */
+    if (rc && !sheetIsOpen) {
       /* v10.349: البادج بقى مكتوب جنبه إنه عدّاد حقول — «٠ من ٥» لوحدها مبهمة */
       rc.innerHTML = esc(T('fieldsDone')) + ' ' + txtHtml;
       rc.title = T('rvCountTip');
@@ -6677,6 +6679,19 @@
     });
     const sv = $('#rvSave');
     if (sv) { const sb = $('#btnSave'); sv.disabled = !!(sb && sb.disabled); }
+    /* v10.1141 (قرار مجدي ١٠:٣٣): العدّاد لازم يقول الحقيقة: ٩ حقول، منهم المليان
+       والناقص. الرقم القديم (١ من ٨) كان بيعدّ حاجة تانية خالص. */
+    try {
+      const rc = $('#rvCount');
+      if (rc) {
+        const filled = rows.filter((r) => !r.missing).length;
+        const missing = rows.length - filled;
+        const nd = (n) => { try { return (typeof toArabicDigits === 'function') ? toArabicDigits(String(n)) : String(n); } catch (e) { return String(n); } };
+        rc.innerHTML = nd(filled) + ' مليان · ' + nd(missing) + ' ناقص';
+        rc.title = 'من ' + nd(rows.length) + ' حقول';
+        rc.setAttribute('aria-label', 'من ' + rows.length + ' حقول');
+      }
+    } catch (e) {}
   }
   function rvJumpTo(k) {
     const row = RV_ROWS.find((r) => r[0] === k);
@@ -6713,8 +6728,8 @@
     sheet.hidden = false;
     sheetIsOpen = true;
     document.body.classList.add('rv-open');
-    try { renderReviewRows(); } catch (e) {}
     try { updateCounts(); } catch (e) {}
+    try { renderReviewRows(); } catch (e) {}
     try { rvSyncFootPad(); } catch (e) {}
     try { dlog('review_open', { src: String(state.rvSrc || '') }); } catch (e) {}
     setTimeout(() => { try { const b = document.querySelector('#sheetBody [data-rv]'); if (b) b.scrollIntoView({ block: 'nearest' }); } catch (e) {} }, 120);

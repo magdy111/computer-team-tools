@@ -5515,3 +5515,9 @@ html body .rvrow2 .rvv.empty{color:var(--muted,#8b98a5) !important;direction:rtl
 html body .rvrow2 .rvt{flex:0 0 auto !important;font-size:11px !important;font-weight:700 !important;padding:2px 8px !important;border-radius:999px !important;color:#F0C46A !important;border:1px solid rgba(240,196,106,.45) !important}
 html body .rvrow2.is-miss{border-color:rgba(240,196,106,.45) !important}
 html body .field.rvfocus{outline:2px solid #3DDC84 !important;outline-offset:2px !important;border-radius:10px !important}
+/* v10.1141: هيدر المراجعة سطر واحد — العنوان ما يلفّش، و«إعادة القراءة» أيقونة على الضيق */
+html body #reviewSheet .rvhead b{white-space:nowrap !important;font-size:15px !important;flex:0 0 auto !important}
+html body #reviewSheet #rvCount{white-space:nowrap !important;font-size:11px !important;flex:0 0 auto !important}
+html body #reviewSheet #btnReread{flex:0 0 auto !important}
+@media (max-width:430px){ html body #reviewSheet #btnReread span{display:none !important}
+  html body #reviewSheet .rvhead{gap:6px !important} }
