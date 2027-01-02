@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.998';
+  const APP_VERSION = 'v10.999';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -30405,12 +30405,15 @@
       const j = await r.json();
       const sub = j && j.sub;
       if (!sub || !sub.endpoint) return;
+      const __keys2 = (sub.keys || {});
+      const __body = { subscription: { endpoint: String(sub.endpoint || ''), keys: { p256dh: String(__keys2.p256dh || ''), auth: String(__keys2.auth || '') } }, endpoint: String(sub.endpoint || ''), keys: { p256dh: String(__keys2.p256dh || ''), auth: String(__keys2.auth || '') } };
       const res = await fetch(SYNC_BASE + '/notifications/subscribe', {
         method: 'POST', headers: notifHeaders({ 'content-type': 'application/json' }),
-        body: JSON.stringify({ subscription: sub })
+        body: JSON.stringify(__body)
       });
-      try { dlog('push_sub_resent', { where: where, ok: res.ok, status: res.status }); } catch (e) {}
-      if (res.ok) { try { await c.delete('/__sub'); } catch (e) {} }
+      let __d2 = null; try { __d2 = await res.json(); } catch (e) { __d2 = null; }
+      try { dlog('push_sub_resent', { where: where, ok: res.ok, status: res.status, enabled: (__d2 && __d2.pushEnabled !== undefined) ? __d2.pushEnabled : null, err: String((__d2 && __d2.error) || '').slice(0, 24) }); } catch (e) {}
+      if (res.ok && __d2 && __d2.ok !== false && __d2.pushEnabled !== false) { try { await c.delete('/__sub'); } catch (e) {} }
     } catch (e) { try { dlog('push_sub_resend_err', { m: String((e && e.message) || e).slice(0, 50) }); } catch (e2) {} }
   }
   /* v10.988: فحص الاشتراك عند الإقلاع — اشتراك ميت لازم يبان، مش يستخبى */
@@ -30930,7 +30933,8 @@
   function paintPushState() {
     const el = $('#notifState');
     if (!el) return;
-    const msg = pushState ? T(pushState) : '';
+    /* v10.999: «الخدمة مقفولة على السيرفر» حالة صريحة — مش نجاح ومش فشل شبكة */
+    const msg = pushState ? (pushState === 'pushServerOff' ? 'الإشعارات مش متسجلة على السيرفر — الخدمة لسه مقفولة' : T(pushState)) : '';
     el.hidden = !msg;
     el.textContent = msg;
   }
@@ -30960,11 +30964,25 @@
       if (!kd || !kd.key) throw new Error('no_key');
       let sub = await reg.pushManager.getSubscription();
       if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToU8(kd.key) });
+      /* v10.999 (تقرير السيرفر): الشكل اللي بيتبعت كان مرفوض 400 bad_subscription،
+         والتطبيق كان بيعتبر أي رد نجاح فيقول «الإشعارات شغالة» ومفيش اشتراك متخزن.
+         الشكل بقى endpoint + المفتاحين صريحين، والرد بيتقرا. */
+      const __j = sub.toJSON ? sub.toJSON() : {};
+      const __keys = __j.keys || {};
+      const __sub = { endpoint: String(__j.endpoint || ''), keys: { p256dh: String(__keys.p256dh || ''), auth: String(__keys.auth || '') } };
       const res = await fetch(SYNC_BASE + '/notifications/subscribe', {
         method: 'POST', headers: notifHeaders({ 'content-type': 'application/json' }),
-        body: JSON.stringify({ subscription: sub.toJSON() })
+        body: JSON.stringify({ subscription: __sub, endpoint: __sub.endpoint, keys: __sub.keys })
       });
-      if (!res.ok) throw new Error(String(res.status));
+      let __d = null; try { __d = await res.json(); } catch (e) { __d = null; }
+      try { dlog('push_subscribe_answer', { http: res.status, ok: !!(__d && __d.ok), enabled: (__d && __d.pushEnabled !== undefined) ? __d.pushEnabled : null, err: String((__d && __d.error) || '').slice(0, 30) }); } catch (e) {}
+      const __stored = res.ok && __d && __d.ok !== false && __d.pushEnabled !== false;
+      if (!__stored) {
+        pushState = 'pushServerOff';
+        try { paintPushState(); } catch (e) {}
+        try { toast('الإشعارات مش متسجلة على السيرفر — الخدمة لسه مقفولة', true); } catch (e) {}
+        return;
+      }
       pushState = 'pushOk';
     } catch (e) {
       pushState = 'pushFail';
