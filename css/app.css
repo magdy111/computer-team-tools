@@ -5073,7 +5073,6 @@ header.topbar .cnt-badge#hdrCount.full{background:rgba(61,220,132,.3)}
 #reviewActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #reviewActions #hdrCount{order:-1;flex:0 0 auto;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* v10.1088: فراغ ميت بين آخر خانة (اللون) والتاب بار */
-#screen-scan{padding-bottom:calc(var(--tabH) + var(--safe-b) + 18px)}
 
 /* v10.1089 (قرار مجدي ٩:١١ — «مفيش زرار شبه شفاف»): الحفظ والإلغاء لون صلب في كل حالة.
    الشغال = الأخضر الكامل. المعطّل = رمادي صلب بنص مقروء. مفيش opacity ولا rgba شفاف. */
@@ -5103,8 +5102,27 @@ html body #reviewActions #btnSave:not(:disabled):not([aria-disabled="true"]){
   background:linear-gradient(160deg,#3DDC84,#27B96C) !important;background-color:#27B96C !important;color:#fff !important;border:0 !important;
 }
 html body #reviewActions #btnSave span, html body #reviewActions #btnSave svg{color:inherit !important;opacity:1 !important}
-html body #screen-scan{overflow-y:auto !important;overflow-x:hidden !important;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--tabH) + var(--safe-b) + 24px) !important}
 /* v10.1091: الإلغاء لون صلب كمان + المساحة السفلية على الحاوية اللي بتسكرول فعلًا (#scanForm). */
 html body #reviewActions #btnClear{opacity:1 !important;filter:none !important;background:#2A333D !important;background-color:#2A333D !important;color:#DCE6EF !important;border:1px solid #3D4A57 !important}
 html body #reviewActions #btnClear span, html body #reviewActions #btnClear svg{color:#DCE6EF !important;opacity:1 !important}
-html body #scanForm{padding-bottom:calc(var(--tabH) + var(--safe-b) + 40px) !important}
+
+/* v10.1092 (الحالة الفاضية — أول حاجة أي عضو جديد يشوفها):
+   ١) شريط الأزرار كان مخفي بـ`display:none !important` في آخر ملف (سطر ~4125) وده بيغلب
+      قاعدة `display:flex` الأقدم. القاعدة الجديدة آخر الملف بنفس الوزن = هي اللي تكسب.
+   ٢) «إلغاء» كان لسه شفاف لأن قاعدة `#scanFormHolder > #reviewActions .btn.ghost`
+      فيها ٢ كلاس وغلبت قاعدة فيها ٣ عناصر. بنزوّد الوزن بـid تالت.
+   ٣) سطر «الناقص» كان بيتحوّل لفقاعة عايمة `position:fixed;bottom:72px` بتركب على المحتوى. */
+body:not(.has-draft) #scanFormHolder > #reviewActions{
+  display:flex !important;justify-content:center !important;position:static !important;
+}
+html body #scanFormHolder #reviewActions #btnClear.btn.ghost{
+  background:#2A333D !important;background-color:#2A333D !important;background-image:none !important;
+  color:#DCE6EF !important;border:1px solid #3D4A57 !important;box-shadow:none !important;opacity:1 !important;
+}
+html body #scanFormHolder #reviewActions #btnClear.btn.ghost span,
+html body #scanFormHolder #reviewActions #btnClear.btn.ghost svg{color:#DCE6EF !important;opacity:1 !important}
+#saveHint.is-toast{
+  position:static !important;inset:auto !important;top:auto !important;bottom:auto !important;
+  left:auto !important;right:auto !important;width:100% !important;max-width:none !important;
+  margin:0 0 6px !important;transform:none !important;z-index:auto !important;
+}

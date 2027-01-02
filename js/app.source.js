@@ -7413,6 +7413,9 @@
          جديدة: بنفكّ وضع التعديل قبل أي تنضيف. */
       try { state.editId = ''; state.savedLock = false; state.lastSavedSnap = null; state.lastSavedId = null; } catch (e) {}
       try { beginNewRead(String(why || 'reset')); } catch (e) {}
+      /* v10.1092: «اتحفظ ✓» كان بيفضل على الزرار بعد التنضيف لحد الريلود. */
+      try { state.savedHold = null; } catch (e) {}
+      try { setSaveLabel(); } catch (e) {}
       try { state.unsure = {}; } catch (e) {}
       try { state.labelDoubt = {}; } catch (e) {}
       try { state.dupInfo = null; state.dupBlock = false; state.dupId = ''; state.forceDup = false; } catch (e) {}
