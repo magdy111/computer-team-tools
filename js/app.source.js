@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1052';
+  const APP_VERSION = 'v10.1053';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -6818,15 +6818,27 @@
       /* v10.731h (بلاغ مجدي ٨:٤٣م — علبة بـ٣ IMEI): الاسترجاع كان بياخد seen[0] وseen[1]
          بس، فالتالت عمره ما بيتسجل. بقى حلقة على كل اللي اتلقى بترتيبه في النص، والزيادة
          عن الخانتين بتتحفظ في state.imeiExtra مع حدث بدل ما تختفي في السكوت. */
-      /* v10.1042 (تقرير ٥:٣٥ — نفس الصورة، نتيجة مختلفة، والحقول بتتقلب): الاسترجاع
-         ده كان بيحط الأرقام في الخانات **بترتيب ظهورهم** في القراية (seen[i] →
-         imei(i+1))، فالترتيب بيتحدد بسرعة الـOCR مش بالصورة، وده اللي بيقلب الخانتين
-         وبيولّد IMEI 2 مش موجود. الأرقام اللي شوفناها وملقتش لها خانة بتتسجل في
-         state.imeiExtra بس — ممنوع تتكتب في خانة من غير دليل تسمية. */
-      const extra = seen.filter((v) => v !== d.imei1 && v !== d.imei2);
+      /* v10.1053 (تراجع مقاس على 1052 — علبة 004 بقت فاضية ٣/٣ بعد ما كانت
+         بتتقرا صح على 927): شيل الاسترجاع المرتّب في 1042 خلّى أي علبة أرقامها
+         مش مربوطة بلافتة تفقد الإيميهات كلها. الاسترجاع رجع، بس **بعد** قرار
+         اللافتة: لو imeiSlotFinal حسم خانة، ممنوع الاسترجاع يلمسها. */
+      const slots = ['imei1', 'imei2'];
+      const extra = [];
+      const fin = state.imeiSlotFinal || {};
+      seen.forEach((v, i) => {
+        if (i < slots.length) {
+          const k = slots[i];
+          if (fin[k]) return;                       /* اللافتة هي الحكم */
+          if (!d[k] && v !== d[slots[0]] && v !== d[slots[1]]) {
+            try { imeiCommit({ i1: (k === 'imei1' ? v : (d.imei1 || '')), i2: (k === 'imei2' ? v : (d.imei2 || '')), source: 'unknown' }); } catch (e) {}
+            try { dlog('imei_recovered', { slot: i + 1, tail: v.slice(-4), via: 'imeiCommit' }); } catch (e) {}
+          }
+        } else { extra.push(v); }
+      });
       if (extra.length) {
         try { state.imeiExtra = extra; } catch (e) {}
-        try { dlog('imei_unplaced', { n: extra.length, tails: extra.map((v) => v.slice(-4)).join(',') }); } catch (e) {}
+        try { dlog('imei_recovered_overflow', { n: extra.length, tails: extra.map((v) => v.slice(-4)).join(',') }); } catch (e) {}
+        try { markUnsure('imei2', 'imei_more_than_two'); } catch (e) {}
       }
     } catch (e) {}
     try { fcMarks(); } catch (e) {}
