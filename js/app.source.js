@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.982';
+  const APP_VERSION = 'v10.983';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9289,7 +9289,20 @@
   /* v10.979: السجل اللي السيرفر ماكتبهوش (اترفض كمكرر) مش سجل — ممنوع يتعرض في
      القايمة ولا يتعدّ في العدّادات. كان بيتعرض كأنه اتحفظ، وصاحبه يشوف صفين
      لنفس الجهاز. */
-  function liveDevices() { return (state.devices || []).filter(d => d && !d.deleted && !isTestRec(d) && !d.notWritten); }
+  function liveDevices() {
+    /* v10.983: السجل اللي السيرفر رفضه (تكرار) بيتشال من القايمة والعدّادات وشيبس
+       الماركات — من وقت التحميل، مش من وقت الرفع بس. صف محلي اتغيّر IMEI بتاعه
+       بعد الإنشاء واترفض ٩ مرات كان بيتعرض كأنه سجل، وصاحبه يشوف جهاز مش موجود. */
+    let hid = 0;
+    const out = (state.devices || []).filter((d) => {
+      if (!d || d.deleted || isTestRec(d) || d.notWritten) return false;
+      const __why = String(d.pushError || '').toLowerCase();
+      if (__why.indexOf('duplicate') >= 0) { hid++; return false; }
+      return true;
+    });
+    if (hid) { try { if (window.__hidN !== hid) { window.__hidN = hid; dlog('list_hidden_rejected', { n: hid }); } } catch (e) {} }
+    return out;
+  }
   /* v10.927 (بلاغ الرقابة): العدّادات وشيبس الماركات كانت بتعدّ liveDevices() اللي
      **مابتفلترش النطاق**، بينما صفوف القايمة بتيجي من filtered() اللي بتستدعي inScope.
      النتيجة: مستخدم مش داخل بحساب موظف يشوف «٣ النهاردة» وفوقهم صفر صفوف — رقم
@@ -20408,6 +20421,13 @@
           dlog('push_result', { n: batch.length, accepted: out.accepted || 0, rejected: badIds.size, dup: dups.size, http: out.http || null, why: __why || null, reasons: __rmap });
         } catch (e) {}
         try { toast(T('pushRejected'), true); } catch (e) {}
+        /* v10.983: رفض الرفع بيفضّي الدرافت — قبل كده الصف كان يفضل في الفورم
+           ويترفع تاني بقيمة تانية، وده اللي عمل السجل المخلوط (IMEI من جهاز
+           وسيريال من جهاز). */
+        try {
+          const __badDraft = (state.editId && badIds.has(state.editId)) || (badIds.size && !state.editId);
+          if (__badDraft) { try { endEdit(true); } catch (e) {} try { dlog('draft_cleared_after_reject', { n: badIds.size }); } catch (e) {} }
+        } catch (e) {}
       } else {
         try { dlog('push_result', { n: batch.length, accepted: out.accepted || 0, rejected: 0, dup: dups.size, http: out.http || null, why: null }); } catch (e) {}
       }
