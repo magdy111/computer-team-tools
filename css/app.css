@@ -5326,3 +5326,7 @@ html body #fieldsCard{max-width:100% !important;box-sizing:border-box !important
 /* v10.1115 (قرار مجدي: خانتين بس في صف المساحة/الرام): #fStorage مش معروضة —
    القراءة والكتابة بيمرّوا على #fSR و#fRam، والقيمة بتتنقل في refreshFieldsInner. */
 html body #fieldsCard .field.srfield #fStorage{display:none !important}
+/* v10.1116 (الرقابة على ١٠٩٦: #fRam عليه hidden وgetComputedStyle بيرجع flex):
+   الـhidden في HTML معناه «مخفي» — أي CSS بيحوّله لـdisplay تاني بيكسر المعنى ده.
+   القاعدة دي على مستوى التطبيق كله، مش استثناء لصف واحد. */
+html body [hidden]{display:none !important}
