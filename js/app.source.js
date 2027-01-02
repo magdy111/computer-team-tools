@@ -15345,6 +15345,15 @@
        كان بيستسلم بعد محاولتين وبيسيب التيم على نسخة قديمة للأبد. بقى: ٣ محاولات
        بضهر أسّي (١ث · ٣ث · ٩ث) من غير أي دوسة، وبعدها reload بـcache-buster —
        السيرفس وركر بيسحب الجديد لوحده. */
+    /* v10.1102 (شهادة فريق التجربة: البناء نزل وسط قراية فالصفحة عملت reload والقراية ضاعت):
+       التحديث الصلب كان بيتنفّذ من غير ما يسأل «فيه شغل في إيد المستخدم؟». القاعدة:
+       مفيش reload طول ما فيه قراية/صورة في الطابور/حقل فيه قيمة/شيت مفتوح — نستنى ٥ دقايق. */
+    if (convergeBusy()) {
+      window.__convergePending = true;
+      try { dlog('build_behind_deferred', { from: running.slice(0, 10), to: server.slice(0, 10), tries: tries }); } catch (e) {}
+      try { setTimeout(() => { window.__convergePending = false; convergeBuild().catch(() => {}); }, 5 * 60 * 1000); } catch (e) {}
+      return;
+    }
     if (tries >= 2) { try { await hardUpdate(server); } catch (e) {} return; }
     window.__convergeRunning = true;
     try { dlog('converge_start', { from: running.slice(0, 10), to: server.slice(0, 10), tries: tries }); } catch (e) {}
