@@ -5401,3 +5401,32 @@ html body #fieldsCard #srField > label{
 }
 html body #fieldsCard #storageChips{margin:0 0 6px !important;order:0 !important}
 html body #fieldsCard #ramChips{margin:0 0 0 !important;order:0 !important}
+/* v10.1128 (طلب مجدي بصوته: «الحقول لسه كبيرة» ثم «تصغير بسيط مش جذري»):
+   ارتفاع الحقل 42px، المسافة بين الصفوف 19px. الشيبس تنزل معاهم بنفس الفرق.
+   مفيش أي تغيير في الخط. زراير حفظ/إلغاء 44px زي ما هي. */
+html body #fieldsCard{gap:19px !important}
+html body #fieldsCard .field,
+html body #fieldsCard .field.srfield,
+html body #fieldsCard .field.srrow{
+  height:42px !important;min-height:42px !important;max-height:42px !important;margin-bottom:0 !important;padding-block:0 !important;
+}
+html body #fieldsCard .field input{height:42px !important;min-height:42px !important;max-height:42px !important;padding-block:0 !important}
+html body #fieldsCard #srField > label{height:42px !important;line-height:42px !important}
+html body #fieldsCard #storageChips .cbtn,
+html body #fieldsCard #ramChips .cbtn,
+html body #fieldsCard #colourChips .cbtn{
+  height:42px !important;min-height:42px !important;max-height:42px !important;
+}
+html body #fieldsCard #storageChips,
+html body #fieldsCard #ramChips,
+html body #fieldsCard #colourChips{margin:0 0 0 !important;padding-bottom:0 !important}
+/* شاشة القص/المعاينة: التاب بار ما يبانش خالص وهو مفتوح، ويرجع أول ما يخرج.
+   و#cropFields ما يتمدّدش (flex:0) — الفراغ اللي كان بين الشيبس ورسالة «مفيش قراية»
+   كان من تمدّد الصندوق؛ المساحة الزيادة بتروح للمسرح (الصورة) بدل الفراغ. */
+html body:has(#crop:not([hidden])) .tabbar{display:none !important}
+html body #crop{padding-bottom:env(safe-area-inset-bottom,0) !important}
+html body #crop #cropFields{flex:0 0 auto !important}
+/* v10.1129: صف أكشن القص — «حفظ» بعرض يقرأ (كان ٦٤px)، ومفيش خط تحت النص */
+html body #crop #cropActions{width:100% !important;box-sizing:border-box !important}
+html body #crop #cropSave{flex:0 0 auto !important;min-width:96px !important;padding-inline:14px !important}
+html body #crop #cropActions button{text-decoration:none !important}
