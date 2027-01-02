@@ -5260,3 +5260,12 @@ html body .toast-act{
   background:none !important;border:0 !important;box-shadow:none !important;
   text-decoration:underline !important;color:inherit !important;
 }
+/* v10.1104 (سطح المكتب — قياس ١٦٠٠: الفورم ٦٩٠px والفراغ ٣١١px على كل جنب،
+   والتوپبار ١٢٨٠ و#main ١٣٣٨ مش على نفس الخط، وعنوان «بيانات الجهاز» مقصوص من فوق):
+   عرض مرن بحد أقصى معقول، والتوپبار على نفس خط المحتوى، والعنوان ياخد ارتفاعه. */
+html body .card-title{line-height:1.55 !important;overflow:visible !important;padding-top:2px !important}
+@media (min-width:1400px){
+  html body #screen-scan, html body #fieldsCard{max-width:880px !important;margin-inline:auto !important}
+  html body #main{max-width:1480px !important;margin-inline:auto !important}
+  html body .topbar{max-width:1480px !important;margin-inline:auto !important;padding-inline:calc(var(--pad) + 12px) !important}
+}
