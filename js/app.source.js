@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1004';
+  const APP_VERSION = 'v10.1005';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -24687,7 +24687,8 @@
   let pinEnforced = false;
   async function loadPinPolicy() {
     try {
-      const r = await fetch(SYNC_BASE + '/version?refresh=1', { cache: 'no-store' });
+      /* v10.1005: نفس القاعدة — أي نداء للسيرفر بياخد هوية، حتى قراءة السياسة */
+      const r = await fetch(SYNC_BASE + '/version?refresh=1', { cache: 'no-store', headers: authHeaders({}) });
       const d = await r.json();
       pinEnforced = !!(d && d.pinEnforced);
     } catch (e) {}

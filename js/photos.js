@@ -338,7 +338,11 @@
     const ctl = (typeof AbortController === 'function') ? new AbortController() : null;
     const to = ctl ? setTimeout(() => { try { ctl.abort(); } catch (e) {} }, TMO) : null;
     try {
-      const res = await fetch(url, { method: 'GET', signal: ctl ? ctl.signal : undefined });
+      /* v10.1005: السيرفر بقى بيطلب هوية على قراية الصورة (403 missing_device_id)،
+         والقراية كانت بلا هيدرز خالص — كل صورة في التطبيق كانت بتطلع «مش موجودة»
+         وهي على السيرفر. بنبعت نفس هوية التطبيق زي الرفع. */
+      const hh = (typeof cfg.headers === 'function') ? (cfg.headers() || {}) : {};
+      const res = await fetch(url, { method: 'GET', headers: hh, signal: ctl ? ctl.signal : undefined });
       if (!res.ok) return { err: 'http_' + res.status };
       const blob = await res.blob();
       if (!blob || !blob.size) return { err: 'empty' };
