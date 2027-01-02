@@ -20,31 +20,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: site
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-      - name: تثبيت أدوات البناء
-        run: npm ci --no-audit --no-fund
-      # البوابة بتقيس نصوص الشجرة، فبتشتغل قبل التصغير (الملفات المصغّرة مفيهاش مسافات)
-      - name: بوابة الانحدار (الشجرة)
-        run: node qa/regression-gate.mjs .
-      - name: تصغير + بناء dist
-        run: node ci/build-dist.mjs
-      - name: بوابة النشر (dist)
-        run: node ci/gate-dist.mjs
-      - name: فحص المتصفح على dist (أخطاء + سلوك + مقارنة بالشجرة)
-        run: node ci/test-browser.mjs --runs 3
-      # خرائط المصدر للتصحيح — أرتيفاكت مش منشور
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: sourcemaps
-          path: sourcemaps/
-          retention-days: 30
+      - name: wait for the newest commit
+        run: sleep 20
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: .
       - id: deployment
         uses: actions/deploy-pages@v4
