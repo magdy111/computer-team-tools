@@ -288,6 +288,13 @@ check('R29-COLOUR-INVARIANT', () => {
   }
 });
 
+/* ٣٠) عدّاد الحقول: نص واحد «الحقول ٠ / ٨»، والمجموع من FIELD_IDS مش رقم ثابت */
+check('R30-FIELD-COUNTER', () => ({
+  ok: /fieldsWord/.test(app) && /__total = Math\.max\(1, 8 - __absent\)/.test(app) &&
+      /if \(done > __total\) done = __total;/.test(app) && !/'الحقول ' \+ txtHtml/.test(app),
+  why: 'the field counter is glued, hardcoded, or back in the header instead of next to save'
+}));
+
 const failed = checks.filter((c) => !c.ok);
 checks.forEach((c) => console.log((c.ok ? '✓ ' : '✗ ') + c.name + (c.ok ? '' : ' — ' + c.why)));
 console.log('بوابة الانحدار: ' + (checks.length - failed.length) + ' ناجح · ' + failed.length + ' فاشل');
