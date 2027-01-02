@@ -1,9 +1,9 @@
 {
- "version": "v10.1065",
- "sha256": "a80801d6a5bcdbe16057c988286abcbfc47fc84c20a95ac44fa97e1ed88cacb7",
- "size": 7642129,
- "builtAt": "2027-01-02T06:51:43Z",
- "build": "e884579028263488e67275e25b1abdbb030b21a091dbdbf834bed4c1e30db2e1",
+ "version": "v10.1066",
+ "sha256": "b079dfdbdfe41e8496db2c7c2571fbd514de3db5591e1579facc615b64c6e05b",
+ "size": 7642301,
+ "builtAt": "2027-01-02T06:52:36Z",
+ "build": "66c85a6b277da4545a17b4345a3cb87ca4473d0ed7660053a01d757932f16d6a",
  "count": 92,
  "catalogVersion": 31,
  "files": [
@@ -133,7 +133,7 @@
   },
   {
    "path": "css/app.css",
-   "size": 381577
+   "size": 382954
   },
   {
    "path": "PERMANENT-ITEMS.md",
@@ -269,7 +269,7 @@
   },
   {
    "path": "index.html",
-   "size": 49666
+   "size": 49641
   },
   {
    "path": ".github/workflows/pages.yml",

@@ -5045,3 +5045,15 @@ header.topbar .cnt-badge#hdrCount.full{background:rgba(61,220,132,.3)}
 #hdrCount bdi,#progBadge bdi,#rvCount bdi{unicode-bidi:isolate}
 /* v10.1078 (مراجعة ٨:٤٦ — بار التصدير بيغطي آخر سطر): مسافة سفلية بقدر البار + الآمن */
 #screen-send{padding-bottom:calc(var(--tabH) + var(--safe-b) + 24px) !important}
+/* v10.1083 (قرار مجدي ٨:٥٢ — (أ)): عمود اسم ثابت ١١٠px وكل الحقول بعرض واحد.
+   الباركود ١٥١px كان مكسور مش «مقصوص». */
+#screen-scan .field{display:grid !important;grid-template-columns:110px 1fr !important;column-gap:10px !important;align-items:center !important;flex-wrap:nowrap !important}
+#screen-scan .field > label{grid-column:1 !important;grid-row:1 !important;width:auto !important;min-width:0 !important;max-width:110px !important;text-align:end !important;justify-self:stretch !important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#screen-scan .field > input,
+#screen-scan .field > select,
+#screen-scan .field > .srwrap,
+#screen-scan .field > .barcodewrap{grid-column:2 !important;grid-row:1 !important;width:100% !important;max-width:100% !important;min-width:0 !important;flex:none !important}
+#screen-scan .field > .srwrap > input,
+#screen-scan .field > .srwrap > select{width:100% !important;min-width:0 !important}
+#screen-scan .field > #storageChips,#screen-scan .field > #ramChips,#screen-scan .field > #fieldChips,#screen-scan .field > #colourChips{grid-column:1 / -1 !important;grid-row:2 !important}
+#screen-scan .field > .ok,#screen-scan .field > .fhint,#screen-scan .field > .slotph,#screen-scan .field > .zoommark{position:absolute !important;pointer-events:none}
