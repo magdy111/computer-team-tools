@@ -4861,3 +4861,21 @@ header.topbar .cnt-badge#hdrCount.full{background:rgba(61,220,132,.3)}
   #scanFormHolder,#fieldsCard{max-width:720px !important;margin-left:auto !important;margin-right:auto !important}
   #screen-scan > *{max-width:760px !important;margin-left:auto !important;margin-right:auto !important}
 }
+
+/* v10.1055 (قرار مجدي ٧:٠٨ + ٧:١٤ — «العناصر لسه كبيرة» مع الاحتفاظ بالـgutter):
+   سكيل ٧٥٪ على القيم نفسها (مش zoom على حاوية، ومش عرض ثابت على عنصر داخلي).
+   الحشو ١٦px على #main زي ما هو — المحتوى ٣٤٣ داخل شاشة ٣٧٥، وscrollWidth = ٣٧٥. */
+@media (max-width:480px){
+  #fieldsCard{padding:6px !important}
+  #fieldsCard .field,.field{height:45px !important;min-height:45px !important;max-height:45px !important;margin-bottom:6px !important}
+  #fieldsCard .field:has(#fBarcode){height:45px !important;min-height:45px !important;max-height:45px !important}
+  .cardhead-t{font-size:15px !important}
+  #colourChips button,#brandChips button{height:33px !important;min-height:33px !important;font-size:11px !important;padding:0 8px !important}
+  #brandChips .scopechip,#brandChips .scopechip.on{height:33px !important;min-height:33px !important}
+  #listBody .dev{margin-bottom:5px !important}
+  .pill{height:22px !important;font-size:11px !important}
+  /* الأزرار الأساسية تفضل ٤٤ — قرار مجدي */
+  #reviewActions .btn,#scanFormHolder .btn,.tabbar .tab{min-height:44px !important}
+  /* خط الحقول ١٦ — أقل من كده iOS بيعمل zoom تلقائي عند الكتابة */
+  #fieldsCard input,#fieldsCard select,#fieldsCard textarea{font-size:16px !important}
+}
