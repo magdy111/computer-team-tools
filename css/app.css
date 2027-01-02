@@ -5723,3 +5723,8 @@ html body #screen-list .dev{font-size:12px !important}
 html body #screen-list .dev .dev-pills .pill{font-size:12px !important}
 html body #screen-team .memrow, html body #screen-team .mname{font-size:12px !important}
 html body .qbtn, html body .periodbtn, html body #listPeriod button{font-size:12px !important}
+/* ===== مقابض القص الشمال (١٢:١٩): #cropWrap كان overflow:hidden وحدوده left:20
+   والمقبضين عند left:10 → ١٠px مقصوصة على ٣٢٠ و٨px على ٣٧٥/٣٩٠. الحاوية بقت
+   overflow:visible والقص على #cropStage (اللي بيقص على حدوده فعلاً). */
+html body #cropWrap{overflow:visible !important}
+html body #cropStage{overflow:hidden !important}
