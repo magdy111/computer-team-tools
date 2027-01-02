@@ -4806,7 +4806,12 @@ body:not(.has-draft) #saveHint{display:block !important}
    فالضغطة بتتبلع. مفيش قاعدة visibility في الستايل بتعمله، فالحل الصريح: */
 #scanFormHolder > #reviewActions{visibility:visible !important}
 #scanFormHolder > #reviewActions > #btnSave,
-#reviewActions #btnSave{visibility:visible !important;opacity:1 !important}
+#reviewActions #btnSave{visibility:visible !important}
+/* v10.1024: 1019 فرضت opacity:1 على الزرار — فشال إشارة التعطيل البصرية، والزرار
+   بقى يبان شغال وهو معطّل. الزرار المعطّل مش بيبعت click خالص، فالضغطة بتتبلع
+   في صمت. الشكل بقى يقول الحقيقة: معطّل = باهت، شغال = كامل. */
+#reviewActions #btnSave:disabled,
+#reviewActions #btnSave[aria-disabled="true"]{opacity:.5 !important;filter:grayscale(.3) !important;cursor:not-allowed !important}
 
 /* ---------- v10.1021: الغطاء نفسه (#notifSheet) ليه max-height 639 = 100dvh ---------- */
 /* مقيس: sheet max-height 639px وارتفاعه 639، فالغطاء بيقف 28px قبل آخر الشاشة
