@@ -4722,3 +4722,17 @@ body.editing .camctl,body.editing #btnCam{display:none !important}
 }
 /* نفس النمط على أي شاشة فيها شريط أفعال لاصق */
 .rvbody .actrow{padding-bottom:calc(12px + var(--safe-b)) !important}
+
+/* ---------- v10.1009 (اسكرين شوت مجدي على ٣٧٥): الشريط الأخضر فوق كارت «١ أجهزة في الفترة» ---------- */
+/* السبب: الشريط sticky جوه السكرول، فأي كارت بيعدّي تحته وقت السكرول بيتغطى —
+   والحشو اللي حطيته كان على آخر كارت بس، والكارت المغطى كان اللي قبله.
+   الحل الجذري: الشريط يخرج من السكرول خالص (fixed فوق التاب بار)، والسكرول
+   ياخد حشو سفلي بساوي ارتفاعه، فمفيش أي محتوى يقدر يعدي تحته. */
+@media (max-width:520px){
+  #screen-send{padding-bottom:calc(var(--tabH) + var(--safe-b) + 104px) !important}
+  #screen-send .actions{position:fixed !important;left:0 !important;right:0 !important;
+    bottom:calc(var(--tabH) + var(--safe-b)) !important;z-index:36 !important;
+    margin:0 !important;padding:8px 12px !important;background:var(--bg) !important;
+    border-top:1px solid var(--line) !important}
+  #screen-send .card:last-of-type{padding-bottom:12px !important}
+}
