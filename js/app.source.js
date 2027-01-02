@@ -4523,47 +4523,27 @@
     const stList = (o.known && o.st && o.st.length) ? o.st : DEF_ST;
     const rmList = (o.known && o.rm && o.rm.length) ? o.rm : DEF_RAM;
     const showSt = !isIphone() ? stList.length > 0 : false;
-    if (stEl) { stEl.innerHTML = ''; stEl.hidden = true; try { stEl.style.setProperty('display', 'none', 'important'); } catch (e) {} }   /* v10.651: قيمة واحدة في #fSR */
+    /* v10.1126 (قرار مجدي ٩:٥٣ — رجّع القديم (ب)): صفّين شيبس من الكتالوج زي ما هو.
+       `storage[]` و`ram[]` لكل موديل — مفيش تركيبة من عندنا. لو الكتالوج بيدّي قيمة
+       واحدة تبقى شيب واحد متحدد؛ لو أكتر، شيبس يختار منها. */
+    const __chip = (val, on, attr) => '<button type="button" class="cbtn' + (on ? ' on' : '') + '" ' + attr + '="' + esc(val) + '">' + esc(val) + '</button>';
+    if (stEl) {
+      const curSt = String(d.storage || '').trim();
+      let listSt = stList.slice();
+      if (curSt && listSt.indexOf(curSt) < 0) listSt.push(curSt);
+      stEl.innerHTML = showSt ? listSt.map((v) => __chip(v, String(v) === curSt, 'data-st')).join('') : '';
+      stEl.hidden = !showSt;
+      try { stEl.style.setProperty('display', showSt ? 'flex' : 'none', 'important'); } catch (e) {}
+    }
     const noRam = isIphone();
-    if (rmEl) { rmEl.innerHTML = ''; rmEl.hidden = true; try { rmEl.style.setProperty('display', 'none', 'important'); } catch (e) {} }
-    /* v10.1122 (قرار مجدي ٩:٤٥ — الطريقة (أ)): صف المساحة/الرام بقى شيبس اختيار بقيم
-       مركبة زي شيبس اللون. الشيبس شقيقة للصف جوه نفس الجريد، والصف بيمتد صفّين
-       (grid-row: span 2) عشان الشيبس تاخد الصف التاني — من غير ما تلمس أي صف تاني. */
-    try {
-      const combo = $('#srComboChips');
-      if (combo) {
-        let pairs = [];
-        try {
-          if (o && o.known && Array.isArray(o.st) && o.st.length && Array.isArray(o.rm) && o.rm.length) {
-            if (o.rm.length === 1) pairs = o.st.map((sv) => String(o.rm[0]) + '/' + String(sv));
-            else { o.rm.forEach((rv) => o.st.forEach((sv) => pairs.push(String(rv) + '/' + String(sv)))); }
-          }
-        } catch (e) { pairs = []; }
-        if (!pairs.length) pairs = ['4/64', '6/128', '8/256', '12/512'];
-        const curPair = (String(d.ram || '').trim() && String(d.storage || '').trim()) ? (String(d.ram).trim() + '/' + String(d.storage).trim()) : '';
-        combo.innerHTML = pairs.map((pr) => '<button type="button" class="cbtn' + (pr === curPair ? ' on' : '') + '" data-sr="' + esc(pr) + '">' + esc(pr) + '</button>').join('');
-        combo.hidden = false;
-        try { combo.style.setProperty('display', 'flex', 'important'); } catch (e) {}
-        if (!combo.dataset.wired) {
-          combo.dataset.wired = '1';
-          combo.addEventListener('click', (e) => {
-            const b = e.target.closest('button[data-sr]');
-            if (!b) return;
-            try { haptic('snap'); } catch (er) {}
-            const pr = String(b.dataset.sr || '').split('/');
-            const rv = pr[0] || '', sv = pr[1] || '';
-            const same = String(state.draft.ram || '') === rv && String(state.draft.storage || '') === sv;
-            setDraftField('ram', same ? '' : rv);
-            setDraftField('storage', same ? '' : sv);
-            try { if (!same) { markSrc('storage', 'pick'); markSrc('ram', 'pick'); } } catch (er) {}
-            try { dlog('sr_pick', { pair: pr.join('/'), cleared: same }); } catch (er) {}
-            refreshFields();
-          });
-        }
-        const wrap = document.querySelector('#srField .srwrap');
-        if (wrap) { try { wrap.style.setProperty('display', 'none', 'important'); } catch (e) {} }
-      }
-    } catch (e) { try { dlog('sr_chips_err', { m: String((e && e.message) || e).slice(0, 40) }); } catch (e2) {} }
+    if (rmEl) {
+      const curRm = String(d.ram || '').trim();
+      let listRm = rmList.slice();
+      if (curRm && listRm.indexOf(curRm) < 0) listRm.push(curRm);
+      rmEl.innerHTML = noRam ? '' : listRm.map((v) => __chip(v, String(v) === curRm, 'data-ram')).join('');
+      rmEl.hidden = noRam;
+      try { rmEl.style.setProperty('display', noRam ? 'none' : 'flex', 'important'); } catch (e) {}
+    }
     const ramF = $('#ramField');
     if (ramF) ramF.hidden = noRam;
     if (noRam && d.ram) { d.ram = ''; const f = $('#fRam'); if (f) f.value = ''; }
