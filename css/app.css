@@ -4617,4 +4617,8 @@ body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}
 #listBody .dev .dev-pills{overflow-x:visible !important;overflow-y:visible !important;
   flex-wrap:wrap !important;max-height:none !important;scrollbar-width:auto}
 #listBody .dev .dev-pills .pill{white-space:normal !important;word-break:normal !important;overflow-wrap:anywhere}
-#screen-list{padding-bottom:calc(var(--tabH) + var(--safe-b) + 12px) !important}
+/* v10.985 (بلاغ مجدي — شريط أسود فاضي تحت آخر صف): الـ74px اللي كنت ضفتها على
+   #screen-list كانت بتعمل الحزام بنفسها — الشاشة بتنتهي عند التاب بار أصلًا،
+   والسكرولر هو #listBody. الحشو بيتشال من الشاشة ويتحط جوه السكرولر بس. */
+#screen-list{padding-bottom:0 !important}
+#listBody{padding-bottom:10px !important}

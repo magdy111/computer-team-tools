@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.984';
+  const APP_VERSION = 'v10.985';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -25363,6 +25363,23 @@
             const f = document.getElementById('scanForm'); if (!f) return;
             f.style.setProperty('padding-bottom', innerWidth <= 441 ? 'calc(var(--tabH) + 8px)' : '', 'important');
             try { dlog('padform', { w: innerWidth, pb: getComputedStyle(f).paddingBottom }); } catch (e) {}
+            /* v10.985 (لغز ٤٤١): padform بيرقّم innerWidth — يعني عرض «النافذة»
+               مش عرض عنصر. السطر اللي فوق بيقول إن النافذة ٤٤١ من أول فريم، والسبب
+               مش في البيانات. السطر الجديد بيسجّل أوسع عنصر في الدوم وقت الإقلاع
+               بالاسم وبكام زاد عن النافذة — عشان التشخيص اللي جاي من تليفونه يسمّي
+               العنصر بدل ما نخمّن. */
+            try {
+              let worst = null;
+              document.querySelectorAll('body *').forEach((e) => {
+                const r = e.getBoundingClientRect();
+                if (!r.width && !r.height) return;
+                const over = Math.max(r.right - innerWidth, -r.left, (e.scrollWidth || 0) - innerWidth);
+                if (over > 1 && (!worst || over > worst.over)) {
+                  worst = { sel: (e.id ? ('#' + e.id) : ('.' + String(e.className || e.tagName).trim().split(/\s+/)[0])).slice(0, 40), w: Math.round(Math.max(r.width, e.scrollWidth || 0)), over: Math.round(over) };
+                }
+              });
+              dlog('wide_boot', { w: innerWidth, sw: document.documentElement.scrollWidth, bsw: document.body.scrollWidth, worst: worst ? worst.sel : '', ww: worst ? worst.w : 0, over: worst ? worst.over : 0 });
+            } catch (e) {}
           } catch (e) { try { dlog('padform_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
         };
         __padForm(); addEventListener('resize', __padForm); addEventListener('orientationchange', __padForm);
