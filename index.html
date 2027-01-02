@@ -127,19 +127,19 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
       <div class="chipsnote" id="pickHint" hidden></div>
       <div class="field" data-f="imei1">
         <label for="fImei1" id="lImei1">IMEI 1</label>
-        <input id="fImei1" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="IMEI الأول" readonly data-ph0="">
+        <input id="fImei1" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="one-time-code" spellcheck="false" placeholder="IMEI الأول" readonly data-ph0="" name="otp-imei1" autocorrect="off" autocapitalize="off">
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
         <div class="fhint" id="hImei1" hidden></div>
       </div>
       <div class="field" data-f="imei2">
         <label for="fImei2" id="lImei2">IMEI 2</label>
-        <input id="fImei2" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="IMEI التاني" readonly data-ph0="">
+        <input id="fImei2" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="one-time-code" spellcheck="false" placeholder="IMEI التاني" readonly data-ph0="" name="otp-imei2" autocorrect="off" autocapitalize="off">
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
         <div class="fhint" id="hImei2" hidden></div>
       </div>
       <div class="field" data-f="serial">
         <label for="fSerial" id="lSerial">السيريال</label>
-        <input id="fSerial" class="mono" dir="ltr" autocomplete="off" spellcheck="false" placeholder="السيريال (S/N)" readonly data-ph0="">
+        <input id="fSerial" class="mono" dir="ltr" autocomplete="one-time-code" spellcheck="false" placeholder="السيريال (S/N)" readonly data-ph0="" name="otp-serial" autocorrect="off" autocapitalize="off">
         <!-- v10.1032: بديل السيريال المقترح لما فيه توأم (2/Z · 0/O …) — يظهر جنب القيمة،
              والقيمة تتغيّر بس لما هو يدوس عليه -->
         <button type="button" class="altser" id="serialAltChip" hidden></button>
@@ -152,7 +152,7 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
            و«تفاصيل» اتشال خالص — مفيش حقل إلزامي مخفي جوه قسم مطوي. -->
       <div class="field" data-f="barcode">
         <label for="fBarcode" id="lBarcode">الباركود</label>
-        <input id="fBarcode" class="mono" dir="ltr" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="الباركود EAN" readonly data-ph0="">
+        <input id="fBarcode" class="mono" dir="ltr" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" placeholder="الباركود EAN" readonly data-ph0="" name="otp-barcode" autocorrect="off" autocapitalize="off">
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
       </div>
       <div class="field" data-f="code">
@@ -197,6 +197,12 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
         <button type="button" id="dupSave">حفظ على أي حال</button>
       </div>
     </div>
+    <div class="actrow" id="reviewActions">
+      <div class="misshint" id="missHint" hidden></div>
+      <span class="cnt-badge actcnt" id="hdrCount" title="الحقول المقروءة">الحقول ٠ / ٨</span>
+      <button class="btn primary" id="btnSave" type="button" disabled><svg width="20" height="20"><use href="#i-check"/></svg><span id="btnSaveLbl" data-i18n="actSave">حفظ</span></button>
+      <button class="btn ghost" id="btnClear" type="button"><svg width="17" height="17"><use href="#i-x"/></svg><span>إلغاء</span></button>
+    </div>
     </div><!-- /scanform -->
 
     <div class="photopend" id="photoPend" hidden>
@@ -205,12 +211,6 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
       <button type="button" id="photoRetry" data-i18n="photoRetry">جرّب الرفع تاني</button>
     </div>
     <div class="photospace" id="photoSpace"><span id="photoSpaceTxt"></span></div>
-    <div class="actrow" id="reviewActions">
-      <div class="misshint" id="missHint" hidden></div>
-      <span class="cnt-badge actcnt" id="hdrCount" title="الحقول المقروءة">الحقول ٠ / ٨</span>
-      <button class="btn primary" id="btnSave" type="button" disabled><svg width="20" height="20"><use href="#i-check"/></svg><span id="btnSaveLbl" data-i18n="actSave">حفظ</span></button>
-      <button class="btn ghost" id="btnClear" type="button"><svg width="17" height="17"><use href="#i-x"/></svg><span>إلغاء</span></button>
-    </div>
     </div><!-- /scanFormHolder -->
 
     <!-- v10.140: الملخص والسجل في نفس الصفحة (وضع التعلّم بس) -->

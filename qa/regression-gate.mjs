@@ -333,9 +333,10 @@ check('R34-NO-EMPTY-FIELD-BOX', () => ({
 
 /* ٣٥) مفيش نص مقصوص في لابل أو تحذير: مساحة أسفل السكرول بتتقاس من صف الأكشن */
 check('R35-NO-CLIPPED-TEXT', () => ({
-  ok: /function actSyncPad\(\)/.test(app) && /#scanForm\{padding-bottom:calc\(var\(--actH,96px\) \+ 12px\) !important\}/.test(css) &&
+  ok: /function actSyncPad\(\)/.test(app) &&
+      /#scanForm #reviewActions\{[\s\S]{0,220}position:sticky !important/.test(css) &&
       /id="imei2Note"/.test(html),
-  why: 'the action row height no longer drives the scroll padding — notes/labels get clipped'
+  why: 'the action row is no longer sticky inside the scrolling form — notes/labels get covered or a dead gap appears'
 }));
 
 /* ٣٦) مفيش زرار فعل أقل من ٤٤px (الشيبس ٤٢ بارتفاع الحقل — قرار مجدي ٩:٥٩) */
@@ -351,6 +352,20 @@ check('R37-TABBAR-HIDDEN-IN-CROP', () => ({
   ok: /body:has\(#crop:not\(\[hidden\]\)\) \.tabbar\{display:none !important\}/.test(css),
   why: 'the tab bar shows again on the crop screen'
 }));
+
+/* ٣٨) مقياس المسافات: ٤ · ٨ · ١٢ · ١٦ · ٢٤ · ٣٢ · ٤٨ — مفيش رقم خارج المقياس
+   في padding/margin/gap. النطاق المُلزَم: كل اللي اتكتب من v10.1100 ورايح
+   (الهيكل + الشاشات الجديدة). الـCSS الأقدم محتاج جولة تحويل منفصلة. */
+check('R38-SPACING-SCALE', () => {
+  const from = css.indexOf('/* v10.1100');
+  const scope = from > 0 ? css.slice(from) : '';
+  const scale = new Set([0, 4, 8, 12, 16, 24, 32, 48, 64]);
+  const bad = [];
+  const re = /\b(padding|padding-top|padding-bottom|padding-inline|margin|margin-top|margin-bottom|gap|row-gap|column-gap)\s*:\s*(-?\d+)px/g;
+  let m;
+  while ((m = re.exec(scope))) { const v = Math.abs(Number(m[2])); if (!scale.has(v)) bad.push(m[1] + ':' + m[2] + 'px'); }
+  return { ok: bad.length === 0, why: 'off-scale spacing: ' + bad.slice(0, 6).join(', ') };
+});
 
 const failed = checks.filter((c) => !c.ok);
 checks.forEach((c) => console.log((c.ok ? '✓ ' : '✗ ') + c.name + (c.ok ? '' : ' — ' + c.why)));

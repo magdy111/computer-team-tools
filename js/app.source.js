@@ -6375,7 +6375,8 @@
       if (!a || !f) return;
       const h = Math.round(a.getBoundingClientRect().height);
       /* الارتفاع بيتخزن في متغيّر واحد، والـCSS هو اللي بيستخدمه (التحذير لاصق فوق الصف) */
-      if (h) { f.style.setProperty('--actH', h + 'px'); f.style.paddingBottom = (h + 12) + 'px'; }
+      /* v10.1142: صف الأكشن بقى جوّه الفورم (sticky) — مفيش padding داخلي بيتحسب له */
+      if (h) { f.style.setProperty('--actH', h + 'px'); f.style.setProperty('padding-bottom', '8px', 'important'); }
       /* الصف بيطول لما يظهر سطر السبب — الرصد بيمسك التغيّر ده، مش أول قياس بس */
       try {
         if (!window.__actRO && window.ResizeObserver) {

@@ -5263,7 +5263,7 @@ html body .toast-act{
 /* v10.1104 (سطح المكتب — قياس ١٦٠٠: الفورم ٦٩٠px والفراغ ٣١١px على كل جنب،
    والتوپبار ١٢٨٠ و#main ١٣٣٨ مش على نفس الخط، وعنوان «بيانات الجهاز» مقصوص من فوق):
    عرض مرن بحد أقصى معقول، والتوپبار على نفس خط المحتوى، والعنوان ياخد ارتفاعه. */
-html body .card-title{line-height:1.55 !important;overflow:visible !important;padding-top:2px !important}
+html body .card-title{line-height:1.55 !important;overflow:visible !important;padding-top:0px !important}
 @media (min-width:1400px){
   html body #screen-scan, html body #fieldsCard{max-width:880px !important;margin-inline:auto !important}
   html body #main{max-width:1480px !important;margin-inline:auto !important}
@@ -5311,7 +5311,7 @@ html body #fieldsCard .field.srfield{display:flex !important;align-items:center 
 html body #fieldsCard .field.srfield > label{flex:0 0 auto !important}
 html body #fieldsCard .field.srfield .srwrap{
   flex:1 1 auto !important;width:100% !important;max-width:none !important;min-width:0 !important;
-  display:flex !important;align-items:center !important;gap:6px !important;
+  display:flex !important;align-items:center !important;gap:4px !important;
 }
 html body #fieldsCard .field.srfield .srwrap input{
   flex:1 1 0 !important;width:auto !important;min-width:0 !important;max-width:none !important;
@@ -5335,7 +5335,7 @@ html body [hidden]{display:none !important}
 html body #fieldsCard #srField{grid-row:span 2 !important;align-self:start !important}
 html body #fieldsCard #srComboChips{
   grid-column:1 / -1 !important;display:flex !important;flex-wrap:wrap !important;
-  gap:6px !important;width:100% !important;margin:0 0 6px !important;position:static !important;
+  gap:4px !important;width:100% !important;margin:0 0 6px !important;position:static !important;
 }
 html body #fieldsCard #srComboChips .cbtn{flex:0 0 calc(25% - 5px) !important;width:calc(25% - 5px) !important;min-width:0 !important;height:44px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important}
 /* v10.1123 (لقطة مجدي: باند فاضي فوق لابل المساحة/الرام): الصف بيمتد صفّين والمحتوى
@@ -5382,7 +5382,7 @@ html body .tabbar{
    العرض — الشيبس هي الواجهة، والقيم بتتكتب في #fSR/#fRam من نفس الـwiring القديم. */
 html body #fieldsCard .field.srfield .srwrap{display:none !important}
 html body #storageChips, html body #ramChips{
-  display:flex !important;flex-wrap:wrap !important;gap:6px !important;width:100% !important;margin:6px 0 4px !important;
+  display:flex !important;flex-wrap:wrap !important;gap:4px !important;width:100% !important;margin:4px 0 4px !important;
 }
 html body #storageChips .cbtn, html body #ramChips .cbtn{
   flex:0 0 calc(20% - 5px) !important;width:calc(20% - 5px) !important;min-width:0 !important;height:44px !important;
@@ -5404,7 +5404,7 @@ html body #fieldsCard #ramChips{margin:0 0 0 !important;order:0 !important}
 /* v10.1128 (طلب مجدي بصوته: «الحقول لسه كبيرة» ثم «تصغير بسيط مش جذري»):
    ارتفاع الحقل 42px، المسافة بين الصفوف 19px. الشيبس تنزل معاهم بنفس الفرق.
    مفيش أي تغيير في الخط. زراير حفظ/إلغاء 44px زي ما هي. */
-html body #fieldsCard{gap:19px !important}
+html body #fieldsCard{gap:16px !important}
 html body #fieldsCard .field,
 html body #fieldsCard .field.srfield,
 html body #fieldsCard .field.srrow{
@@ -5428,11 +5428,11 @@ html body #crop{padding-bottom:env(safe-area-inset-bottom,0) !important}
 html body #crop #cropFields{flex:0 0 auto !important}
 /* v10.1129: صف أكشن القص — «حفظ» بعرض يقرأ (كان ٦٤px)، ومفيش خط تحت النص */
 html body #crop #cropActions{width:100% !important;box-sizing:border-box !important}
-html body #crop #cropSave{flex:0 0 auto !important;min-width:96px !important;padding-inline:14px !important}
+html body #crop #cropSave{flex:0 0 auto !important;min-width:96px !important;padding-inline:12px !important}
 html body #crop #cropActions button{text-decoration:none !important}
 /* ===== v10.1131: البنود الأربعة على شاشة المسح ===== */
 /* (١) التحذير تحت آخر صف ما يتغطاش بصف الأكشن اللاصق */
-html body #scanForm{padding-bottom:calc(var(--actH,96px) + 12px) !important}
+html body #scanForm{padding-bottom:8px !important}
 /* (٢) التاب بار شفاف زي ما هو — التابات مقروءة فوق أي محتوى بظل نص خفيف */
 html body .tabbar .tab{color:#A9BACA !important;text-shadow:0 1px 3px rgba(0,0,0,.9) !important}
 html body .tabbar .tab.on,html body .tabbar .tab.active{color:#3DDC84 !important;text-shadow:0 1px 3px rgba(0,0,0,.9) !important}
@@ -5494,7 +5494,7 @@ html body .rvsheet .rvhead{flex:0 0 auto !important;height:56px !important;min-h
   align-items:center !important;gap:8px !important;padding:0 12px !important;border-bottom:1px solid var(--line,#22303d) !important}
 html body .rvsheet .rvhead b{flex:1 1 auto !important;font-size:16px !important}
 html body .rvsheet .rvbody{flex:1 1 auto !important;min-height:0 !important;overflow-y:auto !important;
-  overscroll-behavior:contain !important;padding:10px 12px 14px !important}
+  overscroll-behavior:contain !important;padding:8px 12px 14px !important}
 html body .rvsheet .rvfoot{flex:0 0 auto !important;display:flex !important;gap:8px !important;align-items:center !important;
   padding:8px 12px calc(8px + env(safe-area-inset-bottom,0)) !important;border-top:1px solid var(--line,#22303d) !important;background:#0b0f13 !important}
 html body .rvsheet .rvfoot button{height:46px !important;min-height:46px !important;border-radius:999px !important;font-weight:700 !important;font-size:15px !important}
@@ -5506,13 +5506,13 @@ html body.rv-open .tabbar{display:none !important}
 html body.rv-open #crop{display:none !important}
 /* صفوف المراجعة: قيمة كنص، والناقص الأول وعليه علامة */
 html body .rvrow2{display:flex !important;align-items:center !important;gap:8px !important;width:100% !important;box-sizing:border-box !important;
-  min-height:48px !important;padding:6px 10px !important;margin:0 0 6px !important;background:var(--surface,#12181f) !important;
+  min-height:48px !important;padding:4px 10px !important;margin:0 0 6px !important;background:var(--surface,#12181f) !important;
   border:1px solid var(--line,#22303d) !important;border-radius:12px !important;color:var(--text,#eaf1f7) !important;text-align:start !important}
 html body .rvrow2 .rvk{flex:0 0 auto !important;min-width:88px !important;font-size:13px !important;font-weight:700 !important;color:var(--text-2,#9fb0c0) !important}
 html body .rvrow2 .rvv{flex:1 1 auto !important;min-width:0 !important;font-size:14px !important;font-weight:600 !important;
   word-break:break-all !important;direction:ltr !important;text-align:start !important}
 html body .rvrow2 .rvv.empty{color:var(--muted,#8b98a5) !important;direction:rtl !important;text-align:end !important}
-html body .rvrow2 .rvt{flex:0 0 auto !important;font-size:11px !important;font-weight:700 !important;padding:2px 8px !important;border-radius:999px !important;color:#F0C46A !important;border:1px solid rgba(240,196,106,.45) !important}
+html body .rvrow2 .rvt{flex:0 0 auto !important;font-size:11px !important;font-weight:700 !important;padding:0px 8px !important;border-radius:999px !important;color:#F0C46A !important;border:1px solid rgba(240,196,106,.45) !important}
 html body .rvrow2.is-miss{border-color:rgba(240,196,106,.45) !important}
 html body .field.rvfocus{outline:2px solid #3DDC84 !important;outline-offset:2px !important;border-radius:10px !important}
 /* v10.1141: هيدر المراجعة سطر واحد — العنوان ما يلفّش، و«إعادة القراءة» أيقونة على الضيق */
@@ -5520,4 +5520,26 @@ html body #reviewSheet .rvhead b{white-space:nowrap !important;font-size:15px !i
 html body #reviewSheet #rvCount{white-space:nowrap !important;font-size:11px !important;flex:0 0 auto !important}
 html body #reviewSheet #btnReread{flex:0 0 auto !important}
 @media (max-width:430px){ html body #reviewSheet #btnReread span{display:none !important}
-  html body #reviewSheet .rvhead{gap:6px !important} }
+  html body #reviewSheet .rvhead{gap:4px !important} }
+/* ===== v10.1142 (بلاغ مجدي ١٠:٤٦ — تلاتة على شاشة المسح) ===== */
+/* (١) أوتوفيل المتصفح على خانات الأرقام: نخفي زخرفة الأوتوفيل ونمنع القوائم */
+html body #fSerial, html body #fImei1, html body #fImei2, html body #fBarcode{
+  -webkit-text-security: none !important; background-image: none !important}
+html body input::-webkit-contacts-auto-fill-button,
+html body input::-webkit-credentials-auto-fill-button,
+html body input::-webkit-strong-password-auto-fill-button{display:none !important;visibility:hidden !important;
+  pointer-events:none !important;position:absolute !important;right:0 !important;width:0 !important;height:0 !important}
+/* (٢) مفيش فراغ ميت بين آخر صف وصف الأكشن: الصف بقى جوّه الفورم وملزوق بالمحتوى،
+   ويثبت تحت لما المحتوى يطول */
+html body #scanForm{position:relative !important;padding-bottom:12px !important}
+html body #scanForm #reviewActions{
+  position:sticky !important;bottom:0 !important;inset-inline:0 !important;margin:8px 0 0 !important;
+  padding:8px 0 calc(8px + env(safe-area-inset-bottom,0)) !important;z-index:20 !important;
+  background:#0b0f13 !important;border-top:1px solid rgba(34,48,61,.6) !important}
+/* (٣) نص زرار الحفظ يبان كامل — مفيش «محتاج IMEI 1…» */
+html body #btnSaveLbl{overflow:visible !important;text-overflow:clip !important;white-space:nowrap !important;font-size:12.5px !important}
+html body #btnSave{min-width:0 !important;flex:1 1 auto !important;padding-inline:8px !important}
+/* v10.1142b: الفراغ الميت كان padding سفلي ١٩٤px على #screen-scan — الفورم مكانش
+   بيوصل للتاب بار. بقى ١٠px، وصف الأكشن جوّه الفورم بيلزق في آخره. */
+html body #screen-scan{padding-bottom:calc(var(--tabH) + 10px) !important}
+html body #btnSaveLbl{flex:0 0 auto !important;font-size:12px !important}
