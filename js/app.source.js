@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1040';
+  const APP_VERSION = 'v10.1041';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -32439,8 +32439,15 @@
           /* v10.915 (تصحيح لـ٩١٣): الحساب ده بيغذّي حاجتين مختلفتين — ارتفاع #main
              وارتفاع الشاشة جواه. خلطهم في قيمة واحدة كان بيقص #main بـ70px (فراغ بين
              آخره والتاب بار) لأن #main بيبدأ قبل الشاشة. فبقى لكل واحد رقمه. */
-          const __availMain = Math.max(240, tabTop0 - mainTop);
-          const __availScr = Math.max(200, tabTop0 - __scrTop);
+          /* v10.1041 (قياس ٥:٤٣ على 1040 — #main لسه 240px): القياس كان من
+             tabTop0 - mainTop، وعلى العرض الكبير body مش flex فالتاب بار بيقعد
+             بعد المحتوى (tabTop0=304) فالناتج 240px بالظبط والقايمة تنهار.
+             على أي عرض ≥٧٠٠ الارتفاع بقى من الفيوبورت نفسه. */
+          const __wideVp = (window.innerWidth || 0) >= 700;
+          const __vhMain = Math.round(window.innerHeight - mainTop - Math.max(0, tabH2));
+          const __vhScr = Math.round(window.innerHeight - __scrTop - Math.max(0, tabH2));
+          const __availMain = __wideVp ? Math.max(240, __vhMain) : Math.max(240, tabTop0 - mainTop);
+          const __availScr = __wideVp ? Math.max(200, __vhScr) : Math.max(200, tabTop0 - __scrTop);
           const avail = __availMain;
           const availScr = (tabTop0 > __scrTop) ? __availScr : Math.max(200, Math.round(window.innerHeight - __scrTop - Math.max(0, tabH2) - 8));
           if (mainEl) {
