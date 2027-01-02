@@ -4905,3 +4905,46 @@ header.topbar .cnt-badge#hdrCount.full{background:rgba(61,220,132,.3)}
 #screen-scan .field > .srwrap > input{flex:1 1 0 !important;min-width:0 !important}
 #screen-scan .field > input{padding-inline-end:26px}
 #screen-scan .field > .srwrap > input{padding-inline-end:0}
+/* v10.1057c: السبب الحقيقي (تشخيص DOM): صف الباركود flex-direction:row-reverse و.getElement
+   جوّه تدفق الصف (.ok ظاهر بـdisplay:none بس لسه static)، وصف المساحة/الرام فيه ٤ إخوات
+   (ok · fhint · slotph · zoommark) بياكلوا ٦٧px من الصندوق. الحل: إخراجهم من التدفق. */
+#screen-scan .field > .ok,
+#screen-scan .field > .fhint,
+#screen-scan .field > .slotph,
+#screen-scan .field > .zoommark{position:absolute;pointer-events:none;inset-inline-end:2px;top:50%;transform:translateY(-50%)}
+#screen-scan .field > .srwrap{flex:1 1 0 !important;width:100% !important;min-width:0 !important}
+#screen-scan .field > .srwrap > input,
+#screen-scan .field > .srwrap > select{width:100% !important;flex:1 1 0 !important;min-width:0 !important}
+/* v10.1058 (توجيه مجدي ٧:٢٣): عرض الاسم متغيّر واحد، وكل تحكّم ياخد العرض المحسوب بـflex:0 0
+   — مش بيلاحق الـinput ولا بيعتمد إنه ابن مباشر. ده بيغلب أي `1 1 auto` قبله. */
+#screen-scan .field{--lw:clamp(98px,29vw,112px)}
+#screen-scan .field > label{flex:0 0 var(--lw) !important;width:var(--lw) !important;min-width:var(--lw) !important;max-width:var(--lw) !important;text-align:end}
+#screen-scan .field > input,
+#screen-scan .field > select,
+#screen-scan .field > .srwrap,
+#screen-scan .field > .barcodewrap{
+  flex:0 0 calc(100% - var(--lw) - 10px) !important;
+  width:calc(100% - var(--lw) - 10px) !important;
+  max-width:calc(100% - var(--lw) - 10px) !important;
+  min-width:0 !important
+}
+#screen-scan .field > .srwrap > *{width:100% !important;min-width:0 !important}
+#screen-scan .field > .srwrap > .srarrow{flex:0 0 auto !important;width:auto !important}
+#screen-scan .field > .ok,
+#screen-scan .field > .fhint,
+#screen-scan .field > .slotph,
+#screen-scan .field > .zoommark{position:absolute !important;pointer-events:none}
+/* v10.1058b: صف الباركود — خانته مش ابن مباشر لـ.field وقت الرسم. القاعدة العامة دي بتدي
+   العرض المحسوب لأي غلاف ابن مباشر، ما عدا الأسماء والشيبس والعلامات (دول ليهم قواعدهم). */
+#screen-scan .field > *:not(label):not(#storageChips):not(#ramChips):not(#fieldChips):not(#colourChips):not(.ok):not(.fhint):not(.slotph):not(.zoommark){
+  flex:0 0 calc(100% - var(--lw) - 10px) !important;
+  width:calc(100% - var(--lw) - 10px) !important;
+  max-width:calc(100% - var(--lw) - 10px) !important;
+  min-width:0 !important
+}
+/* v10.1058c (باج مجدي ٧:٢٤ على ٣٢٠×٦٤٠): صف الألوان كان **مغطّى** بشريط التنقل ومفيش سكرول
+   خالص (scrollHeight = ارتفاع الإطار). السكرول مكانه #scanFormHolder، والمحتوى لازم يكون أطول
+   من الحاوية بمسافة الشريط — مش padding على شاشة ثابتة. */
+#scanFormHolder{overflow-y:auto !important;overflow-x:hidden !important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0 !important}
+#scanFormHolder > .scanform{padding-bottom:calc(var(--tabH) + var(--safe-b) + 20px) !important}
+#screen-scan{min-height:0 !important;overflow:hidden !important}
