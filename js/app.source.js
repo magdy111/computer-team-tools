@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1062';
+  const APP_VERSION = 'v10.1063';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -29952,9 +29952,15 @@
     const t0 = Date.now();
     let payload = null;
     try {
-      payload = { kind: 'log', version: APP_VERSION, device: deviceId(), at: new Date().toISOString(),
+      /* v10.1079 (دفعة ٤ — «جاري الإرسال…» للأبد): كان بيبني payload بكل الأحداث
+         (٦٧٬٣٢٤ حدث) وبيعلّق في التسلسل قبل أي fetch. بنبعت آخر ٢٠٠٠ بس،
+         وبنسجّل البداية قبل أي شغل ثقيل عشان «مفيش لوج» مايبقاش صامت. */
+      const __all = dlogBuf || [];
+      const __send = __all.slice(-2000);
+      try { dlog('log_send_start', { total: __all.length, sending: __send.length }); } catch (e) {}
+      payload = { kind: 'log', version: APP_VERSION, device: deviceId(), at: new Date().toISOString(), eventsTotal: __all.length,
         head: { ua: navigator.userAgent, lang: (I18N && I18N.lang) || 'ar', tz: (Intl && Intl.DateTimeFormat && Intl.DateTimeFormat().resolvedOptions().timeZone) || '', v: APP_VERSION },
-        events: dlogBuf || [] };
+        events: __send };
     } catch (e) { payload = null; }
     if (!payload) { toast(T('logFail'), true); return; }
     if (btn) btn.disabled = true;

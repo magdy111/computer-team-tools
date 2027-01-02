@@ -10,6 +10,8 @@
   /* سقف إجمالي لكل الجلسات المحفوظة — window.DL_LOG.capBytes للقياس بس */
   const CAP_BYTES = Number(window.DL_LOG && window.DL_LOG.capBytes) || (8 * 1024 * 1024);
   const FLUSH_MS = 900;
+  /* v10.1080 (دفعة ٤): سقف عدد الأحداث المقروءة/المبعوتة — ٦٧٬٣٢٤ حدث كانت بتعلّق الإرسال. */
+  const MAX_EVENTS = Number(window.DL_LOG && window.DL_LOG.maxEvents) || 5000;
 
   let dbp = null, cur = null, pending = false, timer = null, log = null;
 
@@ -224,7 +226,7 @@
         const have = new Set(all.map((s) => s.session));
         if (!have.has(cur.session)) cur.events.forEach((e) => out.push(e));
       }
-      return out;
+      return out.length > MAX_EVENTS ? out.slice(-MAX_EVENTS) : out;
     },
     current: () => cur ? { session: cur.session, events: cur.events.length } : null,
     debug: { gzip: gzip, bytesOf: bytesOf, CAP_BYTES: CAP_BYTES }
