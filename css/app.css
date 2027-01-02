@@ -5388,3 +5388,16 @@ html body #storageChips .cbtn, html body #ramChips .cbtn{
   flex:0 0 calc(20% - 5px) !important;width:calc(20% - 5px) !important;min-width:0 !important;height:44px !important;
   display:inline-flex !important;align-items:center !important;justify-content:center !important;
 }
+/* v10.1127: صف المساحة/الرام بقى بلوك عمودي مضغوط — اللابل أول سطر، وتحته صف شيبس
+   المساحة على طول، وتحته صف شيبس الرام. مفيش span 2 ولا صندوق فاضي حواليهم. */
+html body #fieldsCard #srField{
+  grid-row:auto !important;align-self:start !important;height:auto !important;min-height:0 !important;max-height:none !important;
+  display:flex !important;flex-direction:column !important;align-items:stretch !important;justify-content:flex-start !important;
+  padding:0 !important;margin:0 !important;gap:0 !important;border:0 !important;background:none !important;box-shadow:none !important;
+}
+html body #fieldsCard #srField > label{
+  align-self:flex-start !important;text-align:right !important;width:100% !important;
+  margin:0 !important;padding:0 !important;line-height:44px !important;height:44px !important;order:0 !important;
+}
+html body #fieldsCard #storageChips{margin:0 0 6px !important;order:0 !important}
+html body #fieldsCard #ramChips{margin:0 0 0 !important;order:0 !important}
