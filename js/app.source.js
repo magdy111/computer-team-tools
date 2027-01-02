@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1075';
+  const APP_VERSION = 'v10.1076';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -7241,7 +7241,13 @@
         else if (_imeiBad1 || _imeiBad2) {
           const __len = _imeiBad1 ? _dl(d.imei1) : _dl(d.imei2);
           __r = (__len !== 15) ? T('hintImeiLen', { n: num(__len) }) : T('hintImeiBad');
-        } else if (_serialBad) __r = isArUI() ? 'السيريال مش صالح' : 'Serial not valid';
+        } else if (_serialBad) {
+          /* v10.1094 (بند ٣٨ — «السيريال مش …» والسيريال مكتوب): الرسالة كانت تقول «مش صالح»
+             من غير ما تقول المطلوب. بقت تقول الطول الحالي والمطلوب. */
+          const __sl = String(d.serial || '').replace(/[\s\-]/g, '').length;
+          __r = isArUI() ? ('السيريال ' + num(__sl) + ' خانة — المطلوب ١١ إلى ١٦ حرف/رقم')
+                         : ('Serial is ' + __sl + ' chars, needs 11-16');
+        }
         else if (state.dupBlock) __r = isArUI() ? 'الجهاز متسجل قبل كده' : 'Already recorded';
         else if (state.imeiSlotUnconfirmed) __r = isArUI() ? 'أكّد ترتيب الإيمي' : 'Confirm IMEI order';
       }
@@ -7393,6 +7399,12 @@
      مفيش قيمة ولا علامة ولا لون نص من جلسة تدخل في اللي بعدها. دالة واحدة، مش تنضيف مبعتر. */
   function resetScanSession(why) {
     try {
+      /* v10.1077 (مقاس على ١٠٧٤: «حفظ» ساب الاسم والـIMEI والسيريال والعدّاد ٢/٨):
+         السبب إن الحفظ بعد ما يخلص بيحط `state.editId` و`lastSavedSnap` و`savedLock`
+         (v10.657e: «الفورم يفضل على قيم السجل»)، و`beginNewRead` بتخرج فورًا لو
+         `editId` موجودة — فالتنضيف كله كان بيتخطى بصمت. الجلسة اللي بعد الحفظ تبدأ
+         جديدة: بنفكّ وضع التعديل قبل أي تنضيف. */
+      try { state.editId = ''; state.savedLock = false; state.lastSavedSnap = null; state.lastSavedId = null; } catch (e) {}
       try { beginNewRead(String(why || 'reset')); } catch (e) {}
       try { state.unsure = {}; } catch (e) {}
       try { state.labelDoubt = {}; } catch (e) {}
@@ -9984,7 +9996,11 @@
        بعد الإنشاء واترفض ٩ مرات كان بيتعرض كأنه سجل، وصاحبه يشوف جهاز مش موجود. */
     let hid = 0;
     const out = (state.devices || []).filter((d) => {
-      if (!d || d.deleted || isTestRec(d) || d.notWritten) return false;
+      /* v10.1092 (بند ٣٧ — «السجل محفوظ على جهازك» وبعدها مش موجود): السجل المرفوض
+         كان بياخد notWritten وبيتشال من القايمة — يعني التطبيق يقول محفوظ وهو مش موجود.
+         القاعدة: أي سجل حقيقي بيفضل ظاهر، وحالته (مرفوض/مش مرفوع) تبان عليه. */
+      if (!d || d.deleted) return false;
+      if (isTestRec(d) && !String(d.pushError || '').trim() && d.notWritten !== true) return false;
       /* v10.984: أي سجل اتقاله «لأ» من السيرفر أكتر من مرة بيتشال — مش التكرار بس.
          السجل اللي اتغيّر IMEI بتاعه بعد الإنشاء اترفض ٩ مرات، ولو رفضه متسجل
          بسبب تاني (serial) القاعدة القديمة كانت بتسيبه في القايمة. */
@@ -21342,7 +21358,7 @@
                 try { dlog('dup_rejected_not_local', { key: __k.slice(0, 6), why: __r.slice(0, 30), serial: String(d.serial || '').slice(0, 20) }); } catch (e) {}
                 d.dup = false;
                 d.pushError = __r;
-                d.notWritten = true;   /* v10.979: محاولة مرفوضة مش سجل */
+                d.notWritten = false;   /* v10.1092: مرفوض ≠ مخفي — يفضل في القايمة بشارة سبب */
                 try { dlog('attempt_hidden', { id: String(d.id).slice(0, 10), why: __r.slice(0, 30) }); } catch (e) {}
               }
             }
@@ -21640,8 +21656,23 @@
   async function teamMembers() {
     const cfg = syncCfg();
     if (!pollGate('/team/members', 60000)) { try { return membersCache(); } catch (e) { return []; } }
-    const res = await fetch(SYNC_BASE + '/team/members', { headers: authHeaders() });
+    let res = await fetch(SYNC_BASE + '/team/members', { headers: authHeaders() });
     noteRate(res, '/team/members');
+    /* v10.1078 (تقرير السيرفر: ٤٠٣ no_identity بعد الدخول، ومن برّه الـapp ٢٠٠):
+       الهوية لازم تتبعت في **كل** نداء بعد الدخول. بنسجل اللي اتبعت فعلًا، ولو
+       الرد said no_identity بنعيد مرة واحدة بهوية صريحة عشان السجل يبان السبب. */
+    if (res.status === 403) {
+      let __code = '';
+      try { const __b = await res.clone().json(); __code = String((__b && (__b.error || __b.reason)) || ''); } catch (e) {}
+      try { const __h = authHeaders(); dlog('members_403', { code: __code, dev: !!__h['x-device-id'], tok: !!__h['x-member-token'], ver: String(__h['x-app-version'] || '') }); } catch (e) {}
+      if (/identit/i.test(__code) || !__code) {
+        const __h2 = authHeaders();
+        if (!__h2['x-device-id']) { try { __h2['x-device-id'] = deviceId(); } catch (e) {} }
+        if (!__h2['x-member-token']) { try { const t = deviceToken(); if (t) __h2['x-member-token'] = t; } catch (e) {} }
+        res = await fetch(SYNC_BASE + '/team/members', { headers: __h2 });
+        try { dlog('members_retry_identity', { st: res.status, dev: !!__h2['x-device-id'], tok: !!__h2['x-member-token'] }); } catch (e) {}
+      }
+    }
     if (!res.ok) { const e = new Error(String(res.status)); e.status = res.status; throw e; }
     const data = await res.json();
     const list = Array.isArray(data) ? data : (data.members || []);
@@ -25406,13 +25437,20 @@
       }
       if (teamLoadState === 'failed') {
         /* v10.647: رسالة الشبكة الخام (Failed to fetch) مش رسالة للمستخدم — بنقولها عربي */
-        const why = /Failed to fetch|NetworkError|Load failed|aborted/i.test(teamLoadErr) ? T('teamOffline')
-                  : (teamLoadErr ? teamLoadErr : '');
+        /* v10.1095 (بند ٣٩ — بعد الدخول القايمة رجعت فاضية): ٤٠٣ مش «مفيش أعضاء»،
+           ده «مش مسموح». بنقولها صريح بدل ما نسيب المستخدم يفتكر التيم فاضي. */
+        const __code = String(teamLoadErr || '').trim();
+        const why = (__code === '403' || __code === '401')
+          ? T('teamDenied')
+          : (/Failed to fetch|NetworkError|Load failed|aborted/i.test(teamLoadErr) ? T('teamOffline')
+             : (teamLoadErr ? teamLoadErr : ''));
         return '<div class="teamstate" id="teamState"><div class="admstat bad" id="teamStateMsg">' +
           esc(T('teamLoadFail')) + (why ? ' \u00b7 ' + esc(why) : '') + '</div>' +
           '<button class="btn ghost" id="btnTeamRetry" type="button"><span>' + esc(T('teamRetry')) + '</span></button></div>';
       }
-      return '<div class="teamstate" id="teamState"><div class="adm-loading">' + esc(T('teamNoMembers')) + '</div></div>';
+      /* v10.1095: «مفيش أعضاء» لما السيرفر رد ٢٠٠ فاضي مش نفس «مفيش حد في التيم». */
+      return '<div class="teamstate" id="teamState"><div class="adm-loading">' + esc(T('teamNoMembers')) +
+        '<div class="setdesc" style="margin-top:6px">' + esc(T('teamEmptyNote')) + '</div></div>';
     }
     const rows = list.map(m => {
       const nm = personName(m) || T('memberNoName');
@@ -26586,8 +26624,34 @@
       const st2 = nat.storage || {};
       add('free_storage', (st2.freeBytes === null || st2.freeBytes === undefined) ? 'not readable' : (Math.round(Number(st2.freeBytes) / 1048576) + ' MB free'));
     }
-    const text = rows.join('\n');
-    if (out) out.textContent = text;
+    /* v10.1093 (بند ١١ — «حالة الجهاز» إنجليزي خام): الموظف بيشوف أسطر إنجليزية بمصطلحات
+       تقنية. بنترجم العناوين ونطفي الحاجات اللي مالهاش لازمة للموظف. */
+    const AR = {
+      'build': 'النسخة', 'version': 'النسخة', 'platform': 'المنصة', 'ua': 'المتصفح',
+      'notification_permission': 'إذن الإشعارات', 'camera_permission': 'إذن الكاميرا',
+      'geolocation_permission': 'إذن الموقع', 'online': 'متصل بالإنترنت',
+      'storage_estimate': 'مساحة التخزين', 'rows_store_vs_list': 'الصفوف (المخزن / المعروض)',
+      'service_worker': 'عامل الخدمة', 'shell': 'غلاف أندرويد', 'camera': 'الكاميرا',
+      'notifications': 'الإشعارات', 'free_storage': 'مساحة حرة', 'forced_state': 'حالة قسرية',
+      'net_down': 'الشبكة واقعة', 'mode': 'الوضع'
+    };
+    const VAL = {
+      'granted': 'مسموح', 'denied': 'مرفوض', 'prompt': 'لسه مسألش', 'not_used': 'مش مستخدم',
+      'unsupported': 'مش مدعوم', 'unavailable': 'مش متاح', 'not readable': 'مش مقروء',
+      'true': 'أيوه', 'false': 'لأ', 'controlled': 'شغال', 'not available (no bridge on this platform)': 'مش متاح على الويب'
+    };
+    const HIDE = ['forced_state', 'net_down', 'service_worker', 'shell'];
+    const tr = (t) => { const k = String(t).trim(); return VAL[k] || String(t).replace(/\b(granted|denied|prompt|not_used|unsupported|unavailable)\b/g, (m) => VAL[m] || m); };
+    const lines = [];
+    rows.forEach((r) => {
+      const i = r.indexOf(':');
+      if (i < 0) return;
+      const k = r.slice(0, i).trim(), v = r.slice(i + 1).trim();
+      if (HIDE.indexOf(k) >= 0) return;
+      lines.push((AR[k] || k) + ': ' + tr(v));
+    });
+    const text = lines.join('\n');
+    if (out) { out.textContent = text; try { out.setAttribute('dir', 'rtl'); } catch (e) {} }
     try { dlog('dev_state', { n: rows.length }); } catch (e) {}
     try { await navigator.clipboard.writeText(text); } catch (e) {}
     return text;
@@ -30080,9 +30144,17 @@
       /* v10.1079 (دفعة ٤ — «جاري الإرسال…» للأبد): كان بيبني payload بكل الأحداث
          (٦٧٬٣٢٤ حدث) وبيعلّق في التسلسل قبل أي fetch. بنبعت آخر ٢٠٠٠ بس،
          وبنسجّل البداية قبل أي شغل ثقيل عشان «مفيش لوج» مايبقاش صامت. */
-      const __all = dlogBuf || [];
+      /* v10.1080 (تقرير السيرفر: الجسم وصل ٣٧٠ بايت وفيه صفر أحداث): المصدر كان
+         `dlogBuf` (بافر الذاكرة) — وده بيفضل فاضي لو الأحداث اتكتبت في مخزن اللوج
+         (LogStore) أو لو الصفحة اتعملها reload قبل الإرسال. المصدر الصح: كل الأحداث. */
+      let __all = [];
+      try {
+        const LS = window.LogStore;
+        if (LS && typeof LS.allEvents === 'function') { const ev = await LS.allEvents(); if (ev && ev.length) __all = ev; }
+      } catch (e) {}
+      if (!__all.length) __all = dlogBuf || [];
       const __send = __all.slice(-2000);
-      try { dlog('log_send_start', { total: __all.length, sending: __send.length }); } catch (e) {}
+      try { dlog('log_send_start', { total: __all.length, sending: __send.length, src: __all.length ? 'store' : 'empty' }); } catch (e) {}
       payload = { kind: 'log', version: APP_VERSION, device: deviceId(), at: new Date().toISOString(), eventsTotal: __all.length,
         head: { ua: navigator.userAgent, lang: (I18N && I18N.lang) || 'ar', tz: (Intl && Intl.DateTimeFormat && Intl.DateTimeFormat().resolvedOptions().timeZone) || '', v: APP_VERSION },
         events: __send };
