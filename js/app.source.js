@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1049';
+  const APP_VERSION = 'v10.1050';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -452,6 +452,23 @@
   function finalizeRead(path) {
     try {
       const d = state.draft || {};
+      /* v10.1050 (صورة box-151 على 1049: IMEI 1/٢ لسه مقلوبين في مسار cropWhole):
+         قرار الخانة في المسار ده مش بيمر على imeiLabelsInText. الحكم النهائي هنا:
+         لو النص الخام اللي اتقرا فيه «IMEI 1 <رقم>» و«IMEI 2 <رقم>» مكتوبين صريح،
+         الرقم بيتحط في خانته المكتوبة جنبه — مهما كان اللي قبلها قرر إيه. */
+      try {
+        const raw = String(state.lastRawText || '').toUpperCase().replace(/[|]/g, ' ');
+        const CONF2 = { O: '0', Q: '0', I: '1', L: '1', '!': '1', S: '5', B: '8', Z: '2', G: '6' };
+        const norm2 = (v) => { let o = ''; for (const ch of String(v)) { const u = ch.toUpperCase(); if (u >= '0' && u <= '9') o += u; else if (CONF2[u]) o += CONF2[u]; } return o; };
+        const grab = (re) => { const m = raw.match(re); if (!m) return ''; const v = norm2(m[1].replace(/ /g, '')); try { return (v.length === 15 && luhn(v)) ? v : ''; } catch (e) { return ''; } };
+        const i1 = grab(/IME[I1!L]\s*1\D{0,6}([0-9OQILSBZG!€](?:[ ]?[0-9OQILSBZG!€]){14})(?![0-9OQILSBZG!€])/);
+        const i2 = grab(/IME[I1!L]\s*[2Z]\D{0,6}([0-9OQILSBZG!€](?:[ ]?[0-9OQILSBZG!€]){14})(?![0-9OQILSBZG!€])/);
+        if (i1 && i2 && i1 !== i2) {
+          const changed = (String(d.imei1 || '') !== i1) || (String(d.imei2 || '') !== i2);
+          d.imei1 = i1; d.imei2 = i2;
+          try { dlog('imei_label_final', { t1: i1.slice(-4), t2: i2.slice(-4), changed: changed }); } catch (e) {}
+        }
+      } catch (e) {}
       const need = ['imei1', 'imei2', 'serial', 'code', 'name'];
       const miss = need.filter((k) => !String(d[k] || '').trim());
       if (!state.__readError && miss.length) state.__readError = 'partial';
