@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1036';
+  const APP_VERSION = 'v10.1037';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -7052,30 +7052,6 @@
       _serialBad = __typedSerial && !!__sv && !/^[A-Z0-9\/]{11,16}$/.test(__sv);
     } catch (e) {}
     $('#btnSave').disabled = !anyInput || _imei1Missing || _imeiBad1 || _imeiBad2 || _serialBad || !!state.dupBlock || !!state.imeiSlotUnconfirmed;
-    /* v10.1036 (قياس مجدي ٥:١٨ — «زرار الحفظ disabled ومفيش أي سبب ظاهر على الشاشة»):
-       الزرار المقفول بقى يقول السبب على نفسه. أي رفض حقيقي (IMEI ناقص/غلط، سيريال،
-       تكرار) بيتكتب مكان اسم الزرار، فالمستخدم مش محتاج يدوّر على سطر تاني ممكن يكون
-       مخفي في حالة الفورم بعد الحفظ. */
-    try {
-      const __sb = $('#btnSave');
-      const __sp = __sb && (__sb.querySelector('span') || __sb);
-      if (__sp) {
-        const __base = state.editId ? T('saveEdit') : T('actSave');
-        let __lbl = __base;
-        if (__sb.disabled && anyInput) {
-          if (_imei1Missing) __lbl = T('needImei1Save');
-          else if (_imeiBad1 || _imeiBad2) {
-            const __len = _imeiBad1 ? _dl(d.imei1) : _dl(d.imei2);
-            __lbl = (__len !== 15) ? T('hintImeiLen', { n: num(__len) }) : T('hintImeiBad');
-          } else if (_serialBad) __lbl = 'السيريال مش صالح — ١١ إلى ١٦ حرف/رقم';
-          else if (state.dupBlock) __lbl = isArUI() ? 'الجهاز متسجل قبل كده — افتح المقارنة' : 'Already recorded — open the match';
-          else if (state.imeiSlotUnconfirmed) __lbl = isArUI() ? 'أكّد ترتيب الإيمي الأول' : 'Confirm IMEI order first';
-        }
-        if (__sp.textContent !== __lbl) __sp.textContent = __lbl;
-        try { __sb.setAttribute('aria-label', __lbl); } catch (e) {}
-        try { __sb.title = __lbl; } catch (e) {}
-      }
-    } catch (e) {}
     /* v10.973: سبب الرفض بيتكتب تحت الحقل اللي بيرفض. السيريال الغلط كان بيعرض رسالة
        IMEI 1 — الرفض لازم يسمّي الحقل الحقيقي. */
     try {
@@ -7166,10 +7142,28 @@
       note.hidden = !showNote;
       if (showNote) note.textContent = T('imei2Missing');
     }
-    const saveLabel = $('#btnSave span');
-    /* v10.954: مفيش «حفظ بدون IMEI» — القرار إن السجل من غير IMEI 1 مايتحفظش،
-       فالليبل مايوعدش بحاجة مرفوضة. */
-    if (saveLabel) saveLabel.textContent = (state.learnMode === true) ? T('learnSave') : T('actSave');
+    /* v10.1036 (قياس مجدي ٥:١٨ — «زرار الحفظ disabled ومفيش أي سبب ظاهر على الشاشة»):
+       الزرار المقفول بقى يقول السبب على نفسه. ده آخر مكان بيكتب ليبل الزرار، فمحدش
+       بيرجّعه بعد كده. حالة «اتحفظ ✓» بعد الحفظ بتفضل زي ما هي لحد أي كتابة. */
+    try {
+      const __sb2 = $('#btnSave');
+      const __sp2 = __sb2 && (__sb2.querySelector('span') || __sb2);
+      if (__sp2) {
+        let __lbl2 = (state.learnMode === true) ? T('learnSave') : (state.editId ? T('saveEdit') : T('actSave'));
+        if (state.savedHold) __lbl2 = T('savedHoldBtn');
+        else if (__sb2.disabled && anyInput) {
+          if (_imei1Missing) __lbl2 = T('needImei1Save');
+          else if (_imeiBad1 || _imeiBad2) {
+            const __len2 = _imeiBad1 ? _dl(d.imei1) : _dl(d.imei2);
+            __lbl2 = (__len2 !== 15) ? T('hintImeiLen', { n: num(__len2) }) : T('hintImeiBad');
+          } else if (_serialBad) __lbl2 = isArUI() ? 'السيريال مش صالح' : 'Serial not valid';
+          else if (state.dupBlock) __lbl2 = isArUI() ? 'الجهاز متسجل قبل كده' : 'Already recorded';
+          else if (state.imeiSlotUnconfirmed) __lbl2 = isArUI() ? 'أكّد ترتيب الإيمي' : 'Confirm IMEI order';
+        }
+        if (__sp2.textContent !== __lbl2) __sp2.textContent = __lbl2;
+        try { __sb2.setAttribute('aria-label', __lbl2); __sb2.title = __lbl2; } catch (e) {}
+      }
+    } catch (e) {}
     /* v10.669 (بلاغ مجدي ٣:٤٠ — الكارت ٤ صفوف على الآيفون): القياس من الجهاز نفسه.
        عدد الصفوف الظاهرة/الجوه/عرض الشاشة/المحرك — عشان السبب يبان بالأرقام مش بالتخمين. */
     try {
