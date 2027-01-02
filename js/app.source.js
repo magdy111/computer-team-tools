@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1070';
+  const APP_VERSION = 'v10.1071';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -26438,6 +26438,15 @@
     add('net_down', String(!!state.netDown));
     add('service_worker', (function () { try { return navigator.serviceWorker && navigator.serviceWorker.controller ? 'controlled' : 'not-controlled'; } catch (e) { return 'unsupported'; } })());
     add('storage_estimate', await (async () => { try { const e = await navigator.storage.estimate(); return Math.round((e.usage || 0) / 1048576) + 'MB / ' + Math.round((e.quota || 0) / 1048576) + 'MB'; } catch (e) { return 'unavailable'; } })());
+    /* v10.1088 (قرار مجدي ٨:٥٧): أي اختلاف بين المخزن والمعروض لازم يبان بنفسه —
+       «صفوف المخزن · المعروض · تجربة · خارج النطاق». صفر صفوف مخفية بلا إعلان. */
+    try {
+      const __all = (state.devices || []).filter((d) => d && !d.deleted);
+      const __shown = filtered().length;
+      const __test = __all.filter(isTestRec).length;
+      const __out = __all.filter((d) => !isTestRec(d) && !inScope(d)).length;
+      add('rows_store_vs_list', __all.length + ' / ' + __shown + ' · تجربة ' + __test + ' · خارج النطاق ' + __out);
+    } catch (e) { add('rows_store_vs_list', 'unavailable'); }
     /* اللي ملك الغلاف الأندرويد — بيتقرا لو الغلاف وفّره، وإلا بيتقال صريح إنه مش متاح */
     let nat = null;
     try {
