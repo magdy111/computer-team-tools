@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1064';
+  const APP_VERSION = 'v10.1065';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -3348,6 +3348,10 @@
 
   /* --- شاشة التعلّم --- */
   function learnOpenScreen() {
+    /* v10.1082 (قرار مجدي ٨:٥١): شاشة «وضع التعلّم» اتشالت — كانت بتوعد بحاجة مش موجودة.
+       التعلّم نفسه شغال تلقائي من التصحيحات. الدالة سايبينها no-op عشان أي نداء قديم مايتكسرش. */
+    try { dlog('learn_screen_removed'); } catch (e) {}
+    return;
     try { Scanner.stop(); } catch (e) {}
     try { setCamCollapsed(true); } catch (e) {}      /* شاشة الكاميرا لو مفتوحة تتقفل */
     try { if (sheetIsOpen) closeReviewSheet(); } catch (e) {}
