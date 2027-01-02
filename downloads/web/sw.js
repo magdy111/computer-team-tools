@@ -1,5 +1,5 @@
 /* أوفلاين: تخزين التطبيق كامل على الجهاز بعد أول فتح */
-const CACHE = 'imei-log-bfbfa0e8';
+const CACHE = 'imei-log-efa76eb6';
 const VER = CACHE.replace(/^imei-log-/, '');
 /* v10.523r: كاش محرك الـOCR منفصل وغير مُصدَّر — كان بيتشال مع كل تحديث نسخة،
    فكل تحديث كان بيكلّف المستخدم ٨.٢ ميجا تانية على باقة محدودة. */
@@ -161,10 +161,17 @@ self.addEventListener('push', (event) => {
   let p = {};
   try { p = event.data ? event.data.json() : {}; } catch (e) { p = {}; }
   const title = p.title || 'DeviceLog';
+  /* v10.988 (تقرير إشعارات): الوسم كان النوع، فإشعارين من نفس النوع بيدوسوا على
+     بعض ومحدش بيشوف غير الأخير. الوسم بقى فريد لكل إشعار، وrenotify بيضمن تنبيه
+     جديد. ومعاه معرّف السجل عشان الضغط يفتح السجل نفسه مش الشاشة الافتراضية. */
+  const rid = String((p.data && p.data.recordId) || p.recordId || '');
+  const nid = String(p.notificationId || p.data && p.data.notificationId || '');
+  const tag = p.tag || (nid ? ('dl-' + nid) : (p.kind ? ('dl-' + p.kind + '-' + Date.now()) : 'devicelog'));
   const opts = {
     body: p.body || '',
-    tag: p.tag || p.kind || 'devicelog',
-    data: { url: (p.data && p.data.url) || p.url || '/', kind: p.kind || '', notificationId: p.notificationId || '' },
+    tag: tag,
+    renotify: true,
+    data: { url: (p.data && p.data.url) || p.url || '/', kind: p.kind || '', notificationId: nid, recordId: rid },
     icon: 'icons/icon-192.png',
     badge: 'icons/icon-192.png',
     dir: 'rtl',
@@ -176,16 +183,41 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const data = event.notification.data || {};
-  const url = data.url || '/';
+  /* v10.988: الضغط بيفتح السجل نفسه. التطبيق مفتوح ⇒ رسالة فيها معرّف السجل،
+     والتطبيق مقفول ⇒ الرابط بيشيل ?rec= عشان الإقلاع يفتحه. */
+  const rid = String(data.recordId || '');
+  let url = data.url || '/';
+  if (rid && url.indexOf('rec=') < 0) url += (url.indexOf('?') >= 0 ? '&' : '?') + 'rec=' + encodeURIComponent(rid);
   event.waitUntil((async () => {
     const all = await clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of all) {
       if (c.url.indexOf(self.registration.scope) === 0) {
         try { await c.focus(); } catch (e) {}
-        try { c.postMessage({ type: 'devicelog-notification', kind: data.kind, url: url }); } catch (e) {}
+        try { c.postMessage({ type: 'devicelog-notification', kind: data.kind, url: url, recordId: rid, notificationId: data.notificationId || '' }); } catch (e) {}
         return;
       }
     }
     await clients.openWindow(url.indexOf('http') === 0 ? url : self.registration.scope + url.replace(/^\//, ''));
+  })());
+});
+
+/* v10.988 (تقرير الإشعارات، البند ٢): مفيش معالج لتدوير نقطة الاشتراك — المتصفح
+   بيبدّلها والسيرفر بيفضل على القديمة، فالإشعارات بتقف للأبد في السكوت.
+   بنعمل اشتراك جديد بنفس المفتاح، وبنحفظه في كاش عشان التطبيق يبعته للسيرفر
+   بصلاحياته أول ما يفتح (الـSW مش معاه كود التيم). */
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil((async () => {
+    try {
+      const old = event.oldSubscription;
+      const opts = (old && old.options) || {};
+      const key = opts.applicationServerKey || null;
+      const sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+      const c = await caches.open('dl-push-sub');
+      await c.put('/__sub', new Response(JSON.stringify({ sub: sub.toJSON(), at: Date.now() }), { headers: { 'content-type': 'application/json' } }));
+      const all = await clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const cl of all) { try { cl.postMessage({ type: 'devicelog-subscription-changed' }); } catch (e) {} }
+    } catch (e) {
+      try { const c = await caches.open('dl-push-sub'); await c.put('/__err', new Response(String((e && e.message) || e))); } catch (e2) {}
+    }
   })());
 });

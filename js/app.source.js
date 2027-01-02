@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1074';
+  const APP_VERSION = 'v10.1075';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -7431,6 +7431,25 @@
       try { const n = $('#imei2Note'); if (n) { n.textContent = ''; n.hidden = true; } } catch (e) {}
       try { const sg = $('#suggestBox'); if (sg) sg.hidden = true; } catch (e) {}
       state.savedHold = null;
+      /* v10.1075 (REG-393 · REG-557 · REG-556): حالة القراية كانت بتفضل من العلبة اللي
+         قبلها — النص الخام وسطر السيريال وتسمية الـIMEI ومرشّحي الباركود. مقيس: القراية
+         التانية كانت بتاخد باركود القراية الأولى (8806097657699 بدل 0195950638714). */
+      try {
+        state.lastRawText = '';
+        state.serialRawLine = '';
+        state.imeiLabeled = {};
+        state.imeiSlotFinal = null;
+        state.imeiSeenRun = [];
+        state.__serialCands = {};
+        state.bcCands = [];
+        state.sku = '';
+        state.colourUnconfirmed = false;
+        state.serialHomoglyphAlt = '';
+        state.labelDoubt = null;
+        state.ticketBox = null;
+        state.ticketBoxSrc = '';
+      } catch (e) {}
+      try { dlog('read_state_cleared', { why: why || '' }); } catch (e) {}
       /* v10.530u: عدّاد أجيال — أي كتابة من قراية قديمة بتتشال لو الجيل اتغيّر */
       state.readGen = (Number(state.readGen) || 0) + 1;
       try { const sb = $('#btnSave'); if (sb) { sb.disabled = false; const sp = sb.querySelector('span') || sb; sp.textContent = T('btnSave'); } } catch (e) {}
@@ -14983,6 +15002,37 @@
     }
     return out;
   }
+  /* v10.1075 (أمر المالك ٨:٣٢): الأو سي آر على شريط السيريال بيقرا `IMEI` كـ`IME!` —
+     خلط I/1/l/! على الدقة المنخفضة. العلاج دقة أعلى + ثنائي: تكبير ×٢–×٤ ثم Otsu. */
+  function otsuBin(ctx, w, h) {
+    try {
+      const im = ctx.getImageData(0, 0, w, h);
+      const d = im.data, n = w * h;
+      const hist = new Array(256).fill(0);
+      for (let i = 0; i < d.length; i += 4) {
+        const g = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) | 0;
+        hist[g]++;
+      }
+      let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
+      let sumB = 0, wB = 0, best = 0, thr = 128;
+      for (let t = 0; t < 256; t++) {
+        wB += hist[t]; if (!wB) continue;
+        const wF = n - wB; if (!wF) break;
+        sumB += t * hist[t];
+        const mB = sumB / wB, mF = (sum - sumB) / wF;
+        const between = wB * wF * (mB - mF) * (mB - mF);
+        if (between > best) { best = between; thr = t; }
+      }
+      for (let i = 0; i < d.length; i += 4) {
+        const g = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) | 0;
+        const v = g <= thr ? 0 : 255;
+        d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+      }
+      ctx.putImageData(im, 0, 0);
+      try { dlog('band_binarized', { w: w, h: h, thr: thr }); } catch (e) {}
+      return thr;
+    } catch (e) { return -1; }
+  }
   function serialFromLines(lines) {
     const arr = Array.isArray(lines) ? lines : [];
     const cands = [];
@@ -15345,10 +15395,15 @@
     const t0 = Date.now();
     try {
       const cv = document.createElement('canvas');
-      cv.width = cw; cv.height = ch;
-      cv.getContext('2d').drawImage(still.src, x0, y0, cw, ch, 0, 0, cw, ch);
+      const __k = Math.max(1, Math.min(4, Math.round(2400 / Math.max(1, cw))));
+      cv.width = Math.round(cw * __k); cv.height = Math.round(ch * __k);
+      const __ctx = cv.getContext('2d', { willReadFrequently: true });
+      __ctx.imageSmoothingEnabled = true; __ctx.imageSmoothingQuality = 'high';
+      __ctx.drawImage(still.src, x0, y0, cw, ch, 0, 0, cv.width, cv.height);
+      try { otsuBin(__ctx, cv.width, cv.height); } catch (e) {}
       out.tried = true;
-      const r = await withReadTimeout(window.OCR.recognize(cv, null, { rotations: true, confirm: false, target: Math.min(2000, Math.max(1100, cv.width)) }), 'serial_wide', 8000);
+      try { dlog('serial_band_prep', { from: [cw, ch], to: [cv.width, cv.height], k: __k }); } catch (e) {}
+      const r = await withReadTimeout(window.OCR.recognize(cv, null, { rotations: true, confirm: false, target: Math.min(2400, Math.max(1400, cv.width)) }), 'serial_wide', 9000);
       const text = String((r && r.text) || '');
       out.text = text.slice(0, 400);
       const pr = (window.OCR.parse && text) ? (window.OCR.parse(text) || {}) : {};
