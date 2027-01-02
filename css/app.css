@@ -1108,8 +1108,8 @@ body.pv-on .topbar{top:var(--preview-h)}
   background:rgba(120,170,255,.18);color:#8FBEFF;border:1px solid rgba(120,170,255,.35)}
 
 /* v10.61: انتقال التابات بالسحب (زي iOS) */
-@keyframes dlInNext{from{transform:translate3d(26px,0,0);opacity:.55}to{transform:none;opacity:1}}
-@keyframes dlInPrev{from{transform:translate3d(-26px,0,0);opacity:.55}to{transform:none;opacity:1}}
+@keyframes dlInNext{from{transform:translate3d(26px,0,0);opacity:.55}}
+@keyframes dlInPrev{from{transform:translate3d(-26px,0,0);opacity:.55}}
 .screen.dl-in-next{animation:dlInNext var(--m-2) var(--e-std)}
 .screen.dl-in-prev{animation:dlInPrev var(--m-2) var(--e-std)}
 /* v10.90: شيلنا will-change من #main — كان بيعمل containing block فشريط الحفظ (fixed) يقف في نص الشاشة */
@@ -1204,7 +1204,6 @@ body.pv-on .topbar{top:var(--preview-h)}
 .field.filled input{color:var(--text)}
 .field:not(.filled) input{color:#7E92A2}
 .field:not(.filled) input::placeholder{color:#5F7284}
-.field.unsure input{color:#F5C542}
 .field.unsure label{color:#E8B94A}
 .field.unsure .ok{display:none}
 .field.bad input{color:#FF8A8A}
@@ -1236,7 +1235,7 @@ body.pv-on .topbar{top:var(--preview-h)}
   padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px);
   animation:rvUp var(--m-2) ease-out;
 }
-@keyframes rvUp{from{transform:translateY(26px);opacity:.6}to{transform:none;opacity:1}}
+@keyframes rvUp{from{transform:translateY(26px);opacity:.6}}
 .rvgrip{width:44px;height:4px;border-radius:2px;background:#2B3947;margin:8px auto 4px;flex:0 0 auto;touch-action:none}
 .rvhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 14px 6px;flex:0 0 auto}
 .rvhead b{font-size:14.5px;font-weight:800}
@@ -1702,7 +1701,6 @@ body.learn-mode #screen-scan{padding-bottom:var(--s5) !important}
   white-space:nowrap;border-radius:var(--r-sm) !important;
   background:var(--surface-2);border:1px solid var(--line);color:var(--text-2);
 }
-.chips button.on{background:var(--accent-dim);border-color:rgba(61,220,132,.5);color:var(--accent)}
 .chips.tight{padding:0 0 var(--s2);gap:var(--s2)}
 .rvbody{padding-bottom:calc(var(--rvfoot-h, 84px) + var(--s5))}
 .field input{text-align:start}
@@ -1924,7 +1922,6 @@ body{line-height:var(--lh-ar);-webkit-font-smoothing:antialiased;text-rendering:
 .gi-modal{position:fixed;inset:0;z-index:130;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,8,10,.74)}
 .gi-card{width:100%;max-width:540px;max-height:92vh;display:flex;flex-direction:column;background:var(--bg);border-radius:22px 22px 0 0;border:1px solid var(--line);overflow:hidden}
 .gi-head{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}
-.gi-head{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}
 .gi-headt{flex:1;min-width:0}
 .gi-head b{display:block;font-size:16px;line-height:1.35}
 .gi-brand{display:inline-flex;align-items:center;gap:5px;margin-bottom:3px;padding:3px 9px;border-radius:999px;background:rgba(61,200,100,.14);border:1px solid rgba(61,200,100,.35);color:var(--accent);font-size:11.5px;font-weight:700}
@@ -2070,66 +2067,17 @@ button{min-height:44px}
 button.chip,button.pill,.tab{min-height:44px}
 .reqrow span,.admlabel,.mbadges,.f small,.row .k,.chip,.pill,.card small,.osec small{font-size:12px !important;line-height:1.45}
 .tabs span{font-size:12px}
-
-/* v10.262: لوحة الإدارة على سطح المكتب بتتعرض جوه المحتوى مش جوه شيت الإعدادات */
-.desk-admin{display:none}
 @media (min-width:1024px){
   body.desk-mode .desk-admin{display:block}
-  body.desk-mode #screen-scan,body.desk-mode #screen-list,body.desk-mode #screen-team,body.desk-mode #screen-send{display:none !important}
-  .desk-admin .sethead{display:none}
-  .desk-admin .adm-loading{color:var(--muted);padding:20px}
-  .desk-admin .card,.desk-admin .osec{max-width:100% !important}
 }
 
 /* v10.262: ضبط شكل لوحة الإدارة على العرض العريض — نفس العناصر، ترتيب أوسع بس */
 @media (min-width:1024px){
   .desk-admin{padding:4px 0 30px}
-  .desk-admin .osec{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:16px}
-  .desk-admin .ogrid{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:14px}
-  .desk-admin .ostat{padding:16px 18px}
-  .desk-admin .ostat b{font-size:28px}
-  /* صفوف الأعضاء والطلبات: صف واحد مرتّب بعرض الشريط */
-  .desk-admin .admrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg-2);margin-bottom:8px}
-  .desk-admin .reqrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg-2);margin-bottom:8px}
-  .desk-admin .reqrow b{font-size:14px}
-  .desk-admin .reqrow span{font-size:12px}
-  .desk-admin .reqrow .btn{font-size:13px;padding:7px 14px;min-height:34px}
-  /* الحقول ما تتمددش على الشاشة كلها */
-  .desk-admin input,.desk-admin select,.desk-admin textarea{max-width:460px}
-  .desk-admin .mfield{max-width:520px}
-  .desk-admin > .card,.desk-admin .card{max-width:100%}
-  /* أزرار الإجراءات بعرض معقول مش سطر كامل */
-  .desk-admin .btn{width:auto;min-width:150px}
-  .desk-admin .btn.wide,.desk-admin .okbtn{min-width:220px}
-  .desk-admin .oseg,.desk-admin .oseg2{max-width:520px}
-  .desk-admin .osec h3,.desk-admin .osec .osech{font-size:15px;margin:0 0 12px}
 }
-
-/* ===== v10.264: سهولة اللمس والقراية — مقاسات بس، مفيش تغيير هوية ولا ألوان ولا ترتيب ===== */
-.iconbtn,.langbtn{min-width:44px;min-height:44px}
-.pickbtn{min-width:44px;min-height:44px}
-.fchip{min-height:44px !important;font-size:12px !important;display:inline-flex;align-items:center}
-.tab{font-size:12px}
-.hlp{min-width:32px;min-height:32px}
-input:not([type="checkbox"]):not([type="radio"]),select,textarea{min-height:44px !important}
-.setrow .sw,.sw{min-width:44px;min-height:26px}
-.rvreread,.camhead-btn{min-height:40px}
 @media (max-width:360px){
   .fchip{min-height:44px;font-size:12px}
-  .tab{font-size:11.5px}
 }
-
-/* v10.264 (تكملة): كل الأزرار ≥٤٤ بكسل ارتفاع، والنصوص الصغيرة تبقى ≥١٢px */
-button{min-height:44px}
-button.chip,button.pill,.tab{min-height:44px}
-.reqrow span,.admlabel,.mbadges,.f small,.row .k,.chip,.pill,.card small,.osec small{font-size:12px !important;line-height:1.45}
-.tabs span{font-size:12px}
-
-/* v10.264 (تكملة): كل الأزرار ≥٤٤ بكسل ارتفاع، والنصوص الصغيرة تبقى ≥١٢px */
-button{min-height:44px}
-button.chip,button.pill,.tab{min-height:44px}
-.reqrow span,.admlabel,.mbadges,.f small,.row .k,.chip,.pill,.card small,.osec small{font-size:12px !important;line-height:1.45}
-.tabs span{font-size:12px}
 
 /* ===== v10.267: الديسكتوب — السايدبار ومساحته بعد الدخول بس، والمحتوى متمركز على كامل العرض ===== */
 @media (min-width:1024px){
@@ -2779,7 +2727,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   #screen-scan .field > label{font-size:14px !important}
   #screen-scan .field > input,#screen-scan #fSR,#screen-scan button,#screen-scan .chip{font-size:14px !important}
   #screen-scan .chip,#screen-scan small,#screen-scan .cnt-badge,#screen-scan .note,#screen-scan .fhint{font-size:12px !important}
-  #screen-scan .brand-text h1{font-size:24px !important}
   #screen-scan h2,#screen-scan .rvTitle{font-size:18px !important}
 }
 
@@ -2808,7 +2755,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   .field .ok{color:var(--accent)}
   .field .pickbtn{position:static !important;background:transparent !important;border:0 !important}
   #screen-scan .cardhead-t,#screen-scan .card-title{font-size:20px !important}
-  #screen-scan .field > label{font-size:14px !important}
   #screen-scan .field > input,#screen-scan #fSR{font-size:16px !important}
   #screen-scan .chip,#screen-scan small,#screen-scan .cnt-badge,#screen-scan .note,#screen-scan .fab,#screen-scan .fshoot{font-size:12px !important}
 }
@@ -2828,7 +2774,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   #screen-scan .cardhead-t{font-size:20px !important}
   #screen-scan h2,#screen-scan .rvTitle,#screen-scan .card-title{font-size:16px !important}
   #screen-scan .field > label,#screen-scan button,#screen-scan .chip{font-size:14px !important}
-  #screen-scan .field > input,#screen-scan #fSR{font-size:16px !important}
   #screen-scan small,#screen-scan .cnt-badge,#screen-scan .note{font-size:12px !important}
 }
 
@@ -2846,7 +2791,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
     padding:0 10px !important;font-size:12px !important;border-radius:12px !important}
   .field .fab{order:4;flex:0 0 auto;font-size:12px !important;white-space:nowrap}
   .field .pickbtn,.field .ok{order:5;position:static !important;flex:0 0 auto;width:20px;height:20px}
-  .field .fhint{display:none !important}
 }
 
 /* v10.596b: الصف مزدحم بأربع أزرار — على الموبايل: «صوّر» + الليبل + القيمة + علامة ✓ بس */
@@ -2866,7 +2810,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
     padding:6px 12px !important;gap:8px !important;overflow:visible !important}
   .field > input{flex:1 1 0 !important;width:auto !important;max-width:100% !important;min-width:0 !important}
   .field > label{flex:0 0 auto !important;max-width:45% !important}
-  .field > label,.field > input,.field .fshoot,.field .ok{height:32px !important;line-height:32px !important}
 }
 
 /* ===== v10.597: رجوع لتخطيط ٥٨٩ المقبول (٩٦px صف، محتوى جوّه) — إصلاح الكسر على التليفون ===== */
@@ -2880,7 +2823,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
     white-space:normal !important;overflow:visible !important;text-overflow:clip !important;line-height:1.2 !important;height:auto !important}
   .field > input{grid-column:2 !important;grid-row:1 !important;font-size:16px !important;min-width:0 !important;
     width:100% !important;height:auto !important;line-height:1.2 !important}
-  .field .ok{grid-column:3 !important;grid-row:1 !important;position:static !important}
   .field .pickbtn{grid-column:3 !important;grid-row:1 !important;position:static !important;display:block !important}
   .field .fab{display:inline-flex !important;grid-column:1 !important;grid-row:2 !important;justify-self:start !important;
     font-size:12px !important;min-height:32px !important;height:32px !important;line-height:32px !important}
@@ -2899,7 +2841,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   #fieldChips .fchip{flex:0 0 auto !important;white-space:nowrap !important}
   .field{height:auto !important;min-height:88px !important;max-height:none !important;overflow:visible !important;
     row-gap:8px !important;padding:10px 12px !important}
-  .field .fhint{display:none !important}
 }
 
 /* ===== v10.600: الصف سطر واحد زي السامبل ===== */
@@ -2919,8 +2860,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
     grid-column:auto !important;grid-row:auto !important}
   .field .ok{order:4 !important;flex:0 0 18px !important;grid-column:auto !important;grid-row:auto !important}
   .field .fab{display:none !important}
-  .field .pickbtn{display:none !important}
-  .field .fhint{display:none !important}
   .field > input::placeholder{color:var(--muted) !important;opacity:1}   /* v10.620 (m14): 6.33:1 */
 }
 
@@ -3030,7 +2969,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   #scanHero .hero-scan,#btnOpenCam{height:48px !important;min-height:48px !important;max-height:48px !important}
   #scanFormHolder{gap:4px !important;padding-bottom:0 !important}
   #scanForm{gap:4px !important;padding-bottom:0 !important;margin-bottom:0 !important}
-  #fieldsCard{margin-bottom:0 !important}
   #saveHint{margin-top:2px !important;padding:0 !important;font-size:12px !important;line-height:18px !important}
 }
 
@@ -3045,7 +2983,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   .topbar #progWrap{display:inline-flex !important;margin:0 !important}
   .topbar .cnt-badge{height:20px !important;min-height:20px !important;max-height:20px !important;
     font-size:11px !important;line-height:20px !important;padding:0 8px !important}
-  .cnt-outside{display:none !important}
   #saveHint:not(.is-toast){display:none !important}
   #saveHint.is-toast{position:fixed !important;inset-inline:12px !important;bottom:72px !important;z-index:140 !important;
     background:#16222e !important;border:1px solid rgba(61,200,100,.35) !important;border-radius:10px !important;
@@ -3116,9 +3053,7 @@ html:not(.app-ready) .dnav,html:not(.app-ready) #sheetBody{visibility:hidden !im
 @media (max-width:430px){
   /* v10.615: فواصل التصميم — ١٦ بين الهيدر والأكشن والكارت (٨ لو الارتفاع < ٦٦٧) */
   #screen-scan{gap:16px !important;padding-top:16px !important}
-  #scanHero{margin-bottom:0 !important}
   .topbar{margin-bottom:0 !important}
-  .cnt-outside{display:none !important}
   .topbar .cnt-badge{margin-inline-start:6px !important}
 }
 @media (max-width:430px) and (max-height:666px){
@@ -3153,7 +3088,6 @@ html:not(.app-ready) .dnav,html:not(.app-ready) #sheetBody{visibility:hidden !im
   .topbar .brand{max-width:120px !important}
   .topbar .brand svg{width:16px !important;height:16px !important}
   .topbar .brand .brandname,.topbar .brand b,.topbar .brand strong,.topbar .brand span:first-child{font-size:11.5px !important;letter-spacing:-.3px !important}
-  .topbar .learnpill{max-width:74px !important}
 }
 
 @media (max-width:365px){
@@ -3222,8 +3156,6 @@ button.fab::after{content:none !important}
   .topbar{display:flex !important;flex-wrap:wrap;align-items:center;gap:6px;padding-inline:8px;overflow-x:clip}
   .brand{flex:1 1 auto !important;min-width:0;overflow:hidden}
   .brand-text{flex:1 1 0% !important;min-width:0;overflow:hidden}
-  .brand-text h1{max-width:100%;overflow:hidden;text-overflow:ellipsis}
-  .topactions{flex:none;margin-inline-start:auto}
 }
 
 /* v10.637b: السبب الحقيقي — قاعدة لاحقة بتعمل .brand{flex:0 0 auto!important}
@@ -3276,8 +3208,6 @@ html[lang="en"] .field > label{width:127px !important;max-width:127px !important
   .topbar{display:flex !important;align-items:center !important;gap:8px !important;flex-wrap:nowrap !important;
     height:56px !important;min-height:56px !important;max-height:56px !important;padding:0 var(--pad) !important;overflow:hidden !important}
   .topbar .brand{min-width:0 !important;flex:1 1 auto !important;overflow:hidden !important}
-  .topbar .brand-text p{display:none !important}
-  .topbar .learnpill{flex:0 0 auto !important;order:-1 !important}
   .topbar .cnt-outside{display:flex !important;margin:0 !important;order:-2 !important}
   .topbar .cnt-outside .cnt-badge{font-size:12px !important;height:20px !important;line-height:20px !important}
   .topbar #syncChip{flex:0 0 auto !important;height:20px !important;line-height:20px !important;
@@ -3476,7 +3406,6 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
    الحل: البراند وعنوانه يتقلّصوا بدل ما يدفعوا الشارة — مفيش تعويض. */
 @media (max-width:480px){
   .topbar .brand{min-width:0 !important;flex:0 1 auto !important;overflow:hidden !important}
-  .topbar .brand-text{min-width:0 !important;overflow:hidden !important}
   .topbar .brand-text h1{min-width:0 !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
   #progBadge{flex:0 0 auto !important}
 }
@@ -3484,7 +3413,6 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
 @media (max-width:340px){
   .topbar{flex-wrap:nowrap !important}
   .topbar > .brand{min-width:0 !important;overflow:hidden !important}
-  .topbar .brand-text{min-width:0 !important;overflow:hidden !important}
   .topbar .brand-text h1{white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}
   #progBadge{margin-inline-start:4px !important;flex:0 0 auto !important}
 }
@@ -3699,7 +3627,6 @@ html body #scanFormHolder > #reviewActions{
 #screen-scan{display:flex !important;flex-direction:column !important;height:calc(100dvh - 56px - var(--sat) - 62px - var(--sab)) !important;min-height:0 !important}
 #scanFormHolder{height:auto !important;flex:1 1 auto !important;min-height:0 !important;overflow-y:auto !important;display:flex !important;flex-direction:column !important}
 #reviewActions{position:static !important;flex:none !important;margin-top:8px !important;bottom:auto !important}
-#fieldsCard{flex:1 1 auto !important}
 #scanFormHolder{max-height:none !important}
 #scanForm{flex:1 1 auto !important;min-height:0 !important;display:flex !important;flex-direction:column !important}
 #screen-scan{padding-bottom:0 !important}
@@ -4092,7 +4019,6 @@ html body #reviewActions #btnClear{display:inline-flex !important}
 /* v10.831 (عطل مجدي ٣:٠٩ — «مش راضي يخرج»): #crop عليه hidden="" بس display المحسوب flex،
    فالطبقة بتغطي الشاشة (0,0 · 390×844) وتاكل كل لمسة. أي [hidden] لازم display:none. */
 [hidden]{display:none !important}
-#crop[hidden]{display:none !important}
 
 /* v10.851 (مجدي ٣:٤٥ — «خلفية سوداء تحت زرار الحفظ»): آخر عنصر مايتغطاش بالتاب بار.
    r17 لازم يبقى موجب وcovers فاضي على ٤٤١×٧٨٥. */
@@ -4113,7 +4039,6 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
   padding:0 16px !important;margin:0 !important;z-index:60 !important;
   background:transparent !important;box-shadow:none !important;border:0 !important;
 }
-body:not(.has-draft) #scanFormHolder > #reviewActions::before{display:none !important}
 body.has-draft #scanFormHolder > #reviewActions{
   position:fixed !important;left:0 !important;right:0 !important;
   bottom:calc(var(--tabH) + 12px + var(--safe-b)) !important;
@@ -4664,13 +4589,10 @@ body.editing .camctl,body.editing #btnCam{display:none !important}
 #screen-list .hb-txt{display:flex;flex-direction:column;gap:1px;line-height:1.1;min-width:0}
 #screen-list .hb-today{color:var(--accent);font-size:12px;font-weight:700}
 #screen-list .hb-sub{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted);white-space:nowrap}
-#screen-list .hb-sub b{color:var(--text-2);font-weight:700;font-variant-numeric:tabular-nums}
-#screen-list .hb-sub i{opacity:.5;font-style:normal}
 #screen-list .hb-up{display:inline-flex;align-items:center;gap:5px;flex:none;
   background:rgba(255,196,0,.16);border:1px solid rgba(255,196,0,.5);color:#FFC46B;
   font:700 12px/1 inherit;padding:6px 9px;border-radius:10px;cursor:pointer}
 #screen-list .hb-up i{font-style:normal;font-size:13px;line-height:1}
-#screen-list .hb-up[hidden]{display:none}
 /* v10.990 (قرار مجدي — «التعلّم جوه الإعدادات بس»): مفيش أي أثر لوضع التعلّم بره
    شاشة الإعدادات. الحبة في الهيدر، والملاحظة فوق فورم المسح، والملخص المدمج في
    شاشة المسح — كلهم بيتشالوا. الشاشة نفسها بتتفتح من صف الإعدادات بس. */
@@ -4750,7 +4672,6 @@ body.editing .camctl,body.editing #btnCam{display:none !important}
 #brandChips{
   flex-wrap:wrap !important;overflow-x:hidden !important;overflow-y:auto !important;
   max-height:88px !important;min-height:44px !important;align-content:flex-start !important}
-#brandChips > button{flex:0 0 auto !important}
 #brandChips::-webkit-scrollbar{height:0;width:0;display:none}
 
 
@@ -4977,10 +4898,6 @@ header.topbar .cnt-badge#hdrCount.full{background:rgba(61,220,132,.3)}
 #screen-scan .field > #ramChips,
 #screen-scan .field > #fieldChips,
 #screen-scan .field > #colourChips{grid-column:1 / -1 !important;grid-row:2 !important;order:2 !important}
-#screen-scan .field > .ok,
-#screen-scan .field > .fhint,
-#screen-scan .field > .slotph,
-#screen-scan .field > .zoommark{position:absolute !important;pointer-events:none}
 /* v10.1059c: قاعدة v10.1058b كانت أقوى في الأولوية (فيها :not(#id) = id إضافي)، فكانت
    بتضغط الخانة لـ92px جوّه الـgrid. نفس الأولوية هنا، لكن بعدها = بتغلب. */
 #screen-scan .field > *:not(label):not(#storageChips):not(#ramChips):not(#fieldChips):not(#colourChips):not(.ok):not(.fhint):not(.slotph):not(.zoommark){
@@ -5055,8 +4972,6 @@ header.topbar .cnt-badge#hdrCount.full{background:rgba(61,220,132,.3)}
 #screen-scan .field > select,
 #screen-scan .field > .srwrap,
 #screen-scan .field > .barcodewrap{grid-column:2 !important;grid-row:1 !important;width:100% !important;max-width:100% !important;min-width:0 !important;flex:none !important}
-#screen-scan .field > .srwrap > input,
-#screen-scan .field > .srwrap > select{width:100% !important;min-width:0 !important}
 #screen-scan .field > #storageChips,#screen-scan .field > #ramChips,#screen-scan .field > #fieldChips,#screen-scan .field > #colourChips{grid-column:1 / -1 !important;grid-row:2 !important}
 #screen-scan .field > .ok,#screen-scan .field > .fhint,#screen-scan .field > .slotph,#screen-scan .field > .zoommark{position:absolute !important;pointer-events:none}
 /* v10.1084 (دفعة ٥ — توست «صورة مستنية» بيغطي كود الموديل والباركود): طبقة التوست
@@ -5481,7 +5396,6 @@ html body #fieldsCard .field.unsure:has(input:not(:placeholder-shown)) > label::
 /* v10.1136b: لون اللابل الكهرماني كان كمان على الحقول الفاضية — يرجع طبيعي إلا لو
    الحقل ليه قيمة ومش واثق فيها. */
 html body #fieldsCard .field.unsure > label{color:var(--text-2,#9fb0c0) !important}
-html body #fieldsCard .field.unsure:has(input:not(:placeholder-shown)) > label{color:#F5C542 !important}
 /* ===== v10.1130 (قرار مجدي ١٠:٠٤): شاشة المراجعة خطوة مستقلة كاملة الشاشة.
    الفورم ملكه شاشة المسح؛ الشاشة دي DOM منفصل بيقرأ من نفس الحالة. */
 html body .rvsheet{position:fixed !important;inset:0 !important;z-index:130 !important;display:flex !important;

@@ -457,6 +457,20 @@ check('R43-STATE-MATRIX', () => {
   return { ok: /no differences/.test(out), why: out.trim().slice(0, 160) };
 });
 
+/* ٤٤) مفيش مدة حركة حرفية إلا اللي في allowlist.json — وكل استثناء له سبب مكتوب. */
+check('R44-MOTION-ALLOWLIST', () => {
+  let al = { timeLiterals: [] };
+  try { al = JSON.parse(fs.readFileSync(path.join(root, 'qa', 'allowlist.json'), 'utf8')); } catch (e) {}
+  const decls = css.match(/(?:transition|animation)(?:-duration)?:[^;}]*/g) || [];
+  const literals = [];
+  decls.forEach((d) => { const m = d.match(/[0-9.]+m?s\b/g) || []; m.forEach((x) => literals.push(x)); });
+  const allowed = al.timeLiterals || [];
+  const bad = literals.filter((lit) => !allowed.some((a) => new RegExp(a.pattern).test(lit)));
+  if (bad.length) return { ok: false, why: 'literal durations outside allowlist: ' + [...new Set(bad)].join(', ') };
+  const unused = allowed.filter((a) => !literals.some((lit) => new RegExp(a.pattern).test(lit)));
+  return { ok: true, why: unused.length ? 'allowlist entry no longer used: ' + unused.map((a) => a.pattern).join(',') : '' };
+});
+
 const failed = checks.filter((c) => !c.ok);
 checks.forEach((c) => console.log((c.ok ? '✓ ' : '✗ ') + c.name + (c.ok ? '' : ' — ' + c.why)));
 console.log('بوابة الانحدار: ' + (checks.length - failed.length) + ' ناجح · ' + failed.length + ' فاشل');
