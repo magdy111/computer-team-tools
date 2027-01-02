@@ -367,6 +367,35 @@ check('R38-SPACING-SCALE', () => {
   return { ok: bad.length === 0, why: 'off-scale spacing: ' + bad.slice(0, 6).join(', ') };
 });
 
+/* ٣٩) التوكن بيتعرّف مرة واحدة — --r-lg كان ٢٢px و١٨px */
+check('R39-SINGLE-TOKENS', () => {
+  const count = (tok) => (css.match(new RegExp('--' + tok + '\\s*:', 'g')) || []).length;
+  const dups = ['r-lg', 'r-md', 'r-sm', 's1', 's2', 's3', 's4', 's5'].filter((t) => count(t) > 1);
+  return { ok: dups.length === 0, why: 'token defined more than once: ' + dups.join(', ') };
+});
+
+/* ٤٠) مفيش نص أقل من ١٢px في نطاقنا (الشارات كانت ١١px) */
+check('R40-MIN-FONT-12', () => {
+  const from = css.indexOf('/* v10.1100');
+  const scope = from > 0 ? css.slice(from) : css;
+  const bad = [];
+  const re = /font-size\s*:\s*(\d+(?:\.\d+)?)px/g;
+  let m;
+  while ((m = re.exec(scope))) { if (Number(m[1]) < 12) bad.push(m[1] + 'px'); }
+  return { ok: bad.length === 0, why: 'font below 12px: ' + bad.slice(0, 6).join(', ') };
+});
+
+/* ٤١) تباين الزرار المعطّل ≥ ٣:١ (كان ٢.٦٥) */
+check('R41-DISABLED-CONTRAST', () => {
+  const hex = (h) => { const n = parseInt(h.replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+  const lum = (c) => { const f = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+  const ratio = (a, b) => { const L1 = lum(hex(a)), L2 = lum(hex(b)); const hi = Math.max(L1, L2), lo = Math.min(L1, L2); return (hi + 0.05) / (lo + 0.05); };
+  const m = css.match(/#btnSave:disabled[^{]*\{[^}]*background:(#[0-9A-Fa-f]{6})[^}]*color:(#[0-9A-Fa-f]{6})/);
+  if (!m) return { ok: false, why: 'disabled save button colours not found' };
+  const r = ratio(m[1], m[2]);
+  return { ok: r >= 3, why: 'disabled save contrast ' + r.toFixed(2) + ':1 (< 3)' };
+});
+
 const failed = checks.filter((c) => !c.ok);
 checks.forEach((c) => console.log((c.ok ? '✓ ' : '✗ ') + c.name + (c.ok ? '' : ' — ' + c.why)));
 console.log('بوابة الانحدار: ' + (checks.length - failed.length) + ' ناجح · ' + failed.length + ' فاشل');
