@@ -5319,3 +5319,7 @@ html body #fieldsCard .field.srfield .srwrap input{
 }
 html body #fieldsCard .field.srfield .srwrap input::placeholder{text-overflow:ellipsis !important}
 html body #fieldsCard .field.srfield .srwrap .srslash{flex:0 0 auto !important}
+/* v10.1114 (مقاس: شريط تمرير أفقي داخل شاشة المسح فوق الزراير): الحاوية بتسكرول
+   رأسي بس — أي محتوى أعرض من الشاشة يتقصم على الحقل نفسه مش يعمل بار. */
+html body #scanFormHolder, html body #scanForm{overflow-x:hidden !important;max-width:100% !important}
+html body #fieldsCard{max-width:100% !important;box-sizing:border-box !important}
