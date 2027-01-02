@@ -5700,3 +5700,10 @@ html body #reviewActions #btnSave.busy::after{
 @media (prefers-reduced-motion: reduce){
   html body #reviewActions #btnSave.busy::after{animation:none !important;border-top-color:#fff !important}
 }
+/* ===== T9 على القص: الرجوع من القص يعكس الدخول (T5 كان zoom-in ٤٠٠ms --e-in)،
+   فالباك zoom-out ٤٠٠ms --e-out. الحفظ مش باك. */
+@keyframes cropZoomOut{ from{transform:scale(1);opacity:1} to{transform:scale(1.06);opacity:.6} }
+html body #crop.leaving #cropImg{animation:cropZoomOut var(--m-4) var(--e-out) both}
+@media (prefers-reduced-motion: reduce){
+  html body #crop.leaving #cropImg{animation:none !important}
+}

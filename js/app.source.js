@@ -12421,7 +12421,14 @@
       const __gotN = ['imei1', 'imei2', 'serial', 'code', 'name', 'storage', 'colour'].filter((k) => String((state.draft || {})[k] || '').trim()).length;
       if (__gotN > 0) { dlog('crop_autoclose_keep', { n: __gotN }); }
     } catch (e) {}
-    $('#crop').hidden = true;
+    /* T9: الباك من القص يعكس الدخول — zoom-out ٤٠٠ms --e-out، وبعدها يتخفي */
+    try {
+      const __c = $('#crop');
+      if (__c && !__c.hidden) {
+        __c.classList.add('leaving');
+        setTimeout(() => { try { __c.hidden = true; __c.classList.remove('leaving'); } catch (e) {} }, 400);
+      } else { __c.hidden = true; }
+    } catch (e) { $('#crop').hidden = true; }
     /* v10.721 (قياس محلي ٣٧٥×٦٦٧ على بايتات ١٠.٧٢٠): بعد إغلاق القص بيظهر #toastSpacer
        بارتفاع ١٠١px فوق #main، وارتفاع #main بيفضل القديم (٥٤٩) فبقى 157→706 —
        شريط الحفظ تحت التاب بار بـ١٠١px (tabbarTop-saveBottom = -101). الحساب مكانش
