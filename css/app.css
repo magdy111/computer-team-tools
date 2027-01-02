@@ -5279,3 +5279,20 @@ html body .card-title{line-height:1.55 !important;overflow:visible !important;pa
     padding-inline-start:24px !important;box-sizing:border-box !important;
   }
 }
+/* v10.1111 (قاعدة مجدي: «شيل، متضيفش»): مفيش أي تدرّج/تظليل/بلور في المنطقة السفلية.
+   كل pseudo-element في الشريط السفلي بيتشال، وأي ظل على الزراير أو الحاوية بيتشال. */
+html body #scanFormHolder::before, html body #scanFormHolder::after,
+html body #screen-scan::before, html body #screen-scan::after,
+html body #reviewActions::before, html body #reviewActions::after,
+html body .actrow::before, html body .actrow::after,
+html body #toastDock::before, html body #toastDock::after,
+html body #toast::before, html body #toast::after{
+  display:none !important;content:none !important;background:none !important;box-shadow:none !important;
+}
+html body #reviewActions, html body #toastDock, html body .actrow{
+  background:none !important;background-image:none !important;box-shadow:none !important;
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+}
+html body #reviewActions #btnSave, html body #reviewActions #btnClear{
+  box-shadow:none !important;text-shadow:none !important;
+}
