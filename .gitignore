@@ -2,3 +2,7 @@ node_modules/
 tests/
 downloads/
 *.log
+# مخرجات البناء — مبتتنشرش من الشجرة، النشر بيقرا من dist
+dist/
+sourcemaps/
+.biomecache/

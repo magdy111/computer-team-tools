@@ -40,10 +40,14 @@
         new Promise((_, rej) => setTimeout(() => rej(new Error(tag)), ms))
       ]);
       let w = null;
-      try { w = await withTimeout(mk(), 20000, 'ocr-worker-timeout'); }
+      /* v10.812 (أمر الرقابة ١:٥٥): مهلة إنشاء الـworker كانت ٢٠ ثانية ومحاولة تانية واحدة.
+         على WebKit/جهاز بطيء تحميل ٨ ميجا بيعدي العشرين، فالقراية ترجع صفر وتقول «خلص».
+         القاعدة: ٦٠ ثانية للمحاولة، ومحاولة تانية ٦٠، وكل مهلة بتتسجل باسمها. */
+      try { w = await withTimeout(mk(), 60000, 'ocr-worker-timeout'); }
       catch (e1) {
         try { console.warn('ocr worker retry', String(e1 && e1.message || e1)); } catch (e) {}
-        w = await withTimeout(mk(), 30000, 'ocr-worker-timeout-2');
+        try { if (window.__ocrLog) window.__ocrLog('ocr_worker_timeout', { attempt: 1 }); } catch (e) {}
+        w = await withTimeout(mk(), 60000, 'ocr-worker-timeout-2');
       }
       worker = w;
       await worker.setParameters({ tessedit_pageseg_mode: '6', preserve_interword_spaces: '1' });
@@ -115,9 +119,16 @@
   }
 
   function preprocess(canvas, maxTarget) {
-    const cap = maxTarget || 2600;
-    const target = Math.min(cap, Math.max(1400, canvas.width * 2));
-    const scale = Math.min(4, Math.max(1, target / canvas.width));
+    /* v10.731 (مواصفة مجدي ٨:٢٣م): هدف الصورة قبل المحرك — أصغر ضلع ١٥٠٠ بكسل، وممنوع
+       تصغير (قرار ٢٥ ديسمبر). قبل كده المقاس كان محسوب من العرض لوحده، فقصّة ٦٠٠×٢٠٠
+       كانت بتدخل المحرك على ٤٦٦ بكسل ارتفاع. */
+    const cap = maxTarget || 3400;
+    const shortSide = Math.min(canvas.width, canvas.height) || 1;
+    const longSide = Math.max(canvas.width, canvas.height) || 1;
+    const byShort = 1500 / shortSide;
+    const byLong = cap / longSide;
+    const scale = Math.max(1, Math.min(4, Math.min(byShort, byLong) < 1 ? 1 : Math.min(byShort, byLong)));
+    const target = Math.round(canvas.width * scale);
     const work = document.createElement('canvas');
     work.width = Math.round(canvas.width * scale);
     work.height = Math.round(canvas.height * scale);
@@ -138,6 +149,13 @@
       rc.drawImage(work, -work.width / 2, -work.height / 2);
       return { canvas: rot, skew: skew };
     }
+    try {
+      window.OCR.lastPre = {
+        src: [canvas.width, canvas.height], out: [work.width, work.height],
+        scale: +scale.toFixed(2), skew: +Number(skew || 0).toFixed(2),
+        short: Math.min(work.width, work.height), downscaled: scale < 1
+      };
+    } catch (e) {}
     return { canvas: work, skew: skew };
   }
 
@@ -1093,14 +1111,125 @@
     return { text: d.text || '', words: ws, scale: scale, skew: pre.skew || 0 };
   }
 
+  /* v10.1231: استخراج بالصناديق — الكلمة ومكانها بدل نص واحد ملزوق.
+     KIE بيكمّل الفراغات اللي parse() سابها، ومابيستبدلش قيمة لقاها parse. */
+  function boxedWords(r) {
+    if (r && r.data && Array.isArray(r.data.words) && r.data.words.length) {
+      return r.data.words.map((w) => ({ text: w.text || '', x0: w.bbox.x0, y0: w.bbox.y0, x1: w.bbox.x1, y1: w.bbox.y1 }));
+    }
+    const out = [];
+    ((r && r.lines) || []).forEach((ln) => (ln || []).forEach((it) => {
+      const b = it.box || {};
+      out.push({ text: it.text || '', x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 });
+    }));
+    return out;
+  }
+  function onlyFilled(kie) {
+    const o = {};
+    ['imei1', 'imei2', 'serial', 'model', 'storage', 'ram', 'colour'].forEach((k) => {
+      if (kie && kie[k]) o[k] = kie[k];
+    });
+    return o;
+  }
+  /* v10.1233: محرك Paddle (PP-OCRv6 tiny) — بيتحمّل وقت أول مسح، من كاش المحرك.
+     لو أي خطوة فشلت (سكريبت/تهيئة/قراية) بنرجع لـTesseract زي دلوقتي: القراية ممنوع تتعلّق. */
+  let paddleSvc = null, paddleP = null, paddleDead = false;
+  function paddleService(onProgress) {
+    if (paddleSvc) return Promise.resolve(paddleSvc);
+    if (paddleP) return paddleP;
+    paddleP = (async () => {
+      if (!window.PPU) {
+        await new Promise((res, rej) => {
+          const s = document.createElement('script');
+          s.src = 'vendor/paddle/ppu.bundle.js';
+          s.async = true;
+          s.onload = res;
+          s.onerror = () => rej(new Error('paddle-script'));
+          document.head.appendChild(s);
+          setTimeout(() => { if (!window.PPU) rej(new Error('paddle-script-timeout')); }, 30000);
+        });
+      }
+      const P = window.PPU;
+      P.ort.env.wasm.wasmPaths = new URL('vendor/paddle/ort/', location.href).href;
+      P.ort.env.wasm.numThreads = 1;
+      if (onProgress) onProgress({ status: 'engine', progress: 0 });
+      const svc = new P.PaddleOcrService({
+        model: {
+          detection: 'vendor/paddle/models/PP-OCRv6_tiny_det.ort',
+          recognition: 'vendor/paddle/models/PP-OCRv6_tiny_rec.ort',
+          charactersDictionary: 'vendor/paddle/models/ppocrv6_tiny_dict.txt'
+        },
+        session: { executionProviders: ['wasm'] }
+      });
+      /* v10.1234: مهلة إجبارية — التهيئة اللي تقف ممنوع تعلّق القراية.
+         من غيرها الـpromise مابيرفضش، والـfallback لـTesseract مابيشتغلش. */
+      await Promise.race([
+        svc.initialize(),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('paddle-init-timeout')), 20000))
+      ]);
+      paddleSvc = svc;
+      return svc;
+    })().catch((e) => {
+      paddleDead = true; paddleP = null;
+      try { if (window.__ocrLog) window.__ocrLog('ocr_engine_fallback', { err: String((e && e.message) || e) }); } catch (er) {}
+      throw e;
+    });
+    return paddleP;
+  }
+  async function paddleRead(canvas, onProgress) {
+    const svc = await paddleService(onProgress);
+    const res = await Promise.race([
+      svc.recognize(canvas, { noCache: true }),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('paddle-read-timeout')), 15000))
+    ]);
+    const items = [];
+    ((res && res.lines) || []).forEach((ln) => (Array.isArray(ln) ? ln : [ln]).forEach((it) => {
+      const b = (it && (it.box || it.bbox)) || {};
+      items.push({
+        text: (it && (it.text || it.content)) || '',
+        x0: b.x0 != null ? b.x0 : b.x, y0: b.y0 != null ? b.y0 : b.y,
+        x1: b.x1 != null ? b.x1 : (b.x + b.width), y1: b.y1 != null ? b.y1 : (b.y + b.height)
+      });
+    }));
+    return { text: (res && res.text) || items.map((x) => x.text).join(' '), items: items };
+  }
+
+  function kieFields(raw, base) {
+    try {
+      if (!window.KIE || !window.KIE.extract) return base;
+      const kie = window.KIE.extract(boxedWords(raw));
+      if (!kie) return base;
+      const f = Object.assign({}, base, onlyFilled(kie));
+      f.source = f.imei1 || f.serial || f.model ? 'kie+parse' : 'parse';
+      return f;
+    } catch (e) { return base; }
+  }
+
   async function recognize(canvas, onProgress, opts) {
     const pre = preprocess(canvas, opts && opts.target);
+    /* Paddle الأول، بمقاس الصورة الأصلي. أي فشل = كمّل على Tesseract تحت. */
+    if (!paddleDead && !(opts && opts.engine === 'tesseract')) {
+      try {
+        const pr = await paddleRead(canvas, onProgress);
+        let f = parse(pr.text);
+        try {
+          if (window.KIE && window.KIE.extract) {
+            const k = window.KIE.extract(pr.items);
+            if (k) { f = Object.assign({}, f, onlyFilled(k)); f.source = 'paddle+kie'; }
+          }
+        } catch (e) { /* KIE فشل = parse بس */ }
+        return { text: pr.text, fields: f, skew: pre.skew, confidence: 1, rot: 0, engine: 'paddle' };
+      } catch (e) {
+        try { if (window.__ocrLog) window.__ocrLog('ocr_engine_fallback', { err: String((e && e.message) || e) }); } catch (er) {}
+      }
+    }
     const w = await getWorker(onProgress);
     const first = await w.recognize(pre.canvas);
     let best = {
       text: (first && first.data && first.data.text) || '',
       conf: (first && first.data && first.data.confidence) || 0,
       rot: 0,
+      raw: first,
       fields: parse((first && first.data && first.data.text) || '')
     };
     let bestScore = score(best.text) + (hasFields(best.fields) ? 12 : 0);
@@ -1118,11 +1247,12 @@
         const sc2 = score(t2) + (hasFields(f2) ? 12 : 0);
         if (sc2 > bestScore) {
           bestScore = sc2;
-          best = { text: t2, conf: (r2 && r2.data && r2.data.confidence) || 0, rot: deg, fields: f2 };
+          best = { text: t2, conf: (r2 && r2.data && r2.data.confidence) || 0, rot: deg, raw: r2, fields: f2 };
         }
         if (hasFields(f2)) break;
       }
     }
+    best.fields = kieFields(best.raw, best.fields);
     // قراءة تأكيد تانية بمقاس مختلف: رقم اتقرأ مرة واحدة بس يبقى «مش متأكد»
     if (tryRot && !(opts && opts.confirm === false) && (best.fields.imei1 || best.fields.imei2)) {
       try {
@@ -1183,7 +1313,9 @@
     lines.forEach((L, i) => {
       const t = String(L.text || '');
       const isImei = /IME|MEID|WME/i.test(t) || /(\d[\d\s]{12,20}\d)/.test(t);
-      const isSerial = /SERIAL|SERIA1|SER1AL|S\s*[\/1I|]\s*N|\bSN\b/i.test(t);
+      /* v10.731g (بلاغ n4 — serial_band anchored:false): نفس مشكلة المرساة في app.js —
+         الـOCR بيرجّع «TSN» مدموجة، والـ`\b` قبل S مش بيتحقق. بقت تقبل T قبلها. */
+      const isSerial = /SERIAL|SERIA1|SER1AL|t?\s*S\s*[\/1I|]\s*N|\bSN\b/i.test(t);
       if (!isImei && !isSerial) return;
       pick.push({ L: L, kind: isImei ? 'imei' : 'serial', i: i });
     });
@@ -1311,9 +1443,26 @@
       return '';
     } catch (e) { return ''; }
   }
+  /* v10.689 (REG-562 — القراية الباردة ٤٣ ثانية): تسخين صريح. أول قراية بعد فتح
+     الصفحة كانت بتدفع تمن تحميل tesseract + الـworker + بيانات اللغة جوه القراية نفسها. */
+  async function warm() {
+    try {
+      const w = await getWorker(null);
+      try {
+        const c = document.createElement('canvas'); c.width = 24; c.height = 24;
+        const cx = c.getContext('2d');
+        cx.fillStyle = '#fff'; cx.fillRect(0, 0, 24, 24);
+        cx.fillStyle = '#000'; cx.font = '12px sans-serif'; cx.fillText('A', 4, 16);
+        await w.recognize(c);
+      } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
   window.OCR = {
+    warm: warm,
     colourFromLine: colourFromLine,
     colourFromText: colourFromText,
+    colourFamiliesIn: colourFamiliesIn,
     recognize: recognize,
     readIdBands: readIdBands,
     parse: parse,

@@ -591,6 +591,36 @@ check('R54-DATA-CATCH', () => {
   return { ok: /صفر catch فاضي/.test(out) && /السجل بيكتب/.test(out), why: out.trim().split('\n').slice(-2).join(' ').slice(0, 160) };
 });
 
+
+/* ٥٥) مفاتيح الترجمة: ممنوع مفتاح واحد بقيمتين مختلفتين في نفس اللغة
+   (٢/١: كان فيه ٩ مفاتيح كده، والقيمة اللي بتتنشر مش اللي مكتوبة أول — الأخير بيكسب بصمت). */
+check('R55-NO-CONFLICT-I18N', () => {
+  const src = read('js/i18n.js');
+  const cut = src.indexOf('const EN');
+  if (cut < 0) return { ok: false, why: 'EN block not found in i18n.js' };
+  const scan = (text, lang) => {
+    const seen = new Map();
+    const bad = [];
+    for (const m of text.matchAll(/([A-Za-z_$][\w$]*)\s*:\s*'((?:[^'\\]|\\.)*)'/g)) {
+      const k = m[1], v = m[2];
+      if (!seen.has(k)) { seen.set(k, v); continue; }
+      if (seen.get(k) !== v) bad.push(lang + '.' + k);
+    }
+    return bad;
+  };
+  const bad = [...scan(src.slice(0, cut), 'AR'), ...scan(src.slice(cut), 'EN')];
+  return { ok: bad.length === 0, why: 'conflicting duplicate keys: ' + bad.slice(0, 6).join(', ') };
+});
+
+/* ٥٦) توصيل إعدادات: أي عنصر مش مضمون وجوده لازم يتوصّل بحارس
+   (٢/١: #btnCheck و#btnBackup و#btnRestore و#transferYes/#transferNo بيتبنوا في حالات معيّنة بس،
+   فكانوا بيوقعوا TypeError ويقتلوا توصيل كل اللي بعدهم). */
+check('R56-SETTINGS-WIRING-GUARDED', () => {
+  const ids = ['btnCheck', 'btnCloseSettings', 'btnBackup', 'btnRestore', 'restoreIn', 'transferYes', 'transferNo'];
+  const unguarded = ids.filter((id) => app.indexOf("$('#" + id + "').addEventListener") >= 0);
+  return { ok: unguarded.length === 0, why: 'unguarded listeners: ' + unguarded.join(', ') };
+});
+
 const failed = checks.filter((c) => !c.ok);
 checks.forEach((c) => console.log((c.ok ? '✓ ' : '✗ ') + c.name + (c.ok ? '' : ' — ' + c.why)));
 console.log('بوابة الانحدار: ' + (checks.length - failed.length) + ' ناجح · ' + failed.length + ' فاشل');

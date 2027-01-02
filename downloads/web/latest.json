@@ -1,11 +1,11 @@
 {
- "version": "v10.1139",
- "sha256": "ebb93d392d1f96ac9cb7c502488726fc100849aa8d429267664b60130777e67d",
- "size": 7673883,
- "builtAt": "2027-01-02T10:10:14Z",
- "build": "74f0f603df16678710bed96c1cba57beff631e6ad63cdce617d187f271ebd8b2",
- "count": 92,
- "catalogVersion": 31,
+ "version": "v10.1237",
+ "sha256": "dc2a862c59988c5ed7d825d5ee70b4a69e303b472ec9a8211c5b1a1848ef37af",
+ "size": 7088202,
+ "builtAt": "2027-01-02T18:04:45Z",
+ "build": "527ac2d98736149e09d6ea42e0b7bdec5a2e55791e7b3ed8b9fc4d76cbaabe41",
+ "count": 91,
+ "catalogVersion": 32,
  "files": [
   {
    "path": "qa/ui-baseline.json",
@@ -57,7 +57,7 @@
   },
   {
    "path": "sw.js",
-   "size": 10110
+   "size": 10123
   },
   {
    "path": "README.md",
@@ -133,79 +133,67 @@
   },
   {
    "path": "css/app.css",
-   "size": 438084
+   "size": 298793
   },
   {
    "path": "PERMANENT-ITEMS.md",
    "size": 56279
   },
   {
-   "path": "js/app.js.orig",
-   "size": 1624984
-  },
-  {
    "path": "js/photos.js",
-   "size": 19354
+   "size": 9096
   },
   {
    "path": "js/i18n.js",
-   "size": 168785
+   "size": 150748
   },
   {
    "path": "js/brands.js",
-   "size": 5172
-  },
-  {
-   "path": "js/i18n.js.orig",
-   "size": 144091
+   "size": 3689
   },
   {
    "path": "js/bcworker.js",
-   "size": 1547
-  },
-  {
-   "path": "js/app.js.bak-before-crop-restructure",
-   "size": 1331165
+   "size": 1133
   },
   {
    "path": "js/scan.js",
-   "size": 53405
+   "size": 27202
   },
   {
    "path": "js/label.js",
-   "size": 8604
+   "size": 4191
   },
   {
    "path": "js/xlsx.js",
-   "size": 10042
+   "size": 7010
   },
   {
    "path": "js/app.js",
-   "size": 1148542
+   "size": 976174
   },
   {
    "path": "js/ocr.js",
-   "size": 76308
+   "size": 81448
   },
   {
    "path": "js/app.source.js",
-   "size": 2067719
+   "size": 2114127
   },
   {
    "path": "js/db.js",
-   "size": 5411
+   "size": 3033
   },
   {
    "path": "js/logstore.js",
-   "size": 11457
+   "size": 6016
   },
   {
    "path": "app-version.json",
-   "size": 333
+   "size": 414
   },
   {
    "path": "BATCH-NEXT.md",
-   "size": 27248
+   "size": 28533
   },
   {
    "path": "assets/patch.json",
@@ -221,7 +209,7 @@
   },
   {
    "path": "vendor/qr.min.js",
-   "size": 757
+   "size": 1138
   },
   {
    "path": "vendor/bwip-qr.min.js",
@@ -269,11 +257,11 @@
   },
   {
    "path": "index.html",
-   "size": 50078
+   "size": 51159
   },
   {
    "path": ".github/workflows/pages.yml",
-   "size": 645
+   "size": 1578
   },
   {
    "path": "brands/samsung.json",
@@ -369,11 +357,19 @@
   },
   {
    "path": ".gitignore",
-   "size": 38
+   "size": 170
   },
   {
    "path": "selftest.json",
    "size": 11120
+  },
+  {
+   "path": "app.js",
+   "size": 976174
+  },
+  {
+   "path": "app.css",
+   "size": 298793
   }
  ]
 }

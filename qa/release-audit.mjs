@@ -21,7 +21,11 @@ const leaksInTree = (() => {
 try {
   const wf = fs.readFileSync(P('.github/workflows/pages.yml'), 'utf8');
   const allTree = /path:\s*\.\s*$/m.test(wf);
-  const filtersLeaks = /app\.source\.js/.test(wf) && /-name '\*\.orig'|-name "\*\.orig"/.test(wf);
+  /* مسار النشر بقى dist/ (بناء بـesbuild) — فلتر المصادر بقى في سكربت البناء مش في الوركفلو */
+  const distPath = /path:\s*dist\s*$/m.test(wf);
+  const build = (() => { try { return fs.readFileSync(P('ci/build-dist.mjs'), 'utf8'); } catch (e) { return ''; } })();
+  const filtersLeaks = (/app\.source\.js/.test(wf) && /-name '\*\.orig'|-name "\*\.orig"/.test(wf)) ||
+    (distPath && /app\.source\.js/.test(build) && /\\\.orig/.test(build) && /\\\.bak/.test(build));
   const ok = allTree ? leaksInTree.length === 0 : filtersLeaks;
   push('42-publish-path', ok, allTree
     ? (leaksInTree.length ? 'path: . + backup files in tree: ' + leaksInTree.slice(0, 5).join(', ') : 'path: . (whole tree) — tree is clean of backups')

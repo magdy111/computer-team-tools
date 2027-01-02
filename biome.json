@@ -1,0 +1,31 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "files": {
+    "includes": [
+      "js/**",
+      "css/**",
+      "sw.js",
+      "ci/**",
+      "!js/*.orig",
+      "!js/*.bak*",
+      "!js/app.js",
+      "!js/app.source.js",
+      "!vendor/**",
+      "!dist/**",
+      "!sourcemaps/**",
+      "!preview/**",
+      "!downloads/**",
+      "!node_modules/**",
+      "!**/*.min.js"
+    ]
+  },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "linter": {
+    "enabled": true,
+    "rules": { "recommended": true }
+  },
+  "javascript": {
+    "globals": ["window", "document", "navigator", "localStorage", "indexedDB", "self", "caches", "fetch", "Worker", "BarcodeDetector", "ZXing", "IDBKeyRange"]
+  }
+}

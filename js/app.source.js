@@ -41,7 +41,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1236';
+  const APP_VERSION = 'v10.1237';
   /* الهوية اللي الملفات دي اتبنت بيها فعلًا — مخبوزة وقت البناء، وممنوع أي حاجة تكتب فوقها. */
   const __BAKED_BUILD = (() => { try { return String(document.documentElement.getAttribute('data-build') || ''); } catch (e) { return ''; } })();
   try { window.__myBuild = __BAKED_BUILD; } catch (e) {}
@@ -28054,7 +28054,8 @@
         toast(T('resetDone'));
       });
     });
-    $('#btnCloseSettings').addEventListener('click', closeSettings);
+    const csBtn = $('#btnCloseSettings');
+    if (csBtn) csBtn.addEventListener('click', closeSettings);
     try { const __lt = $('#btnLogTop'); if (__lt) __lt.addEventListener('click', () => { sendLogNow(__lt).catch((e) => { try { dlog('log_send_uncaught', { m: String((e && e.message) || e).slice(0, 60), src: 'top' }); } catch (er) {} }); }); } catch (e) {}
     /* v10.667 (طلب مجدي ٢:٠٩ص): تنزيل اللوج الكامل — ملف gzip لكل جلسة في مجلد التنزيلات */
     try {
@@ -28102,12 +28103,17 @@
         toast(T('setupOpened'));
       } catch (e) {}
     });
-    $('#btnCheck').addEventListener('click', async () => {
-      const b = $('#btnCheck span');
-      b.textContent = T('checking');
+    /* v10.1237 (بلاغ ٢/١): #btnCheck بيتبني جوّه مجموعة «تشخيص» اللي بتظهر لحالات معيّنة بس،
+       فكان بيطلع null على حساب عادي ويرمي TypeError — وبعدها كل السويتشات اللي تحته
+       ما كانتش بتتوصل أصلًا (وضع التعلّم، رفع العيّنات، إحصاءات القراءة). الحارس هنا بيمنع
+       الاثنين: الخطأ، وإن بقية الإعدادات تفضل ميتة. */
+    const chkBtn = $('#btnCheck');
+    if (chkBtn) chkBtn.addEventListener('click', async () => {
+      const b = chkBtn.querySelector('span');
+      if (b) b.textContent = T('checking');
       let out = null;
       try { out = await checkForUpdate(); } catch (e) { out = null; }
-      b.textContent = T('checkUpdate');
+      if (b) b.textContent = T('checkUpdate');
       /* v10.401: الرسالة على حسب النتيجة الحقيقية — مفيش «آخر نسخة» من غير مقارنة */
       const msg = (!out || out.error || !out.remote) ? T('updCheckFailed')
         : (out.newer ? T('updReady') : T('upToDate'));
@@ -28173,10 +28179,13 @@
       if (e.target.checked) { try { applyLastChoices(); } catch (err) {} }
       try { toast(e.target.checked ? T('swOn') : T('swOff')); } catch (err) {}
     });
-    $('#btnBackup').addEventListener('click', doBackup);
+    const bkBtn = $('#btnBackup');
+    if (bkBtn) bkBtn.addEventListener('click', doBackup);
     try { settingsTidy(); } catch (e) {}
-    $('#btnRestore').addEventListener('click', () => $('#restoreIn').click());
-    $('#restoreIn').addEventListener('change', (e) => {
+    const rsBtn = $('#btnRestore');
+    if (rsBtn) rsBtn.addEventListener('click', () => { const ri = $('#restoreIn'); if (ri) ri.click(); });
+    const rsIn = $('#restoreIn');
+    if (rsIn) rsIn.addEventListener('change', (e) => {
       const f = e.target.files && e.target.files[0];
         try { window.__pickSrc = 'fileCam'; } catch (er) {}
         try { window.__pickSrc = 'fileIn'; } catch (er) {}
@@ -28220,7 +28229,8 @@
       '<div class="soon">' + esc(T('transferAsk', { n: num(n) })) + '</div>' +
       '<button class="btn primary" id="transferYes" type="button"><span>' + esc(T('transferYes')) + '</span></button>' +
       '<button class="btn ghost" id="transferNo" type="button"><span>' + esc(T('transferNo')) + '</span></button>';
-    $('#transferYes').addEventListener('click', async () => {
+    const tYes = $('#transferYes');
+    if (tYes) tYes.addEventListener('click', async () => {
       let rows = [];
       try { rows = await DB.all(); } catch (e) { rows = state.devices || []; }
       for (const d of rows) {
@@ -28237,7 +28247,8 @@
       renderTeamScreen();
       syncNow(null, null, false);
     });
-    $('#transferNo').addEventListener('click', () => {
+    const tNo = $('#transferNo');
+    if (tNo) tNo.addEventListener('click', () => {
       closeCodeSheet();
       toast(T('codeSaved'));
       renderTeamScreen();

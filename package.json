@@ -1,0 +1,21 @@
+{
+  "name": "computer-team-tools",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node ci/build-dist.mjs",
+    "gate": "node qa/regression-gate.mjs .",
+    "gate:dist": "node ci/gate-dist.mjs",
+    "lint": "biome lint js css",
+    "serve": "node ci/serve.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.3.0",
+    "esbuild": "^0.25.0",
+    "puppeteer-core": "^24.0.0"
+  },
+  "dependencies": {
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^8.0.0"
+  }
+}
