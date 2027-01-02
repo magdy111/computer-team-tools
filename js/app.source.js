@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1051';
+  const APP_VERSION = 'v10.1052';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -7590,8 +7590,13 @@
             const __i = __t.indexOf(String(c.v).toUpperCase());
             if (__i >= 0) {
               const __before = __t.slice(0, __i);
-              const __m2 = Math.max(__before.lastIndexOf('IMEI 2'), __before.lastIndexOf('IMEI2'), __before.lastIndexOf('IMEI-2'), __before.lastIndexOf('IMEI_2'));
-              const __m1 = Math.max(__before.lastIndexOf('IMEI 1'), __before.lastIndexOf('IMEI1'), __before.lastIndexOf('IMEI-1'), __before.lastIndexOf('IMEI_1'));
+              /* v10.1052 (صورة box-151 على 1050: `imei_commit {src:"labelled", i1:"4882"}`):
+                 العلامة كانت بتتقري بنص حرفي ('IMEI 2' بس)، والمحرّك بيقرا الرقم ٢
+                 أحيانًا 'IMEI Z' أو 'IMEIZ' أو 'IMEI !2'. النتيجة: مفيش علامة ٢ قبل
+                 الرقم فبيتحسب خانة ١ — وده التبديل نفسه. العلامات بقت regex متسامح. */
+              const __last = (re) => { let idx = -1, mm; re.lastIndex = 0; while ((mm = re.exec(__before))) idx = mm.index; return idx; };
+              const __m2 = __last(/IME[I1!L]\s*[-_.:]?\s*[2Z](?![0-9])/g);
+              const __m1 = __last(/IME[I1!L]\s*[-_.:]?\s*1(?![0-9])|IME[I1!L]\s*[\/\\]\s*ME[I1!L]?D|ME[I1!L]?D|IME[I1!L](?![\s\-_.:]*[2Z])/g);
               const __slot = (__m2 > __m1) ? 2 : 1;
               if (__slot === 1 && !state.imeiSlotFinal.i1) state.imeiSlotFinal.i1 = String(c.v);
               else if (__slot === 2 && !state.imeiSlotFinal.i2) state.imeiSlotFinal.i2 = String(c.v);
