@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1014';
+  const APP_VERSION = 'v10.1015';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -2609,8 +2609,11 @@
     ['#fImei1', '#fImei2', '#fSerial', '#fBarcode', '#fCode'].forEach((sel) => {
       const el = $(sel);
       if (!el) return;
-      el.readOnly = !state.editId;
-      el.classList.toggle('typedit', !!state.editId);
+      /* v10.1015 (تقرير القراءة): الشاشة كانت بتقول «مش مقروءة — اكتبها» والحقول
+         مقفولة. الكتابة مسموحة لما مفيش قراية ناجحة (أو إحنا في وضع التعديل). */
+      const __type = !!(state.editId) || state.imgRead !== true;
+      el.readOnly = !__type;
+      el.classList.toggle('typedit', __type);
     });
     ['#fStorage', '#fRam', '#fColour'].forEach((sel) => {
       const el = $(sel);
@@ -8670,6 +8673,17 @@
        وبيسجّل حالة المحرك في نفس اللحظة عشان السبب يبقى مقيس. */
     try {
       const __d = state.draft || {};
+      /* v10.1015 (تقرير القراءة): السيريال هو الحقل الوحيد اللي مالوش checksum —
+         قراية واحدة بلا تصويت متطابق بتتسجّل كإنها حقيقة. بنعلّمها «مش مؤكد». */
+      try {
+        const __ser = String((state.draft || {}).serial || '').trim();
+        const __fromRead = !!(state.src && state.src.serial === 'read');
+        const __votes = Number(state.serialVotesTop || 0);
+        const __typedS = !!(state.typed && state.typed.serial);
+        const __unc = !!__ser && __fromRead && !__typedS && __votes < 2;
+        state.draft.serialUnconfirmed = __unc ? true : false;
+        if (__unc) { try { dlog('serial_unconfirmed', { votes: __votes, len: __ser.length }); } catch (e) {} }
+      } catch (e) {}
       const __n = ['name', 'code', 'imei1', 'imei2', 'serial', 'storage', 'ram', 'colour', 'barcode']
         .filter((k) => String(__d[k] == null ? '' : __d[k]).trim().length > 0).length;
       if (!__n) {
@@ -9288,6 +9302,9 @@
   }
   function inScope(d) {
     if (recScopeNow() === 'all') return true;
+    /* v10.1015: من غير تسجيل دخول مفيش هوية تتقارن — الصفوف المحلية بتتعرض
+       بعلامة «مش مرفوع» بدل ما تختفي. */
+    try { if (!myMember()) return true; } catch (e) {}
     return isMyRecord(d);
   }
   /* v10.909 (بند مجدي ٢٤/١): سجلات تجربة محلية (model/name يبدأ بـTEST) مش بتتعرض
@@ -9579,6 +9596,8 @@
       (d.serial ? '<span class="pill mono" dir="ltr"><i class="lbl">SN</i>' + esc(d.serial) + '</span>' : '') +
       /* v10.1003: علامة ظاهرة مش لون — «IMEI ناقص» على الكارت */
       (imeiMissingRec(d) ? '<span class="pill imeimiss">' + esc(T('imeiMissing')) + '</span>' : '') +
+      (d.serialUnconfirmed ? '<span class="pill serialunc">' + esc(T('serialUnconfirmed')) + '</span>' : '') +
+      ((!myMember() || !String(d.memberId || '').trim()) ? '<span class="pill localonly">' + esc(T('notUploaded')) + '</span>' : '') +
       (d.code ? '<span class="pill mono" dir="ltr">' + esc(d.code) + '</span>' : '') +
       '</div>' +
       (function () {
@@ -10084,6 +10103,7 @@
     const rows = [
       /* v10.1003: العلامة في التفاصيل كمان — مش على الكارت بس */
       ...(imeiMissingRec(d) ? [[T('imeiMissing'), T('imeiMissingWhy'), false]] : []),
+      ...(d.serialUnconfirmed ? [[T('serialUnconfirmed'), T('serialUnconfirmedWhy'), false]] : []),
       ['IMEI 1', d.imei1 || (imeiMissingRec(d) ? T('imeiMissing') : ''), true],
       ['IMEI 2', d.imei2 || T('dNone'), true],
       [T('colSR'), srText(d) || T('dNone'), true],

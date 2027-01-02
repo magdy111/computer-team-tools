@@ -4763,3 +4763,7 @@ body.editing .camctl,body.editing #btnCam{display:none !important}
      بيرجع 53px وبيبان رفيع وفاضي. */
   .tabbar{zoom:1.176470588 !important}
 }
+
+/* v10.1015: علامتين ظاهرتين — سيريال مش مؤكد، وسجل مش مرفوع */
+.pill.serialunc{background:rgba(120,170,255,.18);border:1px solid rgba(120,170,255,.55);color:#BFD8FF;font-weight:700}
+.pill.localonly{background:rgba(255,120,120,.16);border:1px solid rgba(255,120,120,.5);color:#FFC2C2;font-weight:700}
