@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1053';
+  const APP_VERSION = 'v10.1054';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -5902,6 +5902,20 @@
          المطبوع ١١–١٢ خانة. أقل من ١١ = قيمة ناقصة، تتعلّم «مش متأكد» وماتتكتبش كسليمة. */
       if (k === 'serial' && v) {
         const __sv = String(v).toUpperCase().replace(/[^A-Z0-9]/g, '');
+        /* v10.1054 (بلاغ ٦:٥٩ — السيريال على 151 = 35765825721488E، جزء من الإيمي):
+           الكاتب الواحد بيرفض أي سيريال أرقامه الطويلة جزء من IMEI 1 أو IMEI 2،
+           وبيعلّم الخانة «مش متأكد» بدل ما يكتب رقم غلط. */
+        try {
+          const __runs = __sv.match(/\d{10,}/g) || [];
+          const __i1 = String((state.draft || {}).imei1 || '').replace(/\D/g, '');
+          const __i2 = String((state.draft || {}).imei2 || '').replace(/\D/g, '');
+          const __isImei = __runs.some((r2) => { const pr = r2.slice(0, 12); return pr.length >= 10 && ((__i1 && __i1.indexOf(pr) >= 0) || (__i2 && __i2.indexOf(pr) >= 0)); });
+          if (__isImei) {
+            try { dlog('serial_reject_imei_part', { v: __sv.slice(0, 20), src: String(src || '') }); } catch (e) {}
+            try { markUnsure('serial', 'part_of_imei'); } catch (e) {}
+            return;
+          }
+        } catch (e) {}
         if (__sv.length < 8) {
           try { dlog('serial_reject_short', { len: __sv.length, v: __sv.slice(0, 20), src: String(src || '') }); } catch (e) {}
           try { state.unsure = state.unsure || {}; state.unsure.serial = true; } catch (e) {}
