@@ -532,7 +532,7 @@
          بيفضل زي ما هو على الخانة، مش على الشيت. */
       try {
         const __nF = Object.keys(d).filter((k) => String(d[k] || '').trim()).length;
-        if (__nF > 0) { try { dlog('crop_autoclose', { got: __nF, path: String(path || 'finalize') }); } catch (e2) {} closeCrop(); }
+        if (__nF > 0) { try { dlog('crop_autoclose', { got: __nF, path: String(path || 'finalize') }); } catch (e2) {} closeCrop(); try { state.rvSrc = 'finalize'; openReviewSheet(); } catch (e2) {} }
       } catch (e) { try { dlog('crop_autoclose_err', { path: 'finalize', m: String((e && e.message) || e) }); } catch (e2) {} }
     } catch (e) { try { dlog('read_final_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
   }
@@ -6302,14 +6302,6 @@
 
   /* ===== v10.99: شيت المراجعة جوه شاشة الكاميرا ===== */
   let sheetIsOpen = false;
-  function moveFormTo(sel) {
-    const f = $('#scanForm'), a = $('#reviewActions'), t = $(sel);
-    if (!f || !a || !t) return false;
-    t.appendChild(f);
-    if (sel === '#sheetBody' && $('#rvFoot')) $('#rvFoot').appendChild(a);
-    else t.appendChild(a);
-    return true;
-  }
   function paintPickedChips() {
     try {
       ['storage', 'ram'].forEach((k) => {
@@ -6638,33 +6630,101 @@
       try { _regionCss(b.querySelector('i'), src, sel || { x: W * 0.05, y: H * 0.3, w: W * 0.9, h: H * 0.4 }, W, H, 1); } catch (e) {}
     });
   }
+  /* ===== v10.1130 (قرار مجدي ١٠:٠٤): شاشة مراجعة مستقلة — خطوة بين القراية والحفظ.
+     الفورم ملكه شاشة المسح وبيفضل مكانه؛ المراجعة DOM منفصل بيقرأ من نفس الحالة
+     (state.draft + خانات الفورم). مفيش moveFormTo ومفيش نسخة تانية من الـinputs،
+     ومفيش أي طريق بيحفظ من غير الشاشة دي. */
+  const RV_ROWS = [
+    ['imei1', '#fImei1', 'إيمي 1'],
+    ['imei2', '#fImei2', 'إيمي 2'],
+    ['serial', '#fSerial', 'السيريال'],
+    ['name', '#fName', 'الاسم السوقي'],
+    ['code', '#fCode', 'كود الموديل'],
+    ['storage', '#fSR', 'المساحة'],
+    ['ram', '#fRam', 'الرام'],
+    ['colour', '#fColour', 'اللون'],
+    ['barcode', '#fBarcode', 'الباركود']
+  ];
+  function rvRowsData() {
+    const d = state.draft || {};
+    return RV_ROWS.map(([k, sel, label]) => {
+      const el = $(sel);
+      const f = el && el.closest ? el.closest('.field') : null;
+      let v = String(d[k] == null ? '' : d[k]).trim();
+      if (!v && el && el.value) v = String(el.value).trim();
+      return { k: k, sel: sel, label: label, v: v,
+        missing: !v,
+        bad: !!(f && f.classList.contains('bad')),
+        unsure: !!(f && f.classList.contains('unsure')) };
+    });
+  }
+  function rvRank(r) { return r.missing ? 0 : ((r.unsure || r.bad) ? 1 : 2); }
+  function renderReviewRows() {
+    const body = $('#sheetBody');
+    if (!body) return;
+    const rows = rvRowsData().sort((a, b) => rvRank(a) - rvRank(b));
+    body.innerHTML = rows.map((r) => {
+      const tag = r.missing ? '<span class="rvt miss">ناقص</span>'
+        : ((r.unsure || r.bad) ? '<span class="rvt unsure">مش متأكد</span>' : '');
+      const cls = 'rvrow2' + (r.missing ? ' is-miss' : '') + ((r.unsure || r.bad) ? ' is-unsure' : '');
+      return '<button type="button" class="' + cls + '" data-rv="' + r.k + '">'
+        + '<span class="rvk">' + esc(r.label) + '</span>'
+        + '<span class="rvv' + (r.v ? '' : ' empty') + '">' + (r.v ? esc(r.v) : '—') + '</span>'
+        + tag + '</button>';
+    }).join('');
+    body.querySelectorAll('[data-rv]').forEach((b) => {
+      b.addEventListener('click', () => { try { rvJumpTo(b.getAttribute('data-rv')); } catch (e) {} });
+    });
+    const sv = $('#rvSave');
+    if (sv) { const sb = $('#btnSave'); sv.disabled = !!(sb && sb.disabled); }
+  }
+  function rvJumpTo(k) {
+    const row = RV_ROWS.find((r) => r[0] === k);
+    closeReviewSheet();
+    const el = row && $(row[1]);
+    if (!el) return;
+    try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+    try { const f = el.closest ? el.closest('.field') : null; if (f) { f.classList.add('rvfocus'); setTimeout(() => f.classList.remove('rvfocus'), 1600); } } catch (e) {}
+    try { if (el.focus) el.focus({ preventScroll: true }); } catch (e) {}
+  }
+  function rvWire() {
+    const sheet = $('#reviewSheet');
+    if (!sheet || sheet.dataset.rvwired === '1') return;
+    sheet.dataset.rvwired = '1';
+    const back = $('#rvBack');
+    if (back) back.addEventListener('click', () => { try { closeReviewSheet(); } catch (e) {} });
+    const sv = $('#rvSave');
+    if (sv) sv.addEventListener('click', () => {
+      if (sv.disabled) return;
+      try { dlog('review_save_press', {}); } catch (e) {}
+      state.rvAuth = true;
+      try {
+        const p = saveDevice();
+        if (p && p.catch) p.catch(() => { state.rvAuth = false; });
+      } catch (e) { state.rvAuth = false; }
+    });
+    const bd = $('#rvBd');
+    if (bd) bd.addEventListener('click', () => { try { closeReviewSheet(); } catch (e) {} });
+  }
   function openReviewSheet() {
     const sheet = $('#reviewSheet');
     if (!sheet) return;
-    /* الشيت جوه شاشة الكاميرا — لازم الشاشة تبان مهما كانت الحالة */
-    const scEl = $('#camScreen');
-    if (state.camCollapsed || (scEl && scEl.hidden)) {
-      state.camCollapsed = false;
-      if (scEl) scEl.hidden = false;
-      document.body.classList.add('camfull-open');
-    }
-    if (!moveFormTo('#sheetBody')) return;
+    try { rvWire(); } catch (e) {}
     sheet.hidden = false;
     sheetIsOpen = true;
-    try { batchPaint(); } catch (e) {}
     document.body.classList.add('rv-open');
-    try { wireZoomThumbs(); } catch (e) {}
-    rvSyncFootPad();
-    updateCounts();
-    setTimeout(focusFirstMissing, 280);
+    try { renderReviewRows(); } catch (e) {}
+    try { updateCounts(); } catch (e) {}
+    try { rvSyncFootPad(); } catch (e) {}
+    try { dlog('review_open', { src: String(state.rvSrc || '') }); } catch (e) {}
+    setTimeout(() => { try { const b = document.querySelector('#sheetBody [data-rv]'); if (b) b.scrollIntoView({ block: 'nearest' }); } catch (e) {} }, 120);
   }
   function closeReviewSheet() {
     const sheet = $('#reviewSheet');
-    if (!sheet || sheet.hidden) { sheetIsOpen = false; return; }
-    sheet.hidden = true;
     sheetIsOpen = false;
+    state.rvAuth = false;
+    if (sheet) sheet.hidden = true;
     document.body.classList.remove('rv-open');
-    moveFormTo('#scanFormHolder');
   }
   function afterSaveFlow() {
     /* v10.1091: «حفظ» ينهي الجلسة — الجلسة اللي بعدها تبدأ نضيفة ١٠٠٪. */
@@ -9210,6 +9270,14 @@
   }
 
   async function saveDevice() {
+    /* v10.1130 (قرار مجدي ١٠:٠٤): مفيش طريق بيحفظ من غير شاشة المراجعة.
+       أي نداء مش جاي من زرار «حفظ» في المراجعة بيفتح المراجعة بدل ما يحفظ. */
+    if (state.rvAuth !== true) {
+      try { dlog('save_blocked_no_review', {}); } catch (e) {}
+      try { openReviewSheet(); } catch (e) {}
+      return;
+    }
+    state.rvAuth = false;
     /* v10.1018 (بلاغ مجدي ٤:٢٦): الزرار كان بيتداس مرتين ومفيش أي أثر في اللوج.
        أول سطر في الحفظ بيسجّل الضغطة نفسها، فأي خروج بعد كده بيبان مكانه. */
     try {
@@ -9416,7 +9484,7 @@
         if (__saveResult === 'deferred') {
           const __why = String((state.__lastDefer || ''));
           if (__why === 'dup' || __why === 'server_dup') {
-            askYesNo('الجهاز ده متسجل قبل كده — تحفظ نسخة تانية؟', 'احفظ برضه', () => { try { state.forceDup = true; } catch (e) {} try { saveDevice(); } catch (e) {} });
+            askYesNo('الجهاز ده متسجل قبل كده — تحفظ نسخة تانية؟', 'احفظ برضه', () => { try { state.forceDup = true; state.rvAuth = true; } catch (e) {} try { saveDevice(); } catch (e) {} });
             dlog('save_end_prompt', { why: __why });
           } else if (__why === 'name_confirm') {
             askYesNo('الاسم مش متأكد منه — تحفظ زي ما هو؟', 'احفظ برضه', () => {
@@ -18461,7 +18529,7 @@
            فالشيت يفضل مفتوح ويغطي الحفظ. القاعدة: القراية خلصت وفيه أي حقل ⇒ الشيت يقفل،
            والقيم تفضل مكانها. الحفظ هو اللي بيتحقق من الـIMEI بعد كده. */
         try {
-          if (__gotE.length > 0) { dlog('crop_autoclose', { got: __gotE.length, imeiHeld: __needImei ? 1 : 0 }); closeCrop(); }
+          if (__gotE.length > 0) { dlog('crop_autoclose', { got: __gotE.length, imeiHeld: __needImei ? 1 : 0 }); closeCrop(); try { state.rvSrc = 'early'; openReviewSheet(); } catch (e2) {} }
         } catch (e) { try { dlog('crop_autoclose_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
         /* v10.689 (REG-562/بند «fields: null»): مسار المنطقة — وهو المسار الوحيد اللي
            الموبايل بيستخدمه — ماكانش بينادي capReport خالص، فالسيرفر عمره ما استلم صف
@@ -19111,7 +19179,7 @@
         try { refreshFields(); } catch (e) {}
         try {
           const __n = ['imei1', 'imei2', 'serial', 'code', 'name', 'storage'].filter((k) => String((state.draft || {})[k] || '').trim()).length;
-          if (__n > 0) { try { dlog('crop_autoclose', { got: __n, path: 'whole' }); } catch (e) {} closeCrop(); }
+          if (__n > 0) { try { dlog('crop_autoclose', { got: __n, path: 'whole' }); } catch (e) {} closeCrop(); try { state.rvSrc = 'whole'; openReviewSheet(); } catch (e2) {} }
         } catch (e) { try { dlog('crop_autoclose_err', { path: 'whole', m: String((e && e.message) || e) }); } catch (e2) {} }
       } catch (e) {}
     }, readLeft());
@@ -20167,14 +20235,14 @@
     if (dn) dn.addEventListener('click', () => {
       /* تأكيد حقيقي على شاشة القص — قبل كده مفيش غير «إلغاء» */
       try { state.cropAbort = false; setCropBusy(false); } catch (e) {}
-      try { const __p2 = saveDevice(); if (__p2 && __p2.catch) __p2.catch((e) => { try { dlog('save_throw', { at: 'cropDone', m: String((e && e.message) || e) }); } catch (x) {} try { toast(T('saveFailed'), true); } catch (x) {} }); } catch (e) {}
-      setTimeout(() => { try { if (!$('#crop').hidden) closeCrop(); } catch (e) {} }, 300);
+      try { if (!$('#crop').hidden) closeCrop(); } catch (e) {}
+      setTimeout(() => { try { state.rvSrc = 'cropDone'; openReviewSheet(); } catch (e) {} }, 120);
     });
     const bs = $('#cropBatchStop');
     if (bs) bs.addEventListener('click', () => { batchStop(); try { toast(T('batchStopped')); } catch (e) {} });
     const nx2 = $('#cropNext');
     if (nx2) nx2.addEventListener('click', () => {
-      /* الحفظ نفسه بيكمّل للصورة اللي بعدها في وضع الدفعة */
+      /* v10.1130: «حفظ والتالي» بيفتح المراجعة — الحفظ بيحصل من جوّاها بس */
       try { saveDevice(); } catch (e) {}
       /* v10.352: لو الفورم محتاج بيانات، الشاشة اللي ورا لازم تبان — بنقفل القص ونفتح المراجعة */
       setTimeout(() => {
@@ -29151,7 +29219,7 @@
         });
         refreshFields();
       }
-      state.forceDup = true; saveDevice();
+      state.forceDup = true; state.rvAuth = true; saveDevice();
     });
     $('#dupOpen').addEventListener('click', () => {
       const id = state.dupId;
@@ -29180,9 +29248,9 @@
         try { toast(T('saveFailed'), true); } catch (x) {}
       };
       try {
-        const __p = saveDevice();
-        if (__p && typeof __p.catch === 'function') __p.catch((e) => __fail(e, 'async'));
-        if (__p && typeof __p.then === 'function') __p.then(() => { try { dlog('save_handler_done', { rows: (state.devices || []).length }); } catch (e) {} });
+        /* v10.1130: زرار الحفظ على شاشة المسح بيفتح المراجعة — الحفظ نفسه من جوّاها */
+        openReviewSheet();
+        try { dlog('save_btn_to_review', {}); } catch (e) {}
       } catch (e) { __fail(e, 'sync'); }
     });
     try { wireCopyButtons(); } catch (e) {}

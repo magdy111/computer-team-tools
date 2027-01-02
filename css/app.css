@@ -5480,3 +5480,38 @@ html body #fieldsCard .field.unsure:has(input:not(:placeholder-shown)) > label::
    الحقل ليه قيمة ومش واثق فيها. */
 html body #fieldsCard .field.unsure > label{color:var(--text-2,#9fb0c0) !important}
 html body #fieldsCard .field.unsure:has(input:not(:placeholder-shown)) > label{color:#F5C542 !important}
+/* ===== v10.1130 (قرار مجدي ١٠:٠٤): شاشة المراجعة خطوة مستقلة كاملة الشاشة.
+   الفورم ملكه شاشة المسح؛ الشاشة دي DOM منفصل بيقرأ من نفس الحالة. */
+html body .rvsheet{position:fixed !important;inset:0 !important;z-index:130 !important;display:flex !important;
+  height:100dvh !important;max-height:100dvh !important;width:100% !important;background:#0b0f13 !important;padding:0 !important;margin:0 !important}
+html body .rvsheet[hidden]{display:none !important}
+html body .rvsheet .rvbd{display:none !important}
+html body .rvsheet .rvcard{position:relative !important;inset:auto !important;transform:none !important;
+  width:100% !important;max-width:none !important;height:100% !important;max-height:none !important;border-radius:0 !important;
+  display:flex !important;flex-direction:column !important;margin:0 !important;background:#0b0f13 !important;box-shadow:none !important}
+html body .rvsheet .rvgrip{display:none !important}
+html body .rvsheet .rvhead{flex:0 0 auto !important;height:56px !important;min-height:56px !important;display:flex !important;
+  align-items:center !important;gap:8px !important;padding:0 12px !important;border-bottom:1px solid var(--line,#22303d) !important}
+html body .rvsheet .rvhead b{flex:1 1 auto !important;font-size:16px !important}
+html body .rvsheet .rvbody{flex:1 1 auto !important;min-height:0 !important;overflow-y:auto !important;
+  overscroll-behavior:contain !important;padding:10px 12px 14px !important}
+html body .rvsheet .rvfoot{flex:0 0 auto !important;display:flex !important;gap:8px !important;align-items:center !important;
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom,0)) !important;border-top:1px solid var(--line,#22303d) !important;background:#0b0f13 !important}
+html body .rvsheet .rvfoot button{height:46px !important;min-height:46px !important;border-radius:999px !important;font-weight:700 !important;font-size:15px !important}
+html body #rvBack{flex:0 0 auto !important;min-width:104px !important;background:var(--surface,#12181f) !important;
+  color:var(--text,#eaf1f7) !important;border:1px solid var(--line,#22303d) !important}
+html body #rvSave{flex:1 1 auto !important;background:linear-gradient(160deg,#3DDC84,#25b96b) !important;color:#06210f !important;border:0 !important}
+html body #rvSave[disabled]{opacity:.45 !important}
+html body.rv-open .tabbar{display:none !important}
+html body.rv-open #crop{display:none !important}
+/* صفوف المراجعة: قيمة كنص، والناقص الأول وعليه علامة */
+html body .rvrow2{display:flex !important;align-items:center !important;gap:8px !important;width:100% !important;box-sizing:border-box !important;
+  min-height:48px !important;padding:6px 10px !important;margin:0 0 6px !important;background:var(--surface,#12181f) !important;
+  border:1px solid var(--line,#22303d) !important;border-radius:12px !important;color:var(--text,#eaf1f7) !important;text-align:start !important}
+html body .rvrow2 .rvk{flex:0 0 auto !important;min-width:88px !important;font-size:13px !important;font-weight:700 !important;color:var(--text-2,#9fb0c0) !important}
+html body .rvrow2 .rvv{flex:1 1 auto !important;min-width:0 !important;font-size:14px !important;font-weight:600 !important;
+  word-break:break-all !important;direction:ltr !important;text-align:start !important}
+html body .rvrow2 .rvv.empty{color:var(--muted,#8b98a5) !important;direction:rtl !important;text-align:end !important}
+html body .rvrow2 .rvt{flex:0 0 auto !important;font-size:11px !important;font-weight:700 !important;padding:2px 8px !important;border-radius:999px !important;color:#F0C46A !important;border:1px solid rgba(240,196,106,.45) !important}
+html body .rvrow2.is-miss{border-color:rgba(240,196,106,.45) !important}
+html body .field.rvfocus{outline:2px solid #3DDC84 !important;outline-offset:2px !important;border-radius:10px !important}
