@@ -5622,3 +5622,18 @@ html body #reviewActions .btn, html body #reviewActions #btnSave, html body #rev
     scroll-behavior:auto !important;
   }
 }
+/* ===== T1/T2 (خريطة الحركة ١٢:١٣): شيت المراجعة
+   دخول ٤٠٠ms --e-in (فوق) · خروج ٣٠٠ms --e-out (تحت) · الـscrim ٠→٥٥% مع الدخول.
+   حاجة واحدة بتتحرك: الشيت (+ الـscrim). المسح والتوب بار ساكنين. */
+html body .rvsheet .rvcard{transform:translateY(100%) !important;will-change:transform;
+  transition:transform var(--m-4) var(--e-in) !important}
+html body .rvsheet .rvbd{opacity:0;transition:opacity var(--m-4) var(--e-in) !important}
+html body .rvsheet.rv-in .rvcard{transform:translateY(0) !important}
+html body .rvsheet.rv-in .rvbd{opacity:1}
+html body .rvsheet.rv-out .rvcard{transform:translateY(100%) !important;
+  transition:transform var(--m-3) var(--e-out) !important}
+html body .rvsheet.rv-out .rvbd{opacity:0;transition:opacity var(--m-3) var(--e-out) !important}
+@media (prefers-reduced-motion: reduce){
+  html body .rvsheet .rvcard{transform:none !important;transition:none !important}
+  html body .rvsheet .rvbd{transition:opacity var(--m-1) !important}
+}

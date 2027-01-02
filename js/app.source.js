@@ -6745,6 +6745,11 @@
     if (!sheet) return;
     try { rvWire(); } catch (e) {}
     sheet.hidden = false;
+    /* T1: دخول ٤٠٠ms — الكلاس بعد فريم عشان الانتقالة تبدأ من translateY(100%) */
+    try {
+      sheet.classList.remove('rv-out');
+      requestAnimationFrame(() => { try { sheet.classList.add('rv-in'); } catch (e) {} });
+    } catch (e) {}
     sheetIsOpen = true;
     document.body.classList.add('rv-open');
     try { updateCounts(); } catch (e) {}
@@ -6757,7 +6762,18 @@
     const sheet = $('#reviewSheet');
     sheetIsOpen = false;
     state.rvAuth = false;
-    if (sheet) sheet.hidden = true;
+    /* T2: خروج ٣٠٠ms — الشيت بينزل، وبعدها يتخفي */
+    if (sheet) {
+      try {
+        sheet.classList.remove('rv-in');
+        sheet.classList.add('rv-out');
+        const done = () => { try { sheet.hidden = true; sheet.classList.remove('rv-out'); } catch (e) {} };
+        let fired = false;
+        const once = () => { if (!fired) { fired = true; done(); } };
+        sheet.addEventListener('transitionend', once, { once: true });
+        setTimeout(once, 340);
+      } catch (e) { sheet.hidden = true; }
+    }
     document.body.classList.remove('rv-open');
   }
   function afterSaveFlow() {
