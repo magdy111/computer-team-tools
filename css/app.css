@@ -5529,9 +5529,13 @@ html body input::-webkit-strong-password-auto-fill-button{display:none !importan
 /* (٢) مفيش فراغ ميت بين آخر صف وصف الأكشن: الصف بقى جوّه الفورم وملزوق بالمحتوى،
    ويثبت تحت لما المحتوى يطول */
 html body #scanForm{position:relative !important;padding-bottom:12px !important}
+/* v10.1151 (قرار مجدي ١١:٤١ — حل ب): صف الزراير خرج من حاوية السكرول. مش sticky
+   جوّه الفورم، بقى مثبّت فوق التاب بار على طول، والفورم بياخد حشو سفلي بقده (JS
+   في actSyncPad) فمفيش محتوى بيتخبى وراه ومفيش تراكب. */
 html body #scanForm #reviewActions{
-  position:sticky !important;bottom:0 !important;inset-inline:0 !important;margin:8px 0 0 !important;
-  padding:8px 0 calc(8px + env(safe-area-inset-bottom,0)) !important;z-index:20 !important;
+  position:fixed !important;bottom:calc(var(--tabH,62px) + var(--safe-b,0px) + 8px) !important;
+  inset-inline:0 !important;margin:0 !important;
+  padding:8px 12px !important;z-index:20 !important;
   background:#0b0f13 !important;border-top:1px solid rgba(34,48,61,.6) !important}
 /* (٣) نص زرار الحفظ يبان كامل — مفيش «محتاج IMEI 1…» */
 html body #btnSaveLbl{overflow:visible !important;text-overflow:clip !important;white-space:nowrap !important;font-size:12.5px !important}

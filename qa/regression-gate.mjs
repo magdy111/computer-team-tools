@@ -336,10 +336,14 @@ check('R34-NO-EMPTY-FIELD-BOX', () => ({
 
 /* ٣٥) مفيش نص مقصوص في لابل أو تحذير: مساحة أسفل السكرول بتتقاس من صف الأكشن */
 check('R35-NO-CLIPPED-TEXT', () => ({
+  /* v10.1151 (قرار مجدي ١١:٤١): الشريط خرج من حاوية السكرول — fixed فوق التاب بار،
+     والفورم بياخد حشو سفلي بقده من actSyncPad. الشرط الجديد بيمنع الرجوع لـsticky. */
   ok: /function actSyncPad\(\)/.test(app) &&
-      /#scanForm #reviewActions\{[\s\S]{0,220}position:sticky !important/.test(css) &&
+      /#scanForm #reviewActions\{[\s\S]{0,260}position:fixed !important/.test(css) &&
+      /padding-bottom', \(h \+ 24\)/.test(app) &&
+      !/#scanForm #reviewActions\{[\s\S]{0,260}position:sticky/.test(css) &&
       /id="imei2Note"/.test(html),
-  why: 'the action row is no longer sticky inside the scrolling form — notes/labels get covered or a dead gap appears'
+  why: 'the action row must be fixed above the tab bar (never sticky inside the scroll area) with the form padded by its height'
 }));
 
 /* ٣٦) مفيش زرار فعل أقل من ٤٤px (الشيبس ٤٢ بارتفاع الحقل — قرار مجدي ٩:٥٩) */

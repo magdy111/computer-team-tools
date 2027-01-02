@@ -6378,7 +6378,9 @@
       /* v10.1142: صف الأكشن بقى جوّه الفورم (sticky) — مفيش padding داخلي بيتحسب له */
       if (h) {
         f.style.setProperty('--actH', h + 'px');
-        f.style.setProperty('padding-bottom', '8px', 'important');
+        /* v10.1151 (قرار مجدي ١١:٤١): صف الزراير بقى fixed فوق التاب بار — الفورم
+           لازم يسيب مساحة بقده + ٢٤px فآخر صف بيتوصل قبل الشريط. */
+        f.style.setProperty('padding-bottom', (h + 24) + 'px', 'important');
         /* v10.1144: الحشو ٨٤/١٤٢ كان جوه الكارت — بيتشال نهائي والسكرول على الحاوية */
         const card = $('#fieldsCard');
         if (card) card.style.setProperty('padding-bottom', '8px', 'important');
