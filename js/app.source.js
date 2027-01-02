@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1045';
+  const APP_VERSION = 'v10.1046';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -23210,7 +23210,12 @@
   }
 
   function todayKey(d) {
-    const x = d ? new Date(d) : new Date();
+    /* v10.1046 (قياس ٦:١٥ — «اليوم 0» و«هذا الشهر 3» على نفس السجلات): الدالة دي
+       بتعرّف todayKey تاني في نفس النطاق، وبتغطي النسخة اللي فوق. النسخة اللي فوق
+       كانت بتشتغل من غير وسيط، لكن هنا `new Date(undefined)` = تاريخ غير صالح،
+       فالمفتاح بيرجع "NaN-NaN-NaN" ومقارنة اليوم بتفشل دايمًا — والشهر بيمشي لأنه
+       بيستخدم monthKey مش الدالة دي. */
+    const x = (d === undefined || d === null || d === '') ? new Date() : new Date(d);
     return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
   }
 
