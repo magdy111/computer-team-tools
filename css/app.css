@@ -5607,3 +5607,26 @@ html body #fieldsCard .field{padding-block:0 !important}
 html body #fieldsCard .field > input, html body #fieldsCard .field > select{height:42px !important;min-height:42px !important;max-height:42px !important;box-sizing:border-box !important}
 html body #fieldsCard .field{grid-template-rows:42px !important;align-content:stretch !important;row-gap:0 !important}
 html body #fieldsCard .field > input{align-self:stretch !important;margin-block:0 !important}
+/* v10.1152 — بنود شاشة المسح من لفة الامتثال (٢ يناير ١١:١٧):
+   (٥) `#fieldChips .fchip` كان ٩px وارتفاع ٢٠ → ١٢px و٤٤ (حد اللمس).
+   (٦) مسافات بره شبكة ٤/٨: topbar ١٠→١٢ · .brand ٦/٩→٨ · .iconbtn margin ١→٠
+       · .hero-scan gap ٩→٨ · #statsBar ٢/٤→٤/٨. */
+html body #fieldChips .fchip{font-size:12px !important;min-height:44px !important;height:44px !important;padding:0 12px !important;display:inline-flex !important;align-items:center !important}
+html body .topbar{padding-top:calc(env(safe-area-inset-top, 0px) + 12px) !important}
+html body .brand{gap:8px !important}
+html body .iconbtn{margin:0 !important}
+html body #scanHero .hero-scan{gap:8px !important}
+html body #statsBar{padding:4px 8px !important}
+/* v10.1153 (قرار مجدي ١١:٤٥ — «الفعل الواحد»): الشريط كان ١٢٧px على تلات سطور.
+   بقى سطر واحد ٦٤px: الفعل الأساسي في النص، العدّاد و«إلغاء» على الجنبين. */
+html body #scanForm #reviewActions{
+  height:64px !important;min-height:64px !important;max-height:64px !important;
+  display:flex !important;flex-wrap:nowrap !important;align-items:center !important;
+  gap:8px !important;padding:8px 12px !important}
+html body #reviewActions #hdrCount{flex:0 0 auto !important;order:0 !important;margin:0 !important;
+  font-size:12px !important;line-height:1 !important;white-space:nowrap !important;padding:6px 10px !important}
+html body #reviewActions #btnSave{flex:1 1 auto !important;order:1 !important;min-width:0 !important;height:48px !important;margin:0 !important}
+html body #reviewActions #btnClear{flex:0 0 auto !important;order:2 !important;height:48px !important;
+  margin:0 !important;padding-inline:12px !important;width:auto !important;max-width:none !important}
+/* v10.1153b: أسماء الألوان الطويلة كانت واخدة سطر كامل لكل شريحة — قصّ بـellipsis */
+html body #colourChips .cbtn{max-width:calc(50% - 4px) !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important;flex:0 1 auto !important}
