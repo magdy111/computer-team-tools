@@ -6003,3 +6003,8 @@ html body #sheetScroll table.sheet td.mono{
 #inviteJoin .mfield input::placeholder{color:#8B9CAC}
 #invGo{flex:none;height:50px;min-height:50px;font-size:15.5px}
 #invStat{display:block;min-height:18px}
+
+/* v10.1238 (سبيكة الشيتات — branchJoin): الزرار 44/12 → 50/15.5، وسطر الحالة ظاهر دايمًا.
+   نفس فخ branchEnter: .btn فيه flex:1 1 0% فـflex-basis بتغلب height. */
+#brJoinGo{flex:none;height:50px;min-height:50px;font-size:15.5px}
+#brJoinStat{display:block;min-height:18px}

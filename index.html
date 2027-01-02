@@ -557,9 +557,9 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
     <div class="nsgrip" aria-hidden="true"></div>
     <h3 id="brJoinTitle">دعوة لفرع</h3>
     <div class="soon" id="brJoinNote"></div>
-    <div class="mfield"><label id="brJoinNameLbl">الاسم</label><input id="brJoinName" type="text" autocomplete="off"></div>
-    <div class="mfield"><label id="brJoinCodeLbl">كود الموظف</label><input id="brJoinCode" type="text" autocomplete="off" dir="ltr"></div>
-    <div class="admstat" id="brJoinStat" hidden></div>
+    <div class="mfield"><label id="brJoinNameLbl" for="brJoinName">الاسم</label><input id="brJoinName" type="text" autocomplete="off" placeholder="اسمك زي ما هو في الفرع"></div>
+    <div class="mfield"><label id="brJoinCodeLbl" for="brJoinCode">كود الموظف</label><input id="brJoinCode" type="text" autocomplete="off" dir="ltr" placeholder="EMP-0000"></div>
+    <div class="admstat" id="brJoinStat" role="status" aria-live="polite"></div>
     <button class="btn primary" id="brJoinGo" type="button"><span id="brJoinGoLbl">ابعت الطلب لرئيس القسم</span></button>
   </div>
 </div>
