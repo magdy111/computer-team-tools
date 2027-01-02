@@ -4807,3 +4807,8 @@ body:not(.has-draft) #saveHint{display:block !important}
 #scanFormHolder > #reviewActions{visibility:visible !important}
 #scanFormHolder > #reviewActions > #btnSave,
 #reviewActions #btnSave{visibility:visible !important;opacity:1 !important}
+
+/* ---------- v10.1021: الغطاء نفسه (#notifSheet) ليه max-height 639 = 100dvh ---------- */
+/* مقيس: sheet max-height 639px وارتفاعه 639، فالغطاء بيقف 28px قبل آخر الشاشة
+   مهما عملنا في الكارت. القاعدة دي بتشيل الحد عن الغطاء نفسه. */
+#notifSheet{max-height:none !important;height:auto !important;top:0 !important;bottom:0 !important;left:0 !important;right:0 !important}
