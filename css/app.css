@@ -5184,3 +5184,22 @@ html body #fieldsCard .field input{
   height:44px !important;min-height:44px !important;line-height:44px !important;
   padding-top:0 !important;padding-bottom:0 !important;display:flex !important;align-items:center !important;
 }
+/* v10.1099 (لقطة مجدي: «إلغاء» مقصوصة و«حفظ» بره الشاشة): الصف كان `left:50%` +
+   `transform` وبعض العناصر بتتزحزح بره. القاعدة: الصف بياخد عرض الشاشة ناقص ١٦px
+   من الجهتين، متمركز، ويلف لو مش فاضي — والعدّاد سطر لوحده فوقهم. */
+html body #scanFormHolder > #reviewActions,
+html body #reviewActions.actrow{
+  left:0 !important;right:0 !important;transform:none !important;
+  width:auto !important;max-width:100% !important;
+  padding:0 16px !important;box-sizing:border-box !important;
+  display:flex !important;flex-wrap:wrap !important;justify-content:center !important;align-items:center !important;
+  gap:10px 12px !important;overflow:visible !important;
+}
+html body #reviewActions #hdrCount{
+  flex:1 1 100% !important;order:-1 !important;text-align:center !important;margin:0 auto 2px !important;
+  max-width:max-content !important;
+}
+html body #reviewActions #btnSave,
+html body #reviewActions #btnClear{max-width:calc(50% - 6px) !important;min-width:0 !important;box-sizing:border-box !important}
+html body #reviewActions #btnSave span,
+html body #reviewActions #btnClear span{overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
