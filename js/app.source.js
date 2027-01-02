@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1035';
+  const APP_VERSION = 'v10.1036';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -2827,9 +2827,10 @@
     const manual = state.manualName === true;
     const lock = known && !manual;
     const nameEl = $('#fName');
-    /* v10.561 (أوردر ٧:٣٨): الحقول النصية قراية بس — الاسم السوقي مالوش كتابة بالإيد
-       مهما كان. المساحة/الرام/اللون اختيار من شيبس. */
-    if (nameEl) { nameEl.readOnly = true; nameEl.classList.add('pickslot'); }
+    /* v10.1036 (تقرير التجربة ٥:١٣ — «الاسم والمساحة/الرام readOnly على فورم فاضي»):
+       الاسم السوقي اتكتب بالإيد في كل الأحوال. القراءة تملّيه كاقتراح، والكتابة
+       اليدوية مسموحة دايمًا — مفيش قفل. */
+    if (nameEl) { nameEl.readOnly = false; nameEl.classList.remove('pickslot'); }
     /* v10.914 (قرار مجدي ٢٤/١): IMEI1/IMEI2/السيريال/الباركود/الكود يتكتبوا **في وضع
        التعديل بس** — مربوط بـstate.editId مش بعلم عام، وبيتقفل تاني في endEdit والحفظ
        والإلغاء. الاسم/المساحة/الرام/اللون اختيار من شيبس في كل الأحوال (v10.561). */
@@ -2845,11 +2846,12 @@
     /* v10.1026 (بلاغ القراءة ٤:٤٤): اللون كان بيتقفل لما الموديل يبقى معروف،
        واللون المطبوع على العلبة مش لازم يطابق الكتالوج. اللون بيفضل مكتوب
        بإيده في كل الحالات؛ المساحة والرام بس هما اللي بيتقفلوا على الشيبس. */
+    /* v10.1036: المساحة والرام برضه مفتوحين للكتابة اليدوية دايمًا — الشيبس اقتراح مش قفل. */
     ['#fStorage', '#fRam'].forEach((sel) => {
       const el = $(sel);
       if (!el) return;
-      el.readOnly = lock;
-      el.classList.toggle('pickslot', lock);
+      el.readOnly = false;
+      el.classList.remove('pickslot');
     });
     (function () {
       const el = $('#fColour');
@@ -5363,6 +5365,10 @@
            كمان — وده سبب ضياع المساحة/الرام على الصور الكبيرة. */
         try { state.typed = state.typed || {}; state.typed[k] = true; } catch (e) {}
         try { if (String(v || '').trim()) markSrc(k, 'pick'); } catch (e) {}
+        /* v10.1036 (قياس مجدي ٥:١٨ — «السجل التالت مستحيل: زرار الحفظ disabled بعد
+           الحفظ التاني»): بعد أي حفظ الزرار بيتقفل بعلامة «اتحفظ ✓» ومحدش كان بيرجّعه
+           غير قراية جديدة. أي كتابة بالإيد بعد الحفظ بترجّعه فورًا. */
+        try { releaseSavedHold('typed_' + k); } catch (e) {}
         draftAutosave();
         if (k === 'code' || k === 'name') updateSuggestion();
         if (k === 'code' || k === 'barcode') { clearTimeout(state.knowT); state.knowT = setTimeout(() => { applyKnowledge(); }, 350); }
@@ -5500,6 +5506,21 @@
       paintFieldTools();
       try { paintSlotPh(); } catch (e) {}
       try { paintFullValues(); } catch (e) {}
+    } catch (e) {}
+  }
+  /* v10.1036: فكّ قفل «اتحفظ ✓» اللي بيتحط بعد الحفظ — بيترجّع بأي كتابة يدوية. */
+  function releaseSavedHold(why) {
+    try {
+      if (!state.savedHold) return;
+      const was = state.savedHold;
+      state.savedHold = null;
+      const sb = $('#btnSave');
+      if (sb) {
+        sb.disabled = false;
+        const sp = sb.querySelector('span') || sb;
+        sp.textContent = state.editId ? T('saveEdit') : T('actSave');
+      }
+      try { dlog('savedhold_released', { why: String(why || ''), savedAt: was && was.at }); } catch (e) {}
     } catch (e) {}
   }
   function markSrc(k, why) {
@@ -6276,8 +6297,8 @@
       const __c = String((state.draft || {}).colour || '').trim();
       const __fb = $('#btnFixColour');
       if (__fb) { __fb.hidden = !__c; __fb.style.display = __c ? '' : 'none'; }
-      const __fc = $('#fColour'); if (__fc) __fc.readOnly = true;
-      ['#fSR', '#fStorage', '#fRam'].forEach((sel) => { const e = $(sel); if (e) e.readOnly = true; });
+      /* v10.1036: القفل ده كان بيرجّع الحقول readOnly في كل رسم — اتشال خالص. */
+      const __fc = $('#fColour'); if (__fc) __fc.readOnly = false;
       document.querySelectorAll('#dnavTabs .dnav-tab').forEach((t) => {
         const k = t.getAttribute('data-mirror');
         const real = document.querySelector('.tabbar .tab[data-tab="' + k + '"]');
@@ -7031,6 +7052,30 @@
       _serialBad = __typedSerial && !!__sv && !/^[A-Z0-9\/]{11,16}$/.test(__sv);
     } catch (e) {}
     $('#btnSave').disabled = !anyInput || _imei1Missing || _imeiBad1 || _imeiBad2 || _serialBad || !!state.dupBlock || !!state.imeiSlotUnconfirmed;
+    /* v10.1036 (قياس مجدي ٥:١٨ — «زرار الحفظ disabled ومفيش أي سبب ظاهر على الشاشة»):
+       الزرار المقفول بقى يقول السبب على نفسه. أي رفض حقيقي (IMEI ناقص/غلط، سيريال،
+       تكرار) بيتكتب مكان اسم الزرار، فالمستخدم مش محتاج يدوّر على سطر تاني ممكن يكون
+       مخفي في حالة الفورم بعد الحفظ. */
+    try {
+      const __sb = $('#btnSave');
+      const __sp = __sb && (__sb.querySelector('span') || __sb);
+      if (__sp) {
+        const __base = state.editId ? T('saveEdit') : T('actSave');
+        let __lbl = __base;
+        if (__sb.disabled && anyInput) {
+          if (_imei1Missing) __lbl = T('needImei1Save');
+          else if (_imeiBad1 || _imeiBad2) {
+            const __len = _imeiBad1 ? _dl(d.imei1) : _dl(d.imei2);
+            __lbl = (__len !== 15) ? T('hintImeiLen', { n: num(__len) }) : T('hintImeiBad');
+          } else if (_serialBad) __lbl = 'السيريال مش صالح — ١١ إلى ١٦ حرف/رقم';
+          else if (state.dupBlock) __lbl = isArUI() ? 'الجهاز متسجل قبل كده — افتح المقارنة' : 'Already recorded — open the match';
+          else if (state.imeiSlotUnconfirmed) __lbl = isArUI() ? 'أكّد ترتيب الإيمي الأول' : 'Confirm IMEI order first';
+        }
+        if (__sp.textContent !== __lbl) __sp.textContent = __lbl;
+        try { __sb.setAttribute('aria-label', __lbl); } catch (e) {}
+        try { __sb.title = __lbl; } catch (e) {}
+      }
+    } catch (e) {}
     /* v10.973: سبب الرفض بيتكتب تحت الحقل اللي بيرفض. السيريال الغلط كان بيعرض رسالة
        IMEI 1 — الرفض لازم يسمّي الحقل الحقيقي. */
     try {
@@ -26551,20 +26596,14 @@
     } catch (e) {}
   }
   function paintWideLine() {
+    /* v10.1036 (تقرير التجربة ٥:١٣ — «سطر تشخيص خام ظاهر للمستخدم في الإعدادات»):
+       السطر مالوش أي معنى للمستخدم. اتشال من الواجهة، وأي عنصر قديم بيتمسح.
+       الأرقام نفسها لسه موجودة في السجل (dlog) وwindow.__app.diag لو احتجناها. */
     try {
       const card = $('#settingsCard');
       if (!card) return;
-      let el = card.querySelector('#wideLine');
-      if (!el) {
-        el = document.createElement('div');
-        el.id = 'wideLine';
-        el.className = 'wideline';
-        const head = card.querySelector('.sethead');
-        if (head && head.nextSibling) card.insertBefore(el, head.nextSibling);
-        else if (head) card.appendChild(el);
-        else card.insertBefore(el, card.firstChild);
-      }
-      el.textContent = wideLineText();
+      const el = card.querySelector('#wideLine');
+      if (el && el.parentNode) el.parentNode.removeChild(el);
     } catch (e) {}
   }
 
