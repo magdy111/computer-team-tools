@@ -23,20 +23,8 @@ jobs:
       - name: wait for the newest commit
         run: sleep 20
       - uses: actions/configure-pages@v5
-      - name: stage publishable files only
-        run: |
-          set -e
-          mkdir -p _site
-          for f in index.html app-version.json sw.js manifest.webmanifest selftest.json robots.txt; do
-            [ -e "$f" ] && cp "$f" _site/ || true
-          done
-          for d in js css vendor catalog downloads icons img assets; do
-            [ -d "$d" ] && cp -r "$d" _site/ || true
-          done
-          find _site \( -name '*.orig' -o -name '*.bak' -o -name '*.bak-*' -o -name 'app.source.js' \) -delete
-          echo "--- staged:"; find _site -type f | head -40
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: .
       - id: deployment
         uses: actions/deploy-pages@v4
