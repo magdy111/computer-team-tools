@@ -6838,6 +6838,16 @@
   }
 
   function refreshFieldsInner() {
+    /* v10.1115 (قرار مجدي ٩:٣٩: خانتين بس «مساحة» و«رام»): #fStorage اتشالت من العرض،
+       والقراية بتكتب المساحة في #fSR. لو أي مسار كتب في #fStorage، بننقل القيمة لـ#fSR
+       عشان مفيش قيمة تضيع من غير ما تبان. */
+    try {
+      const __st = document.getElementById('fStorage'), __sr = document.getElementById('fSR');
+      if (__st && __sr && String(__st.value || '').trim() && !String(__sr.value || '').trim()) {
+        __sr.value = __st.value;
+        try { dlog('storage_mirrored_to_sr', { v: String(__st.value).slice(0, 12) }); } catch (e) {}
+      }
+    } catch (e) {}
     try { assignProvenance(); } catch (e) {}
     /* v10.700: الشيبس مش بتاخد ٩٦px وهي فاضية كلها — تظهر أول ما يبقى فيه قيمة */
     try {

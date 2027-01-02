@@ -5323,3 +5323,6 @@ html body #fieldsCard .field.srfield .srwrap .srslash{flex:0 0 auto !important}
    رأسي بس — أي محتوى أعرض من الشاشة يتقصم على الحقل نفسه مش يعمل بار. */
 html body #scanFormHolder, html body #scanForm{overflow-x:hidden !important;max-width:100% !important}
 html body #fieldsCard{max-width:100% !important;box-sizing:border-box !important}
+/* v10.1115 (قرار مجدي: خانتين بس في صف المساحة/الرام): #fStorage مش معروضة —
+   القراءة والكتابة بيمرّوا على #fSR و#fRam، والقيمة بتتنقل في refreshFieldsInner. */
+html body #fieldsCard .field.srfield #fStorage{display:none !important}
