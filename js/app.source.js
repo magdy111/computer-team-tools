@@ -10257,6 +10257,9 @@
       /* v10.1003: علامة ظاهرة مش لون — «IMEI ناقص» على الكارت */
       (imeiMissingRec(d) ? '<span class="pill imeimiss">' + esc(T('imeiMissing')) + '</span>' : '') +
       (d.serialUnconfirmed ? '<span class="pill serialunc">' + esc(T('serialUnconfirmed')) + '</span>' : '') +
+      /* v10.1094 (عقد السيرفر: needsReview + flagged): السجل اللي فيه IMEI غلط بيتخزن
+         والرد بيقول إنه محتاج مراجعة — لازم زرار «حلّها» يفتح السجل على طول. */
+      (d.needsReview ? '<button class="pill fixit" type="button" data-fixit="' + esc(d.id) + '">' + esc(T('fixIt')) + '</button>' : '') +
       /* v10.1038 (تقرير التجربة ٥:١٣ — «السجل الجديد مفيهوش شريحة مش مرفوع»):
          الشريحة كانت بتظهر بس لما السجل مالوش memberId، فسجل محفوظ بعضوية ولسه
          متدفعش كان بيبان كأنه مرفوع. القاعدة: أي سجل لسه عليه dirty=true بيقول
@@ -21653,6 +21656,17 @@
     } catch (e) {}
   }
   /* v10.267: السايدبار ومساحة الـ٢٥٠ بكسل على الديسكتوب يظهروا بس بعد الدخول بحساب موظف */
+  /* v10.1094: زرار «حلّها» على السجل المحتاج مراجعة */
+  try {
+    document.addEventListener('click', (ev) => {
+      const b = ev.target && ev.target.closest ? ev.target.closest('[data-fixit]') : null;
+      if (!b) return;
+      ev.preventDefault(); ev.stopPropagation();
+      const id = b.getAttribute('data-fixit');
+      try { dlog('needs_review_open', { id: String(id).slice(0, 10) }); } catch (e) {}
+      try { openDetail(id); } catch (e) {}
+    }, true);
+  } catch (e) {}
   /* v10.383: دوسة على «فشلت المزامنة» تعيد المحاولة */
   try {
     document.addEventListener('click', (ev) => {

@@ -5146,3 +5146,21 @@ html body #reviewActions #btnClear{
   height:40px !important;min-height:40px !important;padding:0 18px !important;
   border-radius:999px !important;font-size:13px !important;gap:6px !important;
 }
+/* v10.1094: زرار «حلّها» — شارة قابلة للدوس على السجل المحتاج مراجعة */
+.pill.fixit{cursor:pointer;font:inherit;background:rgba(255,196,0,.16) !important;border:1px solid rgba(255,196,0,.5) !important;color:#FFD79A !important;padding:3px 10px !important;border-radius:999px !important}
+/* v10.1095 (تصحيح مجدي ٩:١٦): الحجم مريح — ٤٨px وطول كلمة واضح. اللي بيتشال هو
+   الخلفية/الشريط، مش الحجم. */
+html body #reviewActions #btnSave,
+html body #reviewActions #btnClear{
+  height:48px !important;min-height:48px !important;padding:0 22px !important;
+  font-size:15px !important;line-height:1 !important;border-radius:999px !important;
+}
+html body #reviewActions #btnSave span,
+html body #reviewActions #btnClear span{font-size:15px !important;white-space:nowrap !important}
+/* v10.1096: مسافة ١٢px بين الزرارين، والعدّاد أصغر منهما بصراحة. */
+html body #scanFormHolder > #reviewActions,
+html body #reviewActions.actrow{gap:12px !important}
+html body #reviewActions #hdrCount{
+  font-size:11px !important;line-height:1 !important;padding:4px 8px !important;
+  opacity:.85 !important;font-weight:600 !important;border-radius:8px !important;
+}
