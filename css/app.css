@@ -5591,3 +5591,8 @@ html body #cropWhole, html body #cropWhole.crop-whole, html body .crop-whole{
    اللابل يلتزم ٤٢، والصف يبقى ٤٢ زي باقي صفوف الإدخال. */
 html body #fieldsCard .field > label{height:42px !important;min-height:0 !important;max-height:42px !important;line-height:42px !important;padding-block:0 !important;display:flex !important;align-items:center !important}
 html body #fieldsCard .field:has(#fBarcode){height:42px !important;min-height:42px !important;max-height:42px !important;padding-block:0 !important}
+/* v10.1149 (لقطة مجدي ١١:٢٩ على جهازه): شرائح اللون كانت `max-height:48px` و`overflow:visible`،
+   فالسطر التاني من الشرائح (Orange/Purple/Gold/Red/Green وYellow/Pink) بيرسم بره الكارت
+   وفوق صف الزراير وعدّاد الحقول. الحل: الحاوية تاخد ارتفاع محتواها (max-height:none) —
+   كل الشرائح جوّه الكارت، والكارت نفسه بيكبر والسكرول على الفورم (مفيش حاوية سكرول تانية). */
+html body #colourChips{max-height:none !important;height:auto !important;overflow:visible !important;flex-wrap:wrap !important}
