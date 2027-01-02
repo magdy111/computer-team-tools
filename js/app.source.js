@@ -10778,7 +10778,18 @@
     const errEl = $('#scanErr'); if (errEl) { errEl.hidden = true; errEl.textContent = ''; }
     hideDupWarn();
     const bar = $('#editBar');
-    if (bar) { bar.hidden = false; const t = $('#editBarTxt'); if (t) t.textContent = T('editBanner'); }
+    /* T3 (خريطة الحركة): الشيت بيخرج ٣٠٠ms، وبعده البانر بيدخل ٢٠٠ms --e-in.
+       مفيش اتنين بيتحركوا في نفس الوقت. */
+    if (bar) {
+      const t = $('#editBarTxt'); if (t) t.textContent = T('editBanner');
+      bar.classList.remove('out');
+      setTimeout(() => {
+        try {
+          bar.hidden = false;
+          requestAnimationFrame(() => { try { bar.classList.add('in'); } catch (e) {} });
+        } catch (e) {}
+      }, 300);
+    }
     /* v10.975: شاشة التعديل ممنوع تبان زي شاشة المسح — أدوات الكاميرا/الصور تختفي
        ووضع التعديل يبان من غير شريط ملزوق. */
     try { document.body.classList.add('editing'); } catch (e) {}
@@ -10816,7 +10827,17 @@
     try { document.body.classList.remove('editing'); } catch (e) {}
     state.dupDraft = null;
     const bar = $('#editBar');
-    if (bar) bar.hidden = true;
+    /* T4: البانر بيطلع ٢٠٠ms --e-std، وبعدها يتخفي */
+    if (bar) {
+      try {
+        bar.classList.remove('in');
+        bar.classList.add('out');
+        let fired = false;
+        const done = () => { if (!fired) { fired = true; try { bar.hidden = true; bar.classList.remove('out'); } catch (e) {} } };
+        bar.addEventListener('transitionend', done, { once: true });
+        setTimeout(done, 240);
+      } catch (e) { bar.hidden = true; }
+    }
     try { syncPickOnly(); } catch (e) {}   /* v10.914: قفل الحقول الخمسة تاني */
     setSaveLabel();
     if (clear !== false) clearDraft();

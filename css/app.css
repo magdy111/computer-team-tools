@@ -5637,3 +5637,13 @@ html body .rvsheet.rv-out .rvbd{opacity:0;transition:opacity var(--m-3) var(--e-
   html body .rvsheet .rvcard{transform:none !important;transition:none !important}
   html body .rvsheet .rvbd{transition:opacity var(--m-1) !important}
 }
+/* ===== T3/T4: بانر التعديل — دخول ٢٠٠ms --e-in · خروج ٢٠٠ms --e-std */
+html body .editbar{transform:translateY(-100%);opacity:0;
+  transition:transform var(--m-2) var(--e-in), opacity var(--m-2) var(--e-in) !important}
+html body .editbar.in{transform:translateY(0) !important;opacity:1 !important}
+html body .editbar.out{transform:translateY(-100%) !important;opacity:0 !important;
+  transition:transform var(--m-2) var(--e-std), opacity var(--m-2) var(--e-std) !important}
+@media (prefers-reduced-motion: reduce){
+  html body .editbar{transform:none !important;transition:opacity var(--m-1) !important}
+  html body .editbar.out{transform:none !important}
+}
