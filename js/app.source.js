@@ -6387,6 +6387,13 @@
         /* v10.1144: الحشو ٨٤/١٤٢ كان جوه الكارت — بيتشال نهائي والسكرول على الحاوية */
         const card = $('#fieldsCard');
         if (card) card.style.setProperty('padding-bottom', '8px', 'important');
+        /* v10.1161 (بلاغ مجدي ١١:٥٤): الاسم الكامل في tooltip للشرائح المقصوصة */
+        try {
+          document.querySelectorAll('#colourChips button, #storageChips .chip, #ramChips .chip').forEach((c) => {
+            const t = String(c.textContent || '').trim();
+            if (t && c.getAttribute('title') !== t) c.setAttribute('title', t);
+          });
+        } catch (e) {}
       }
       /* الصف بيطول لما يظهر سطر السبب — الرصد بيمسك التغيّر ده، مش أول قياس بس */
       try {

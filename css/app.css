@@ -5676,3 +5676,7 @@ html body #reviewActions #hdrCount{
   flex:0 0 auto !important;order:0 !important;margin:0 !important;border-radius:999px !important;
   background:#121820 !important;border:1px solid rgba(255,255,255,.08) !important;
   box-shadow:0 10px 20px -16px #000 !important;padding:8px 12px !important;font-size:12px !important}
+/* v10.1161 (بلاغ مجدي ١١:٥٤): القص كان بيحصل من أول الاسم («.eep Blue») لأن اتجاه
+   الشريحة RTL والنص إنجليزي. الشريحة LTR فالنص يبدأ من أوله والـellipsis في آخره. */
+html body #colourChips .cbtn{direction:ltr !important;unicode-bidi:isolate !important;text-align:left !important}
+html body #colourChips .cbtn{max-width:calc(50% - 6px) !important;flex:0 1 auto !important;min-width:0 !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}

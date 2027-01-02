@@ -441,6 +441,22 @@ check('R42-SAMPLE-RULES', () => {
   return { ok: bad.length === 0, why: bad.slice(0, 5).join(' | ') };
 });
 
+/* ٤٣) مصفوفة الحالات: كل بناء يتقاس على المرجع المعتمد (طلب مجدي ١١:٥٥) —
+   أي فرق في مكان/حجم أي عنصر ظاهر في أي حالة = النشر مرفوض. */
+check('R43-STATE-MATRIX', () => {
+  const base = path.join(root, 'qa', 'baseline', 'state.json');
+  if (!fs.existsSync(base)) return { ok: false, why: 'no baseline — node qa/visual-state.mjs . save' };
+  let out = '';
+  try {
+    out = require('node:child_process').execFileSync('node', [path.join(root, 'qa', 'visual-state.mjs'), root, 'check'], { encoding: 'utf8', timeout: 120000 });
+  } catch (e) {
+    out = String((e.stdout || '') + (e.stderr || ''));
+    const line = out.split('\n').filter((l) => l.indexOf('✗') === 0).slice(0, 2).join(' | ');
+    return { ok: false, why: 'state matrix changed: ' + (line || out.slice(0, 120)) };
+  }
+  return { ok: /no differences/.test(out), why: out.trim().slice(0, 160) };
+});
+
 const failed = checks.filter((c) => !c.ok);
 checks.forEach((c) => console.log((c.ok ? '✓ ' : '✗ ') + c.name + (c.ok ? '' : ' — ' + c.why)));
 console.log('بوابة الانحدار: ' + (checks.length - failed.length) + ' ناجح · ' + failed.length + ' فاشل');
