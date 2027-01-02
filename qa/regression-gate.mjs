@@ -621,6 +621,17 @@ check('R56-SETTINGS-WIRING-GUARDED', () => {
   return { ok: unguarded.length === 0, why: 'unguarded listeners: ' + unguarded.join(', ') };
 });
 
+/* ٥٧) بوابة الجمع العربي: كل نص بيعدّ لازم يكون عنده ٦ صيغ (٢/١) */
+check('R57-PLURAL-FORMS', () => {
+  try {
+    const { execFileSync } = require('node:child_process');
+    execFileSync(process.execPath, [path.join(root, 'qa/plural-gate.mjs'), root], { encoding: 'utf8', stdio: 'pipe' });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, why: 'plural gate failed: ' + String((e && (e.stdout || e.message)) || '').slice(0, 160) };
+  }
+});
+
 const failed = checks.filter((c) => !c.ok);
 checks.forEach((c) => console.log((c.ok ? '✓ ' : '✗ ') + c.name + (c.ok ? '' : ' — ' + c.why)));
 console.log('بوابة الانحدار: ' + (checks.length - failed.length) + ' ناجح · ' + failed.length + ' فاشل');
