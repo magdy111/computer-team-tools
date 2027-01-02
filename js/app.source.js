@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.983';
+  const APP_VERSION = 'v10.984';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9296,8 +9296,13 @@
     let hid = 0;
     const out = (state.devices || []).filter((d) => {
       if (!d || d.deleted || isTestRec(d) || d.notWritten) return false;
+      /* v10.984: أي سجل اتقاله «لأ» من السيرفر أكتر من مرة بيتشال — مش التكرار بس.
+         السجل اللي اتغيّر IMEI بتاعه بعد الإنشاء اترفض ٩ مرات، ولو رفضه متسجل
+         بسبب تاني (serial) القاعدة القديمة كانت بتسيبه في القايمة. */
       const __why = String(d.pushError || '').toLowerCase();
+      const __tries = Number(d.pushAttempts) || 0;
       if (__why.indexOf('duplicate') >= 0) { hid++; return false; }
+      if (__why && __tries >= 2) { hid++; return false; }
       return true;
     });
     if (hid) { try { if (window.__hidN !== hid) { window.__hidN = hid; dlog('list_hidden_rejected', { n: hid }); } } catch (e) {} }
