@@ -5630,9 +5630,11 @@ html body .rvsheet .rvcard{transform:translateY(100%) !important;will-change:tra
 html body .rvsheet .rvbd{opacity:0;transition:opacity var(--m-4) var(--e-in) !important}
 html body .rvsheet.rv-in .rvcard{transform:translateY(0) !important}
 html body .rvsheet.rv-in .rvbd{opacity:1}
+/* T9 (قرار ١٢:٢٤): الباك يعكس الداخلة بالحرف — T1 دخل ٤٠٠، فالرجوع ٤٠٠ كمان
+   بمنحنى الخروج --e-out (نفس المدة، اتجاه معاكس). الحفظ مش باك — ليه تتابعه. */
 html body .rvsheet.rv-out .rvcard{transform:translateY(100%) !important;
-  transition:transform var(--m-3) var(--e-out) !important}
-html body .rvsheet.rv-out .rvbd{opacity:0;transition:opacity var(--m-3) var(--e-out) !important}
+  transition:transform var(--m-4) var(--e-out) !important}
+html body .rvsheet.rv-out .rvbd{opacity:0;transition:opacity var(--m-4) var(--e-out) !important}
 @media (prefers-reduced-motion: reduce){
   html body .rvsheet .rvcard{transform:none !important;transition:none !important}
   html body .rvsheet .rvbd{transition:opacity var(--m-1) !important}

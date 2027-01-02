@@ -6820,7 +6820,7 @@
         let fired = false;
         const once = () => { if (!fired) { fired = true; done(); } };
         sheet.addEventListener('transitionend', once, { once: true });
-        setTimeout(once, 340);
+        setTimeout(once, 440);
       } catch (e) { sheet.hidden = true; }
     }
     document.body.classList.remove('rv-open');
