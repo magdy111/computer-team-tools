@@ -312,8 +312,11 @@ check('R32-NO-GLOW-BEHIND-BARS', () => ({
   ok: (function () {
       const rule = (sel) => { const i = css.lastIndexOf(sel + '{'); if (i < 0) return ''; return css.slice(i, css.indexOf('}', i)); };
       const tab = rule('.tabbar'), act = rule('.actrow');
-      const blur = (t) => /backdrop-filter:\s*(blur|saturate)/.test(t) || /radial-gradient/.test(t);
-      return !!tab && !blur(tab) && !blur(act) && !/body\.has-session[^{]*\{[^}]*radial-gradient/.test(css);
+      /* v10.1144 (قرار مجدي ١٠:٥٤): التاب بار لازم يعزل المحتوى — خلفية شبه صلبة أو blur.
+         ممنوع: توهّج أو gradient ورا الزراير العائمة. */
+      const isolated = (t) => /rgba\(\s*\d+,\s*\d+,\s*\d+,\s*\.?[5-9]/.test(t) || /backdrop-filter:\s*blur/.test(t);
+      const glow = (t) => /radial-gradient/.test(t);
+      return !!tab && isolated(tab) && !glow(tab) && !glow(act) && !/body\.has-session[^{]*\{[^}]*radial-gradient/.test(css);
     })(),
   why: 'a blur/glow/backdrop is back behind the tab bar or floating buttons'
 }));

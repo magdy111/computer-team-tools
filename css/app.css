@@ -5548,3 +5548,18 @@ html body #btnSave:disabled, html body #btnSave[aria-disabled="true"]{
   opacity:1 !important;box-shadow:none !important}
 html body #btnSave:disabled svg, html body #btnSave[aria-disabled="true"] svg{color:#AEBECD !important}
 html body #rvSave[disabled]{background:#1E2833 !important;color:#AEBECD !important;border:1px solid #5A6E82 !important;opacity:1 !important}
+/* ===== v10.1144 (الرقابة على v10.1120 — تلاتة) ===== */
+/* (١) مؤشر تركيز ظاهر على أي خانة (كان outline 3px none) */
+html body #fieldsCard input:focus, html body #fieldsCard input:focus-visible,
+html body #cropFields input:focus, html body .field input:focus{
+  outline:2px solid #3DDC84 !important;outline-offset:2px !important;
+  box-shadow:0 0 0 3px rgba(61,220,132,.22) !important}
+/* (٤) التاب بار: عزل حقيقي — خلفية شبه صلبة + blur، والمحتوى ما يعدّيش وراه بوضوح */
+html body .tabbar{
+  background:rgba(11,15,19,.82) !important;
+  -webkit-backdrop-filter:blur(14px) saturate(1.1) !important;
+  backdrop-filter:blur(14px) saturate(1.1) !important;
+  border-top:1px solid rgba(34,48,61,.65) !important}
+/* (٢) الفراغ الميت: الحشو ٨٤/١٤٢ كان جوه الكارت — بيتشال، والسكرول على main */
+html body #fieldsCard{padding-bottom:8px !important}
+html body #scanForm{padding-bottom:8px !important}
