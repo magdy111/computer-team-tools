@@ -5057,3 +5057,7 @@ header.topbar .cnt-badge#hdrCount.full{background:rgba(61,220,132,.3)}
 #screen-scan .field > .srwrap > select{width:100% !important;min-width:0 !important}
 #screen-scan .field > #storageChips,#screen-scan .field > #ramChips,#screen-scan .field > #fieldChips,#screen-scan .field > #colourChips{grid-column:1 / -1 !important;grid-row:2 !important}
 #screen-scan .field > .ok,#screen-scan .field > .fhint,#screen-scan .field > .slotph,#screen-scan .field > .zoommark{position:absolute !important;pointer-events:none}
+/* v10.1084 (دفعة ٥ — توست «صورة مستنية» بيغطي كود الموديل والباركود): طبقة التوست
+   فوق التاب بار، فالمحتوى محتاج مساحة سفلية تساوي ارتفاعها عشان مفيش حقل يتغطى. */
+#scanFormHolder > .scanform{padding-bottom:calc(var(--tabH) + var(--safe-b) + 104px) !important}
+.toast{max-height:64px;overflow:hidden}
