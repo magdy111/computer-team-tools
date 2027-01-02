@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1068';
+  const APP_VERSION = 'v10.1069';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -30446,6 +30446,12 @@
     try {
       const prev = localStorage.getItem('dl.lastVer') || '';
       const cur = APP_VERSION;
+      /* v10.1086 (دفعة ٦): مفتاح لكل نسخة = ٤٤ مفتاح متجمّع في التخزين. بقى مفتاح واحد
+         للنسخة الحالية، وأي مفتاح قديم بيتشال أول ما التطبيق يفتح. */
+      try {
+        const __k = Object.keys(localStorage).filter((k) => k.indexOf('dl.updRep_') === 0);
+        __k.forEach((k) => { if (k !== 'dl.updRep_' + cur) { try { localStorage.removeItem(k); } catch (e) {} } });
+      } catch (e) {}
       const key = 'dl.updRep_' + cur;
       const done = localStorage.getItem(key) === '1';
       if (prev && prev !== cur && !done) {
