@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.991';
+  const APP_VERSION = 'v10.992';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -30357,7 +30357,16 @@
       const sub = await reg.pushManager.getSubscription();
       if (!sub) {
         try { dlog('push_sub_missing', { at: 'boot' }); } catch (e) {}
-        pushState = 'pushFail'; try { paintPushState(); } catch (e) {}
+        /* v10.992 (بلاغ مجدي: الإشعارات مش بتوصل والتطبيق مقفول): الاشتراك كان بيتعمل
+           من زرار في الإعدادات بس (enablePush، سطر ٣٠٩٣٥) — فلو محدش داسه مفيش اشتراك
+           خالص، والإشعارات بتبان من البولينج والتطبيق مفتوح بس. القاعدة: إذن ممنوح
+           ومفيش اشتراك ⇒ نعمل الاشتراك على طول من غير سؤال (الإذن موجود أصلًا). */
+        if (window.Notification && Notification.permission === 'granted') {
+          try { dlog('push_sub_auto', { at: 'boot' }); } catch (e) {}
+          try { await enablePush(); } catch (e) {}
+        } else {
+          pushState = 'pushFail'; try { paintPushState(); } catch (e) {}
+        }
         return;
       }
       try { dlog('push_sub_ok', { at: 'boot' }); } catch (e) {}
