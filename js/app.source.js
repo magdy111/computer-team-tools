@@ -10048,8 +10048,14 @@
     try { closeReviewSheet(); setCamCollapsed(!repeatOn()); } catch (e) {}
     haptic('save');
     /* v10.348: رسالة نجاح فيها اسم الجهاز + زرار «التالي» يفتح الكاميرا */
-    try { toast(T('savedNamed', { x: rec.name || rec.code || rec.imei1 || '' }), false, T('nextDevice'), () => { try { retakePhoto(); } catch (e) {} }); }
-    catch (e) { try { toast(T('btnSaved')); } catch (e2) {} }
+    /* T8 (خريطة الحركة): الشيت بيقفل ٣٠٠ms، والتوست بيطلع بعدها ٢٠٠ms — مش مع بعض. */
+    try {
+      const __showSaved = () => {
+        try { toast(T('savedNamed', { x: rec.name || rec.code || rec.imei1 || '' }), false, T('nextDevice'), () => { try { retakePhoto(); } catch (e) {} }); }
+        catch (e) { try { toast(T('btnSaved')); } catch (e2) {} }
+      };
+      setTimeout(__showSaved, 300);
+    } catch (e) {}
     /* v10.1083 (بند ٣٧/الجلسة — مقاس: القيم بتفضل بعد الحفظ): التنضيف بيتنادى في
        **آخر** المسار بعد كل الفروع (بما فيها مسار التكرار)، مش في فرع واحد. */
     try { afterSaveFlow(); } catch (e) {}
