@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.974';
+  const APP_VERSION = 'v10.975';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -4412,7 +4412,10 @@
     const list = exact ? own.slice() : GENERIC.slice();
     const cur = String(state.draft.colour || '').trim();
     /* v10.457: الموديل اللي له ألوان موثقة ميتحطش فيها لون محفوظ من موديل تاني */
-    if (cur && !exact && list.indexOf(cur) < 0) list.push(cur);
+    /* v10.975 (بلاغ مسار التعديل): لون السجل كان بيختفي من الشيبس لما الموديل له ألوان
+       موثقة واللون مش واحد منها — فاللون اللي في السجل مفيش زرار بيمثله. القيمة
+       الموجودة لازم تفضل موجودة وقابلة للاختيار مهما كان مصدرها. */
+    if (cur && list.indexOf(cur) < 0) list.push(cur);
     /* v10.164: مفيش تخمين لون خالص — اللون إما من الكتالوج أو من كود الموديل الكامل،
        وإلا يفضل فاضي ومكتوب إنه غير معروف وبيتكتب من الجهاز */
     /* v10.432: شرائح الاختيار نفسها بلونها الحقيقي */
@@ -6625,6 +6628,13 @@
     else if (!luhn(clean2)) fieldHint('#hImei2', T('hintImeiBad'));
     else fieldHint('#hImei2', '');
     fieldHint('#hName', modelHint(d.name));
+    /* v10.975: الاسم السوقي قراية-بس في التعديل — لازم يبقى فيه سطر يقول إزاي يتغير */
+    try {
+      if (state.editId) {
+        const __hn = $('#hName');
+        if (__hn && !String(__hn.textContent || '').trim()) { __hn.hidden = false; __hn.textContent = 'الاسم السوقي بيتغيّر من قائمة الأسماء — دوس على الخانة'; }
+      }
+    } catch (e) {}
 
     const hasImei = !!d.imei1 && luhn(d.imei1);
     /* v10.954: نفس القرار على الشاشة — الزرار مايتفعّلش والتلميح بيطلب IMEI 1
@@ -9429,6 +9439,16 @@
       '<div class="dev-top">' +
       (d.thumb ? '<img class="devthumb" src="' + d.thumb + '" alt="">' : '') +
       '<div class="dev-name">' + esc(d.name || d.code || '—') + '</div>' +
+      /* v10.975 (بلاغ «ستة Note 60 متطابقين»): الوحيدة اللي بتفرّق الأجهزة المتشابهة
+         هي الـIMEI، والقايمة مكانتش بتعرضه. آخر ٤ أرقام في سطر العنوان — بتفرّق
+         الصفوف من غير ما تزوّد سطر ولا ترفع الصف. */
+      (function () {
+        const __i1 = String(d.imei1 || '').replace(/\D/g, '');
+        const __i2 = String(d.imei2 || '').replace(/\D/g, '');
+        const __v = __i1 || __i2;
+        if (!__v) return '';
+        return '<span class="dev-imei" dir="ltr" title="' + esc(__v) + '">…' + esc(__v.slice(-4)) + '</span>';
+      })() +
       '<div class="dev-time" dir="ltr">' + timeTxt + '</div>' +
       /* v10.898 (قرار ٧:٠٥): سهم صغير يقول إن الصف بيتضغط — في RTL بيقع على الشمال */
       '<svg class="dev-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
@@ -9730,6 +9750,9 @@
     hideDupWarn();
     const bar = $('#editBar');
     if (bar) { bar.hidden = false; const t = $('#editBarTxt'); if (t) t.textContent = T('editBanner'); }
+    /* v10.975: شاشة التعديل ممنوع تبان زي شاشة المسح — أدوات الكاميرا/الصور تختفي
+       ووضع التعديل يبان من غير شريط ملزوق. */
+    try { document.body.classList.add('editing'); } catch (e) {}
     try { closeReviewSheet(); } catch (e) {}
     setTab('scan');
     try { syncPickOnly(); } catch (e) {}   /* v10.914: فتح الحقول الخمسة للكتابة في وضع التعديل */
@@ -9761,6 +9784,7 @@
 
   function endEdit(clear) {
     state.editId = '';
+    try { document.body.classList.remove('editing'); } catch (e) {}
     state.dupDraft = null;
     const bar = $('#editBar');
     if (bar) bar.hidden = true;
