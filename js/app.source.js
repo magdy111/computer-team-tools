@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.987';
+  const APP_VERSION = 'v10.988';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -23440,7 +23440,8 @@
         b.textContent = n > 9 ? '9+' : String(n);
       }
     }
-    try { if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch (e) {}
+    /* v10.988: شارة أيقونة التطبيق مصدرها واحد — عدد الإشعارات غير المقروءة
+       (paintBell)، مش طلبات الانضمام. الرقم على الأيقونة لازم يطابق اللي في الجرس. */
   }
 
   /* إشعار نظام لما يوصل طلب جديد والتطبيق مفتوح */
@@ -25245,7 +25246,7 @@
       state.admin.view = 'list';
       state.admin.current = null;
       renderAdmin();
-      loadMembers(true); loadRequests(); askNotifPerm(); scheduleReqPoll();
+      loadMembers(true); loadRequests(); scheduleReqPoll();
     }
     refreshTeamMembers().then(n => {
       const box = document.querySelector('.memlist');
@@ -26326,7 +26327,7 @@
       '<div id="adminBody"><div class="adm-loading">' + esc(T('admSaving')) + '</div><div class="admstat" id="admStat" hidden></div></div>';
     $('#admPageBack').addEventListener('click', openSettings);
     renderAdmin();
-    if (canAdmin()) { loadMembers(true); loadRequests(); askNotifPerm(); scheduleReqPoll(); }
+    if (canAdmin()) { loadMembers(true); loadRequests(); scheduleReqPoll(); }
   }
 
   /* v10.262: بصمة محتوى للصورة — SHA-256 لو متاح، وإلا بديل ثابت (مقاس + أول/آخر بايت) */
@@ -27944,6 +27945,13 @@
     try { learnQueueStart(); } catch (e) {}
     /* v10.667: طابور قصص الملصق — يكمل الرفع المستني من جلسة سابقة */
     try { initPhotos(); } catch (e) {}
+    /* v10.988: الإشعار اللي فتح التطبيق من مقفول — السجل المطلوب في الرابط */
+    try {
+      const __rp = new URLSearchParams(location.search || '');
+      const __rid = __rp.get('rec');
+      if (__rid) { setTimeout(() => { try { openRecordFromNotification(__rid); } catch (e) {} }, 1200); }
+    } catch (e) {}
+    try { setTimeout(() => { checkPushSubscription(); }, 4000); } catch (e) {}
     /* v10.667: اللوج الكامل — جلسة جديدة لكل تشغيل، ملف لكل جلسة */
     try { if (window.LogStore) LogStore.init({ log: dlog, version: APP_VERSION }); } catch (e) {}
     try { setTimeout(() => { photoSpaceRefresh().then((u) => photoPrune(u)).then(() => photoSpaceRefresh()); }, 3000); } catch (e) {}
@@ -30309,6 +30317,53 @@
 
   function notifSupported() { return !!(myMember() || localStorage.getItem('dl.deviceToken')); }
 
+  /* v10.988: فتح سجل من إشعار — محليًا لو موجود، وبعد سحب لو مش موجود */
+  async function openRecordFromNotification(id) {
+    const rid = String(id || '');
+    if (!rid) return;
+    try { dlog('notif_open_record', { id: rid.slice(0, 12) }); } catch (e) {}
+    let d = (state.devices || []).find((x) => String(x.id) === String(rid));
+    if (!d) {
+      try { await syncNow(null, null, true); } catch (e) {}
+      d = (state.devices || []).find((x) => String(x.id) === String(rid));
+    }
+    if (d) { try { setTab('list'); } catch (e) {} try { openDetail(rid); } catch (e) {} }
+    else { try { toast('السجل مش موجود على الجهاز — اتحدّث القايمة', true); } catch (e) {} }
+  }
+  /* v10.988: الـSW بيعمل اشتراك جديد لو المتصفح دوّر النقطة — التطبيق بيبعته للسيرفر */
+  async function resendPushSubscription(where) {
+    try {
+      const c = await caches.open('dl-push-sub');
+      const r = await c.match('/__sub');
+      if (!r) { try { dlog('push_sub_none', { where: where }); } catch (e) {} return; }
+      const j = await r.json();
+      const sub = j && j.sub;
+      if (!sub || !sub.endpoint) return;
+      const res = await fetch(SYNC_BASE + '/notifications/subscribe', {
+        method: 'POST', headers: notifHeaders({ 'content-type': 'application/json' }),
+        body: JSON.stringify({ subscription: sub })
+      });
+      try { dlog('push_sub_resent', { where: where, ok: res.ok, status: res.status }); } catch (e) {}
+      if (res.ok) { try { await c.delete('/__sub'); } catch (e) {} }
+    } catch (e) { try { dlog('push_sub_resend_err', { m: String((e && e.message) || e).slice(0, 50) }); } catch (e2) {} }
+  }
+  /* v10.988: فحص الاشتراك عند الإقلاع — اشتراك ميت لازم يبان، مش يستخبى */
+  async function checkPushSubscription() {
+    try {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+      if (!window.Notification || Notification.permission !== 'granted') return;
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        try { dlog('push_sub_missing', { at: 'boot' }); } catch (e) {}
+        pushState = 'pushFail'; try { paintPushState(); } catch (e) {}
+        return;
+      }
+      try { dlog('push_sub_ok', { at: 'boot' }); } catch (e) {}
+      resendPushSubscription('boot');
+    } catch (e) { try { dlog('push_sub_check_err', { m: String((e && e.message) || e).slice(0, 40) }); } catch (e2) {} }
+  }
+
   function paintBell() {
     const btn = $('#btnBell'), badge = $('#bellBadge');
     if (!btn) return;
@@ -30324,6 +30379,8 @@
       if (on && notifServerUnread > n) n = notifServerUnread;
       badge.hidden = !n;
       badge.textContent = n > 9 ? '9+' : String(n);
+      /* v10.988: نفس الرقم على أيقونة التطبيق — مصدر واحد للجرس وللأيقونة */
+      try { if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch (e) {}
     }
   }
 
@@ -30893,8 +30950,11 @@
         const d = (ev && ev.data) || {};
         if (d && d.type === 'devicelog-notification') {
           notifUnread().catch(() => {});
-          if (d.kind) notifGo({ kind: d.kind, data: { url: d.url } });
+          /* v10.988 (تقرير الإشعارات، البند ١): الضغط بيفتح السجل نفسه */
+          if (d.recordId) { try { openRecordFromNotification(String(d.recordId)); } catch (e) {} }
+          else if (d.kind) notifGo({ kind: d.kind, data: { url: d.url } });
         }
+        if (d && d.type === 'devicelog-subscription-changed') { try { resendPushSubscription('sw_change'); } catch (e) {} }
       });
     }
     paintBell();
