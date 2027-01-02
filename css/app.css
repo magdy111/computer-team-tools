@@ -5305,3 +5305,17 @@ html body #screen-scan .fshoot{display:none !important;visibility:hidden !import
 html body #fieldsCard .field input{min-width:0 !important}
 html body #fieldsCard .field.srrow input,
 html body #fieldsCard .field:has(#fSR) input{flex:1 1 0 !important;width:auto !important}
+/* v10.1113 (قياس ١٠٩٤: الصف ٣٢٩px و.srwrap ٢٠٩px — ١٢٠px فراغ ميت والنص مقطوع):
+   الحاوية تاخد عرض الصف كله، والخانات تتقاسمه بالتساوي، والنص ما يتقطعش. */
+html body #fieldsCard .field.srfield{display:flex !important;align-items:center !important;gap:8px !important}
+html body #fieldsCard .field.srfield > label{flex:0 0 auto !important}
+html body #fieldsCard .field.srfield .srwrap{
+  flex:1 1 auto !important;width:100% !important;max-width:none !important;min-width:0 !important;
+  display:flex !important;align-items:center !important;gap:6px !important;
+}
+html body #fieldsCard .field.srfield .srwrap input{
+  flex:1 1 0 !important;width:auto !important;min-width:0 !important;max-width:none !important;
+  text-overflow:ellipsis !important;
+}
+html body #fieldsCard .field.srfield .srwrap input::placeholder{text-overflow:ellipsis !important}
+html body #fieldsCard .field.srfield .srwrap .srslash{flex:0 0 auto !important}
