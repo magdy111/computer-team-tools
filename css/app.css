@@ -5164,3 +5164,23 @@ html body #reviewActions #hdrCount{
   font-size:11px !important;line-height:1 !important;padding:4px 8px !important;
   opacity:.85 !important;font-weight:600 !important;border-radius:8px !important;
 }
+/* v10.1097 (قياس نسخ الويب: النص موجود بس لون ::placeholder = rgba(0,0,0,0)):
+   التلميح بيتصبغ برمادي مقروء على الخلفية الغامقة، والأولوية عالية عشان مفيش قاعدة
+   أقدم ترجّعه شفاف. */
+html body input::placeholder,
+html body textarea::placeholder,
+html body #fieldsCard .field input::placeholder,
+html body #fieldsCard .field textarea::placeholder{
+  color:rgb(140,150,165) !important;opacity:1 !important;-webkit-text-fill-color:rgb(140,150,165) !important;
+  font-style:normal !important;font-weight:400 !important;letter-spacing:.2px !important;
+}
+/* v10.1097 (شكوى مجدي: الخانات لازقة والنص مش متوسّط): مسافة رأسية بين الصفوف،
+   وارتفاع مريح، والنص في نص الخانة بالظبط. */
+html body #fieldsCard .field{
+  min-height:46px !important;padding:6px 0 !important;align-items:center !important;
+}
+html body #fieldsCard{gap:9px !important}
+html body #fieldsCard .field input{
+  height:44px !important;min-height:44px !important;line-height:44px !important;
+  padding-top:0 !important;padding-bottom:0 !important;display:flex !important;align-items:center !important;
+}
