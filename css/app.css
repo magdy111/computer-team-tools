@@ -4676,3 +4676,12 @@ body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}
 #screen-learn .lacts{flex-direction:row !important}
 #screen-learn .lacts #learnCam{order:0 !important}
 #screen-learn .lacts #learnPick{order:1 !important}
+/* v10.996 (بلاغ مجدي على ٣٧٥): زرار «تصدير وإرسال» كان آخر عنصر في السكرول، فبيقع
+   تحت الشاشة، وكارت «أعمدة الشيت» بيتقطع تحت التاب بار. الزرار بقى لاصق في قاع
+   الشاشة فوق التاب بار (جوّه السكرول)، والسكرول سايب مساحة كفاية لآخر كارت. */
+@media (max-width:520px){
+  #screen-send{padding-bottom:calc(var(--tabH) + var(--safe-b) + 92px) !important}
+  #screen-send .actions{position:sticky;bottom:4px;z-index:6;margin:10px 0 0 !important;
+    padding:8px 0 calc(8px + var(--safe-b)) !important;
+    background:linear-gradient(to top,var(--bg) 62%,rgba(10,14,18,.85) 84%,rgba(10,14,18,0) 100%) !important}
+}

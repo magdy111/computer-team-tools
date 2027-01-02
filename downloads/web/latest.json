@@ -1,9 +1,9 @@
 {
- "version": "v10.995",
- "sha256": "3002e3de3b1b1097e11065020f109b8b3912835210a287fcf35604dacaf1a43b",
- "size": 7597917,
- "builtAt": "2027-01-02T01:13:25Z",
- "build": "b3af59c8478703ed821d09524f4172e179d2562bedd7fe21c8ad640e8d80fca1",
+ "version": "v10.996",
+ "sha256": "46480c84fbc3a1fb48d53d12d439e57d2f771c8eed3f2addc608dc3ec3c0c0e4",
+ "size": 7598131,
+ "builtAt": "2027-01-02T01:13:45Z",
+ "build": "a7fffd4967e31b420328e123d0b5beb6ba523790b228562421b587e73a0aca7d",
  "count": 92,
  "catalogVersion": 31,
  "files": [
@@ -133,7 +133,7 @@
   },
   {
    "path": "css/app.css",
-   "size": 351180
+   "size": 351966
   },
   {
    "path": "PERMANENT-ITEMS.md",
