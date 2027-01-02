@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1005';
+  const APP_VERSION = 'v10.1006';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -10319,6 +10319,11 @@
   function renderSend() {
     /* v10.931: ليبل التاريخ المخفي على الموبايل بياخد aria-label — الحقل يفضل معروف
        لقارئ الشاشة حتى وهو من غير ليبل ظاهر. */
+    /* v10.1006: حقول التاريخ تتبع لغة الواجهة — كانت ثابتة على en-GB فبتطلع Jan 2, 2027 */
+    try {
+      const __dl = isArUI() ? 'ar-EG' : 'en-GB';
+      ['#dFrom', '#dTo'].forEach((sel) => { const el = $(sel); if (el) el.setAttribute('lang', __dl); });
+    } catch (e) {}
     try {
       [['#lFrom', '#dFrom'], ['#lTo', '#dTo']].forEach(([ls, ds]) => {
         const l = $(ls), d = $(ds);

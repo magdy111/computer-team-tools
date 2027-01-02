@@ -4711,3 +4711,14 @@ body.editing .camctl,body.editing #btnCam{display:none !important}
    من غير height خالص، فالارتفاع هو ارتفاع النافذة الحقيقي. */
 #notifSheet{inset:0 !important;bottom:0 !important;height:auto !important}
 #notifSheet .notifcard{margin-bottom:0 !important}
+
+/* ---------- v10.1006 (بلاغ مجدي بالاسكرين شوت): شريط الأفعال بيغطي آخر كارت ---------- */
+/* الحل: الشريط خلفيته معتمة بالكامل (مش متدرجة شفافة)، وآخر كارت في السكرول
+   بيسيب مساحة سفلية بساوي ارتفاع الشريط + الفاصل، فمحتوى الكارت بيعدّي من فوقه
+   ويفضل مقروء لآخر سطر. الشريط يفضل لاصق زي ما هو. */
+@media (max-width:520px){
+  #screen-send .actions{background:var(--bg) !important;border-top:1px solid var(--line) !important}
+  #screen-send .card:last-of-type{padding-bottom:78px !important}
+}
+/* نفس النمط على أي شاشة فيها شريط أفعال لاصق */
+.rvbody .actrow{padding-bottom:calc(12px + var(--safe-b)) !important}
