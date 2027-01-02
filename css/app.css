@@ -5596,3 +5596,10 @@ html body #fieldsCard .field:has(#fBarcode){height:42px !important;min-height:42
    وفوق صف الزراير وعدّاد الحقول. الحل: الحاوية تاخد ارتفاع محتواها (max-height:none) —
    كل الشرائح جوّه الكارت، والكارت نفسه بيكبر والسكرول على الفورم (مفيش حاوية سكرول تانية). */
 html body #colourChips{max-height:none !important;height:auto !important;overflow:visible !important;flex-wrap:wrap !important}
+/* v10.1150 (تصحيح مجدي ١١:٣٧): الخانة ٤٢px جوّه صف ٤٢px، بس صف الحقل كان ليه
+   padding-block ٣.٥px (مساحة المحتوى ٣٥) فالخانة بتفيض ٣.٥ من فوق وتحتها وحدودها
+   بتعدّي على الخطوط. الصف والخانه الاتنين ٤٢ = مفيش حشو رأسي على صف الإدخال. */
+html body #fieldsCard .field{padding-block:0 !important}
+html body #fieldsCard .field > input, html body #fieldsCard .field > select{height:42px !important;min-height:42px !important;max-height:42px !important;box-sizing:border-box !important}
+html body #fieldsCard .field{grid-template-rows:42px !important;align-content:stretch !important;row-gap:0 !important}
+html body #fieldsCard .field > input{align-self:stretch !important;margin-block:0 !important}
