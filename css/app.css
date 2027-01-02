@@ -5352,3 +5352,29 @@ html body #fieldsCard #srField > .ok,html body #fieldsCard #srField > .fhint{ord
 html body #fieldsCard #srField{background:none !important;border:0 !important;box-shadow:none !important;border-bottom:1px solid var(--line) !important}
 html body #fieldsCard #srField > label{align-self:stretch !important;text-align:right !important;width:100% !important}
 html body #fieldsCard #srField > label::after{content:'' !important}
+/* v10.1124 (مجدي: التظليل لسه موجود): المصدر الوحيد اللي فضل في المنطقة السفلية هو
+   `backdrop-filter: blur(16px)` على التاب بار — بيعمل طبقة بلور/تظليل فوق اللي تحته.
+   بيتشال خالص: التاب بار لون صلب، ومن غير أي filter/mask/blur. */
+html body .tabbar{
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  filter:none !important;mask-image:none !important;-webkit-mask-image:none !important;
+  box-shadow:none !important;background-image:none !important;
+  background-color:var(--bg) !important;
+}
+html body .tabbar::before, html body .tabbar::after{
+  content:none !important;display:none !important;background:none !important;filter:none !important;box-shadow:none !important;
+}
+/* v10.1125 (قياس الرقابة ٩:٥١): التظليل مصدره حاجتين —
+   ١) .tabbar: خلفية صلبة rgb(10,14,18) + backdrop-filter blur(16px) + border-top.
+   ٢) body: radial-gradient أخضر (وهج) — مش body.has-session بس، ده على body نفسه.
+   الاتنين بيتشالوا. الزراير نفسها متلمساهاش. */
+html body{
+  background-image:none !important;
+  background:var(--bg) !important;
+}
+html body.has-session{background-image:none !important;background:var(--bg) !important}
+html body .tabbar{
+  background:transparent !important;background-color:transparent !important;background-image:none !important;
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  border-top:0 !important;box-shadow:none !important;
+}
