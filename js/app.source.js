@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1047';
+  const APP_VERSION = 'v10.1048';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -32481,7 +32481,10 @@
             mainEl.style.setProperty('flex-direction', 'column', 'important');
             mainEl.style.setProperty('height', avail + 'px', 'important');
             mainEl.style.setProperty('min-height', '0', 'important');
-            mainEl.style.setProperty('overflow', 'hidden', 'important');
+            /* v10.1048 (مراجعة التصميم ٦:٢٢ — شرائح اللون عند y=1098 والفيوبورت ٨١٣):
+               #main كان مقفول بـoverflow:hidden دايماً، والمحتوى الطويل (شرائح اللون)
+               بيقعد بره الشاشة من غير أي طريقة للوصول. على العرض الكبير بقى يتمرّر. */
+            mainEl.style.setProperty('overflow', ((window.innerWidth || 0) >= 700) ? 'auto' : 'hidden', 'important');
           }
           if (scr) {
             /* v10.719e (قياس: `main` عنده ٥٨px محتوى مخفي — محتوى موجود ومش بيتوصل):
