@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1042';
+  const APP_VERSION = 'v10.1043';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -4378,6 +4378,24 @@
       { k: 'barcode', label: T('lBarcode'), val: tail(d.barcode), pvo: false },
       { k: 'code', label: T('lCode'), val: d.code || pvOnly('code'), pvo: !d.code && !!pvOnly('code') }
     ].filter(r => ['imei1', 'imei2', 'name', 'storage', 'colour', 'serial', 'code'].indexOf(r.k) >= 0);
+    /* v10.1043 (تقرير ٥:٥٩ — «السيريال في مسار المستخدم = SN35765825721488E، جزء من الإيمي»):
+       فحص تماسك قبل الحفظ: سيريال أرقامه الطويلة موجودة جوّه IMEI 1 أو IMEI 2 مش
+       سيريال — ده جزء من الإيمي اتكتب في الخانة الغلط. الحفظ بيقف ويقول السبب. */
+    {
+      let __serialIsImei = false;
+      try {
+        const __sd = String(d.serial || '').toUpperCase();
+        const __runs = __sd.match(/\d{10,}/g) || [];
+        const __i1 = String(d.imei1 || '').replace(/\D/g, '');
+        const __i2 = String(d.imei2 || '').replace(/\D/g, '');
+        __serialIsImei = __runs.some((run) => {
+          const probe = run.slice(0, 12);
+          return probe.length >= 10 && ((__i1 && __i1.indexOf(probe) >= 0) || (__i2 && __i2.indexOf(probe) >= 0));
+        });
+        if (__serialIsImei) { try { dlog('save_rejected', { code: 'serial_is_imei', field: '#fSerial', len: __sd.length }); } catch (e) {} }
+      } catch (e) {}
+      if (__serialIsImei) throw __rej('serial_is_imei', 'السيريال ده جزء من رقم الإيمي — راجع الخانة أو سيبها فاضية.', '#fSerial');
+    }
     const conf = nameConfidence();
     const html = rows.map(r => {
       const val = r.val || '';
@@ -15883,7 +15901,11 @@
     /* v10.210: مهلة ٣ ثواني لأي OCR — الجهاز البطيء مايعلّقش التحليل */
     /* v10.638 (أمر مجدي ١٢:٠٨): تفكيك الـ٢٠ ثانية — كل نداء محرك بيتسجل بمدته.
        ocrT هو المخرج الوحيد لكل تمريرات الـOCR جوه التحليل، فالسطر ده بيغطيها كلها. */
+    /* v10.1043 (تقرير ٥:٥٩ — «١٢ حدث ocr_pass_timeout كل واحد ٦٠ ثانية في نفس الثانية»):
+       مفيش سقف لعدد التمريرات ولا لمهلتها، فجهاز بطيء بيقعد دقايق في نفس القراية.
+       السقف بقى ١٢ تمريرة للقراية الواحدة، ومهلة كل تمريرة ٢٠ ثانية بدل ٦٠. */
     const ocrT = (cv, opt) => { const __i = (out.passN = (out.passN || 0) + 1); const __p0 = Date.now();
+      if (__i > 12) { try { dlog('ocr_pass_capped', { i: __i }); } catch (e) {} return Promise.resolve(null); }
       const __cw = (cv && cv.width) || 0, __ch = (cv && cv.height) || 0;
       /* v10.818: فحص الكانفس قبل المحرك — لو كله أصفار فالصورة مش اترسمت */
       try {
@@ -15907,7 +15929,7 @@
         try { if (r && r.rot) { out.rot = r.rot; out.rotWin = (out.rotWin || []).concat([r.rot]); } } catch (e) {}
         return r;
       }).catch((e) => { try { dlog('ocr_pass_err', { i: __i, ms: Date.now() - __p0, w: __cw, h: __ch, msg: String((e && e.message) || e).slice(0, 140), stack: String((e && e.stack) || '').slice(0, 200) }); } catch (e2) {} return null; }),
-      new Promise((r) => setTimeout(() => { try { dlog('ocr_pass_timeout', { i: __i, ms: Date.now() - __p0, w: __cw, h: __ch, tgt: (opt && opt.target) || 0 }); } catch (e) {} r(null); }, 60000))
+      new Promise((r) => setTimeout(() => { try { dlog('ocr_pass_timeout', { i: __i, ms: Date.now() - __p0, w: __cw, h: __ch, tgt: (opt && opt.target) || 0 }); } catch (e) {} r(null); }, 20000))
     ]).then(__fin); };
     /* v10.265: قراءة أولى للملصق كامل مكبّر — لما رقمين IMEI تحت بعض في ملصق مزحوم،
        تقطيع السطور بيدمجهم مع الباركود والقراءة بتضيع. القراءة الكاملة بتشوفهم. */
