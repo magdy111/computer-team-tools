@@ -5680,3 +5680,13 @@ html body #reviewActions #hdrCount{
    الشريحة RTL والنص إنجليزي. الشريحة LTR فالنص يبدأ من أوله والـellipsis في آخره. */
 html body #colourChips .cbtn{direction:ltr !important;unicode-bidi:isolate !important;text-align:left !important}
 html body #colourChips .cbtn{max-width:calc(50% - 6px) !important;flex:0 1 auto !important;min-width:0 !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
+/* v10.1163 (تقرير الانحدار ١١:٥٩): الحقل كان بيخسر ٤px لحظة ما علامة الصح تظهر.
+   السبب إن عمود الجريد الثالث كان بيتغيّر لما العلامة تدخل. العمود مثبّت على عمودين
+   والعلامة absolute فوق النص، فالحقل ميقاسش نفسه من جديد. */
+html body #fieldsCard .field{grid-template-columns:110px minmax(0,1fr) !important}
+html body #fieldsCard .field > input{padding-inline-end:26px !important}
+html body #fieldsCard .field > .ok{position:absolute !important;inset-inline-end:6px !important;top:50% !important;transform:translateY(-50%) !important;pointer-events:none !important}
+/* v10.1163b: المصدر الحقيقي للـ٤px: الصف بيكسب border-inline-end ٤px لما القيمة تيجي
+   (علامة الحالة)، فالمحتوى بيقصر ٤px والحقل بيتحرك. الحل: الحد محجوز دايمًا شفاف،
+   ولونه بيتغيّر بس — مفيش تغيّر في المقاس. */
+html body #fieldsCard .field{border-inline-end:4px solid transparent !important}
