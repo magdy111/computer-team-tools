@@ -5586,3 +5586,8 @@ html body #scanForm{padding-bottom:16px !important}
 html body #cropWhole, html body #cropWhole.crop-whole, html body .crop-whole{
   background:linear-gradient(160deg,#3DDC84,#25b96B) !important;color:#06210F !important;
   border:0 !important;text-decoration:none !important;padding:8px 12px !important;border-radius:999px !important}
+/* v10.1148 (شاشة المسح، صف الباركود): اللابل كان ٥٦px جوّه صف ٤٥، فمسار الجريد
+   بياخد ٥٦ والمحتوى يفيض ١١px لفوق والخانة تتوسّط في ٥٦ مش في الصف (٣px إزاحة).
+   اللابل يلتزم ٤٢، والصف يبقى ٤٢ زي باقي صفوف الإدخال. */
+html body #fieldsCard .field > label{height:42px !important;min-height:0 !important;max-height:42px !important;line-height:42px !important;padding-block:0 !important;display:flex !important;align-items:center !important}
+html body #fieldsCard .field:has(#fBarcode){height:42px !important;min-height:42px !important;max-height:42px !important;padding-block:0 !important}
