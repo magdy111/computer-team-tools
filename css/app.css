@@ -5688,3 +5688,15 @@ html body #cropStage.reading #cropImg{animation:none !important}
 @media (prefers-reduced-motion: reduce){
   html body #cropStage.reading #cropSel{animation:none !important;outline:2px solid #3DDC84 !important}
 }
+/* ===== حالة التحميل: spinner على زرار الحفظ بدون أي تغيير في العرض (مفيش قفزة).
+   الـspinner طبقة absolute، فمش بياخد مساحة ولا بيزوّق النص. */
+@keyframes spinOnce{to{transform:rotate(360deg)}}
+html body #reviewActions #btnSave.busy{position:relative !important;opacity:1 !important;pointer-events:none !important}
+html body #reviewActions #btnSave.busy::after{
+  content:'' !important;position:absolute !important;inset-inline-end:12px !important;top:50% !important;
+  width:16px !important;height:16px !important;margin-top:-8px !important;border-radius:50% !important;
+  border:2px solid rgba(255,255,255,.35) !important;border-top-color:#fff !important;
+  animation:spinOnce var(--m-4) linear infinite !important}
+@media (prefers-reduced-motion: reduce){
+  html body #reviewActions #btnSave.busy::after{animation:none !important;border-top-color:#fff !important}
+}
