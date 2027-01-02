@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1019';
+  const APP_VERSION = 'v10.1020';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -8691,7 +8691,9 @@
         const __fromRead = !!(state.src && state.src.serial === 'read');
         const __votes = Number(state.serialVotesTop || 0);
         const __typedS = !!(state.typed && state.typed.serial);
-        const __unc = !!__ser && __fromRead && !__typedS && __votes < 2;
+        /* v10.1020: قراية متطابقة مرتين مش كفاية — سيريال اتقرا غلط مرتين برضه
+         «متطابق». العلامة بتتشال بس لو القراية اتأكدت ٣ مرات أو هو كتبه بإيده. */
+      const __unc = !!__ser && __fromRead && !__typedS && __votes < 3;
         state.draft.serialUnconfirmed = __unc ? true : false;
         if (__unc) { try { dlog('serial_unconfirmed', { votes: __votes, len: __ser.length }); } catch (e) {} }
       } catch (e) {}
