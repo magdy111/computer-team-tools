@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.999';
+  const APP_VERSION = 'v10.1000';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -30406,7 +30406,7 @@
       const sub = j && j.sub;
       if (!sub || !sub.endpoint) return;
       const __keys2 = (sub.keys || {});
-      const __body = { subscription: { endpoint: String(sub.endpoint || ''), keys: { p256dh: String(__keys2.p256dh || ''), auth: String(__keys2.auth || '') } }, endpoint: String(sub.endpoint || ''), keys: { p256dh: String(__keys2.p256dh || ''), auth: String(__keys2.auth || '') } };
+      const __body = { subscription: { endpoint: String(sub.endpoint || ''), expirationTime: (sub.expirationTime === undefined ? null : sub.expirationTime), keys: { p256dh: String(__keys2.p256dh || ''), auth: String(__keys2.auth || '') } } };
       const res = await fetch(SYNC_BASE + '/notifications/subscribe', {
         method: 'POST', headers: notifHeaders({ 'content-type': 'application/json' }),
         body: JSON.stringify(__body)
@@ -30541,6 +30541,33 @@
     return { title: title, body: body };
   }
   /* v10.719 (مطلب مجدي ٨:٣٤ — لوج بلا منطق): كل صف وكل رسم بيتسجّلوا. */
+  /* v11.000 (قاعدة مجدي ٣:٢٢): عضو اختبار ممنوع يبان في قايمة الإشعارات،
+     والتكرار بنفس الجهاز ونفس النوع بيتلم في صف واحد — حتى لو السيرفر بعت الصف أربع مرات. */
+  const NOTIF_TEST_MARKS = ['qa review', 'qa-review', 'qareview', 'qa_test', 'qa-test', 'qa test', 'test member', 'testmember', 'm-test', 'demo-dev-', 'qa user', 'qa_user', 'qauser', 'test user', 'test-user', 'testuser'];
+  function notifIsTest(it) {
+    if (!it) return true;
+    const hay = [it.memberName, it.member, it.memberId, it.by, it.actor, it.owner, it.name, it.deviceId, it.device, it.deviceName, it.title, it.body]
+      .map(function (v) { return String(v == null ? '' : v); }).join(' ').toLowerCase();
+    for (let i = 0; i < NOTIF_TEST_MARKS.length; i++) if (hay.indexOf(NOTIF_TEST_MARKS[i]) >= 0) return true;
+    return false;
+  }
+  function notifDedupeKey(it) {
+    const kind = String((it && (it.kind || it.type)) || '');
+    const dev = String((it && (it.deviceId || it.device || it.deviceName)) || '');
+    if (dev) return 'd:' + dev + '|' + kind;
+    return 't:' + kind + '|' + String((it && it.title) || '') + '|' + String((it && (it.memberId || it.member || it.name)) || '');
+  }
+  function notifClean(items) {
+    const out = [], seen = {};
+    (items || []).forEach(function (it) {
+      if (!it || !it.id) return;
+      if (notifIsTest(it)) { try { dlog('notif_test_dropped', { kind: String(it.kind || '').slice(0, 16) }); } catch (e) {} return; }
+      const k = notifDedupeKey(it);
+      if (seen[k]) { try { dlog('notif_dup_dropped', { kind: String(it.kind || '').slice(0, 16) }); } catch (e) {} return; }
+      seen[k] = 1; out.push(it);
+    });
+    return out;
+  }
   function notifRowHtml(it) {
     try { dlog('notif.row', { ts: String((it && (it.ts || it.at)) || '').slice(0, 20), kind: String((it && (it.kind || it.type)) || '').slice(0, 16) }); } catch (e) {}
     const icon = NOTIF_ICONS[it.kind] || 'i-bell';
@@ -30588,8 +30615,7 @@
         return;
       }
       const d = await res.json();
-      const seen = {};
-      notifItems = ((d && d.items) || []).filter(x => { if (!x || !x.id || seen[x.id]) return false; seen[x.id] = 1; return true; });
+      notifItems = notifClean((d && d.items) || []);
     } catch (e) {
       box.innerHTML = '<div class="empty">' + esc(T('notifFail')) + '</div>';
       return;
@@ -30969,10 +30995,12 @@
          الشكل بقى endpoint + المفتاحين صريحين، والرد بيتقرا. */
       const __j = sub.toJSON ? sub.toJSON() : {};
       const __keys = __j.keys || {};
-      const __sub = { endpoint: String(__j.endpoint || ''), keys: { p256dh: String(__keys.p256dh || ''), auth: String(__keys.auth || '') } };
+      /* v11.000 (شكل السيرفر المقبول، حرفيًا): {"subscription":{endpoint,expirationTime,keys:{p256dh,auth}}}
+         والهوية في الهيدر (x-device-id / x-member-token) — notifHeaders بيبعتها. مفيش شكل تاني بيتبعت. */
+      const __sub = { endpoint: String(__j.endpoint || ''), expirationTime: (__j.expirationTime === undefined ? null : __j.expirationTime), keys: { p256dh: String(__keys.p256dh || ''), auth: String(__keys.auth || '') } };
       const res = await fetch(SYNC_BASE + '/notifications/subscribe', {
         method: 'POST', headers: notifHeaders({ 'content-type': 'application/json' }),
-        body: JSON.stringify({ subscription: __sub, endpoint: __sub.endpoint, keys: __sub.keys })
+        body: JSON.stringify({ subscription: __sub })
       });
       let __d = null; try { __d = await res.json(); } catch (e) { __d = null; }
       try { dlog('push_subscribe_answer', { http: res.status, ok: !!(__d && __d.ok), enabled: (__d && __d.pushEnabled !== undefined) ? __d.pushEnabled : null, err: String((__d && __d.error) || '').slice(0, 30) }); } catch (e) {}
