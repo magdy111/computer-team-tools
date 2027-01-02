@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1030';
+  const APP_VERSION = 'v10.1031';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -12049,7 +12049,9 @@
   /* v10.620 (حقيقة أرضية ١:٤٠): أكواد المصنع مش كلها SM-/X — فيه A3526 (آيفون)،
      P6N19 وD1202 (D/N). الفلتر بقى أوسع: أي كود بأرقام جوه + حروف، والتحقق
      الحقيقي إنه **موجود حرفيًا في نص الملصق**. */
-  const CODE_SHAPE = [/^SM-[A-Z][0-9]{3,4}[A-Z]?(\/DS)?$/, /^X[0-9]{3,4}[A-Z]?$/, /^(CPH|RMX|XT)[0-9]{3,5}$/, /^M[0-9]{4}[A-Z0-9]{0,3}$/, /^A[0-9]{3,4}[A-Z]?$/, /^[A-Z]{1,2}[0-9]{3,5}[A-Z]?$/, /^D[0-9]{3,4}[A-Z]?$/];
+  /* v10.1031 (قياس صورة مجدي ٥:٠٥): `2606FRN72Y` كود شاومي حقيقي بيبدأ بأرقام،
+     فماكانش بيعدي أي نمط والخانة تفضل فاضية. الشكل بقى معروف صريح. */
+  const CODE_SHAPE = [/^[0-9]{4}[A-Z]{2,3}[0-9]{2}[A-Z]$/, /^[0-9]{4}[A-Z][A-Z0-9]{3,7}$/, /^SM-[A-Z][0-9]{3,4}[A-Z]?(\/DS)?$/,  /^X[0-9]{3,4}[A-Z]?$/, /^(CPH|RMX|XT)[0-9]{3,5}$/, /^M[0-9]{4}[A-Z0-9]{0,3}$/, /^A[0-9]{3,4}[A-Z]?$/, /^[A-Z]{1,2}[0-9]{3,5}[A-Z]?$/, /^D[0-9]{3,4}[A-Z]?$/];
   /* v10.678c (لوج الجهاز: SM-A185GZSLEGY اترفض شكله): ده SKU مش كود — الموديل + لون/سعة.
      بنستخرج الموديل من البادئة، وبنصلّح الحروف المتشابهة في مواضع الأرقام (S→5 · O→0 · I→1 · B→8).
      القيمة الكاملة بتتحفظ في state.sku عشان نرجع لها لو الموديل مش في الكاتالوج. */
@@ -14644,6 +14646,20 @@
     } catch (e) { return false; }
   }
   /* v10.677: O/I في نص أبجدي — التحويل بس في الموضع اللي حواليه أرقام (مش استبدال شامل) */
+  /* v10.1031: بديل السيريال لما فيه حرف/رقم من التوائم وسط حروف — اقتراح، مش تصحيح */
+  function serialTwinAlt(v) {
+    const s = String(v || '').toUpperCase();
+    if (!/[0-9]/.test(s) || !/[A-Z]/.test(s)) return '';
+    const twins = { '2': 'Z', 'Z': '2', '0': 'O', 'O': '0', '1': 'I', 'I': '1', '5': 'S', 'S': '5', '8': 'B', 'B': '8' };
+    let out = '', swaps = 0;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      const prev = s[i - 1] || '', next = s[i + 1] || '';
+      const letterCtx = /[A-Z]/.test(prev) || /[A-Z]/.test(next);
+      if (twins[ch] && letterCtx) { out += twins[ch]; swaps++; } else { out += ch; }
+    }
+    return swaps ? out : '';
+  }
   function serialFixOI(v) {
     const s = String(v || '');
     let out = '';
@@ -14698,6 +14714,18 @@
             if (fixed !== v) { try { dlog('serial_oi_pos', { was: v.slice(0, 20), to: fixed.slice(0, 20) }); } catch (e) {} v = fixed; __serialFixDirty = fixed; }
           }
           if (serialIsImei(v)) { try { dlog('serial_is_imei_reject', { v: v.slice(0, 20) }); } catch (e) {} return; }
+          /* v10.1031 (أمر مجدي ٥:٠٥): التوائم (2/Z · 0/O · 1/I · 5/S · 8/B) ممنوع تتصلّح
+             في السكات. بنعلّم السيريال «مش مؤكد» وبنحط البديل كاقتراح جنبه، والقيمة
+             اللي تتخزن هي اللي اتقرت أو اللي هو أكّدها. */
+          try {
+            const alt = serialTwinAlt(v);
+            if (alt && alt !== v) {
+              state.serialAlt = alt;
+              state.unsure = state.unsure || {};
+              state.unsure.serial = true;
+              dlog('serial_twin_suggest', { read: v.slice(0, 20), alt: alt.slice(0, 20) });
+            }
+          } catch (e) {}
           /* v10.693 (٠١٨ — شفت الليبل بنفسي: `SN: 171093764M100762` = **١٧ حرف**):
              السقف كان ١٦، فالسيريال الحقيقي كان بيترفض بعد ما يتقرا صح — مش مشكلة قراية.
              السقف بقى ٢٠ للأبجدي، والرقم الصافي لسه ١١–١٦ (عشان ما نبلعش أرقام ملزوقة). */
