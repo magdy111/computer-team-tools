@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1044';
+  const APP_VERSION = 'v10.1045';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -4378,24 +4378,6 @@
       { k: 'barcode', label: T('lBarcode'), val: tail(d.barcode), pvo: false },
       { k: 'code', label: T('lCode'), val: d.code || pvOnly('code'), pvo: !d.code && !!pvOnly('code') }
     ].filter(r => ['imei1', 'imei2', 'name', 'storage', 'colour', 'serial', 'code'].indexOf(r.k) >= 0);
-    /* v10.1043 (تقرير ٥:٥٩ — «السيريال في مسار المستخدم = SN35765825721488E، جزء من الإيمي»):
-       فحص تماسك قبل الحفظ: سيريال أرقامه الطويلة موجودة جوّه IMEI 1 أو IMEI 2 مش
-       سيريال — ده جزء من الإيمي اتكتب في الخانة الغلط. الحفظ بيقف ويقول السبب. */
-    {
-      let __serialIsImei = false;
-      try {
-        const __sd = String(d.serial || '').toUpperCase();
-        const __runs = __sd.match(/\d{10,}/g) || [];
-        const __i1 = String(d.imei1 || '').replace(/\D/g, '');
-        const __i2 = String(d.imei2 || '').replace(/\D/g, '');
-        __serialIsImei = __runs.some((run) => {
-          const probe = run.slice(0, 12);
-          return probe.length >= 10 && ((__i1 && __i1.indexOf(probe) >= 0) || (__i2 && __i2.indexOf(probe) >= 0));
-        });
-        if (__serialIsImei) { try { dlog('save_rejected', { code: 'serial_is_imei', field: '#fSerial', len: __sd.length }); } catch (e) {} }
-      } catch (e) {}
-      if (__serialIsImei) throw __rej('serial_is_imei', 'السيريال ده جزء من رقم الإيمي — راجع الخانة أو سيبها فاضية.', '#fSerial');
-    }
     const conf = nameConfidence();
     const html = rows.map(r => {
       const val = r.val || '';
@@ -9343,6 +9325,25 @@
       if (!d.imei1 || !luhn(d.imei1)) throw __rej('imei1_bad', T('errImei1'), '#fImei1');
       if (d.imei2 && !luhn(d.imei2)) throw __rej('imei2_bad', T('errImei2'), '#fImei2');
       if (d.imei2 && d.imei2 === d.imei1) throw __rej('imei_same', T('errSame'), '#fImei2');
+    }
+    /* v10.1045 (تقرير ٥:٥٩ — «السيريال في مسار المستخدم = SN35765825721488E، جزء من الإيمي»):
+       فحص تماسك قبل الحفظ: سيريال أرقامه الطويلة موجودة جوّه IMEI 1 أو IMEI 2 مش سيريال —
+       ده جزء من الإيمي اتكتب في الخانة الغلط. الحفظ بيقف ويقول السبب.
+       (النسخة الأولى من الفحص اتحطت بالغلط في دالة الرسم — اتشالت واتحطت هنا.) */
+    {
+      let __serialIsImei = false;
+      try {
+        const __sd = String(d.serial || '').toUpperCase();
+        const __runs = __sd.match(/\d{10,}/g) || [];
+        const __i1 = String(d.imei1 || '').replace(/\D/g, '');
+        const __i2 = String(d.imei2 || '').replace(/\D/g, '');
+        __serialIsImei = __runs.some((run) => {
+          const probe = run.slice(0, 12);
+          return probe.length >= 10 && ((__i1 && __i1.indexOf(probe) >= 0) || (__i2 && __i2.indexOf(probe) >= 0));
+        });
+        if (__serialIsImei) { try { dlog('save_rejected', { code: 'serial_is_imei', field: '#fSerial', len: __sd.length }); } catch (e) {} }
+      } catch (e) {}
+      if (__serialIsImei) throw __rej('serial_is_imei', 'السيريال ده جزء من رقم الإيمي — راجع الخانة أو سيبها فاضية.', '#fSerial');
     }
     const conf = nameConfidence();
     /* v10.271: تعارض الاسم ملاحظة جانبية — مش يمنع الحفظ */
