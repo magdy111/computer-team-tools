@@ -4799,3 +4799,11 @@ body:not(.has-draft) #saveHint{display:block !important}
   .chips button,.scopechip{font-size:10px !important}
   .btn,.tab,.iconbtn,.searchopen,.groupbtn,.chips button,.scopechip,.datef > span{min-height:44px !important}
 }
+
+/* ---------- v10.1019 (بلاغ مجدي ٤:٢٦: الزرار بيبلع الضغطة) ---------- */
+/* قياس على 1017: getComputedStyle(#btnSave).visibility = "hidden" والزرار
+   disabled=false وpointer-events=auto — يعني موجود وبياخد الضغط ومش باين،
+   فالضغطة بتتبلع. مفيش قاعدة visibility في الستايل بتعمله، فالحل الصريح: */
+#scanFormHolder > #reviewActions{visibility:visible !important}
+#scanFormHolder > #reviewActions > #btnSave,
+#reviewActions #btnSave{visibility:visible !important;opacity:1 !important}
