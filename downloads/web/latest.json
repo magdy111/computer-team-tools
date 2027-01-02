@@ -1,9 +1,9 @@
 {
- "version": "v10.992",
- "sha256": "972f690f643c4a5dedcfe72c9d403520815ab30c51987f31f9c31255226c12e6",
- "size": 7596358,
- "builtAt": "2027-01-02T01:09:08Z",
- "build": "1875e12842552fd2123e3b5438758f9cbddb7aacf3634bed7026c7438fe7f8f7",
+ "version": "v10.993",
+ "sha256": "4e42873d57e1ccab5a5cf39ae76ba3ee5ee3cf0837e130f5c2b0c573665bcb30",
+ "size": 7596762,
+ "builtAt": "2027-01-02T01:11:54Z",
+ "build": "02ece91a708eac600bf304a7fbe9d68084ad5d5200e5ee91403c795ca5e8a91c",
  "count": 92,
  "catalogVersion": 31,
  "files": [
@@ -181,7 +181,7 @@
   },
   {
    "path": "js/app.js",
-   "size": 1089707
+   "size": 1089723
   },
   {
    "path": "js/ocr.js",
@@ -189,7 +189,7 @@
   },
   {
    "path": "js/app.source.js",
-   "size": 1933031
+   "size": 1933789
   },
   {
    "path": "js/db.js",
@@ -269,7 +269,7 @@
   },
   {
    "path": "index.html",
-   "size": 49686
+   "size": 50218
   },
   {
    "path": ".github/workflows/pages.yml",

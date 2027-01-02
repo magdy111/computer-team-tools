@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.992';
+  const APP_VERSION = 'v10.993';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -832,10 +832,11 @@
     return 'background:' + fill + ';border:1px solid ' + edge + ';color:' + ink;
   }
   function colourPill(name, label) {
-    const hex = colourHex(name);
+    /* v10.993 (قرار مجدي — «لا كنسل فيه الوان بتروح فيها»): الشيبس سوليد. شيب اللون
+       بيعرض اسم اللون كنص على خلفية محايدة — مفيش تلوين للشيب نفسه. النسخة الملونة
+       ميتة ومش بترجع. */
     const txt = label || colourLabel(name) || name;
-    if (!hex) return '<span class="pill cpill">' + esc(txt) + '</span>';
-    return '<span class="pill cpill" style="' + colourChipStyle(hex) + '">' + esc(txt) + '</span>';
+    return '<span class="pill cpill">' + esc(txt) + '</span>';
   }
   function colourDot(name) {
     if (!name) return '';
@@ -30028,10 +30029,12 @@
     if (!code) { brStat('#brEnterStat', T('brCodeRequired'), true); if (inp) inp.focus(); return; }
     brStat('#brEnterStat', T('admSaving'));
     try {
+      const __pinEl = $('#brEnterPin');
+      const __pin = ((__pinEl && __pinEl.value) || '').trim();
       const res = await fetchT(SYNC_BASE + '/team/enter', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ employeeCode: code, deviceId: deviceId(), deviceToken: deviceToken(), deviceInfo: deviceInfo() })
+        body: JSON.stringify({ employeeCode: code, pin: __pin || undefined, deviceId: deviceId(), deviceToken: deviceToken(), deviceInfo: deviceInfo() })
       }, 15000);
       let d = null;
       try { d = await res.json(); } catch (e) {}
@@ -30044,18 +30047,22 @@
         try { dlog('br_enter_refused', { err: String((d && d.error) || res.status).slice(0, 40) }); } catch (e) {}
         /* محتاج رقم سري؟ الشاشة اللي بتعمله تفتح — مش رسالة وخلاص */
         if (d && (d.pinRequired || d.error === 'pin_required')) {
-          /* الرقم السري بيتظبط من الإعدادات — نفتحها ونفتح الفورم بنفسه */
+          /* v10.993 (بلوكر تسجيل الدخول): السيرفر بيقول «محتاج رقم سري» — الشيت بيسأل
+             عنه هنا وبيتحقق منه في نفس الطلب. ممنوع يقفل الشيت ويفتح «تغيير الرقم
+             السري»: الطريق الوحيد للعضو كان تغيير باسووره عشان يدخل.
+             pinSet === false (لسه مفيش رقم) تفضل شغلة الإعدادات — مش تسجيل دخول. */
           try {
-            brClose('#branchEnter');
-            openSettings();
-            setTimeout(() => {
-              try {
-                const pb = document.getElementById('btnPinSet');
-                if (pb) pb.click(); else openPinForm(null);
-                const f = document.getElementById('pinNew'); if (f) { try { f.scrollIntoView({ block: 'center' }); f.focus(); } catch (e) {} }
-                try { dlog('pin_form_opened', { viaBtn: !!pb }); } catch (e) {}
-              } catch (e) {}
-            }, 700);
+            if (d.pinSet === false) {
+              brStat('#brEnterStat', T('pinNeedSet'), true);
+              try { dlog('enter_pin_not_set', { where: 'branchEnter' }); } catch (e) {}
+            } else {
+              const w = $('#brEnterPinWrap');
+              if (w) w.hidden = false;
+              const pe = $('#brEnterPin');
+              brStat('#brEnterStat', T('pinNeedEnter'), true);
+              try { if (pe) { pe.focus(); } } catch (e) {}
+              try { dlog('enter_pin_asked', { where: 'branchEnter', shown: !!w }); } catch (e) {}
+            }
           } catch (e) {}
         }
         return;
