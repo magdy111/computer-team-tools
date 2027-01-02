@@ -4579,3 +4579,17 @@ body[data-screen="scan"] #progBadge,
   box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
 #colourChips button .csw.csw-dk{border:1.5px solid rgba(255,255,255,.85)}
 #colourChips button .csw.csw-lt{border:1.5px solid rgba(0,0,0,.55)}
+/* v10.974 (بلاغ مسار التعديل): شريط «حفظ / إلغاء» كان مثبّت فوق الفورم وبيغطي
+   كود الموديل فوق واللون تحت. الشريط بقى جزء من التخطيط — مساحته محجوزة، ومفيش حقل
+   بيتغطى، والتاب بار لسه تحت. */
+html body #reviewActions.actrow{
+  position:static !important;
+  inset:auto !important;
+  bottom:auto !important;
+  z-index:auto !important;
+  margin:14px 0 0 !important;
+  padding:0 !important;
+  background:transparent !important;
+}
+html body #reviewActions.actrow::before{display:none !important;content:none !important}
+html body #scanFormHolder{padding-bottom:8px !important}

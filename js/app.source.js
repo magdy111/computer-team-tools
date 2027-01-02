@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.973';
+  const APP_VERSION = 'v10.974';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -6286,7 +6286,10 @@
         }
         state.prov[k] = 'none';
         state.provCount.none++;
-        try { state.unsure = state.unsure || {}; if (!state.unsure[k]) state.unsure[k] = 'no_source'; } catch (e) {}
+        /* v10.974 (بلاغ مسار التعديل): السجل المحفوظ مصدره السجل نفسه، مش قراية.
+           كان كل حقل بيتعلّم «مش متأكد / no_source» في التعديل — فالسجل اللي لسه
+           بيتحفظ بيقول إن مفيش حاجة فيه تتوثق. العلامة دي للقراية بس. */
+        try { if (!state.editId) { state.unsure = state.unsure || {}; if (!state.unsure[k]) state.unsure[k] = 'no_source'; } } catch (e) {}
         try { state.src[k] = 'unverified'; } catch (e) {}
         if (prev !== 'none') { try { dlog('no_source', { field: k, v: String(d[k]).slice(0, 20) }); } catch (e) {} }
       });
@@ -8950,14 +8953,19 @@
             colour: upd.colour || '', barcode: upd.barcode || ''
           });
           Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); if (el) el.value = state.draft[k] || ''; });
-          state.editId = upd.id;
+          /* v10.974 (بلاغ مسار التعديل): بعد حفظ ناجح الشاشة كانت تفضل في وضع التعديل
+             والـIMEI يتفضّى، فالسطر يقول «محتاج IMEI 1» على سجل محفوظ وفيه IMEI.
+             القاعدة: الحفظ بيقفل وضع التعديل، والفورم يفضل بقيم السجل زي ما اتحفظ. */
           state.newPhoto = false;
           state.savedLock = true;
           const __snap2 = {};
           ['imei1', 'imei2', 'serial', 'code', 'name', 'barcode', 'colour'].forEach((k) => { __snap2[k] = String(state.draft[k] || ''); });
           state.lastSavedSnap = __snap2;
           try { dlog('form_kept_after_save', { id: String(upd.id).slice(0, 10) }); } catch (e) {}
+          try { endEdit(false); } catch (e) {}
+          try { state.savedLock = true; } catch (e) {}
           try { refreshFields(); } catch (e) {}
+          try { dlog('edit_closed_after_save', { id: String(upd.id).slice(0, 10), imei1: String((state.draft || {}).imei1 || '').length }); } catch (e) {}
         } catch (e) {}
         state.forceDup = false;
         resetTransientState();
@@ -9684,6 +9692,9 @@
        «مفيش لافتة» اللي كانت بتفضّيها وتعلّمها مش متأكد. */
     try { state.typed = {}; } catch (e) {}
     try { state.imeiLabeled = null; state.imeiSlotFinal = null; state.imeiSlotMode = ''; } catch (e) {}
+    /* v10.974: السجل المحفوظ بيبدأ نضيف — علامات «مش متأكد» بتاعة قراية سابقة
+       ممنوع تنتقل عليه. المصدر = السجل. */
+    try { state.unsure = {}; state.src = { code: 'record', name: 'record', imei1: 'record', imei2: 'record', serial: 'record', storage: 'record', ram: 'record', colour: 'record', barcode: 'record' }; } catch (e) {}
     imeiCommit({ i1: rec.imei1 || '', i2: rec.imei2 || '', source: 'edit' });
     d.serial = rec.serial || '';
     try { dlog('serial_writer', { p: 'H_rec_load', v: String(rec.serial || '').slice(0, 20) }); } catch (e) {}
