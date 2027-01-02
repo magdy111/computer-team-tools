@@ -154,6 +154,17 @@ else fail('G1 index.html اتغيّر في dist');
   else pass(`G9 ${src.size} ملف — نفس قايمة الشجرة`);
 }
 
+/* G12/G13 — بصمة المانيفست = بصمة الملف المنشور نفسه (مش هاش مركّب ولا نسخة قبله) */
+{
+  const av = JSON.parse(read(path.join(DIST, 'app-version.json')));
+  const appSha = sha(fs.readFileSync(path.join(DIST, 'js/app.js')));
+  const cssSha = sha(fs.readFileSync(path.join(DIST, 'css/app.css')));
+  if (appSha === av.bundleSha) pass('G12 bundleSha = sha256(js/app.js) المنشور');
+  else fail(`G12 bundleSha ${String(av.bundleSha).slice(0, 8)} ≠ sha256(app.js) ${appSha.slice(0, 8)}`);
+  if (cssSha === av.cssSha) pass('G13 cssSha = sha256(css/app.css) المنشور');
+  else fail(`G13 cssSha ${String(av.cssSha).slice(0, 8)} ≠ sha256(app.css) ${cssSha.slice(0, 8)}`);
+}
+
 /* G11 — js/app.js المنشور لازم يكون مصغّر js/app.source.js بالظبط (مفيش انحراف بين المراجَع والمنشور) */
 {
   const manifest = JSON.parse(read(path.join(MAPS, 'build.json')));

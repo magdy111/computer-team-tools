@@ -41,7 +41,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1238';
+  const APP_VERSION = 'v10.1239';
   /* الهوية اللي الملفات دي اتبنت بيها فعلًا — مخبوزة وقت البناء، وممنوع أي حاجة تكتب فوقها. */
   const __BAKED_BUILD = (() => { try { return String(document.documentElement.getAttribute('data-build') || ''); } catch (e) { return ''; } })();
   try { window.__myBuild = __BAKED_BUILD; } catch (e) {}

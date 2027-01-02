@@ -22,13 +22,15 @@ const ROOT = process.cwd();
 const argv = process.argv.slice(2);
 const arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d; };
 const SKIP_GATES = argv.includes('--skip-gates');
+const ONLY_MIRROR = argv.includes('--only-mirror');   /* يعيد بناء المرآة بس من dist الحالي */
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 const write = (p, s) => fs.writeFileSync(path.join(ROOT, p), s);
 const run = (cmd, args, opts) => execFileSync(cmd, args, { cwd: ROOT, stdio: 'inherit', ...(opts || {}) });
 
-/* ---------- ١) النسخة ---------- */
 const appVersionPath = path.join(ROOT, 'app-version.json');
+if (!ONLY_MIRROR) {
+/* ---------- ١) النسخة ---------- */
 const av = JSON.parse(fs.readFileSync(appVersionPath, 'utf8'));
 const version = arg('--version', '');
 if (!version || !/^v\d+\.\d+$/.test(version)) {
@@ -57,7 +59,6 @@ const payload = manifest.minified
   .join('');
 const build = sha(payload);
 const stamp = build.slice(0, 8);
-const cssSha = sha(fs.readFileSync(path.join(ROOT, 'dist/css/app.css')));
 const builtAt = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 
 const oldAv = JSON.parse(read('app-version.json'));
@@ -68,9 +69,10 @@ const newAv = {
   build,
   builtAt,
   contentStamp: stamp,
-  bundleSha: build,
+  /* البصمتين دول بيتكتبوا بعد آخر بناء — من بايتات الملفين النهائية نفسها */
+  bundleSha: '',
   buildKind: 'sha256',
-  cssSha,
+  cssSha: '',
 };
 write('app-version.json', JSON.stringify(newAv, null, 2) + '\n');
 
@@ -92,7 +94,19 @@ console.log(`٤) build ${stamp} · version ${version} · cache imei-log-${stamp}
 /* ---------- ٥) إعادة البناء بالطوابع ---------- */
 run(process.execPath, ['ci/build-dist.mjs']);
 
+/* البصمات من بايتات الملفات اللي هتتنشر فعلًا، بعد آخر كتابة (تقرير الرقابة ٢/١) */
+newAv.bundleSha = sha(fs.readFileSync(path.join(ROOT, 'dist/js/app.js')));
+newAv.cssSha = sha(fs.readFileSync(path.join(ROOT, 'dist/css/app.css')));
+write('app-version.json', JSON.stringify(newAv, null, 2) + '\n');
+fs.copyFileSync(appVersionPath, path.join(ROOT, 'dist/app-version.json'));
+console.log(`٥) bundleSha ${newAv.bundleSha.slice(0, 8)} · cssSha ${newAv.cssSha.slice(0, 8)}`);
+}
+
 /* ---------- ٦) المرآة من بايتات dist ---------- */
+const versionFinal = ONLY_MIRROR ? JSON.parse(read('app-version.json')).version : version;
+const buildFinal = ONLY_MIRROR ? JSON.parse(read('app-version.json')).build : build;
+const stampFinal = String(buildFinal).slice(0, 8);
+const builtAtFinal = ONLY_MIRROR ? JSON.parse(read('app-version.json')).builtAt : builtAt;
 const MIRROR = path.join(ROOT, 'downloads/web');
 const prev = JSON.parse(fs.readFileSync(path.join(MIRROR, 'latest.json'), 'utf8'));
 const list = prev.files.map((f) => f.path);
@@ -124,25 +138,25 @@ const zipBuf = fs.readFileSync(path.join(MIRROR, 'latest.zip'));
 const catalogVersion = (() => { try { return JSON.parse(read('catalog/version.json')).version; } catch { return prev.catalogVersion; } })();
 
 const latest = {
-  version,
+  version: versionFinal,
   sha256: sha(zipBuf),
   size: zipBuf.length,
-  builtAt,
-  build,
+  builtAt: builtAtFinal,
+  build: buildFinal,
   count: files.length,
   catalogVersion,
   files,
 };
 fs.writeFileSync(path.join(MIRROR, 'latest.json'), JSON.stringify(latest, null, 1) + '\n');
 const webVersion = {
-  version,
+  version: versionFinal,
   sha256: latest.sha256,
   size: latest.size,
   zip: 'latest.zip',
-  build,
+  build: buildFinal,
   buildKind: 'sha256',
-  contentStamp: stamp,
-  builtAt,
+  contentStamp: stampFinal,
+  builtAt: builtAtFinal,
 };
 fs.writeFileSync(path.join(MIRROR, 'web-version.json'), JSON.stringify(webVersion, null, 1) + '\n');
 console.log(`٦) المرآة: ${files.length} ملف (متشال ${dropped.length}: ${dropped.slice(0,4).join(', ')}) · زيب ${(latest.size / 1024 / 1024).toFixed(2)} ميجا · sha ${latest.sha256.slice(0, 8)}`);
@@ -156,4 +170,4 @@ if (!SKIP_GATES) {
   run(process.execPath, ['ci/gate-dist.mjs']);
   run(process.execPath, ['ci/gate-mirror.mjs', '.']);
 }
-console.log(JSON.stringify({ version, build, stamp, builtAt, cssSha }, null, 1));
+console.log(JSON.stringify({ version: versionFinal, build: buildFinal, stamp: stampFinal }, null, 1));
