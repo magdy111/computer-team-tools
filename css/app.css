@@ -5442,3 +5442,22 @@ html body #fieldsCard .field.unsure{border-inline-end:4px solid #F5C542 !importa
 html body #fieldsCard .field.unsure > label{color:#F5C542 !important}
 html body #fieldsCard .field.unsure > label::after{content:' ؟' !important;color:#F5C542 !important;
   font-weight:800 !important;font-size:12px !important}
+/* ===== v10.1133 (بلاغ مجدي ١٠:١٢ — الشاشة بتتزحلق أفقيًا):
+   المصدر مش الحاوية: صف اللون فيه زرار «صحّح» عرضه ٢٢px ومحتواه ٤١px فبيفضل يدفع،
+   وكارت الحقول كان أوسع من نفسه ١٠px. الحل: الزرار ياخد عرضه الحقيقي، والـinput
+   يتقلّص (min-width:0)، والحاوية تقص الزيادة بدل ما تسكرول. */
+html body #scanForm{overflow-x:hidden !important}
+html body #fieldsCard{overflow-x:clip !important;max-width:100% !important}
+html body #fieldsCard .field{max-width:100% !important;box-sizing:border-box !important}
+html body #fieldsCard .field > input,
+html body #fieldsCard .field > .srwrap{min-width:0 !important;flex:1 1 0 !important}
+html body #fieldsCard #btnFixColour.fixcol{flex:0 0 48px !important;width:48px !important;min-width:48px !important;max-width:48px !important;
+  padding:0 4px !important;font-size:11px !important;overflow:hidden !important;white-space:nowrap !important;
+  display:inline-flex !important;align-items:center !important;justify-content:center !important}
+html body #fieldsCard .field > .ok{flex:0 0 auto !important}
+/* v10.1133b: زرار «صحّح» كان position:absolute بعرض ١٠px وبيفيض على خانة اللون.
+   بقى عمود ثالث حقيقي في صف اللون. */
+html body #fieldsCard .field:has(#fColour){grid-template-columns:110px minmax(0,1fr) 48px !important}
+html body #fieldsCard #btnFixColour.fixcol{position:static !important;grid-column:3 !important;grid-row:1 !important;
+  width:48px !important;min-width:48px !important;max-width:48px !important;height:42px !important;min-height:42px !important;
+  flex:none !important;align-self:center !important;order:0 !important}
