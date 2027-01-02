@@ -3656,7 +3656,8 @@ html body #scanFormHolder > #reviewActions{
 #btnCloseSettings,.setx{min-width:44px !important;min-height:44px !important}
 .setrow{min-height:44px}
 .setrow .sw{min-height:44px;align-items:center}
-#notifSheet .detail-card{max-height:calc(100dvh - 28px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+/* v10.1001: شيت الإشعارات كان بيقف 28px قبل آخر الشاشة — بقى زي شيت الإعدادات */
+#notifSheet .detail-card{max-height:100dvh !important;margin-bottom:0 !important;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #settings button,#settingsCard button{min-width:44px !important}
 #settings label{min-height:44px}
 #settings input[type=checkbox]{min-width:44px;min-height:44px}
@@ -4640,7 +4641,8 @@ body.editing .camctl,body.editing #btnCam{display:none !important}
 #screen-list .rechead{margin:0 0 4px !important;line-height:1.15 !important}
 #screen-list #statsBar{margin-bottom:6px !important}
 #screen-list .searchrow{margin:0 0 6px !important}
-#screen-list .searchopen,#screen-list .groupbtn{height:38px !important;min-height:38px !important}
+/* v10.1001 (تقرير التدقيق): الزرّين كانوا 38px تحت حد الـ44 — صغّرناهم زمان عشان سطر البحث */
+#screen-list .searchopen,#screen-list .groupbtn{height:44px !important;min-height:44px !important}
 #screen-list #brandChips{margin:0 0 4px !important;padding-top:0 !important;padding-bottom:0 !important}
 #screen-list #brandChips .chip,#screen-list #brandChips .scopechip{height:34px !important;min-height:34px !important}
 /* v10.989 (بلاغ مجدي — البلوك طويل والسطر هرب): قاعدة قديمة كانت بتقفل #statsBar على

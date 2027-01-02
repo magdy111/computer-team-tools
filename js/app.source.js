@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1000';
+  const APP_VERSION = 'v10.1001';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9376,7 +9376,9 @@
       const teamOk = recScopeAllowed() === 'all';
       if (!teamOk && cur0 !== 'mine') return '';
       return '<button type="button" class="scopechip' + (cur0 === 'mine' ? ' on' : '') + '" data-scope="mine">' + esc(T('scopeMine')) + '</button>' +
-        (teamOk ? '<button type="button" class="scopechip' + (cur0 === 'all' ? ' on' : '') + '" data-scope="all">' + esc(T('scopeTeam')) + '</button>' : '');
+        /* v10.1001 (تقرير التدقيق): «الكل» اللي فوق هي فلتر الماركات، وكانت بتتقري كأنها كل السجلات.
+           بقت «كل الماركات»، وشيبس السجلات بتقول الرقم اللي هتشوفه قبل ما تدوس. */
+        (teamOk ? '<button type="button" class="scopechip' + (cur0 === 'all' ? ' on' : '') + '" data-scope="all">' + esc(T('scopeTeam')) + ' <b>' + num(liveDevices().length) + '</b></button>' : '');
     } catch (e) { return ''; }
   }
   function paintScopeChips() { try { renderBrandChips(); } catch (e) {} }
