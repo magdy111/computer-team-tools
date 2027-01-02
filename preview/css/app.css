@@ -1,5 +1,10 @@
 /* سجل الإيمي — dark theme, accent #3DDC84 */
 :root{
+  /* v10.1165 (خريطة الحركة الموقّعة ١٢:١٣): ٤ مدد و٣ منحنيات بس — مصدر واحد للحركة. */
+  --m-1:150ms; --m-2:200ms; --m-3:300ms; --m-4:400ms;
+  --e-std:cubic-bezier(0.2, 0, 0, 1);
+  --e-in:cubic-bezier(0.05, 0.7, 0.1, 1);
+  --e-out:cubic-bezier(0.3, 0, 0.8, 0.15);
   --bg:#0A0E12;
   --bg-2:#0D1319;
   --surface:#121820;
@@ -14,9 +19,6 @@
   --accent-ink:#052A15;
   --danger:#FF6E6E;
   --warn:#FFC46B;
-  --r-lg:22px;
-  --r-md:16px;
-  --r-sm:12px;
   --pad:16px;
   --gap:12px;
   --safe-b:env(safe-area-inset-bottom,0px);
@@ -118,13 +120,13 @@ html,body{overflow-x:clip}
   aspect-ratio:4/3;background:#070A0D;border:1px solid var(--line);
   box-shadow:0 18px 40px -24px #000;
 }
-.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#070A0D;transition:transform .16s ease;transform-origin:50% 50%}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#070A0D;transition:transform var(--m-1) ease;transform-origin:50% 50%}
 .jobcard{display:flex;align-items:center;gap:10px;margin:10px 0 2px;padding:10px 12px;border-radius:14px;
   background:rgba(61,220,132,.08);border:1px solid rgba(61,220,132,.25)}
 .jobcard[hidden]{display:none}
 .jobcard-t{font-size:12.5px;font-weight:700;color:#DFF6E8;flex:1 1 auto;min-width:0}
 .jobcard-b{flex:0 0 64px;height:4px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
-.jobcard-b i{display:block;height:100%;width:10%;background:var(--accent);border-radius:999px;transition:width .22s ease}
+.jobcard-b i{display:block;height:100%;width:10%;background:var(--accent);border-radius:999px;transition:width var(--m-2) ease}
 .jobcard.done{background:rgba(61,220,132,.14);border-color:rgba(61,220,132,.45)}
 .jobcard.fail{background:rgba(240,96,96,.10);border-color:rgba(240,96,96,.35)}
 .jobcard-btn{flex:0 0 auto;border:0;border-radius:10px;padding:7px 10px;font:inherit;font-size:12px;font-weight:800;
@@ -134,7 +136,7 @@ html,body{overflow-x:clip}
   background:linear-gradient(180deg,rgba(4,7,10,0),rgba(4,7,10,.86) 40%);text-align:center}
 .shotprog-l{font-size:13px;font-weight:700;color:#E8F0F6;margin-bottom:7px}
 .shotprog-b{height:4px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
-.shotprog-b i{display:block;height:100%;width:6%;background:var(--accent);border-radius:999px;transition:width .22s ease}
+.shotprog-b i{display:block;height:100%;width:6%;background:var(--accent);border-radius:999px;transition:width var(--m-2) ease}
 .shotprog[hidden]{display:none}
 .shotpreview[hidden]{display:none}
 #zoomLbl{min-width:38px;text-align:center;font-variant-numeric:tabular-nums;pointer-events:none}
@@ -166,9 +168,9 @@ html,body{overflow-x:clip}
 .forceupd-card b{font-size:17px}
 .forceupd-card span{font-size:13px;color:var(--text-3);line-height:1.7}
 .labelbox{position:absolute;border:1px solid rgba(61,220,132,.9);border-radius:10px;pointer-events:none;z-index:4;
-  transition:border-color .16s ease,opacity .16s ease;
+  transition:border-color var(--m-1) ease,opacity var(--m-1) ease;
   box-shadow:0 0 0 1px rgba(0,0,0,.18) inset;
-  box-shadow:0 0 0 1px rgba(0,0,0,.35),0 0 14px rgba(61,220,132,.35);transition:opacity .18s ease}
+  box-shadow:0 0 0 1px rgba(0,0,0,.35),0 0 14px rgba(61,220,132,.35);transition:opacity var(--m-1) ease}
 .labelbox[hidden]{display:none}
 .labelbox.warn{border-color:rgba(240,180,41,.9)}
 .labelbox.ready{border-color:rgba(61,220,132,.9)}
@@ -230,10 +232,10 @@ html,body{overflow-x:clip}
 .progress{display:flex;flex-direction:column;gap:7px;padding:0 2px}
 .progress-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:600;color:var(--text-2)}
 .dots{display:flex;gap:5px}
-.dots i{width:7px;height:7px;border-radius:50%;background:var(--line-2);transition:background .2s}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line-2);transition:background var(--m-2)}
 .dots i.on{background:var(--accent);box-shadow:0 0 8px rgba(61,220,132,.7)}
 .bar{height:4px;border-radius:99px;background:var(--surface-2);overflow:hidden}
-.bar span{display:block;height:100%;background:linear-gradient(90deg,#2FCB76,#6CF0A6);border-radius:99px;transition:width .25s ease}
+.bar span{display:block;height:100%;background:linear-gradient(90deg,#2FCB76,#6CF0A6);border-radius:99px;transition:width var(--m-2) ease}
 
 /* ---------- fields ---------- */
 .fields{padding:6px 14px 14px;display:flex;flex-direction:column}
@@ -299,7 +301,7 @@ html,body{overflow-x:clip}
 .fabbar{
   position:fixed;inset-inline-end:16px;bottom:calc(86px + var(--safe-b));z-index:40;
   display:flex;align-items:center;gap:12px;width:auto;max-width:none;margin:0;padding:0;
-  background:none;transition:transform .16s ease;will-change:transform;
+  background:none;transition:transform var(--m-1) ease;will-change:transform;
 }
 .fabbar .btn{flex:none;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 26px -12px rgba(0,0,0,.85)}
 .fabbar .btn.main{width:58px;height:58px;box-shadow:0 16px 30px -12px rgba(61,220,132,.75),inset 0 1px 0 rgba(255,255,255,.3)}
@@ -410,7 +412,7 @@ body.modal-open .tabbar{pointer-events:none}
   flex:0 1 85px;width:85px;min-width:0;height:var(--tabTabH);box-sizing:border-box;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
   padding:5px 2px;border-radius:10px;color:var(--tabIdle);font-size:var(--tabLabel);font-weight:700;
-  transition:color .15s,background .15s;
+  transition:color var(--m-1),background var(--m-1);
 }
 .tab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .tab.active{color:var(--tabActive);background:rgba(61,220,132,.12)}
@@ -423,7 +425,7 @@ body.modal-open .tabbar{pointer-events:none}
   position:relative;width:100%;max-width:680px;max-height:88dvh;
   background:var(--bg-2);border:1px solid var(--line);border-bottom:0;
   border-radius:22px 22px 0 0;padding:14px 14px calc(14px + var(--safe-b));
-  display:flex;flex-direction:column;gap:10px;animation:sheetin .17s cubic-bezier(.22,.61,.36,1);
+  display:flex;flex-direction:column;gap:10px;animation:sheetin var(--m-1) var(--e-std);
 }
 @keyframes sheetin{from{transform:translateY(14px);opacity:.88}to{transform:none;opacity:1}}
 .sheet-head{display:flex;align-items:center;justify-content:space-between}
@@ -446,7 +448,7 @@ table.sheet tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
   position:relative;width:100%;max-width:560px;max-height:88dvh;overflow:auto;
   background:var(--bg-2);border:1px solid var(--line);border-bottom:0;
   border-radius:22px 22px 0 0;padding:16px 16px calc(16px + var(--safe-b));
-  animation:sheetin .17s cubic-bezier(.22,.61,.36,1);display:flex;flex-direction:column;gap:12px;
+  animation:sheetin var(--m-1) var(--e-std);display:flex;flex-direction:column;gap:12px;
 }
 .detail-card h3{margin:0;font-size:16px;font-weight:700}
 .detail-card .dgrid{display:flex;flex-direction:column;gap:8px}
@@ -481,13 +483,13 @@ table.sheet tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
 .crop-imgwrap .sel .br{bottom:-22px;right:-22px}
 .crop-foot{padding:10px 12px calc(10px + var(--safe-b));border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
 .crop-foot-r{display:flex;align-items:flex-end;gap:10px}
-.crop-whole{flex:none;white-space:nowrap;font-size:12px;font-weight:700;color:var(--accent);background:none;border:0;padding:2px 0;text-decoration:underline}
+.crop-whole{flex:none;white-space:nowrap;font-size:12px;font-weight:700;color:#06210F;background:linear-gradient(160deg,#3DDC84,#25b96B);border:0;padding:8px 12px;border-radius:999px;text-decoration:none}
 .crop-hint{flex:1;font-size:11.5px;line-height:1.6;color:var(--muted);font-weight:600}
 #cropScan{position:relative}
 #cropScan.busy{padding-inline-start:30px;opacity:1;color:#052A15}
 #cropScan.busy::before{
   content:'';position:absolute;inset-inline-start:11px;top:50%;width:13px;height:13px;margin-top:-6.5px;
-  border-radius:50%;border:2px solid rgba(5,42,21,.30);border-top-color:#052A15;animation:spin .7s linear infinite;
+  border-radius:50%;border:2px solid rgba(5,42,21,.30);border-top-color:#052A15;animation:spin var(--m-4) linear infinite;
 }
 @keyframes spin{to{transform:rotate(360deg)}}
 .crop-zoom button:disabled{opacity:.35}
@@ -510,11 +512,11 @@ table.sheet tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
   padding:11px 16px;border-radius:14px;font-size:13px;font-weight:600;
   pointer-events:none; /* v10.267: التوست ممنوع يبلع دوسة على زرار تحته */
   background:#16241D;border:1px solid rgba(61,220,132,.4);color:#CFF7E0;
-  box-shadow:0 18px 40px -20px #000;z-index:80;animation:fade .16s ease;
+  box-shadow:0 18px 40px -20px #000;z-index:80;animation:fade var(--m-1) ease;
 }
 .toast.bad{background:#2A1616;border-color:rgba(255,110,110,.45);color:#FFD9D9}
 /* v10.410: نسخة داخل التخطيط — بتدفع المحتوى بدل ما تغطيه */
-.toast-spacer{width:100%;transition:height .18s ease}
+.toast-spacer{width:100%;transition:height var(--m-1) ease}
 .toast.toast-inline{position:static;inset:auto;margin:8px auto 0;width:calc(100% - 24px);max-width:none;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 8px 22px -14px #000}
 
 @media (min-width:600px){
@@ -544,7 +546,7 @@ table.sheet tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
 .nsbrandfield{flex:none;display:flex;align-items:center;gap:8px;width:100%;padding:12px 13px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-2);color:var(--text);font:inherit;font-size:13.5px;text-align:start}
 .nsbrandfield .nsbl{font-size:11.5px;font-weight:600;color:var(--muted)}
 .nsbrandfield b{margin-inline-start:auto;font-weight:700}
-.nsbrandfield .chev{color:var(--muted);transition:transform .15s}
+.nsbrandfield .chev{color:var(--muted);transition:transform var(--m-1)}
 .nsbrandfield[aria-expanded="true"] .chev{transform:rotate(180deg)}
 .nsbrandlist{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:2px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .nsbrandlist button{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);color:var(--text);font-size:13.5px;font-weight:600}
@@ -570,7 +572,7 @@ body.modal-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
 /* ---------- accordion الإدارة ---------- */
 .acc{border:1px solid var(--line);border-radius:var(--r-md);background:var(--bg-2);overflow:hidden;margin-top:10px}
 .acchead{display:flex;align-items:center;gap:8px;width:100%;padding:13px 14px;background:none;border:0;color:var(--text);font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;text-align:start}
-.acchead .chev{margin-inline-start:auto;transition:transform .16s;color:var(--muted)}
+.acchead .chev{margin-inline-start:auto;transition:transform var(--m-1);color:var(--muted)}
 .acchead[aria-expanded="true"] .chev{transform:rotate(180deg)}
 .accbody{padding:0 14px 14px;display:flex;flex-direction:column;gap:9px}
 .memlist{display:flex;flex-direction:column;gap:7px}
@@ -615,8 +617,8 @@ body.modal-open{position:fixed;width:100%;overflow:hidden;left:0;right:0}
 .sw{display:flex;align-items:center;gap:10px;padding:9px 2px;font-size:12.5px;font-weight:600;color:var(--text-2)}
 .sw input{position:absolute;opacity:0;width:0;height:0}
 /* مفتاح الصلاحيات: التراك هو <i> والمقبض ::after */
-.sw i{flex:none;width:40px;height:23px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line-2);position:relative;transition:background .15s,border-color .15s}
-.sw i::after{content:'';position:absolute;top:2px;inset-inline-start:2px;width:17px;height:17px;border-radius:50%;background:#8B9CAC;transition:transform .15s,background .15s}
+.sw i{flex:none;width:40px;height:23px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line-2);position:relative;transition:background var(--m-1),border-color var(--m-1)}
+.sw i::after{content:'';position:absolute;top:2px;inset-inline-start:2px;width:17px;height:17px;border-radius:50%;background:#8B9CAC;transition:transform var(--m-1),background var(--m-1)}
 .sw input:checked + i{background:var(--accent-dim);border-color:rgba(61,220,132,.55)}
 .sw input:checked + i::after{background:var(--accent);transform:translateX(17px)}
 html[dir="rtl"] .sw input:checked + i::after{transform:translateX(-17px)}
@@ -648,7 +650,7 @@ html[dir="rtl"] .sw input:checked + i::after{transform:translateX(-17px)}
 .acc.jump .conn{margin-inline-start:8px}
 
 /* ---------- الكاميرا المطوية ---------- */
-.cam{transition:height .17s cubic-bezier(.22,.61,.36,1),aspect-ratio .17s cubic-bezier(.22,.61,.36,1)}
+.cam{transition:height var(--m-1) var(--e-std),aspect-ratio var(--m-1) var(--e-std)}
 .cam.collapsed{display:none}
 .cam-mini{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px 0 14px}
 .cam-mini-txt{font-size:12px;font-weight:600;color:var(--muted)}
@@ -897,7 +899,7 @@ main:has(#screen-scan:not([hidden])){padding-bottom:0}
 .camchips .cc.ok .v{color:#C6F7DC}
 .camchips .cc.unsure{background:rgba(255,196,0,.13);border-color:rgba(255,196,0,.45);color:#FFD86B}
 .camchips .cc.empty{opacity:.72}
-.camchips .cc{transition:background .15s ease,border-color .15s ease,color .15s ease,opacity .15s ease}
+.camchips .cc{transition:background var(--m-1) ease,border-color var(--m-1) ease,color var(--m-1) ease,opacity var(--m-1) ease}
 .camchips .cc .v.na{font-family:inherit;font-size:.92em;letter-spacing:0;color:#63788A;font-weight:600}
 /* v10.523: كلمة «مش متأكد» وسبب الفراغ جوه الشيبس */
 .camchips .cc .u{font-size:.9em;font-weight:700;opacity:.95}
@@ -926,7 +928,7 @@ body.camfull-open{overflow:hidden}
 
 /* تابين صفحة الفريق: الفريق / المديرين */
 .teamtabs{display:flex;gap:6px;background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:4px;margin:0 0 12px}
-.teamtabs button{flex:1;min-width:0;height:38px;border:0;border-radius:11px;background:transparent;color:var(--text-2);font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;transition:background .16s ease,color .16s ease}
+.teamtabs button{flex:1;min-width:0;height:38px;border:0;border-radius:11px;background:transparent;color:var(--text-2);font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer;transition:background var(--m-1) ease,color var(--m-1) ease}
 .teamtabs button.on{background:var(--accent-dim);color:var(--accent)}
 .ttab-body{min-width:0}
 
@@ -1106,10 +1108,10 @@ body.pv-on .topbar{top:var(--preview-h)}
   background:rgba(120,170,255,.18);color:#8FBEFF;border:1px solid rgba(120,170,255,.35)}
 
 /* v10.61: انتقال التابات بالسحب (زي iOS) */
-@keyframes dlInNext{from{transform:translate3d(26px,0,0);opacity:.55}to{transform:none;opacity:1}}
-@keyframes dlInPrev{from{transform:translate3d(-26px,0,0);opacity:.55}to{transform:none;opacity:1}}
-.screen.dl-in-next{animation:dlInNext 240ms cubic-bezier(.22,.61,.36,1)}
-.screen.dl-in-prev{animation:dlInPrev 240ms cubic-bezier(.22,.61,.36,1)}
+@keyframes dlInNext{from{transform:translate3d(26px,0,0);opacity:.55}}
+@keyframes dlInPrev{from{transform:translate3d(-26px,0,0);opacity:.55}}
+.screen.dl-in-next{animation:dlInNext var(--m-2) var(--e-std)}
+.screen.dl-in-prev{animation:dlInPrev var(--m-2) var(--e-std)}
 /* v10.90: شيلنا will-change من #main — كان بيعمل containing block فشريط الحفظ (fixed) يقف في نص الشاشة */
 
 /* v10.63: مجموعات الأعضاء بالفروع */
@@ -1202,7 +1204,6 @@ body.pv-on .topbar{top:var(--preview-h)}
 .field.filled input{color:var(--text)}
 .field:not(.filled) input{color:#7E92A2}
 .field:not(.filled) input::placeholder{color:#5F7284}
-.field.unsure input{color:#F5C542}
 .field.unsure label{color:#E8B94A}
 .field.unsure .ok{display:none}
 .field.bad input{color:#FF8A8A}
@@ -1218,7 +1219,7 @@ body.pv-on .topbar{top:var(--preview-h)}
   height:34px;margin-top:6px;border-radius:11px;font-size:12px;font-weight:700;
   background:rgba(255,255,255,.035);border:1px dashed var(--line-2);color:var(--text-2);
 }
-.dtoggle svg{transition:transform .18s ease}
+.dtoggle svg{transition:transform var(--m-1) ease}
 .dtoggle[aria-expanded="true"] svg{transform:rotate(180deg)}
 .dbody{padding-top:2px}
 /* شيت المراجعة */
@@ -1232,9 +1233,9 @@ body.pv-on .topbar{top:var(--preview-h)}
   border-radius:22px 22px 0 0;box-shadow:0 -22px 44px rgba(0,0,0,.55);
   max-height:66dvh;display:flex;flex-direction:column;
   padding-bottom:calc(env(safe-area-inset-bottom,0px) + 6px);
-  animation:rvUp .22s ease-out;
+  animation:rvUp var(--m-2) ease-out;
 }
-@keyframes rvUp{from{transform:translateY(26px);opacity:.6}to{transform:none;opacity:1}}
+@keyframes rvUp{from{transform:translateY(26px);opacity:.6}}
 .rvgrip{width:44px;height:4px;border-radius:2px;background:#2B3947;margin:8px auto 4px;flex:0 0 auto;touch-action:none}
 .rvhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:2px 14px 6px;flex:0 0 auto}
 .rvhead b{font-size:14.5px;font-weight:800}
@@ -1258,7 +1259,7 @@ body.pv-on .topbar{top:var(--preview-h)}
   width:clamp(64px,9dvh,78px);height:clamp(64px,9dvh,78px);border-radius:50%;padding:0;
   background:linear-gradient(160deg,#3DDC84,#27B96C);border:0;
   box-shadow:0 0 0 5px rgba(61,220,132,.16),0 10px 24px -10px rgba(61,220,132,.9);
-  display:grid;place-items:center;transition:transform .12s ease,opacity .15s ease;
+  display:grid;place-items:center;transition:transform var(--m-1) ease,opacity var(--m-1) ease;
 }
 .camshutter .shut-in{width:56%;height:56%;border-radius:50%;background:rgba(4,20,10,.22);border:2px solid rgba(4,20,10,.35)}
 .camshutter:active{transform:scale(.94)}
@@ -1271,7 +1272,7 @@ body.pv-on .topbar{top:var(--preview-h)}
 .rvfoot:empty{display:none}
 .rvfoot .actrow{position:static;inset-inline:auto;padding:0;background:none}
 .rvfoot .actrow::before{display:none}
-.rvfocus{animation:rvPulse .8s ease 2;border-radius:10px}
+.rvfocus{animation:rvPulse var(--m-4) ease 2;border-radius:10px}
 @keyframes rvPulse{0%,100%{background:transparent}50%{background:rgba(61,220,132,.12)}}
 /* شريط شرائح الحقول جوه الكارت: صف واحد صغير */
 #fieldsCard .fchips{padding:2px 0 4px;gap:5px}
@@ -1419,8 +1420,8 @@ body.camfull-open .cam video{object-fit:cover;object-position:center}
 .lback{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--text-2);font-size:12.5px;font-weight:700;padding:7px 13px;border-radius:11px}
 .lswitch{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--text-2)}
 .lswitch input{position:absolute;opacity:0;width:0;height:0}
-.lswitch i{width:42px;height:24px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid var(--line);position:relative;transition:background .18s}
-.lswitch i::after{content:'';position:absolute;top:2px;inset-inline-start:2px;width:18px;height:18px;border-radius:50%;background:#93A6B5;transition:transform .18s,background .18s}
+.lswitch i{width:42px;height:24px;border-radius:999px;background:rgba(255,255,255,.12);border:1px solid var(--line);position:relative;transition:background var(--m-1)}
+.lswitch i::after{content:'';position:absolute;top:2px;inset-inline-start:2px;width:18px;height:18px;border-radius:50%;background:#93A6B5;transition:transform var(--m-1),background var(--m-1)}
 .lswitch input:checked + i{background:rgba(245,197,66,.85);border-color:rgba(245,197,66,.9)}
 .lswitch input:checked + i::after{transform:translateX(-18px);background:#231A00}
 html[dir=ltr] .lswitch input:checked + i::after{transform:translateX(18px)}
@@ -1515,7 +1516,7 @@ body.learn-mode .scanhero .btn.hero-scan span,body.learn-mode .scanhero .hero-le
 .lsecbtn{display:flex;align-items:center;gap:8px;width:100%;padding:9px 11px;border-radius:12px;
   background:rgba(245,197,66,.1);border:1px solid rgba(245,197,66,.4);color:#FFE9A6;font-size:12.5px;font-weight:800}
 .lsecbtn b{margin-inline-start:auto;background:rgba(245,197,66,.9);color:#231A00;border-radius:8px;font-size:10.5px;padding:1px 7px}
-.lsecbtn .lchev{font-style:normal;color:#FFE9A6;transition:transform .16s}
+.lsecbtn .lchev{font-style:normal;color:#FFE9A6;transition:transform var(--m-1)}
 .lsecbtn.closed .lchev{transform:rotate(-90deg)}
 body.learn-mode .scanhero{flex-wrap:wrap;row-gap:10px}
 body.learn-mode .scanhero .btn.hero-scan{flex:1 1 100%;order:-1}
@@ -1700,7 +1701,6 @@ body.learn-mode #screen-scan{padding-bottom:var(--s5) !important}
   white-space:nowrap;border-radius:var(--r-sm) !important;
   background:var(--surface-2);border:1px solid var(--line);color:var(--text-2);
 }
-.chips button.on{background:var(--accent-dim);border-color:rgba(61,220,132,.5);color:var(--accent)}
 .chips.tight{padding:0 0 var(--s2);gap:var(--s2)}
 .rvbody{padding-bottom:calc(var(--rvfoot-h, 84px) + var(--s5))}
 .field input{text-align:start}
@@ -1922,7 +1922,6 @@ body{line-height:var(--lh-ar);-webkit-font-smoothing:antialiased;text-rendering:
 .gi-modal{position:fixed;inset:0;z-index:130;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,8,10,.74)}
 .gi-card{width:100%;max-width:540px;max-height:92vh;display:flex;flex-direction:column;background:var(--bg);border-radius:22px 22px 0 0;border:1px solid var(--line);overflow:hidden}
 .gi-head{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}
-.gi-head{display:flex;align-items:center;gap:10px;padding:14px 16px 8px}
 .gi-headt{flex:1;min-width:0}
 .gi-head b{display:block;font-size:16px;line-height:1.35}
 .gi-brand{display:inline-flex;align-items:center;gap:5px;margin-bottom:3px;padding:3px 9px;border-radius:999px;background:rgba(61,200,100,.14);border:1px solid rgba(61,200,100,.35);color:var(--accent);font-size:11.5px;font-weight:700}
@@ -2068,66 +2067,17 @@ button{min-height:44px}
 button.chip,button.pill,.tab{min-height:44px}
 .reqrow span,.admlabel,.mbadges,.f small,.row .k,.chip,.pill,.card small,.osec small{font-size:12px !important;line-height:1.45}
 .tabs span{font-size:12px}
-
-/* v10.262: لوحة الإدارة على سطح المكتب بتتعرض جوه المحتوى مش جوه شيت الإعدادات */
-.desk-admin{display:none}
 @media (min-width:1024px){
   body.desk-mode .desk-admin{display:block}
-  body.desk-mode #screen-scan,body.desk-mode #screen-list,body.desk-mode #screen-team,body.desk-mode #screen-send{display:none !important}
-  .desk-admin .sethead{display:none}
-  .desk-admin .adm-loading{color:var(--muted);padding:20px}
-  .desk-admin .card,.desk-admin .osec{max-width:100% !important}
 }
 
 /* v10.262: ضبط شكل لوحة الإدارة على العرض العريض — نفس العناصر، ترتيب أوسع بس */
 @media (min-width:1024px){
   .desk-admin{padding:4px 0 30px}
-  .desk-admin .osec{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:16px}
-  .desk-admin .ogrid{grid-template-columns:repeat(4,minmax(0,1fr)) !important;gap:14px}
-  .desk-admin .ostat{padding:16px 18px}
-  .desk-admin .ostat b{font-size:28px}
-  /* صفوف الأعضاء والطلبات: صف واحد مرتّب بعرض الشريط */
-  .desk-admin .admrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg-2);margin-bottom:8px}
-  .desk-admin .reqrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg-2);margin-bottom:8px}
-  .desk-admin .reqrow b{font-size:14px}
-  .desk-admin .reqrow span{font-size:12px}
-  .desk-admin .reqrow .btn{font-size:13px;padding:7px 14px;min-height:34px}
-  /* الحقول ما تتمددش على الشاشة كلها */
-  .desk-admin input,.desk-admin select,.desk-admin textarea{max-width:460px}
-  .desk-admin .mfield{max-width:520px}
-  .desk-admin > .card,.desk-admin .card{max-width:100%}
-  /* أزرار الإجراءات بعرض معقول مش سطر كامل */
-  .desk-admin .btn{width:auto;min-width:150px}
-  .desk-admin .btn.wide,.desk-admin .okbtn{min-width:220px}
-  .desk-admin .oseg,.desk-admin .oseg2{max-width:520px}
-  .desk-admin .osec h3,.desk-admin .osec .osech{font-size:15px;margin:0 0 12px}
 }
-
-/* ===== v10.264: سهولة اللمس والقراية — مقاسات بس، مفيش تغيير هوية ولا ألوان ولا ترتيب ===== */
-.iconbtn,.langbtn{min-width:44px;min-height:44px}
-.pickbtn{min-width:44px;min-height:44px}
-.fchip{min-height:44px !important;font-size:12px !important;display:inline-flex;align-items:center}
-.tab{font-size:12px}
-.hlp{min-width:32px;min-height:32px}
-input:not([type="checkbox"]):not([type="radio"]),select,textarea{min-height:44px !important}
-.setrow .sw,.sw{min-width:44px;min-height:26px}
-.rvreread,.camhead-btn{min-height:40px}
 @media (max-width:360px){
   .fchip{min-height:44px;font-size:12px}
-  .tab{font-size:11.5px}
 }
-
-/* v10.264 (تكملة): كل الأزرار ≥٤٤ بكسل ارتفاع، والنصوص الصغيرة تبقى ≥١٢px */
-button{min-height:44px}
-button.chip,button.pill,.tab{min-height:44px}
-.reqrow span,.admlabel,.mbadges,.f small,.row .k,.chip,.pill,.card small,.osec small{font-size:12px !important;line-height:1.45}
-.tabs span{font-size:12px}
-
-/* v10.264 (تكملة): كل الأزرار ≥٤٤ بكسل ارتفاع، والنصوص الصغيرة تبقى ≥١٢px */
-button{min-height:44px}
-button.chip,button.pill,.tab{min-height:44px}
-.reqrow span,.admlabel,.mbadges,.f small,.row .k,.chip,.pill,.card small,.osec small{font-size:12px !important;line-height:1.45}
-.tabs span{font-size:12px}
 
 /* ===== v10.267: الديسكتوب — السايدبار ومساحته بعد الدخول بس، والمحتوى متمركز على كامل العرض ===== */
 @media (min-width:1024px){
@@ -2240,9 +2190,12 @@ button.chip,button.pill,.tab{min-height:44px}
 
 /* v10.343: صورة الجزء المقروء جنب الحقل المشكوك + شاشة تكبير */
 .field .zthumb{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);
-  width:58px;height:46px;padding:0;border-radius:9px;overflow:hidden;z-index:2;
+  width:46px;height:38px;padding:0;border-radius:8px;overflow:hidden;z-index:2;
   border:1px solid rgba(255,179,64,.55);background:#000;cursor:pointer}
 .field .zthumb i{display:block;width:100%;height:100%}
+/* v10.972: العلامة على كل حقل — الحقل بيوسّع نفسه عشان النص مايتغطاش */
+.field.hasZoom input{padding-inline-end:54px}
+.field.hasZoom.srfield input{padding-inline-end:46px}
 .field .zthumb:active{transform:translateY(-50%) scale(.96)}
 .zov{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.94);display:flex;flex-direction:column;
   gap:10px;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
@@ -2252,7 +2205,7 @@ button.chip,button.pill,.tab{min-height:44px}
 .zov .zovhead button{margin-inline-start:auto;width:38px;height:38px;border-radius:50%;flex:0 0 auto}
 .zov .zimgwrap{flex:1;min-height:0;border-radius:14px;background:#000;overflow:auto;
   display:block;touch-action:pan-x pan-y;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.zov .zimg{width:100%;height:100%;background-repeat:no-repeat;transition:background-size .18s ease,background-position .18s ease}
+.zov .zimg{width:100%;height:100%;background-repeat:no-repeat;transition:background-size var(--m-1) ease,background-position var(--m-1) ease}
 .zov .zbar{display:flex;gap:8px}
 .zov .zbar button{flex:1;padding:13px 10px;border-radius:12px;font:inherit;font-weight:800;font-size:14px;
   border:1px solid #3DC864;background:rgba(61,200,100,.16);color:#eafff2;cursor:pointer}
@@ -2439,7 +2392,7 @@ input::placeholder,textarea::placeholder{color:#8A9BAA !important;opacity:1 !imp
 .chips.cols .colpill{background:none;border:0;border-radius:0;padding:0;min-height:0;min-width:0;font-size:12px;color:var(--muted);cursor:default}
 /* v10.491 (تصميم-٣٣): هيكل تحميل التنبيهات */
 .nskel{display:flex;flex-direction:column;gap:10px;padding:6px 2px}
-.nskel i{display:block;height:46px;border-radius:14px;background:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.11),rgba(255,255,255,.05));background-size:200% 100%;animation:nsk 1.1s linear infinite}
+.nskel i{display:block;height:46px;border-radius:14px;background:linear-gradient(90deg,rgba(255,255,255,.05),rgba(255,255,255,.11),rgba(255,255,255,.05));background-size:200% 100%;animation:nsk var(--m-4) linear infinite}
 @keyframes nsk{0%{background-position:200% 0}100%{background-position:-200% 0}}
 /* v10.491 (تصميم-٣٦): زرار البحث يبان زرار مش حقل */
 .searchopen{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 14px;
@@ -2774,7 +2727,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   #screen-scan .field > label{font-size:14px !important}
   #screen-scan .field > input,#screen-scan #fSR,#screen-scan button,#screen-scan .chip{font-size:14px !important}
   #screen-scan .chip,#screen-scan small,#screen-scan .cnt-badge,#screen-scan .note,#screen-scan .fhint{font-size:12px !important}
-  #screen-scan .brand-text h1{font-size:24px !important}
   #screen-scan h2,#screen-scan .rvTitle{font-size:18px !important}
 }
 
@@ -2803,7 +2755,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   .field .ok{color:var(--accent)}
   .field .pickbtn{position:static !important;background:transparent !important;border:0 !important}
   #screen-scan .cardhead-t,#screen-scan .card-title{font-size:20px !important}
-  #screen-scan .field > label{font-size:14px !important}
   #screen-scan .field > input,#screen-scan #fSR{font-size:16px !important}
   #screen-scan .chip,#screen-scan small,#screen-scan .cnt-badge,#screen-scan .note,#screen-scan .fab,#screen-scan .fshoot{font-size:12px !important}
 }
@@ -2814,13 +2765,15 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   #fieldsCard .cardhead{height:56px !important;min-height:56px !important;max-height:56px !important;padding:0 16px !important}
   #fieldsCard .cardhead .learnpill,#fieldsCard .cardhead .pill,#fieldsCard .cardhead .lpdot{display:none !important}
   .btn.hero-scan,#btnOpenCam{height:48px !important;min-height:48px !important;max-height:48px !important}
-  .learnnote,#learnNote,.note.learnnote{display:none !important}
+  .learnnote,.note.learnnote{display:none !important}
+  /* v10.990 (قرار مجدي): شرح وضع التعلّم بيتعرض على ٣٧٥ زي ٤٤١ — الشاشة كانت بتخفي
+     السطر اللي بيقول إن التعلّم بيحفظ عينات تدريب مش سجلات. */
+  #screen-learn #learnNote{display:block !important}
 }
 @media (min-width:1024px){
   #screen-scan .cardhead-t{font-size:20px !important}
   #screen-scan h2,#screen-scan .rvTitle,#screen-scan .card-title{font-size:16px !important}
   #screen-scan .field > label,#screen-scan button,#screen-scan .chip{font-size:14px !important}
-  #screen-scan .field > input,#screen-scan #fSR{font-size:16px !important}
   #screen-scan small,#screen-scan .cnt-badge,#screen-scan .note{font-size:12px !important}
 }
 
@@ -2838,7 +2791,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
     padding:0 10px !important;font-size:12px !important;border-radius:12px !important}
   .field .fab{order:4;flex:0 0 auto;font-size:12px !important;white-space:nowrap}
   .field .pickbtn,.field .ok{order:5;position:static !important;flex:0 0 auto;width:20px;height:20px}
-  .field .fhint{display:none !important}
 }
 
 /* v10.596b: الصف مزدحم بأربع أزرار — على الموبايل: «صوّر» + الليبل + القيمة + علامة ✓ بس */
@@ -2858,7 +2810,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
     padding:6px 12px !important;gap:8px !important;overflow:visible !important}
   .field > input{flex:1 1 0 !important;width:auto !important;max-width:100% !important;min-width:0 !important}
   .field > label{flex:0 0 auto !important;max-width:45% !important}
-  .field > label,.field > input,.field .fshoot,.field .ok{height:32px !important;line-height:32px !important}
 }
 
 /* ===== v10.597: رجوع لتخطيط ٥٨٩ المقبول (٩٦px صف، محتوى جوّه) — إصلاح الكسر على التليفون ===== */
@@ -2872,7 +2823,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
     white-space:normal !important;overflow:visible !important;text-overflow:clip !important;line-height:1.2 !important;height:auto !important}
   .field > input{grid-column:2 !important;grid-row:1 !important;font-size:16px !important;min-width:0 !important;
     width:100% !important;height:auto !important;line-height:1.2 !important}
-  .field .ok{grid-column:3 !important;grid-row:1 !important;position:static !important}
   .field .pickbtn{grid-column:3 !important;grid-row:1 !important;position:static !important;display:block !important}
   .field .fab{display:inline-flex !important;grid-column:1 !important;grid-row:2 !important;justify-self:start !important;
     font-size:12px !important;min-height:32px !important;height:32px !important;line-height:32px !important}
@@ -2891,7 +2841,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   #fieldChips .fchip{flex:0 0 auto !important;white-space:nowrap !important}
   .field{height:auto !important;min-height:88px !important;max-height:none !important;overflow:visible !important;
     row-gap:8px !important;padding:10px 12px !important}
-  .field .fhint{display:none !important}
 }
 
 /* ===== v10.600: الصف سطر واحد زي السامبل ===== */
@@ -2911,8 +2860,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
     grid-column:auto !important;grid-row:auto !important}
   .field .ok{order:4 !important;flex:0 0 18px !important;grid-column:auto !important;grid-row:auto !important}
   .field .fab{display:none !important}
-  .field .pickbtn{display:none !important}
-  .field .fhint{display:none !important}
   .field > input::placeholder{color:var(--muted) !important;opacity:1}   /* v10.620 (m14): 6.33:1 */
 }
 
@@ -3022,7 +2969,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   #scanHero .hero-scan,#btnOpenCam{height:48px !important;min-height:48px !important;max-height:48px !important}
   #scanFormHolder{gap:4px !important;padding-bottom:0 !important}
   #scanForm{gap:4px !important;padding-bottom:0 !important;margin-bottom:0 !important}
-  #fieldsCard{margin-bottom:0 !important}
   #saveHint{margin-top:2px !important;padding:0 !important;font-size:12px !important;line-height:18px !important}
 }
 
@@ -3037,7 +2983,6 @@ html[data-theme="light"] .field input::placeholder{color:#8A9BAA !important}
   .topbar #progWrap{display:inline-flex !important;margin:0 !important}
   .topbar .cnt-badge{height:20px !important;min-height:20px !important;max-height:20px !important;
     font-size:11px !important;line-height:20px !important;padding:0 8px !important}
-  .cnt-outside{display:none !important}
   #saveHint:not(.is-toast){display:none !important}
   #saveHint.is-toast{position:fixed !important;inset-inline:12px !important;bottom:72px !important;z-index:140 !important;
     background:#16222e !important;border:1px solid rgba(61,200,100,.35) !important;border-radius:10px !important;
@@ -3108,9 +3053,7 @@ html:not(.app-ready) .dnav,html:not(.app-ready) #sheetBody{visibility:hidden !im
 @media (max-width:430px){
   /* v10.615: فواصل التصميم — ١٦ بين الهيدر والأكشن والكارت (٨ لو الارتفاع < ٦٦٧) */
   #screen-scan{gap:16px !important;padding-top:16px !important}
-  #scanHero{margin-bottom:0 !important}
   .topbar{margin-bottom:0 !important}
-  .cnt-outside{display:none !important}
   .topbar .cnt-badge{margin-inline-start:6px !important}
 }
 @media (max-width:430px) and (max-height:666px){
@@ -3145,7 +3088,6 @@ html:not(.app-ready) .dnav,html:not(.app-ready) #sheetBody{visibility:hidden !im
   .topbar .brand{max-width:120px !important}
   .topbar .brand svg{width:16px !important;height:16px !important}
   .topbar .brand .brandname,.topbar .brand b,.topbar .brand strong,.topbar .brand span:first-child{font-size:11.5px !important;letter-spacing:-.3px !important}
-  .topbar .learnpill{max-width:74px !important}
 }
 
 @media (max-width:365px){
@@ -3214,8 +3156,6 @@ button.fab::after{content:none !important}
   .topbar{display:flex !important;flex-wrap:wrap;align-items:center;gap:6px;padding-inline:8px;overflow-x:clip}
   .brand{flex:1 1 auto !important;min-width:0;overflow:hidden}
   .brand-text{flex:1 1 0% !important;min-width:0;overflow:hidden}
-  .brand-text h1{max-width:100%;overflow:hidden;text-overflow:ellipsis}
-  .topactions{flex:none;margin-inline-start:auto}
 }
 
 /* v10.637b: السبب الحقيقي — قاعدة لاحقة بتعمل .brand{flex:0 0 auto!important}
@@ -3268,8 +3208,6 @@ html[lang="en"] .field > label{width:127px !important;max-width:127px !important
   .topbar{display:flex !important;align-items:center !important;gap:8px !important;flex-wrap:nowrap !important;
     height:56px !important;min-height:56px !important;max-height:56px !important;padding:0 var(--pad) !important;overflow:hidden !important}
   .topbar .brand{min-width:0 !important;flex:1 1 auto !important;overflow:hidden !important}
-  .topbar .brand-text p{display:none !important}
-  .topbar .learnpill{flex:0 0 auto !important;order:-1 !important}
   .topbar .cnt-outside{display:flex !important;margin:0 !important;order:-2 !important}
   .topbar .cnt-outside .cnt-badge{font-size:12px !important;height:20px !important;line-height:20px !important}
   .topbar #syncChip{flex:0 0 auto !important;height:20px !important;line-height:20px !important;
@@ -3368,8 +3306,8 @@ html[lang="en"] .field > label{width:127px !important;max-width:127px !important
 /* ===== v10.647 (قرار مجدي ١٥:١٢): زرار الحفظ يفضل ظاهر ومعطّل في الحالة الفاضية =====
    اختفاؤه كان بيخلي التعديل يبان كأنه فشل. وجوده + تعطيله بيقول «فيه حفظ هنا، لسه مش جاهز». */
 body:not(.has-draft) #scanFormHolder > #reviewActions{display:flex !important;justify-content:center !important;padding:6px 0 calc(var(--tabH) + 14px + var(--safe-b)) !important}
-body:not(.has-draft) #reviewActions > *:not(#btnSave){display:none !important}
-body:not(.has-draft) #btnSave{opacity:.55 !important;pointer-events:none !important;filter:grayscale(.35) !important}
+body:not(.has-draft) #reviewActions > *:not(#btnSave):not(#btnClear):not(#hdrCount){display:none !important}
+body:not(.has-draft) #btnSave{opacity:1 !important;pointer-events:none !important}  /* v10.1089: مفيش شفافية — المعطّل رمادي صلب */
 
 /* ===== v10.647b (صور ١٥:١٣): قيمة المساحة/الرام اتقصّت «N..» والزرار نصّه تحت التاب بار ===== */
 @media (max-width:480px){
@@ -3468,7 +3406,6 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
    الحل: البراند وعنوانه يتقلّصوا بدل ما يدفعوا الشارة — مفيش تعويض. */
 @media (max-width:480px){
   .topbar .brand{min-width:0 !important;flex:0 1 auto !important;overflow:hidden !important}
-  .topbar .brand-text{min-width:0 !important;overflow:hidden !important}
   .topbar .brand-text h1{min-width:0 !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
   #progBadge{flex:0 0 auto !important}
 }
@@ -3476,7 +3413,6 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
 @media (max-width:340px){
   .topbar{flex-wrap:nowrap !important}
   .topbar > .brand{min-width:0 !important;overflow:hidden !important}
-  .topbar .brand-text{min-width:0 !important;overflow:hidden !important}
   .topbar .brand-text h1{white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}
   #progBadge{margin-inline-start:4px !important;flex:0 0 auto !important}
 }
@@ -3650,7 +3586,8 @@ html body #scanFormHolder > #reviewActions{
 #btnCloseSettings,.setx{min-width:44px !important;min-height:44px !important}
 .setrow{min-height:44px}
 .setrow .sw{min-height:44px;align-items:center}
-#notifSheet .detail-card{max-height:calc(100dvh - 28px);overflow-y:auto;-webkit-overflow-scrolling:touch}
+/* v10.1001: شيت الإشعارات كان بيقف 28px قبل آخر الشاشة — بقى زي شيت الإعدادات */
+#notifSheet .detail-card{max-height:100dvh !important;margin-bottom:0 !important;overflow-y:auto;-webkit-overflow-scrolling:touch}
 #settings button,#settingsCard button{min-width:44px !important}
 #settings label{min-height:44px}
 #settings input[type=checkbox]{min-width:44px;min-height:44px}
@@ -3690,7 +3627,6 @@ html body #scanFormHolder > #reviewActions{
 #screen-scan{display:flex !important;flex-direction:column !important;height:calc(100dvh - 56px - var(--sat) - 62px - var(--sab)) !important;min-height:0 !important}
 #scanFormHolder{height:auto !important;flex:1 1 auto !important;min-height:0 !important;overflow-y:auto !important;display:flex !important;flex-direction:column !important}
 #reviewActions{position:static !important;flex:none !important;margin-top:8px !important;bottom:auto !important}
-#fieldsCard{flex:1 1 auto !important}
 #scanFormHolder{max-height:none !important}
 #scanForm{flex:1 1 auto !important;min-height:0 !important;display:flex !important;flex-direction:column !important}
 #screen-scan{padding-bottom:0 !important}
@@ -3949,8 +3885,8 @@ body.modal-open #btnExport{display:none !important}
 #reviewActions{background:none !important;border:0 !important;box-shadow:none !important}
 
 /* v10.794: «حفظ» ظاهر دايمًا — متعطّل بشكل واضح (باهت) بدل ما يختفي. */
-#btnSave[disabled],#btnSave[aria-disabled="true"]{display:inline-flex !important;opacity:.5 !important;filter:grayscale(.3) !important;pointer-events:auto !important}
-body:not(.has-draft) #btnSave{opacity:.5 !important;filter:grayscale(.3) !important;pointer-events:auto !important}
+#btnSave[disabled],#btnSave[aria-disabled="true"]{display:inline-flex !important;opacity:1 !important;pointer-events:auto !important}
+body:not(.has-draft) #btnSave{opacity:1 !important;pointer-events:auto !important}
 
 /* v10.796 (أمر مجدي ١:٢٢ — «الشريط يبقى عايم ومش مغطي حاجة»). الشريط السفلي بقى
    ثابت فوق التاب بار، والمحتوى بياخد مساحة سفلية بقدره + التاب بار + ١٦px، فآخر
@@ -4027,7 +3963,7 @@ html body #reviewActions #btnClear{display:inline-flex !important}
 #cropScan{background:transparent !important;color:var(--text-2) !important;border:1px solid rgba(255,255,255,.14) !important;
   border-radius:999px !important;min-height:44px !important}
 @keyframes cwPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
-#cropWhole.pulse{animation:cwPulse 700ms ease-in-out 3}
+#cropWhole.pulse{animation:cwPulse var(--m-4) ease-in-out 3}
 
 /* v10.810 · سبيكة شاشة القص (٣٧٥×٥٤٨): خمس شرائط.
    A علوي ٥٦ · B مسرح · C أدوات ٤٨ · D شرح سطرين · E حقول · F إجراءات ٦٤ */
@@ -4083,7 +4019,6 @@ html body #reviewActions #btnClear{display:inline-flex !important}
 /* v10.831 (عطل مجدي ٣:٠٩ — «مش راضي يخرج»): #crop عليه hidden="" بس display المحسوب flex،
    فالطبقة بتغطي الشاشة (0,0 · 390×844) وتاكل كل لمسة. أي [hidden] لازم display:none. */
 [hidden]{display:none !important}
-#crop[hidden]{display:none !important}
 
 /* v10.851 (مجدي ٣:٤٥ — «خلفية سوداء تحت زرار الحفظ»): آخر عنصر مايتغطاش بالتاب بار.
    r17 لازم يبقى موجب وcovers فاضي على ٤٤١×٧٨٥. */
@@ -4091,7 +4026,7 @@ html body #reviewActions #btnClear{display:inline-flex !important}
 body:not(.has-draft) #screen-scan{padding-bottom:calc(var(--tabH) + 96px + var(--safe-b)) !important}
 
 /* v10.858 (قايمة الرفعة ٤:١١) — r10: كل عنصر تفاعلي له استجابة لمس ≤100ms */
-button,a,[role=button],.tab,input[type=button]{transition:transform 90ms ease,background-color 90ms ease,opacity 90ms ease !important}
+button,a,[role=button],.tab,input[type=button]{transition:transform var(--m-1) ease,background-color var(--m-1) ease,opacity var(--m-1) ease !important}
 button:active,a:active,[role=button]:active,.tab:active{transform:scale(.97) !important;opacity:.85 !important}
 /* r14: الحقول تتقلص مع الحاوية — مفيش عرض ثابت */
 input:not([type=file]),select,textarea{min-width:0 !important;max-width:100% !important;box-sizing:border-box !important}
@@ -4104,7 +4039,6 @@ body:not(.has-draft) #scanFormHolder > #reviewActions{
   padding:0 16px !important;margin:0 !important;z-index:60 !important;
   background:transparent !important;box-shadow:none !important;border:0 !important;
 }
-body:not(.has-draft) #scanFormHolder > #reviewActions::before{display:none !important}
 body.has-draft #scanFormHolder > #reviewActions{
   position:fixed !important;left:0 !important;right:0 !important;
   bottom:calc(var(--tabH) + 12px + var(--safe-b)) !important;
@@ -4114,7 +4048,7 @@ body.has-draft #scanFormHolder > #reviewActions{
 
 /* v10.861 (صورة ٤٤١×٧٨٥): زرار «حفظ» كان بيظهر معطّل بكبسولة غامقة عايمة فوق المحتوى
    ومفيش حاجة تتحفظ. القاعدة: مايظهرش قبل ما يبقى فيه حاجة تتحفظ. */
-body:not(.has-draft) #reviewActions #btnSave{display:none !important}
+/* v10.1016: اتشالت — كانت بتخفي الزرار على الفورم الفاضي (شوف آخر الملف) */
 body:not(.has-draft) #scanFormHolder > #reviewActions{display:none !important}
 
 /* v10.862 (صورة ٤:١٨): صف شرائح اللون كان بيتقطع عند حافة الشريط — تدرّج خفيف يقول «فيه تحت» */
@@ -4213,7 +4147,7 @@ body::after{content:'';position:fixed;left:0;right:0;bottom:calc(var(--tabH) + v
 
 /* ===== v10.898 (قرار ٧:٠٥ — الصفوف بلا إشارة إنها قابلة للضغط): إشارة لمس فورية ===== */
 .dev{cursor:pointer !important;-webkit-tap-highlight-color:rgba(61,220,132,.12);
-  transition:transform 110ms ease,background-color 110ms ease}
+  transition:transform var(--m-1) ease,background-color var(--m-1) ease}
 .dev:active{transform:scale(.995);background:rgba(255,255,255,.045)}
 .dev-chev{flex:none;width:16px;height:16px;opacity:.5;margin-inline-start:8px}
 .dev:active .dev-chev{opacity:.8}
@@ -4278,3 +4212,1548 @@ html.reduce-preview #statsBar{height:26px !important;min-height:0 !important;dis
 html.reduce-preview #statsBar > *{background:transparent !important;border:0 !important;box-shadow:none !important;
   height:auto !important;min-height:0 !important;padding:0 !important;border-radius:0 !important;font-size:12px !important}
 html.reduce-preview #statsBar > *:not(:first-child){margin-inline-start:6px}
+
+/* ===== v10.905 (بند cropFields): سطر 4183 بيكسب بـ overflow:visible !important
+   وسطر 4058 (overflow-y:auto) جوّه @media max-width:430 ⇒ على ٤٤١ الشرائح بتترسم
+   بره #cropFields وتحت زرار «قراءة الصورة كاملة». الحل: height:auto يفضل (عشان
+   مشكلة «آخر سطر مقصوص ١١px») + min-height:0 + overflow-y:auto على كل المقاسات. */
+#cropFields{flex:1 1 auto !important;min-height:0 !important;height:auto !important;
+  overflow-y:auto !important;overscroll-behavior:contain !important;-webkit-overflow-scrolling:touch !important}
+
+/* ===== v10.905 (بند ١١): فجوة أزرار التوب بار ٤px على ٤٤١ (المطلوب ≥8).
+   السبب .topactions (gap:4px) مش .topbar (gap:8px). قاعدة ≤430 بتدي 10px فمش بنلمسها. */
+@media (min-width:431px){.topbar .topactions{gap:8px !important}}
+
+/* ===== v10.905 (بند 13 - ليبلات الارسال): كانت 20-26px والمطلوب >=44.
+   الليبل نفسه هدف لمس - بنكبره من غير ما نغيّر ارتفاع الصف أو المحاذاة. */
+#screen-send #lPeriod,#screen-send #lFrom,#screen-send #lTo,#screen-send #lCols{
+  min-height:44px !important;display:flex !important;align-items:center !important}
+
+/* ===== v10.907 (بند 11 - محاولة تانية): القاعدة اللي كانت بتكسب على 441 هي
+   `header.topbar .topactions{gap:4px !important}` جوّه @media (max-width:520px)
+   (اتنين منهم)، وسيلكتورها specificity (0,2,1) أعلى من `.topbar .topactions` (0,2,0)
+   فقاعدتي القديمة خسرت مهما كان ترتيبها. هنا بنفس الـspecificity وبعدها في الملف. */
+@media (min-width:431px){header.topbar .topactions{gap:8px !important}}
+
+/* ===== v10.908 (بند 2): #screen-list بينتهي عند التاب بار بالظبط (main padding-bottom:0
+   على شاشة القايمة) فـpadding-bottom:74px كان بيخصم 74px مساحة مكررة؛ وكمان
+   #listBody بـmin-height:240px (قاعدة :has(> .empty-state:only-child)) جوه عمود flex
+   بارتفاع محدّد وoverflow:hidden كان بيرفض يتقلّص فبيدفع #verMini تحت التاب بار.
+   الحل: 12px بس (فاصل بصري) + السماح للقايمة تتقلّص وتتزحلق جواها. */
+#screen-list{padding-bottom:12px !important}
+#listBody:has(> .empty-state:only-child){min-height:0 !important}
+
+/* ===== v10.909 (بند 2 — قرار مجدي): #verMini («جهازان محفوظان») مش لازمني،
+   والإحصائيات وفلتر المراجعة يفضلوا. فبنشيله من التخطيط بدل ما ياخد 44px فوق التاب. */
+#verMini{display:none !important}
+
+/* ===== v10.917 — باتشات النقد التصميمي (١،٢،٣،٥،٦،٨،٩) ===== */
+/* (١) #listBody: الـpadding السفلي كان بياكل الارتفاع كله فالرسالة الفاضية مقصوصة */
+#listBody{padding-bottom:0 !important}
+#listBody > .empty-state{padding:14px 16px !important;line-height:1.55 !important}
+#listBody > .empty-state svg{width:30px !important;height:30px !important;margin-bottom:6px !important}
+/* (٢) الفراغ الميت بين #main والتاب بار: يتمدد بدل ارتفاع محسوب */
+#main{flex:1 1 auto !important;min-height:0 !important}
+/* (٥+٩) شاشة الإرسال والقايمة: نفس القاعدة على المقاسين */
+#screen-send,#screen-list{flex:1 1 auto !important;min-height:0 !important}
+/* (٣) إشارة «فيه المزيد» أسفل حاوية تمرير المسح بدل قص حاد */
+#scanForm{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),rgba(0,0,0,0) 100%);
+  mask-image:linear-gradient(to bottom,#000 calc(100% - 16px),rgba(0,0,0,0) 100%)}
+/* (٨) شارة العدّاد: عنصر flex في التوب بار، وتظهر في شاشة المسح بس */
+#progBadge{position:static !important;inset:auto !important;margin-inline-start:8px !important}
+body:has(#screen-scan[hidden]) #progBadge{display:none !important}
+/* (٦) كارت التاريخ: padding أقل ومسافة للمؤشر بدل ما يلزق في الأرقام */
+.datef{padding:4px 8px !important;gap:6px !important}
+.datef input[type="date"]{padding-inline-end:4px !important}
+.datef input[type="date"]::-webkit-calendar-picker-indicator{margin-inline-start:10px !important;opacity:.5 !important}
+
+/* (١١) #cropChips: الحاوية كانت بتعترض اللمس في مساحتها الفاضية وتغطي زرار الحفظ
+   (elementFromPoint عند مركز #btnSave كان بيرجّع div#cropChips). الحاوية نفسها
+   مابتاخدش لمس، والشرائح بس هي اللي بتاخده؛ وارتفاعها بقى على قد محتواها. */
+#cropChips{pointer-events:none !important;height:auto !important;max-height:240px !important;overflow-y:auto !important}
+#cropChips > *{pointer-events:auto !important}
+
+/* (٤) #screen-send: كان ليه padding-bottom 74px (نفس فخ القايمة) فبياكل المساحة
+   اللي flex:1 بيدّيها، والزرارين بيفضلوا تحت التاب. #main أصلًا بينتهي عند التاب. */
+#screen-send,#screen-team{padding-bottom:12px !important}
+
+/* ===== v10.921 — بنود وكيل الأزرار (١،٢،٣،٤،٦) ===== */
+/* (١) #fBarcode: 22px عرض على ٣٧٥ مع قيمة ١٣ رقم — الصف يلف والحقل ياخد العرض كامل */
+@media (max-width:430px){
+  .field:has(#fBarcode){flex-wrap:wrap !important}
+  .field > #fBarcode{flex:1 1 100% !important;width:100% !important;min-width:0 !important}
+}
+/* (٢) شرائح اللون: 40px على ٣٧٥ و44 على ٤٤١ — هدف لمس واحد على المقاسين */
+.camchips .cc{min-height:44px !important}
+/* (٣) آخر صف في المسح (اللون + زر الإصلاح) كان بيفضل تحت التاب في أقصى سكرول:
+   مساحة سفلية = التاب + مساحة التوست */
+#scanForm{padding-bottom:calc(var(--tabH,62px) + 84px) !important}
+/* (٤) شرائح نتيجة القراية تحت الهيدر الثابت: مساحة علوية تمنع التراكب */
+#cropChips,#cropResults{scroll-margin-top:80px !important}
+#scanFormHolder > #cropChips:first-child{margin-top:6px !important}
+/* (٦) #cropSave معطّل قبل أي قراية ومفيش سبب مكتوب — سطر واحد يظهر في الحالة دي بس */
+#cropActions:has(#cropSave[disabled])::before{
+  content:"مفيش قراية لسه — صوّر الجهاز أو اختار صورة الأول";
+  display:block;width:100%;text-align:center;font-size:12px;color:var(--muted,#8b98a5);
+  padding:0 12px 4px}
+
+/* ===== v10.922 — مراجعة الكود + صف الباركود + عنوان «الدعم» ===== */
+@media (max-width:430px){
+  /* صف الباركود بيلف سطرين (ليبل فوق وحقل تحت) وكان مسقوف على 60px من قاعدة
+     `#fieldsCard .field{height:60px !important}`: المحتوى 84px فبيطلع 24px فوق الصف
+     و24px تحت ويزاحم الصفوف اللي حواليه. الصف يطول على قدّه. */
+  #fieldsCard .field:has(#fBarcode),
+  .field:has(#fBarcode){
+    height:auto !important;min-height:0 !important;max-height:none !important;
+    align-items:center !important;padding-top:8px !important;padding-bottom:8px !important}
+}
+/* عنوان قسم مالوش زرار مساعدة («الدعم») كان 20px وإخواته 44px — نفس الارتفاع للكل */
+.setgroup > h3{min-height:44px;display:flex;align-items:center}
+/* آخر حقل يتحلّ فوق التاب بار لما التطبيق يعمل scrollIntoView للحقل */
+#scanForm{scroll-padding-bottom:calc(var(--tabH,62px) + 12px) !important}
+
+/* ===== v10.925 — شاشة الإرسال · صف التاريخ · شيت البحث ===== */
+/* (١) #main كان عليه padding-bottom 78px: شاشة الإرسال تنتهي 78px فوق التاب بار
+   والمحتوى (آخر عنصر 773) بيعدّي التاب (723). الشاشة تاخد المساحة كلها،
+   والمساحة السفلية تفضل جوّاها زي ما هي. */
+#main{padding-bottom:0 !important}
+/* (٢) صف التاريخ: الليبل والحقل كانوا فوق بعض = 104px حول حقل 44px،
+   والأيقونة ملزوقة في الأرقام. سطر واحد: الليبل أول والحقل ياخد الباقي. */
+@media (max-width:520px){
+  .datef{display:flex !important;flex-direction:row !important;align-items:center;gap:8px;min-height:0 !important;height:auto !important;padding:2px 0 !important}
+  .datef > span{flex:0 0 auto !important;min-height:0 !important;height:auto !important;white-space:nowrap}
+  .datef > input{flex:1 1 auto !important;min-width:0 !important;height:44px !important}
+}
+/* (٣) شيت البحث: الكارت كان بياخد الشاشة كلها، فالمحتوى (آخر عنصر 765) بينزل
+   تحت التاب بار (723). الكارت يقف فوق التاب. */
+#searchSheet{padding-bottom:calc(var(--tabH,62px) + 12px) !important}
+#searchSheet .detail-card{max-height:calc(100dvh - var(--tabH,62px) - 24px) !important}
+
+/* ===== v10.928 — القايمة بتنهار لما يبقى فيها صفوف ===== */
+/* (١) شيبس الماركات: عشر شيبس × 44px كانت بتلف على ٤ سطور وتاخد 197px من 375
+   و146px من 441، فالقايمة (flex:1 1 auto مع min-height:0) تاخد الباقي وتنهار.
+   سطر واحد بيتسكرول أفقيًا بدل ما تلف. */
+#brandChips{
+  flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;
+  max-height:44px !important;min-height:44px !important;align-items:center !important;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none}
+#brandChips::-webkit-scrollbar{height:0;display:none}
+#brandChips > button{flex:0 0 auto !important}
+/* (٢) أرضية #listBody اتشالت في v10.930: 240px كانت بتطلع تحت شريط التابات
+   (الجسم 471..711 والتاب 605) لأن اللي فوقه 268px + 127px شريط نطاق جوّه الجسم.
+   الجسم مش هو المشكلة — الهيدر والنطاق هما اللي لازم يقصروا الأول. */
+
+/* ===== v10.931 — التاريخ مقصوص · صف الباركود · شيبس اللون ===== */
+/* (١) قيمة التاريخ كانت 103px جوّه كارت 151px فالسنة مقصوصة. على الموبايل الليبل
+   المخفي بياخد سطر من غير فايدة: الحقل ياخد الكارت كله بـpadding داخلي. */
+@media (max-width:520px){
+  .datef > span{display:none !important}
+  .datef > input{width:100% !important;flex:1 1 100% !important;min-width:0 !important;
+    padding-inline:10px !important;box-sizing:border-box !important}
+}
+/* (٢) صف الباركود: كان بيلف سطرين على ٣٧٥ (١٢٥px وليبل في النص) وإخواته ٦٠px.
+   نفس شكل الصفوف التانية: ليبل يمين والحقل ياخد الباقي. */
+@media (max-width:430px){
+  #fieldsCard .field:has(#fBarcode){flex-wrap:nowrap !important;height:60px !important;
+    min-height:60px !important;max-height:60px !important;padding-top:0 !important;padding-bottom:0 !important}
+  #fieldsCard .field:has(#fBarcode) > label{width:110px !important;flex:0 0 110px !important;text-align:start !important}
+  #fieldsCard .field:has(#fBarcode) > #fBarcode{flex:1 1 auto !important;width:auto !important;min-width:0 !important}
+}
+/* (٣) شيبس اللون ٤٠px — هدف لمس ٤٤ */
+.camchips .cc{min-height:44px !important}
+/* v10.932: القاعدة اللي كانت بتكسب على الليبل هي `#screen-send #lFrom{display:flex !important}`
+   (specificity 2 IDs) — فالليبل مااتشالش والحقل فضل 103px والسنة مقصوصة.
+   نفس الـspecificity وبعدها في الملف = تكسب. */
+@media (max-width:520px){
+  #screen-send #lFrom,#screen-send #lTo{display:none !important;min-height:0 !important}
+  #screen-send .datef > input{width:100% !important;flex:1 1 100% !important;min-width:0 !important;
+    padding-inline:10px !important;box-sizing:border-box !important}
+}
+
+/* ===== v10.933 — ضغط هيدر القايمة (مش حذف) ===== */
+/* الهدف: الهيدر ≤150px وشريط النطاق ≤44px عشان الجسم ياخد ~350px ويبان صفين.
+   اللي هنا ضغط آمن: نفس المعلومات بحجم أصغر. */
+#recTitle{font-size:15px !important;line-height:1.2 !important;margin:0 0 2px !important;padding:0 !important;min-height:0 !important}
+#unsyncedNote:empty{display:none !important}
+#unsyncedNote{margin:0 0 4px !important;padding:3px 8px !important;font-size:11px !important;line-height:1.3 !important;min-height:0 !important}
+#statsBar{height:44px !important;min-height:44px !important;padding:2px 4px !important;gap:4px !important;font-size:12px !important}
+#statsBar > *{min-height:38px !important;padding:2px 6px !important;font-size:12px !important}
+#searchrow{height:44px !important;min-height:44px !important;margin:0 !important}
+#reviewFilter{height:44px !important;min-height:44px !important;margin:0 !important}
+/* شريط النطاق جوّه الجسم: سطر واحد بيتسكرول بدل ما يلف ويكل 127px */
+#recScopeBar{flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;
+  max-height:44px !important;min-height:44px !important;margin:2px 0 6px !important;
+  align-items:center !important;scrollbar-width:none}
+#recScopeBar::-webkit-scrollbar{height:0;display:none}
+#recScopeBar > *{flex:0 0 auto !important}
+
+/* ===== v10.934 — صف القايمة صف، مش كارت ===== */
+/* الصف كان ١٧٠px: اسم + وقت + شرائح + خانتين IMEI + فوتر. القايمة وظيفتها
+   تختار منها سجل وتفتحه، والحقول مكانها شيت التفاصيل (موجود وشغال).
+   الصف بقى ~٨٨px: الاسم، الوقت، سطر شرائح الحالة. */
+/* v10.981 (قرار مجدي النهائي — شكل الكروت القديم): الكارت بيرجع لشكله الكامل:
+   الاسم والوقت، سطر شرائح اللون/السعة/اللي سجّل، سطر كود الموديل والسيريال،
+   وخانتين IMEI 1 و IMEI 2 بالأرقام الخمسة عشر كاملة. الضغط اللي كان بيخفي خانات
+   الـIMEI ويقص الشرائح اتشال — ده كان اللي بيعمل «79» و«…A556». */
+@media (max-width:520px){
+  #listBody .dev{padding:10px 12px !important;margin-bottom:8px !important;min-height:0 !important}
+  #listBody .dev .dev-imeis{display:flex !important}
+  #listBody .dev .dev-name{font-size:15px !important;line-height:1.25 !important}
+  #listBody .dev .dev-time{font-size:10.5px !important}
+  #listBody .dev .dev-pills{margin-top:6px !important;gap:5px !important;flex-wrap:wrap !important;
+    overflow:visible !important;max-height:none !important;align-items:center !important}
+  #listBody .dev .dev-pills .pill{font-size:10.5px !important;padding:3px 7px !important;flex:0 0 auto !important}
+  #listBody .dev .dev-imeis .ik b{font-size:12px !important;letter-spacing:.2px !important}
+  #listBody .dev .dev-foot{margin-top:4px !important;font-size:10px !important}
+}
+}
+
+/* ===== v10.935 — مساحة القايمة الحقيقية + هيدر اليوم ===== */
+/* (١) #screen-list كان عليه padding-bottom = التاب + ١٢ = ٧٤px (نفس فخ #main في
+   شاشة الإرسال). الشاشة مش بتسكرول — الجسم هو اللي بيسكرول — فالمساحة دي بتاكل
+   من ارتفاع الجسم بالكامل: ١٧٥px بدل ٢٤٩. */
+#screen-list{padding-bottom:0 !important}
+/* (٢) هيدر اليوم ٥٤px لسطر واحد. سطر واحد مضغوط. */
+
+
+/* ===== v10.938 — شاشة المسح على ٤٤١ + شارة العدّاد ===== */
+/* (١) #screen-scan على ٤٤١: 140..793 والتاب 723 ⇒ ٧٠px من الفورم تحت الشريط
+   وoverflow:hidden. نفس علاج #screen-send: flex:1 + min-height:0 + overflow-y. */
+#screen-scan{flex:1 1 auto !important;min-height:0 !important;height:auto !important;
+  max-height:100% !important;overflow-y:auto !important;overflow-x:hidden !important}
+/* (٢) #progBadge بيعد حقول الدرافت مش السجلات، وكان بيظهر على ٤٤١ ومخفي على ٣٧٥.
+   مكانه شاشة المسح بس، ومخفي على أي عرض تاني. */
+#progBadge{display:none !important}
+body[data-screen="scan"] #progBadge,
+#screen-scan.active #progBadge{display:inline-flex !important}
+/* v10.940: #progBadge بيعد حقول الدرافت مش السجلات — مخفي على كل الشاشات وكل العروض. */
+#progBadge{display:none !important}
+
+/* ===== v10.941 — سطر اليوم وشريط النطاق جوّه الجسم ===== */
+/* قياس ٣٧٥: الجسم ١٨٧px والصف ٨٩ ⇒ صفين = ١٧٨. اللي بياكل الـ٦٨: شريط النطاق ٤٤
+   + هيدر اليوم ٢٤. هنا بناخد أقصى ما ينفع من غير ما نشيل معلومة:
+   اليوم سطر واحد ١٨px، والنطاق ٣٦px، والهوامش صفر. */
+
+#recScopeBar{max-height:36px !important;min-height:36px !important;margin:0 0 2px !important;padding:0 !important}
+#recScopeBar > button{min-height:32px !important;padding:0 10px !important;font-size:11px !important}
+/* صف القايمة: ٨٩ ⇒ ٨١ (٤px padding من فوق وتحت) — الصف يفضل مقروء ومش كارت */
+
+
+
+/* ===== v10.951 — الحالة الفاضية + مؤشر إن فيه محتوى تحت في فورم المسح ===== */
+/* (١) الحالة الفاضية: الرسالة والأيقونة في وسط مساحة الجسم، والزرار جزء من الرسالة. */
+#listBody > .empty-state{display:flex !important;flex-direction:column !important;align-items:center !important;
+  justify-content:center !important;min-height:100% !important;padding:24px 20px !important}
+#listBody > .empty-state #emptySignIn{min-height:44px !important;min-width:180px !important}
+/* (٢) فورم المسح: ٦px تلاشي تحت لما يكون فيه محتوى مستمر، وبيتشال عند آخر سكرول.
+   الكلاس .has-more بيتحط من JS بناءً على scrollHeight>clientHeight و scrollTop. */
+#scanForm.has-more{-webkit-mask-image:linear-gradient(to bottom, #000 calc(100% - 6px), transparent 100%);
+  mask-image:linear-gradient(to bottom, #000 calc(100% - 6px), transparent 100%)}
+/* v10.952: زرار الدخول في الحالة الفاضية كان بيمدد ٢٥٧px (flex column بيمدّ الطفل).
+   زرار بارتفاع ٤٤ بالظبط. */
+#listBody > .empty-state #emptySignIn{flex:0 0 auto !important;align-self:center !important;
+  height:44px !important;min-height:44px !important;max-height:44px !important;padding:0 18px !important}
+
+/* ===== v10.953 — شرائح صف القايمة على ٣٧٥ ===== */
+/* المشكلة: max-width:60% + ellipsis على كل شريحة كان بيقص القيمة نفسها
+   («SM-A0…» · «128…» · «SN SN1000…»). في تطبيق زي ده القيمة المقصوصة أسوأ من
+   ليبل مقصوص. الحل: الشريحة على قد محتواها، وسطر الشرائح بيتسكرول أفقيًا بدل
+   ما يلف — الصف يفضل ٦٤px وصفين لسه بيبانوا. */
+#listBody .dev .dev-pills{overflow-x:auto !important;overflow-y:hidden !important;flex-wrap:nowrap !important;
+  max-height:20px !important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#listBody .dev .dev-pills::-webkit-scrollbar{height:0;display:none}
+#listBody .dev .dev-pills .pill{flex:0 0 auto !important;max-width:none !important;width:auto !important;
+  overflow:visible !important;text-overflow:clip !important;white-space:nowrap !important}
+
+/* ===== v10.956 — شاشة القص: فعل أساسي واحد ===== */
+/* (١) الشرح اللي بيقول أي زرار هو الأساسي بيتشال. لو محتاج جملة تشرحه، الشاشة غلط. */
+#cropHint{display:none !important}
+/* (٢) الدايرة الخضرا (◉) كانت بتقرا كزرار أساسي تاني. لما تكون مفعّلة: حدود خضرا
+   ونص عادي — مش كتلة خضرا. الفعل الأساسي الوحيد في الشاشة هو «قراءة الصورة كاملة». */
+#cropTools #cropToolAuto[aria-pressed="true"]{color:var(--text) !important;
+  border-color:rgba(61,220,132,.55) !important;background:rgba(28,36,44,.92) !important}
+/* (٣) سبب تعطيل الحفظ: سطر كامل فوق الصف، مش عمود جوّاه. */
+#cropActions{height:auto !important;min-height:0 !important;flex-wrap:wrap !important;
+  padding-top:6px !important;row-gap:6px !important}
+#cropActions:has(#cropSave[disabled])::before{flex:1 1 100% !important;order:-1 !important;
+  width:100% !important;text-align:start !important;font-size:11.5px !important;
+  line-height:1.35 !important;padding:0 2px !important;color:var(--muted,#8b98a5)}
+/* (٤) شرائح الحقول: سطر واحد بيتسكرول بدل شبكة عمودين بمسافات مختلفة. */
+#cropChips{display:flex !important;flex-wrap:nowrap !important;grid-template-columns:none !important;
+  overflow-x:auto !important;overflow-y:hidden !important;gap:6px !important;align-items:center !important;
+  max-height:44px !important;scrollbar-width:none}
+#cropChips::-webkit-scrollbar{height:0;display:none}
+#cropChips > *{flex:0 0 auto !important}
+
+/* ===== v10.957 — شيبس اللون · حفظ القص · سطر الحالة · شيبس الحقول · مفتاح تلقائي ===== */
+/* (١) اللون: سطر واحد بيتسكرول، ٤٤px، عيّنة لون + الاسم العربي. */
+#colourChips{display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;overflow-y:hidden !important;
+  gap:8px !important;align-items:center !important;max-height:48px !important;padding-bottom:2px !important;scrollbar-width:none}
+#colourChips::-webkit-scrollbar{height:0;display:none}
+#colourChips button{flex:0 0 auto !important;min-height:44px !important;height:44px !important;
+  display:inline-flex !important;align-items:center !important;gap:7px !important;padding:0 12px !important;
+  font-size:13px !important;white-space:nowrap !important}
+#colourChips button .csw{width:18px;height:18px;border-radius:50%;flex:0 0 18px;
+  border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+/* (٢) «حفظ» في شاشة القص: ٣٠×٤٨ والكلمة محتاجة ٣٤ — مساحة وحد أدنى. */
+#cropSave{min-width:64px !important;padding:0 14px !important;flex:0 0 auto !important}
+/* (٣) سطر الحالة تحت شريط الحفظ مقصوص بالتاب: مساحة التاب على الحاوية. */
+#scanFormHolder{padding-bottom:calc(var(--tabH,62px) + 12px) !important}
+/* (٥) شيبس الحقول في القص: سطر واحد ٤٠px. */
+#cropChips{max-height:40px !important}
+#cropChips > *{min-height:40px !important;height:40px !important}
+/* (٦) مفتاح «تلقائي»: حالته حلقى جوّاه + الكلمة، مفيش تعبئة خضرا. */
+#cropTools #cropToolAuto{width:auto !important;min-width:64px !important;padding:0 10px !important;
+  font-size:12px !important;display:inline-flex !important;align-items:center !important;gap:6px !important}
+#cropTools #cropToolAuto::before{content:'';width:12px;height:12px;border-radius:50%;
+  border:2px solid currentColor;box-sizing:border-box;flex:0 0 12px}
+#cropTools #cropToolAuto[aria-pressed="true"]::before{background:currentColor;box-shadow:inset 0 0 0 2px var(--bg,#0A0E12)}
+/* v10.958: عيّنة اللون: التعبئة هي اللون، والحد بيتبع سطوع التعبئة عشان تبان على
+   خلفية الشريحة الغامقة. السودة = خط فاتح رفيع، الفاتحة = خط غامق. */
+#colourChips button .csw{width:20px;height:20px;flex:0 0 20px;border-radius:50%;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+#colourChips button .csw.csw-dk{border:1.5px solid rgba(255,255,255,.85)}
+#colourChips button .csw.csw-lt{border:1.5px solid rgba(0,0,0,.55)}
+/* v10.974 (بلاغ مسار التعديل): شريط «حفظ / إلغاء» كان مثبّت فوق الفورم وبيغطي
+   كود الموديل فوق واللون تحت. الشريط بقى جزء من التخطيط — مساحته محجوزة، ومفيش حقل
+   بيتغطى، والتاب بار لسه تحت. */
+html body #reviewActions.actrow{
+  position:static !important;
+  inset:auto !important;
+  bottom:auto !important;
+  z-index:auto !important;
+  margin:14px 0 0 !important;
+  padding:0 !important;
+  background:transparent !important;
+}
+html body #reviewActions.actrow::before{display:none !important;content:none !important}
+html body #scanFormHolder{padding-bottom:8px !important}
+/* v10.975: وضع التعديل مش شاشة مسح — أدوات التصوير والاختيار بتختفي. */
+body.editing #scanHero{display:none !important}
+body.editing .camctl,body.editing #btnCam{display:none !important}
+/* v10.979 (بلاغ مجدي — كود الموديل مقصوص): الشرائح كانت بتتضغط في السطر فتتقص من
+   الشمال (X6879 يبان 79). الشريحة بتاخد عرضها الكامل ومابتتضغطش. */
+.dev-pills .pill{flex:0 0 auto}
+/* v10.997 (أمر مجدي): القفل اللي كان هنا (overflow-x:hidden على html/body) اتشال —
+   هو بيخفي العرض الزيادة مش بيشيلها، والتخطيط تحته يفضل غلط. السبب بيتصلح نفسه. */
+/* v10.982 (بلاغ مجدي على الكارت الطويل): سطر الشرائح كان بيتسحب أفقيًا وبيسيب
+   أول القيمة بره الشاشة — «SM-A185G/DS» بقت «A185G/DS» و«Palm Green» ضاع أولها.
+   القاعدة الجديدة: الشرائح بتلف على سطرين بدل ما تتسحب. القيمة كاملة أو السطر
+   بيتلف، ومفيش قص. + القايمة بتسيب مساحة للتاب بار عشان آخر صف مايتقطعش. */
+#listBody .dev .dev-pills{overflow-x:visible !important;overflow-y:visible !important;
+  flex-wrap:wrap !important;max-height:none !important;scrollbar-width:auto}
+#listBody .dev .dev-pills .pill{white-space:normal !important;word-break:normal !important;overflow-wrap:anywhere}
+/* v10.985 (بلاغ مجدي — شريط أسود فاضي تحت آخر صف): الـ74px اللي كنت ضفتها على
+   #screen-list كانت بتعمل الحزام بنفسها — الشاشة بتنتهي عند التاب بار أصلًا،
+   والسكرولر هو #listBody. الحشو بيتشال من الشاشة ويتحط جوه السكرولر بس. */
+#screen-list{padding-bottom:0 !important}
+#listBody{padding-bottom:10px !important}
+/* v10.986 (قرار مجدي ٢:٥٢): بلوك الهيدر الجديد — رقم واحد كبير + اليوم بالأخضر،
+   أمس والشهر في سطر هادي، والرفع كزرار كهرماني جوه نفس البلوك. */
+#screen-list .headblock{display:flex;flex-direction:column;gap:5px;padding:9px 12px;
+  border:1px solid var(--line-2);border-radius:14px;background:rgba(255,255,255,.04);margin:0 0 8px}
+#screen-list .hb-row{display:flex;align-items:center;gap:10px}
+#screen-list .hb-big{display:flex;align-items:baseline;gap:6px}
+#screen-list .hb-big b{font-size:26px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#screen-list .hb-today{color:var(--accent);font-size:13px;font-weight:700}
+#screen-list .hb-up{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;
+  background:rgba(255,196,0,.14);border:1px solid rgba(255,196,0,.45);color:#FFC46B;
+  font:700 12px/1 inherit;padding:7px 10px;border-radius:10px;cursor:pointer}
+#screen-list .hb-up[hidden]{display:none}
+#screen-list .hb-sub{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)}
+#screen-list .hb-sub b{color:var(--text-2);font-weight:700;font-variant-numeric:tabular-nums}
+#screen-list .hb-sub i{opacity:.5;font-style:normal}
+/* v10.987 (هدف مجدي: كارتين كاملين على ٣٧٥): الكارت ١٦٥ + هيدر اليوم ~٤٠ = ٣٧٠،
+   والقايمة كانت ٣٤٣. الفرق بيتاخد من المسافات والارتفاعات فوق القايمة، مش من الكارت. */
+#screen-list .rechead{margin:0 0 4px !important;line-height:1.15 !important}
+#screen-list #statsBar{margin-bottom:6px !important}
+#screen-list .searchrow{margin:0 0 6px !important}
+/* v10.1001 (تقرير التدقيق): الزرّين كانوا 38px تحت حد الـ44 — صغّرناهم زمان عشان سطر البحث */
+#screen-list .searchopen,#screen-list .groupbtn{height:44px !important;min-height:44px !important}
+#screen-list #brandChips{margin:0 0 4px !important;padding-top:0 !important;padding-bottom:0 !important}
+#screen-list #brandChips .chip{height:34px !important;min-height:34px !important}
+/* v10.1038 (قياس الرقابة ٥:٢٩ على 1036): «سجلاتي» ٤٦×٣٤ — القاعدة اللي فوق بتغلب
+   أي min-height:44 لأنها أخص (آي دي + آي دي + كلاس). شريحة النطاق بقت ٤٤ على
+   الحالتين (المفعّلة والراحة)، وشرائح الفلتر العادية سايبينها ٣٤. */
+#screen-list #brandChips .scopechip,#screen-list #brandChips .scopechip.on{height:44px !important;min-height:44px !important}
+/* v10.989 (بلاغ مجدي — البلوك طويل والسطر هرب): قاعدة قديمة كانت بتقفل #statsBar على
+   44px وبتدي كل ابن min-height:38 — فالسطر التاني كان بيطلع بره البلوك ويغطي البحث.
+   البلوك بقى بيتقاس على محتواه، وأولاده بحجمهم الطبيعي. الشكل زي العيّنة: الرقم
+   والنهارده وسطر أمس/الشهر على اليمين، والزرار الكهرماني بالسهم والعدد على الشمال. */
+#screen-list #statsBar.headblock{height:auto !important;min-height:0 !important;padding:6px 10px !important;
+  gap:0 !important;display:flex !important;flex-direction:row !important;align-items:center !important;
+  justify-content:space-between !important;overflow:visible !important}
+#screen-list #statsBar.headblock > *{min-height:0 !important;padding:0 !important;background:transparent !important;border:0 !important}
+#screen-list .hb-main{display:flex;align-items:center;gap:8px;min-width:0}
+#screen-list .hb-main > b{font-size:22px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--text)}
+#screen-list .hb-txt{display:flex;flex-direction:column;gap:1px;line-height:1.1;min-width:0}
+#screen-list .hb-today{color:var(--accent);font-size:12px;font-weight:700}
+#screen-list .hb-sub{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted);white-space:nowrap}
+#screen-list .hb-up{display:inline-flex;align-items:center;gap:5px;flex:none;
+  background:rgba(255,196,0,.16);border:1px solid rgba(255,196,0,.5);color:#FFC46B;
+  font:700 12px/1 inherit;padding:6px 9px;border-radius:10px;cursor:pointer}
+#screen-list .hb-up i{font-style:normal;font-size:13px;line-height:1}
+/* v10.990 (قرار مجدي — «التعلّم جوه الإعدادات بس»): مفيش أي أثر لوضع التعلّم بره
+   شاشة الإعدادات. الحبة في الهيدر، والملاحظة فوق فورم المسح، والملخص المدمج في
+   شاشة المسح — كلهم بيتشالوا. الشاشة نفسها بتتفتح من صف الإعدادات بس. */
+#learnPill,#learnNoteTop,#learnInline{display:none !important}
+/* v10.990: ترتيب زرارَي شاشة التعلّم ثابت على كل عرض: الأساسي الأخضر على اليمين */
+#screen-learn .lacts{flex-direction:row !important}
+#screen-learn .lacts #learnCam{order:0 !important}
+#screen-learn .lacts #learnPick{order:1 !important}
+/* v10.996 (بلاغ مجدي على ٣٧٥): زرار «تصدير وإرسال» كان آخر عنصر في السكرول، فبيقع
+   تحت الشاشة، وكارت «أعمدة الشيت» بيتقطع تحت التاب بار. الزرار بقى لاصق في قاع
+   الشاشة فوق التاب بار (جوّه السكرول)، والسكرول سايب مساحة كفاية لآخر كارت. */
+@media (max-width:520px){
+  #screen-send{padding-bottom:calc(var(--tabH) + var(--safe-b) + 92px) !important}
+  #screen-send .actions{position:sticky;bottom:4px;z-index:6;margin:10px 0 0 !important;
+    padding:8px 0 calc(8px + var(--safe-b)) !important;
+    background:linear-gradient(to top,var(--bg) 62%,rgba(10,14,18,.85) 84%,rgba(10,14,18,0) 100%) !important}
+}
+
+/* ---------- v10.1002: شيت الإشعارات (تقرير تصميم) ---------- */
+/* الهيدر والزراير ثابتين، القايمة بس هي اللي بتسكرول */
+#notifSheet .notifcard{display:flex;flex-direction:column;gap:10px;max-height:100dvh !important;overflow:hidden !important;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+#notifSheet .notifcard .notiflist{flex:1 1 auto;min-height:0;max-height:none !important;overflow-y:auto;overscroll-behavior:contain}
+#notifSheet .notifcard .notiflist.noscroll{overflow:visible;max-height:none}
+/* حالة الضغط على الصف — زي باقي التطبيق */
+.notifrow:active{background:rgba(255,255,255,.07)}
+.notifrow.unread:active{background:rgba(61,200,100,.12)}
+/* قفلة بنفس عائلة وطول الفتحة، وقابلة للإلغاء لو اتفتح تاني */
+@keyframes sheetout{from{transform:none;opacity:1}to{transform:translateY(14px);opacity:.9}}
+@keyframes fadeback{from{opacity:1}to{opacity:0}}
+#notifSheet.closing .notifcard{animation:sheetout var(--m-1) var(--e-std) both}
+#notifSheet.closing .sheet-backdrop{animation:fadeback var(--m-1) ease both}
+/* سطر تشخيص العرض في الإعدادات — سطر واحد قصير يتقرا على الموبايل */
+.wideline{display:block;margin:6px 2px 10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;
+  background:rgba(255,255,255,.03);color:var(--text-2);font-size:11px;line-height:1.5;direction:ltr;text-align:left;
+  font-family:var(--mono);word-break:break-word}
+
+/* ---------- v10.1003: علامة «IMEI ناقص» ---------- */
+.pill.imeimiss{background:rgba(255,176,64,.18);border:1px solid rgba(255,176,64,.55);color:#FFD79A;font-weight:700}
+.hbmiss{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;background:rgba(255,176,64,.16);border:1px solid rgba(255,176,64,.5);color:#FFD79A;font-size:10.5px;font-weight:700}
+.misshint{margin:0 0 8px;padding:8px 10px;border-radius:12px;background:rgba(255,176,64,.12);border:1px solid rgba(255,176,64,.45);color:#FFD79A;font-size:11.5px;line-height:1.5}
+
+/* v10.1004: السبب الحقيقي للـ28px: قاعدتي أنا. كنت بحدد height:100dvh،
+   وdvh في المتصفح = 639 مش 667، فالغطاء نفسه كان 639. الغطاء بقى inset:0
+   من غير height خالص، فالارتفاع هو ارتفاع النافذة الحقيقي. */
+#notifSheet{inset:0 !important;bottom:0 !important;height:auto !important}
+#notifSheet .notifcard{margin-bottom:0 !important}
+
+/* ---------- v10.1006 (بلاغ مجدي بالاسكرين شوت): شريط الأفعال بيغطي آخر كارت ---------- */
+/* الحل: الشريط خلفيته معتمة بالكامل (مش متدرجة شفافة)، وآخر كارت في السكرول
+   بيسيب مساحة سفلية بساوي ارتفاع الشريط + الفاصل، فمحتوى الكارت بيعدّي من فوقه
+   ويفضل مقروء لآخر سطر. الشريط يفضل لاصق زي ما هو. */
+@media (max-width:520px){
+  #screen-send .actions{background:var(--bg) !important;border-top:1px solid var(--line) !important}
+  #screen-send .card:last-of-type{padding-bottom:78px !important}
+}
+/* نفس النمط على أي شاشة فيها شريط أفعال لاصق */
+.rvbody .actrow{padding-bottom:calc(12px + var(--safe-b)) !important}
+
+/* ---------- v10.1009 (اسكرين شوت مجدي على ٣٧٥): الشريط الأخضر فوق كارت «١ أجهزة في الفترة» ---------- */
+/* السبب: الشريط sticky جوه السكرول، فأي كارت بيعدّي تحته وقت السكرول بيتغطى —
+   والحشو اللي حطيته كان على آخر كارت بس، والكارت المغطى كان اللي قبله.
+   الحل الجذري: الشريط يخرج من السكرول خالص (fixed فوق التاب بار)، والسكرول
+   ياخد حشو سفلي بساوي ارتفاعه، فمفيش أي محتوى يقدر يعدي تحته. */
+@media (max-width:520px){
+  #screen-send{padding-bottom:calc(var(--tabH) + var(--safe-b) + 104px) !important}
+  #screen-send .actions{position:fixed !important;left:0 !important;right:0 !important;
+    bottom:calc(var(--tabH) + var(--safe-b)) !important;z-index:36 !important;
+    margin:0 !important;padding:8px 12px !important;background:var(--bg) !important;
+    border-top:1px solid var(--line) !important}
+  #screen-send .card:last-of-type{padding-bottom:12px !important}
+}
+
+/* ---------- v10.1010 (اسكرين شوت مجدي ٣٧٥): شيبس الماركات بتتقص عند الحافة ---------- */
+/* 928 خلت الصف سطر واحد بيتسكرول أفقيًا عشان القايمة متنهرش، والنتيجة إن أول شيب
+   بيتقطع نص كلمة عند الحافة في RTL. الاختيار: يلف بدل ما يتقص، بس بحد سطرين
+   (٨٨px) عشان القايمة تفضل قادرة تتقلّص زي ما 928 عملت. */
+#brandChips{
+  flex-wrap:wrap !important;overflow-x:hidden !important;overflow-y:auto !important;
+  max-height:88px !important;min-height:44px !important;align-content:flex-start !important}
+#brandChips::-webkit-scrollbar{height:0;width:0;display:none}
+
+
+
+/* ---------- v10.1013 (طلب مجدي ٤:١٣): المقاس اللي هو وافق عليه هو مقاس ٨٥٪ ---------- */
+/* التصغير اليدوي للنص اتشال بالكامل — التصميم المضبوط على ٤٤١ رجع زي ما كان.
+   وبدله: الصفحة كلها بتتعرض بـzoom 0.85 تحت ٤٤١، فاللي على شاشة ٣٧٥ بيشوف
+   نفس تخطيط ٤٤١ مرسوم بـ٨٥٪. مقيس: التاب بار على 667 بالظبط، مفيش سكرول أفقي
+   (docScroll = 375 = innerWidth)، والـbody بيتخطّط على ٤٤١ وبعدين يتصغّر.
+   zoom على html مش transform: transform بيحوّل أي position:fixed جواه لعنصر
+   متحوّل، فكان هيبوّظ التاب بار وصفوف الأفعال. */
+/* v10.1017: الـzoom اتشال بالكامل — المقاس بيتصغّر في المكوّنات نفسها، مش الشاشة */
+
+/* v10.1015: علامتين ظاهرتين — سيريال مش مؤكد، وسجل مش مرفوع */
+.pill.serialunc{background:rgba(120,170,255,.18);border:1px solid rgba(120,170,255,.55);color:#BFD8FF;font-weight:700}
+.pill.localonly{background:rgba(255,120,120,.16);border:1px solid rgba(255,120,120,.5);color:#FFC2C2;font-weight:700}
+
+/* ---------- v10.1016 (تقرير القراءة، البند ٤): زرار الحفظ حالتين في نفس الشاشة ---------- */
+/* السبب: 4124 بتخفي الزرار على الفورم الفاضي، وبعد قراية فاضية has-draft بيتحط
+   فالزرار يظهر معطّل. سلوكين لحالة واحدة. القاعدة الواحدة: ظاهر دايمًا، معطّل
+   لما مينفعش، والسبب مكتوب جنبه في #saveHint. */
+body:not(.has-draft) #reviewActions #btnSave{display:inline-flex !important;opacity:1 !important;pointer-events:auto !important}
+body:not(.has-draft) #saveHint{display:block !important}
+
+/* ---------- v10.1017 (تصحيح مجدي ٤:٢٤): صغّر المكوّنات، مش الشاشة ---------- */
+/* الـzoom على الصفحة خرّب التواريخ والأبعاد والتخطيط. ده تصغير حقيقي للعناصر:
+   النص والحشو والفراغات، وكل هدف لمس يفضل ٤٤px. */
+@media (max-width:440px){
+  body{font-size:11px !important}
+  #listBody .dev{font-size:11px !important;padding:4px 8px !important;margin-bottom:6px !important}
+  #listBody .dev .dev-pills .pill{font-size:8.5px !important;padding:2px 6px !important}
+  #listBody .dev .dev-imeis .ik{padding:4px 6px !important}
+  #listBody .dev .dev-imeis .ik b{font-size:11px !important;letter-spacing:0 !important}
+  #listBody .dev .dev-imeis .ik span{font-size:9px !important}
+  #listBody .dev .dev-name{font-size:12px !important}
+  #statsBar{font-size:10.5px !important;padding:3px 7px !important;min-height:34px !important}
+  #screen-list .searchopen{font-size:11px !important}
+  #screen-list .groupbtn{font-size:10.5px !important}
+  #brandChips{gap:4px !important;max-height:76px !important;min-height:40px !important}
+  #brandChips > button{font-size:10px !important;padding:0 8px !important}
+  .card{padding:6px !important;margin-bottom:6px !important}
+  .card-title{font-size:11px !important;margin-bottom:4px !important}
+  .dfield{padding:5px 8px !important}
+  .dfield span{font-size:9.5px !important}
+  .dfield b{font-size:11px !important}
+  .field, .mfield{min-height:44px !important}
+  .field > label, .field label{font-size:9.5px !important}
+  /* v10.1033 (تقرير نسخ الويب ٥:٠٨): المانيفست بيقول ٥٦ — ٤٨ كانت غلطتي في 1017 */
+  .topbar{min-height:56px !important;padding-block:4px !important}
+  .notifrow .ntext b{font-size:11px !important}
+  .notifrow .nbody{font-size:10px !important}
+  .notifrow .ntime{font-size:9.5px !important}
+  .chips button,.scopechip{font-size:10px !important}
+  .btn,.tab,.iconbtn,.searchopen,.groupbtn,.chips button,.scopechip,.datef > span{min-height:44px !important}
+}
+
+/* ---------- v10.1019 (بلاغ مجدي ٤:٢٦: الزرار بيبلع الضغطة) ---------- */
+/* قياس على 1017: getComputedStyle(#btnSave).visibility = "hidden" والزرار
+   disabled=false وpointer-events=auto — يعني موجود وبياخد الضغط ومش باين،
+   فالضغطة بتتبلع. مفيش قاعدة visibility في الستايل بتعمله، فالحل الصريح: */
+#scanFormHolder > #reviewActions{visibility:visible !important}
+#scanFormHolder > #reviewActions > #btnSave,
+#reviewActions #btnSave{visibility:visible !important}
+/* v10.1024: 1019 فرضت opacity:1 على الزرار — فشال إشارة التعطيل البصرية، والزرار
+   بقى يبان شغال وهو معطّل. الزرار المعطّل مش بيبعت click خالص، فالضغطة بتتبلع
+   في صمت. الشكل بقى يقول الحقيقة: معطّل = باهت، شغال = كامل. */
+#reviewActions #btnSave:disabled,
+#reviewActions #btnSave[aria-disabled="true"]{opacity:.5 !important;filter:grayscale(.3) !important;cursor:not-allowed !important}
+
+/* ---------- v10.1021: الغطاء نفسه (#notifSheet) ليه max-height 639 = 100dvh ---------- */
+/* مقيس: sheet max-height 639px وارتفاعه 639، فالغطاء بيقف 28px قبل آخر الشاشة
+   مهما عملنا في الكارت. القاعدة دي بتشيل الحد عن الغطاء نفسه. */
+#notifSheet{max-height:none !important;height:auto !important;top:0 !important;bottom:0 !important;left:0 !important;right:0 !important}
+
+/* v10.1032: شريحة بديل السيريال — اقتراح بضغطة، مش تصحيح صامت */
+.altser{margin-inline-start:6px;padding:2px 8px;border-radius:999px;border:1px solid rgba(120,170,255,.6);
+  background:rgba(120,170,255,.16);color:#CFE2FF;font-size:10.5px;font-weight:700;font-family:var(--mono)}
+.altser:active{background:rgba(120,170,255,.28)}
+
+/* v10.1032 (تقرير الرقابة): شريحة النطاق كانت ٤٦×٣٤ — كل شرائح النطاق والماركات ٤٤ */
+#brandChips > button, #brandChips .scopechip, .scopechip{min-height:44px !important}
+
+/* v10.1033: عدّاد الحقول جوّه الهيدر (REG-296) — ظاهر قبل أي شيت، على ٣٧٥ و٤٤١ */
+header.topbar .cnt-badge#hdrCount{display:inline-flex;align-items:center;justify-content:center;
+  min-height:22px;padding:0 8px;border-radius:999px;background:rgba(61,220,132,.16);
+  border:1px solid rgba(61,220,132,.5);color:#BFF5D3;font-size:10.5px;font-weight:700;white-space:nowrap}
+header.topbar .cnt-badge#hdrCount.full{background:rgba(61,220,132,.3)}
+
+/* v10.1034 (قياس ٥:١٢): شريحة النطاق المفعّلة كانت ٣٤px — القاعدة مش واصلة للحالة .on */
+#brandChips .scopechip.on, #brandChips .scopechip, .scopechip.on{min-height:44px !important;height:auto !important}
+
+/* v10.1040 (تشخيص فريق نسخ الويب ٥:٣٦ + قياسي على 75868cec عند 1600×813):
+   على العرض الكبير body بيرجع display:block، فـflex:1 على #main مالهاش أثر:
+   #main كان 240px و#listBody 10px وscrollHeight 4751 — القايمة فاضية بصريًا
+   وفيها ٢٨ صف. الحل: ارتفاع محدد لـ#main على أي عرض ≥٧٠٠، والقايمة تتسكرول
+   جواها بدل ما تختفي. وشارة النسخة (تشخيص) بتختفي بره الموبايل. */
+@media (min-width:700px){
+  #main{height:calc(100dvh - 56px - var(--sat) - 62px - var(--sab)) !important;min-height:0 !important}
+  #screen-list,#screen-send{height:100% !important;min-height:0 !important}
+  #listBody{overflow-y:auto !important;overflow-x:hidden !important;min-height:0 !important}
+  #verBadge{display:none !important}
+}
+
+/* v10.1047 (مراجعة التصميم ٦:٢٢ على 1046 — شرائح اللون عند y=1028 والفيوبورت 900
+   وbody مش بيسكرول): على العرض الكبير شاشة المسح بقت حاوية تمرير، فأي حاجة تحت
+   الطية (شرائح اللون) بقت قابلة للوصول بالسكرول بدل ما تختفي. والعمود بياخد
+   أقصى عرض مقروء ويتوسّط بدل ما يلزق على اليمين في ٣٥٠px. */
+@media (min-width:700px){
+  #screen-scan{overflow-y:auto !important;overflow-x:hidden !important;min-height:0 !important}
+  #scanFormHolder,#fieldsCard{max-width:720px !important;margin-left:auto !important;margin-right:auto !important}
+  #screen-scan > *{max-width:760px !important;margin-left:auto !important;margin-right:auto !important}
+}
+
+/* v10.1055 (قرار مجدي ٧:٠٨ + ٧:١٤ — «العناصر لسه كبيرة» مع الاحتفاظ بالـgutter):
+   سكيل ٧٥٪ على القيم نفسها (مش zoom على حاوية، ومش عرض ثابت على عنصر داخلي).
+   الحشو ١٦px على #main زي ما هو — المحتوى ٣٤٣ داخل شاشة ٣٧٥، وscrollWidth = ٣٧٥. */
+@media (max-width:480px){
+  #fieldsCard{padding:6px !important}
+  #fieldsCard .field,.field{height:45px !important;min-height:45px !important;max-height:45px !important;margin-bottom:6px !important}
+  #fieldsCard .field:has(#fBarcode){height:45px !important;min-height:45px !important;max-height:45px !important}
+  .cardhead-t{font-size:15px !important}
+  #colourChips button,#brandChips button{height:33px !important;min-height:33px !important;font-size:11px !important;padding:0 8px !important}
+  #brandChips .scopechip,#brandChips .scopechip.on{height:33px !important;min-height:33px !important}
+  #listBody .dev{margin-bottom:5px !important}
+  .pill{height:22px !important;font-size:11px !important}
+  /* الأزرار الأساسية تفضل ٤٤ — قرار مجدي */
+  #reviewActions .btn,#scanFormHolder .btn,.tabbar .tab{min-height:44px !important}
+  /* خط الحقول ١٦ — أقل من كده iOS بيعمل zoom تلقائي عند الكتابة */
+  #fieldsCard input,#fieldsCard select,#fieldsCard textarea{font-size:16px !important}
+}
+
+/* ---------- v10.1057 (أمر مجدي ٧:٢١ — صوت + لقطة): عمود الاسم بعرض ثابت، وكل الخانات
+   على نفس الخط الرأسي من الشمال. قبل كده طول نص الاسم هو اللي كان بيحدد عرض الصندوق
+   اللي جنبه (باركود 155 مقابل 231 على 375)، والشيبس جوه الصف بتاكل من عرض الصندوق. ---------- */
+#screen-scan{--fld-lbl:clamp(98px,29vw,112px)}
+#screen-scan .field > label{
+  flex:0 0 var(--fld-lbl) !important;width:var(--fld-lbl) !important;min-width:var(--fld-lbl) !important;max-width:var(--fld-lbl) !important;
+  text-align:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+#screen-scan .field > input{flex:1 1 0 !important;width:auto !important;min-width:0 !important}
+#screen-scan .field > .codewrap{flex:1 1 0 !important;min-width:0 !important}
+/* الصفوف اللي فيها شيبس جوّه الصف (المساحة/الرام) — الشيبس تنزل سطر تحت الصندوق */
+#screen-scan .field{flex-wrap:wrap}
+#screen-scan .field > #storageChips,
+#screen-scan .field > #ramChips,
+#screen-scan .field > #fieldChips{flex:1 1 100% !important;margin:4px 0 6px}
+/* آخر صف (الألوان) كان بيتقطع تحت شريط التنقل */
+#scanFormHolder > .scanform{padding-bottom:calc(var(--tabH) + var(--safe-b) + 12px)}
+/* v10.1057b: علامة الصح (.ok) كانت بتاكل من عرض الصندوق في صف الباركود — بقت متراكبة على
+   الطرف، والصندوق ياخد كامل المساحة. و.srwrap (المساحة/الرام) صندوق زي أي صندوق. */
+#screen-scan .field{position:relative}
+#screen-scan .field > .ok{position:absolute;inset-inline-end:2px;top:50%;transform:translateY(-50%);z-index:2}
+#screen-scan .field > .srwrap{flex:1 1 0 !important;min-width:0 !important;width:100% !important}
+#screen-scan .field > .srwrap > input{flex:1 1 0 !important;min-width:0 !important}
+#screen-scan .field > input{padding-inline-end:26px}
+#screen-scan .field > .srwrap > input{padding-inline-end:0}
+/* v10.1057c: السبب الحقيقي (تشخيص DOM): صف الباركود flex-direction:row-reverse و.getElement
+   جوّه تدفق الصف (.ok ظاهر بـdisplay:none بس لسه static)، وصف المساحة/الرام فيه ٤ إخوات
+   (ok · fhint · slotph · zoommark) بياكلوا ٦٧px من الصندوق. الحل: إخراجهم من التدفق. */
+#screen-scan .field > .ok,
+#screen-scan .field > .fhint,
+#screen-scan .field > .slotph,
+#screen-scan .field > .zoommark{position:absolute;pointer-events:none;inset-inline-end:2px;top:50%;transform:translateY(-50%)}
+#screen-scan .field > .srwrap{flex:1 1 0 !important;width:100% !important;min-width:0 !important}
+#screen-scan .field > .srwrap > input,
+#screen-scan .field > .srwrap > select{width:100% !important;flex:1 1 0 !important;min-width:0 !important}
+/* v10.1058 (توجيه مجدي ٧:٢٣): عرض الاسم متغيّر واحد، وكل تحكّم ياخد العرض المحسوب بـflex:0 0
+   — مش بيلاحق الـinput ولا بيعتمد إنه ابن مباشر. ده بيغلب أي `1 1 auto` قبله. */
+#screen-scan .field{--lw:clamp(98px,29vw,112px)}
+#screen-scan .field > label{flex:0 0 var(--lw) !important;width:var(--lw) !important;min-width:var(--lw) !important;max-width:var(--lw) !important;text-align:end}
+#screen-scan .field > input,
+#screen-scan .field > select,
+#screen-scan .field > .srwrap,
+#screen-scan .field > .barcodewrap{
+  flex:0 0 calc(100% - var(--lw) - 10px) !important;
+  width:calc(100% - var(--lw) - 10px) !important;
+  max-width:calc(100% - var(--lw) - 10px) !important;
+  min-width:0 !important
+}
+#screen-scan .field > .srwrap > *{width:100% !important;min-width:0 !important}
+#screen-scan .field > .srwrap > .srarrow{flex:0 0 auto !important;width:auto !important}
+#screen-scan .field > .ok,
+#screen-scan .field > .fhint,
+#screen-scan .field > .slotph,
+#screen-scan .field > .zoommark{position:absolute !important;pointer-events:none}
+/* v10.1058b: صف الباركود — خانته مش ابن مباشر لـ.field وقت الرسم. القاعدة العامة دي بتدي
+   العرض المحسوب لأي غلاف ابن مباشر، ما عدا الأسماء والشيبس والعلامات (دول ليهم قواعدهم). */
+#screen-scan .field > *:not(label):not(#storageChips):not(#ramChips):not(#fieldChips):not(#colourChips):not(.ok):not(.fhint):not(.slotph):not(.zoommark){
+  flex:0 0 calc(100% - var(--lw) - 10px) !important;
+  width:calc(100% - var(--lw) - 10px) !important;
+  max-width:calc(100% - var(--lw) - 10px) !important;
+  min-width:0 !important
+}
+/* v10.1058c (باج مجدي ٧:٢٤ على ٣٢٠×٦٤٠): صف الألوان كان **مغطّى** بشريط التنقل ومفيش سكرول
+   خالص (scrollHeight = ارتفاع الإطار). السكرول مكانه #scanFormHolder، والمحتوى لازم يكون أطول
+   من الحاوية بمسافة الشريط — مش padding على شاشة ثابتة. */
+#scanFormHolder{overflow-y:auto !important;overflow-x:hidden !important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;min-height:0 !important}
+#scanFormHolder > .scanform{padding-bottom:calc(var(--tabH) + var(--safe-b) + 20px) !important}
+#screen-scan{min-height:0 !important;overflow:hidden !important}
+/* v10.1059 (تصحيح مجدي ٧:٢٥): الصف معكوس — الاسم أول السطر من اليمين (بداية القراية في
+   العربي) والخانة على شماله. كان الباركود لوحده row-reverse فبيبان مختلف عن كل الصفوف. */
+#screen-scan .field{flex-direction:row-reverse !important}
+#screen-scan .field > label{order:0 !important;text-align:start !important}
+#screen-scan .field > input,
+#screen-scan .field > select,
+#screen-scan .field > .srwrap,
+#screen-scan .field > .barcodewrap{order:1 !important}
+#screen-scan .field > *:not(label):not(#storageChips):not(#ramChips):not(#fieldChips):not(#colourChips):not(.ok):not(.fhint):not(.slotph):not(.zoommark){order:1 !important}
+#screen-scan .field > #storageChips,
+#screen-scan .field > #ramChips,
+#screen-scan .field > #fieldChips,
+#screen-scan .field > #colourChips{order:2 !important}
+/* v10.1059b: الصف بقى grid بعمودين محددين — ده يضمن إن كل الصفوف بنفس التقاسيم بالظبط،
+   والاسم أول عمود من اليمين (dir=rtl) والخانة على شماله. flex كان بيقلب مرتين مع RTL. */
+#screen-scan .field{display:grid !important;grid-template-columns:var(--lw) 1fr !important;column-gap:10px !important;row-gap:4px;align-items:center;flex-wrap:nowrap !important}
+#screen-scan .field > label{grid-column:1 !important;grid-row:1 !important;width:auto !important;min-width:0 !important;max-width:none !important;text-align:start !important;justify-self:start;order:0 !important}
+#screen-scan .field > input,
+#screen-scan .field > select,
+#screen-scan .field > .srwrap,
+#screen-scan .field > .barcodewrap{grid-column:2 !important;grid-row:1 !important;width:100% !important;max-width:100% !important;min-width:0 !important;flex:none !important;order:1 !important}
+#screen-scan .field > .srwrap > input,
+#screen-scan .field > .srwrap > select{width:100% !important;min-width:0 !important}
+#screen-scan .field > #storageChips,
+#screen-scan .field > #ramChips,
+#screen-scan .field > #fieldChips,
+#screen-scan .field > #colourChips{grid-column:1 / -1 !important;grid-row:2 !important;order:2 !important}
+/* v10.1059c: قاعدة v10.1058b كانت أقوى في الأولوية (فيها :not(#id) = id إضافي)، فكانت
+   بتضغط الخانة لـ92px جوّه الـgrid. نفس الأولوية هنا، لكن بعدها = بتغلب. */
+#screen-scan .field > *:not(label):not(#storageChips):not(#ramChips):not(#fieldChips):not(#colourChips):not(.ok):not(.fhint):not(.slotph):not(.zoommark){
+  width:100% !important;max-width:100% !important;flex:none !important
+}
+/* v10.1061 (بند المراجع ٧:٤٨ — ارتداد ١٠٥٩): شرائح اللون نزلت لـ33px. الزرار مش بيتصغّر
+   تحت 44×44 — ده حد اللمس. لو المساحة ضيقة الشرائح تلف، مش تتقلّص. */
+#screen-scan .cbtn,
+#screen-scan .chips button,
+#colourChips button,
+#storageChips button,
+#ramChips button{min-height:44px !important;min-width:44px !important;height:auto !important}
+/* v10.1063 (بند مجدي ٧:٥٠ — «الخانات داخلة في بعضها»): الفراغ بين الصفوف كان ٧px والزاوية
+   ~١٦px، فالزوايا بتلمس بعضها والفراغ الأغمق بيبان كشق. القاعدة: الفراغ ≥ نص قطر الزاوية. */
+#screen-scan .field{margin-bottom:14px !important}
+#screen-scan .field:last-child{margin-bottom:0 !important}
+/* v10.1064 (قرار مجدي ٧:٥٠): الاسم فوق الخانة — عمود واحد. كل اسم يبدأ من نفس الحد
+   اليمين، وكل خانة بعرض الشاشة كامل. الفراغ الميت بيروح، والصفوف تقصر. */
+#screen-scan .field{grid-template-columns:1fr !important;row-gap:6px !important}
+#screen-scan .field > label{grid-column:1 !important;grid-row:1 !important;justify-self:start !important;text-align:start !important}
+#screen-scan .field > input,
+#screen-scan .field > select,
+#screen-scan .field > .srwrap,
+#screen-scan .field > .barcodewrap{grid-column:1 !important;grid-row:2 !important;width:100% !important}
+#screen-scan .field > #storageChips,
+#screen-scan .field > #ramChips,
+#screen-scan .field > #fieldChips,
+#screen-scan .field > #colourChips{grid-column:1 !important;grid-row:3 !important}
+#scanFormHolder > .scanform{padding-bottom:calc(var(--tabH) + var(--safe-b) + 24px) !important}
+/* v10.1065 (قرار مجدي ٧:٥١ — اختار (ب)): الاسم جنب الخانة على نفس الصف، فراغ ١٠px،
+   والخانة تاخد الباقي (بتقصر لو الاسم طويل — مقبول). مفيش عمود اسم ثابت: هو اللي كان
+   بيعمل الفراغ الميت. flex مش grid، ومفيش justify-self (بتعرّج الأسماء). */
+#screen-scan .field{display:flex !important;flex-direction:row !important;flex-wrap:wrap !important;column-gap:10px !important;row-gap:6px !important;align-items:center !important;grid-template-columns:none !important}
+#screen-scan .field > label{flex:0 0 auto !important;width:auto !important;min-width:0 !important;max-width:none !important;text-align:start !important;justify-self:auto !important;order:0 !important;white-space:nowrap}
+#screen-scan .field > *:not(label):not(#storageChips):not(#ramChips):not(#fieldChips):not(#colourChips):not(.ok):not(.fhint):not(.slotph):not(.zoommark){
+  flex:1 1 0 !important;width:auto !important;max-width:100% !important;min-width:0 !important;order:1 !important
+}
+#screen-scan .field > #storageChips,
+#screen-scan .field > #ramChips,
+#screen-scan .field > #fieldChips,
+#screen-scan .field > #colourChips{flex:1 1 100% !important;order:2 !important;margin:2px 0 4px !important}
+/* v10.1066 (مجدي ٨:٢٠ — «خانة الباركود طالعة على خانة السيريال»): أي عنصر في صف الحقل
+   مش الاسم ومش الخانة بيطلع من التدفق — مكانه محجوز مش مسحوب من الخانة ولا من الصف اللي بعده. */
+#screen-scan .field > .ok,
+#screen-scan .field > .fhint,
+#screen-scan .field > .slotph,
+#screen-scan .field > .zoommark,
+#screen-scan .field > button{position:absolute !important;pointer-events:none;inset-inline-end:4px;top:50%;transform:translateY(-50%)}
+#screen-scan .field{position:relative !important}
+/* v10.1070 (مجدي ٨:٣٦ — القص السفلي): #scanFormHolder كان overflow:hidden و#fieldsCard
+   أطول منه، فالحاوية كانت بتقصّ آخر الكارت (الزوايا السفلية والحد السفلي). السكرول
+   الحقيقي على #scanForm — فالحاوية تبقى visible، والحاوية اللي بعدها ما تقصّش. */
+#scanFormHolder{overflow:visible !important}
+#scanFormHolder > .scanform{overflow:visible !important}
+#fieldsCard{overflow:visible !important}
+/* v10.1073 (مجدي ٨:٢٥): الرسائل العامة كانت بتترسم ورا شريط التنقل — التوست مالوش
+   z-index خالص والبار z-index:30. القاعدة: طبقة الرسائل أعلى من أي عنصر، وفوق البار
+   بمسافة صغيرة (مش تحته ولا مغطية التاب النشط). */
+.toast{z-index:400 !important;bottom:calc(var(--tabH) + var(--safe-b) + 10px) !important}
+.updatebar{z-index:400 !important}
+#saveHint.is-toast{z-index:401 !important}
+/* v10.1077: عدّاد الحقول — تثبيت الاتجاه عشان الأرقام ما تتقلبش بصريًا */
+#hdrCount,#progBadge,#rvCount{unicode-bidi:isolate}
+#hdrCount bdi,#progBadge bdi,#rvCount bdi{unicode-bidi:isolate}
+/* v10.1078 (مراجعة ٨:٤٦ — بار التصدير بيغطي آخر سطر): مسافة سفلية بقدر البار + الآمن */
+#screen-send{padding-bottom:calc(var(--tabH) + var(--safe-b) + 24px) !important}
+/* v10.1083 (قرار مجدي ٨:٥٢ — (أ)): عمود اسم ثابت ١١٠px وكل الحقول بعرض واحد.
+   الباركود ١٥١px كان مكسور مش «مقصوص». */
+#screen-scan .field{display:grid !important;grid-template-columns:110px 1fr !important;column-gap:10px !important;align-items:center !important;flex-wrap:nowrap !important}
+#screen-scan .field > label{grid-column:1 !important;grid-row:1 !important;width:auto !important;min-width:0 !important;max-width:110px !important;text-align:end !important;justify-self:stretch !important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#screen-scan .field > input,
+#screen-scan .field > select,
+#screen-scan .field > .srwrap,
+#screen-scan .field > .barcodewrap{grid-column:2 !important;grid-row:1 !important;width:100% !important;max-width:100% !important;min-width:0 !important;flex:none !important}
+#screen-scan .field > #storageChips,#screen-scan .field > #ramChips,#screen-scan .field > #fieldChips,#screen-scan .field > #colourChips{grid-column:1 / -1 !important;grid-row:2 !important}
+#screen-scan .field > .ok,#screen-scan .field > .fhint,#screen-scan .field > .slotph,#screen-scan .field > .zoommark{position:absolute !important;pointer-events:none}
+/* v10.1084 (دفعة ٥ — توست «صورة مستنية» بيغطي كود الموديل والباركود): طبقة التوست
+   فوق التاب بار، فالمحتوى محتاج مساحة سفلية تساوي ارتفاعها عشان مفيش حقل يتغطى. */
+#scanFormHolder > .scanform{padding-bottom:calc(var(--tabH) + var(--safe-b) + 104px) !important}
+.toast{max-height:64px;overflow:hidden}
+/* v10.1085 (دفعة ٦ — البانر بيمنع التابات): كان fixed على bottom:8px فوق التاب بار
+   (z-index 9998) فكان بيلقط كل دوسة على التابات. دلوقتي فوق البار بمسافة، ومفيش
+   عنصر عايم بيغطي التابات. */
+.updnotice{bottom:calc(var(--tabH) + var(--safe-b) + 10px) !important;z-index:9998}
+.updnotice .updnotice-act,.updnotice button{pointer-events:auto}
+.tabbar{z-index:9999 !important}
+
+/* v10.1088 (قرار مجدي ٩:١٠): عدّاد الحقول خرج من الهيدر — العنوان ينفرد بمساحته،
+   والعدّاد بقى جنب زرار «حفظ» في مكانه الطبيعي قبل الحفظ. */
+#reviewActions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#reviewActions #hdrCount{order:-1;flex:0 0 auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* v10.1088: فراغ ميت بين آخر خانة (اللون) والتاب بار */
+
+/* v10.1089 (قرار مجدي ٩:١١ — «مفيش زرار شبه شفاف»): الحفظ والإلغاء لون صلب في كل حالة.
+   الشغال = الأخضر الكامل. المعطّل = رمادي صلب بنص مقروء. مفيش opacity ولا rgba شفاف. */
+#reviewActions #btnSave{opacity:1 !important;filter:none !important}
+#reviewActions #btnSave:disabled,#reviewActions #btnSave[aria-disabled="true"]{
+  opacity:1 !important;filter:none !important;
+  background:#3A4551 !important;color:#E6EDF4 !important;border:1px solid #4A5766 !important;box-shadow:none !important;
+}
+#reviewActions #btnSave:disabled span,#reviewActions #btnSave[aria-disabled="true"] span{color:#E6EDF4 !important;opacity:1 !important}
+#reviewActions #btnSave:disabled svg,#reviewActions #btnSave[aria-disabled="true"] svg{color:#E6EDF4 !important;opacity:1 !important}
+#reviewActions #btnClear{opacity:1 !important;filter:none !important;background:#2A333D !important;color:#DCE6EF !important;border:1px solid #3D4A57 !important}
+#reviewActions #btnClear span,#reviewActions #btnClear svg{color:#DCE6EF !important;opacity:1 !important}
+#reviewActions .btn{opacity:1 !important}
+/* v10.1089 (مقاس: شرائح اللون بتتقص تحت التاب بار ٢٠px): الشاشة تعمل سكرول
+   ومساحة سفلية بمقدار التاب بار + الآمن. */
+#screen-scan{overflow-y:auto !important;-webkit-overflow-scrolling:touch;padding-bottom:calc(var(--tabH) + var(--safe-b) + 24px) !important}
+/* v10.1090 (قياس: القواعد السابقة ما اتطبقتش على الحفظ ولا على السكرول — الأولوية كانت أقل
+   من قواعد فيها :not(#id)). بنرفع الأولوية وبنحدد background-color صريح. */
+html body #reviewActions #btnSave,
+html body #reviewActions #btnSave:disabled,
+html body #reviewActions #btnSave[aria-disabled="true"]{
+  opacity:1 !important;filter:none !important;
+  background:#3A4551 !important;background-color:#3A4551 !important;color:#E6EDF4 !important;
+  border:1px solid #4A5766 !important;box-shadow:none !important;
+}
+html body #reviewActions #btnSave:not(:disabled):not([aria-disabled="true"]){
+  background:linear-gradient(160deg,#3DDC84,#27B96C) !important;background-color:#27B96C !important;color:#fff !important;border:0 !important;
+}
+html body #reviewActions #btnSave span, html body #reviewActions #btnSave svg{color:inherit !important;opacity:1 !important}
+/* v10.1091: الإلغاء لون صلب كمان + المساحة السفلية على الحاوية اللي بتسكرول فعلًا (#scanForm). */
+html body #reviewActions #btnClear{opacity:1 !important;filter:none !important;background:#2A333D !important;background-color:#2A333D !important;color:#DCE6EF !important;border:1px solid #3D4A57 !important}
+html body #reviewActions #btnClear span, html body #reviewActions #btnClear svg{color:#DCE6EF !important;opacity:1 !important}
+
+/* v10.1092 (الحالة الفاضية — أول حاجة أي عضو جديد يشوفها):
+   ١) شريط الأزرار كان مخفي بـ`display:none !important` في آخر ملف (سطر ~4125) وده بيغلب
+      قاعدة `display:flex` الأقدم. القاعدة الجديدة آخر الملف بنفس الوزن = هي اللي تكسب.
+   ٢) «إلغاء» كان لسه شفاف لأن قاعدة `#scanFormHolder > #reviewActions .btn.ghost`
+      فيها ٢ كلاس وغلبت قاعدة فيها ٣ عناصر. بنزوّد الوزن بـid تالت.
+   ٣) سطر «الناقص» كان بيتحوّل لفقاعة عايمة `position:fixed;bottom:72px` بتركب على المحتوى. */
+body:not(.has-draft) #scanFormHolder > #reviewActions{
+  display:flex !important;justify-content:center !important;position:static !important;
+}
+html body #scanFormHolder #reviewActions #btnClear.btn.ghost{
+  background:#2A333D !important;background-color:#2A333D !important;background-image:none !important;
+  color:#DCE6EF !important;border:1px solid #3D4A57 !important;box-shadow:none !important;opacity:1 !important;
+}
+html body #scanFormHolder #reviewActions #btnClear.btn.ghost span,
+html body #scanFormHolder #reviewActions #btnClear.btn.ghost svg{color:#DCE6EF !important;opacity:1 !important}
+#saveHint.is-toast{
+  position:static !important;inset:auto !important;top:auto !important;bottom:auto !important;
+  left:auto !important;right:auto !important;width:100% !important;max-width:none !important;
+  margin:0 0 6px !important;transform:none !important;z-index:auto !important;
+}
+/* v10.1093 (قرار مجدي ٩:١٦): «حفظ» و«إلغاء» زراير عائمة صغيرة فوق التاب بار —
+   مش شريط واخد عرض الشاشة، ومفيش أي container بخلفية وراهم. */
+html body #scanFormHolder > #reviewActions,
+html body #reviewActions.actrow{
+  position:fixed !important;left:50% !important;right:auto !important;
+  transform:translateX(-50%) !important;
+  bottom:calc(var(--tabH) + var(--safe-b) + 14px) !important;
+  display:flex !important;justify-content:center !important;align-items:center !important;gap:10px !important;
+  width:auto !important;max-width:none !important;height:auto !important;min-height:0 !important;
+  background:none !important;background-color:transparent !important;border:0 !important;box-shadow:none !important;
+  padding:0 !important;margin:0 !important;z-index:45 !important;
+}
+html body #scanFormHolder > #reviewActions::before,
+html body #reviewActions.actrow::before{display:none !important;content:none !important;background:none !important}
+html body #reviewActions #btnSave,
+html body #reviewActions #btnClear{
+  flex:0 0 auto !important;width:auto !important;min-width:0 !important;
+  height:40px !important;min-height:40px !important;padding:0 18px !important;
+  border-radius:999px !important;font-size:13px !important;gap:6px !important;
+}
+/* v10.1094: زرار «حلّها» — شارة قابلة للدوس على السجل المحتاج مراجعة */
+.pill.fixit{cursor:pointer;font:inherit;background:rgba(255,196,0,.16) !important;border:1px solid rgba(255,196,0,.5) !important;color:#FFD79A !important;padding:3px 10px !important;border-radius:999px !important}
+/* v10.1095 (تصحيح مجدي ٩:١٦): الحجم مريح — ٤٨px وطول كلمة واضح. اللي بيتشال هو
+   الخلفية/الشريط، مش الحجم. */
+html body #reviewActions #btnSave,
+html body #reviewActions #btnClear{
+  height:48px !important;min-height:48px !important;padding:0 22px !important;
+  font-size:15px !important;line-height:1 !important;border-radius:999px !important;
+}
+html body #reviewActions #btnSave span,
+html body #reviewActions #btnClear span{font-size:15px !important;white-space:nowrap !important}
+/* v10.1096: مسافة ١٢px بين الزرارين، والعدّاد أصغر منهما بصراحة. */
+html body #scanFormHolder > #reviewActions,
+html body #reviewActions.actrow{gap:12px !important}
+html body #reviewActions #hdrCount{
+  font-size:11px !important;line-height:1 !important;padding:4px 8px !important;
+  opacity:.85 !important;font-weight:600 !important;border-radius:8px !important;
+}
+/* v10.1097 (قياس نسخ الويب: النص موجود بس لون ::placeholder = rgba(0,0,0,0)):
+   التلميح بيتصبغ برمادي مقروء على الخلفية الغامقة، والأولوية عالية عشان مفيش قاعدة
+   أقدم ترجّعه شفاف. */
+html body input::placeholder,
+html body textarea::placeholder,
+html body #fieldsCard .field input::placeholder,
+html body #fieldsCard .field textarea::placeholder{
+  color:rgb(140,150,165) !important;opacity:1 !important;-webkit-text-fill-color:rgb(140,150,165) !important;
+  font-style:normal !important;font-weight:400 !important;letter-spacing:.2px !important;
+}
+/* v10.1097 (شكوى مجدي: الخانات لازقة والنص مش متوسّط): مسافة رأسية بين الصفوف،
+   وارتفاع مريح، والنص في نص الخانة بالظبط. */
+html body #fieldsCard .field{
+  min-height:46px !important;padding:6px 0 !important;align-items:center !important;
+}
+html body #fieldsCard{gap:9px !important}
+html body #fieldsCard .field input{
+  height:44px !important;min-height:44px !important;line-height:44px !important;
+  padding-top:0 !important;padding-bottom:0 !important;display:flex !important;align-items:center !important;
+}
+/* v10.1099 (لقطة مجدي: «إلغاء» مقصوصة و«حفظ» بره الشاشة): الصف كان `left:50%` +
+   `transform` وبعض العناصر بتتزحزح بره. القاعدة: الصف بياخد عرض الشاشة ناقص ١٦px
+   من الجهتين، متمركز، ويلف لو مش فاضي — والعدّاد سطر لوحده فوقهم. */
+html body #scanFormHolder > #reviewActions,
+html body #reviewActions.actrow{
+  left:0 !important;right:0 !important;transform:none !important;
+  width:auto !important;max-width:100% !important;
+  padding:0 16px !important;box-sizing:border-box !important;
+  display:flex !important;flex-wrap:wrap !important;justify-content:center !important;align-items:center !important;
+  gap:10px 12px !important;overflow:visible !important;
+}
+html body #reviewActions #hdrCount{
+  flex:1 1 100% !important;order:-1 !important;text-align:center !important;margin:0 auto 2px !important;
+  max-width:max-content !important;
+}
+html body #reviewActions #btnSave,
+html body #reviewActions #btnClear{max-width:calc(50% - 6px) !important;min-width:0 !important;box-sizing:border-box !important}
+html body #reviewActions #btnSave span,
+html body #reviewActions #btnClear span{overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
+/* v10.1100 (لقطة مجدي ٩:١٩): الهيدر داخل على شريط الحالة، والتاب بار مرتفع وفيه فراغ تحته.
+   قاعدة واحدة: الهيدر بياخد مساحة الحافة العلوية في حشوه هو، والتاب بار ملزوق في آخر
+   الشاشة وحشوه السفلي = الحافة الآمنة بس (مش حافة + حشو زيادة). */
+html body .topbar{
+  padding-top:calc(env(safe-area-inset-top, 0px) + 10px) !important;
+  height:auto !important;min-height:calc(56px + env(safe-area-inset-top, 0px)) !important;
+  box-sizing:border-box !important;
+}
+html body .tabbar{
+  bottom:0 !important;
+  height:calc(var(--tabH) + env(safe-area-inset-bottom, 0px)) !important;
+  padding:var(--tabPad) 16px env(safe-area-inset-bottom, 0px) !important;
+  box-sizing:border-box !important;
+}
+/* v10.1101 (لقطة مجدي: «وراها خلفية سودة»): #saveHint بقى سطر عادي جوّه شريط الأزرار
+   وهو اللي كان بيرسم المستطيل الغامق (خلفية .04 + حد ١px). بقى نص عايم بلا صندوق. */
+html body #saveHint, html body #saveHint.is-toast{
+  background:none !important;background-color:transparent !important;border:0 !important;
+  box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  padding:0 !important;margin:0 0 4px !important;border-radius:0 !important;
+  color:#B9C6D2 !important;text-align:center !important;width:100% !important;
+}
+html body #reviewActions, html body #reviewActions.actrow,
+html body #scanFormHolder > #reviewActions{
+  background:none !important;background-color:transparent !important;border:0 !important;
+  box-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+}
+/* v10.1102 (مجدي: «الخلفية السودة ورا الزراير» = توست النسخة): طبقات منفصلة —
+   التوست شريط لوحده فوق، والزراير العائمة تحته، ومفيش تداخل. */
+/* v10.1184 (REG-09 — قرار مجدي: (ج) التوست من فوق). القياس على الحالة القديمة:
+   تقاطع ٧٢٤٤px² مع #srField على ٣٢٠ و٤٠٩٠px² مع صف الزراير على ٤٤١. المكان الجديد
+   تحت التوب بار مباشرة: فوقه التوب بار (٥٦) وتحته زر «امسح العلبة» — التوست بيغطي
+   زر مش حقل ولا صف زراير. */
+html body #toastDock{
+  position:fixed !important;left:0 !important;right:0 !important;
+  top:calc(var(--topH, 56px) + 8px) !important;bottom:auto !important;
+  padding:0 16px !important;margin:0 !important;z-index:44 !important;
+  background:none !important;border:0 !important;box-shadow:none !important;pointer-events:none !important;
+}
+html body #toastDock #toast{pointer-events:auto !important;max-width:100% !important}
+/* v10.1102 (صف الألوان مقصوص على ١٦٠٠/١٩٢٠/٣٨٤٠): الصف بيلف بدل ما يتقص. */
+html body #colourChips, html body .fchips{
+  display:flex !important;flex-wrap:wrap !important;overflow:visible !important;max-width:100% !important;
+}
+/* v10.1103 (قاعدة مجدي الدائمة: «عائم» = من غير أي حاجة وراه): أي عنصر عايم بياخد
+   النص بس — مفيش خلفية ولا صندوق ولا ظل ولا بلور. الوضوح من ظل نص خفيف. */
+html body #toast,
+html body #toast.toast-inline,
+html body #toast.bad,
+html body #convNote,
+html body .toast{
+  background:none !important;background-color:transparent !important;background-image:none !important;
+  border:0 !important;box-shadow:none !important;outline:0 !important;
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  text-shadow:0 1px 2px rgba(0,0,0,.85) !important;
+}
+html body #toast.bad{color:#FFD79A !important}
+html body .toast-act{
+  background:none !important;border:0 !important;box-shadow:none !important;
+  text-decoration:underline !important;color:inherit !important;
+}
+/* v10.1104 (سطح المكتب — قياس ١٦٠٠: الفورم ٦٩٠px والفراغ ٣١١px على كل جنب،
+   والتوپبار ١٢٨٠ و#main ١٣٣٨ مش على نفس الخط، وعنوان «بيانات الجهاز» مقصوص من فوق):
+   عرض مرن بحد أقصى معقول، والتوپبار على نفس خط المحتوى، والعنوان ياخد ارتفاعه. */
+html body .card-title{line-height:1.55 !important;overflow:visible !important;padding-top:0px !important}
+@media (min-width:1400px){
+  html body #screen-scan, html body #fieldsCard{max-width:880px !important;margin-inline:auto !important}
+  html body #main{max-width:1480px !important;margin-inline:auto !important}
+  html body .topbar{max-width:1480px !important;margin-inline:auto !important;padding-inline:calc(var(--pad) + 12px) !important}
+}
+/* v10.1109 (سطح المكتب ٤K: السايدبار ملزوق في حرف الشاشة والمسافة بينه وبين المحتوى
+   بتكبر مع العرض — ٦px على ١٦٠٠ و١١٣٠px على ٣٨٤٠). القاعدة: السايدبار والمحتوى
+   على نفس الحافة — الاتنين جوّه نفس الصندوق المتمركز. */
+@media (min-width:1400px){
+  html body .dnav{inset-inline-start:max(0px, calc(50% - 740px)) !important}
+  html body #main{
+    max-width:1180px !important;margin-inline:auto !important;
+    padding-inline-start:24px !important;box-sizing:border-box !important;
+  }
+}
+/* v10.1111 (قاعدة مجدي: «شيل، متضيفش»): مفيش أي تدرّج/تظليل/بلور في المنطقة السفلية.
+   كل pseudo-element في الشريط السفلي بيتشال، وأي ظل على الزراير أو الحاوية بيتشال. */
+html body #scanFormHolder::before, html body #scanFormHolder::after,
+html body #screen-scan::before, html body #screen-scan::after,
+html body #reviewActions::before, html body #reviewActions::after,
+html body .actrow::before, html body .actrow::after,
+html body #toastDock::before, html body #toastDock::after,
+html body #toast::before, html body #toast::after{
+  display:none !important;content:none !important;background:none !important;box-shadow:none !important;
+}
+html body #reviewActions, html body #toastDock, html body .actrow{
+  background:none !important;background-image:none !important;box-shadow:none !important;
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+}
+html body #reviewActions #btnSave, html body #reviewActions #btnClear{
+  box-shadow:none !important;text-shadow:none !important;
+}
+/* v10.1112 (لقطة ١٠٩٣): مفيش أي زرار تصوير/صور جوّه صف الحقول — لا في المساحة/الرام
+   ولا غيرها. الصف خانات فاضية بس، وما بيتزقش لما حاجة تظهر أو تختفي. */
+html body .field .fshoot,
+html body #fieldsCard .fshoot,
+html body #screen-scan .fshoot{display:none !important;visibility:hidden !important;width:0 !important;height:0 !important;margin:0 !important;padding:0 !important;border:0 !important}
+/* خانات المساحة/الرام: ثلاث خانات متساوية ثابتة العرض */
+html body #fieldsCard .field input{min-width:0 !important}
+html body #fieldsCard .field.srrow input,
+html body #fieldsCard .field:has(#fSR) input{flex:1 1 0 !important;width:auto !important}
+/* v10.1113 (قياس ١٠٩٤: الصف ٣٢٩px و.srwrap ٢٠٩px — ١٢٠px فراغ ميت والنص مقطوع):
+   الحاوية تاخد عرض الصف كله، والخانات تتقاسمه بالتساوي، والنص ما يتقطعش. */
+html body #fieldsCard .field.srfield{display:flex !important;align-items:center !important;gap:8px !important}
+html body #fieldsCard .field.srfield > label{flex:0 0 auto !important}
+html body #fieldsCard .field.srfield .srwrap{
+  flex:1 1 auto !important;width:100% !important;max-width:none !important;min-width:0 !important;
+  display:flex !important;align-items:center !important;gap:4px !important;
+}
+html body #fieldsCard .field.srfield .srwrap input{
+  flex:1 1 0 !important;width:auto !important;min-width:0 !important;max-width:none !important;
+  text-overflow:ellipsis !important;
+}
+html body #fieldsCard .field.srfield .srwrap input::placeholder{text-overflow:ellipsis !important}
+html body #fieldsCard .field.srfield .srwrap .srslash{flex:0 0 auto !important}
+/* v10.1114 (مقاس: شريط تمرير أفقي داخل شاشة المسح فوق الزراير): الحاوية بتسكرول
+   رأسي بس — أي محتوى أعرض من الشاشة يتقصم على الحقل نفسه مش يعمل بار. */
+html body #scanFormHolder, html body #scanForm{overflow-x:hidden !important;max-width:100% !important}
+html body #fieldsCard{max-width:100% !important;box-sizing:border-box !important}
+/* v10.1115 (قرار مجدي: خانتين بس في صف المساحة/الرام): #fStorage مش معروضة —
+   القراءة والكتابة بيمرّوا على #fSR و#fRam، والقيمة بتتنقل في refreshFieldsInner. */
+html body #fieldsCard .field.srfield #fStorage{display:none !important}
+/* v10.1116 (الرقابة على ١٠٩٦: #fRam عليه hidden وgetComputedStyle بيرجع flex):
+   الـhidden في HTML معناه «مخفي» — أي CSS بيحوّله لـdisplay تاني بيكسر المعنى ده.
+   القاعدة دي على مستوى التطبيق كله، مش استثناء لصف واحد. */
+html body [hidden]{display:none !important}
+/* v10.1122 (الطريقة أ): صف المساحة/الرام بيمتد صفّين في جريد #fieldsCard، والشيبس
+   شقيقته بتاخد الصف التاني. مفيش أي لمس لصفوف تانية. */
+html body #fieldsCard #srField{grid-row:span 2 !important;align-self:start !important}
+html body #fieldsCard #srComboChips{
+  grid-column:1 / -1 !important;display:flex !important;flex-wrap:wrap !important;
+  gap:4px !important;width:100% !important;margin:0 0 6px !important;position:static !important;
+}
+html body #fieldsCard #srComboChips .cbtn{flex:0 0 calc(25% - 5px) !important;width:calc(25% - 5px) !important;min-width:0 !important;height:44px !important;display:inline-flex !important;align-items:center !important;justify-content:center !important}
+/* v10.1123 (لقطة مجدي: باند فاضي فوق لابل المساحة/الرام): الصف بيمتد صفّين والمحتوى
+   كان متوسّط رأسيًا فبيبان فراغ. اللابل بقى في أول سطر، والشيبس تحته على طول. */
+html body #fieldsCard #srField{
+  display:flex !important;flex-direction:column !important;
+  justify-content:flex-start !important;align-items:stretch !important;
+  align-self:start !important;height:auto !important;min-height:0 !important;padding-top:0 !important;
+}
+html body #fieldsCard #srField > label{order:1 !important;margin:0 !important;padding:0 !important;align-self:flex-end !important}
+html body #fieldsCard #srField > .srwrap{order:2 !important}
+html body #fieldsCard #srField > .ok,html body #fieldsCard #srField > .fhint{order:3 !important}
+/* v10.1123b: اللابل يمين زي باقي اللابلات، وخلفية الصف مش بتترسم في المساحة الفاضية. */
+html body #fieldsCard #srField{background:none !important;border:0 !important;box-shadow:none !important;border-bottom:1px solid var(--line) !important}
+html body #fieldsCard #srField > label{align-self:stretch !important;text-align:right !important;width:100% !important}
+html body #fieldsCard #srField > label::after{content:'' !important}
+/* v10.1124 (مجدي: التظليل لسه موجود): المصدر الوحيد اللي فضل في المنطقة السفلية هو
+   `backdrop-filter: blur(16px)` على التاب بار — بيعمل طبقة بلور/تظليل فوق اللي تحته.
+   بيتشال خالص: التاب بار لون صلب، ومن غير أي filter/mask/blur. */
+html body .tabbar{
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  filter:none !important;mask-image:none !important;-webkit-mask-image:none !important;
+  box-shadow:none !important;background-image:none !important;
+  background-color:var(--bg) !important;
+}
+html body .tabbar::before, html body .tabbar::after{
+  content:none !important;display:none !important;background:none !important;filter:none !important;box-shadow:none !important;
+}
+/* v10.1125 (قياس الرقابة ٩:٥١): التظليل مصدره حاجتين —
+   ١) .tabbar: خلفية صلبة rgb(10,14,18) + backdrop-filter blur(16px) + border-top.
+   ٢) body: radial-gradient أخضر (وهج) — مش body.has-session بس، ده على body نفسه.
+   الاتنين بيتشالوا. الزراير نفسها متلمساهاش. */
+html body{
+  background-image:none !important;
+  background:var(--bg) !important;
+}
+html body.has-session{background-image:none !important;background:var(--bg) !important}
+html body .tabbar{
+  background:transparent !important;background-color:transparent !important;background-image:none !important;
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  border-top:0 !important;box-shadow:none !important;
+}
+/* v10.1126 (قرار مجدي: رجّع صفّي الشيبس من الكتالوج): الخانتين المخفيتين بيتشالوا من
+   العرض — الشيبس هي الواجهة، والقيم بتتكتب في #fSR/#fRam من نفس الـwiring القديم. */
+html body #fieldsCard .field.srfield .srwrap{display:none !important}
+html body #storageChips, html body #ramChips{
+  display:flex !important;flex-wrap:wrap !important;gap:4px !important;width:100% !important;margin:4px 0 4px !important;
+}
+html body #storageChips .cbtn, html body #ramChips .cbtn{
+  flex:0 0 calc(20% - 5px) !important;width:calc(20% - 5px) !important;min-width:0 !important;height:44px !important;
+  display:inline-flex !important;align-items:center !important;justify-content:center !important;
+}
+/* v10.1127: صف المساحة/الرام بقى بلوك عمودي مضغوط — اللابل أول سطر، وتحته صف شيبس
+   المساحة على طول، وتحته صف شيبس الرام. مفيش span 2 ولا صندوق فاضي حواليهم. */
+html body #fieldsCard #srField{
+  grid-row:auto !important;align-self:start !important;height:auto !important;min-height:0 !important;max-height:none !important;
+  display:flex !important;flex-direction:column !important;align-items:stretch !important;justify-content:flex-start !important;
+  padding:0 !important;margin:0 !important;gap:0 !important;border:0 !important;background:none !important;box-shadow:none !important;
+}
+html body #fieldsCard #srField > label{
+  align-self:flex-start !important;text-align:right !important;width:100% !important;
+  margin:0 !important;padding:0 !important;line-height:44px !important;height:44px !important;order:0 !important;
+}
+html body #fieldsCard #storageChips{margin:0 0 6px !important;order:0 !important}
+html body #fieldsCard #ramChips{margin:0 0 0 !important;order:0 !important}
+/* v10.1128 (طلب مجدي بصوته: «الحقول لسه كبيرة» ثم «تصغير بسيط مش جذري»):
+   ارتفاع الحقل 42px، المسافة بين الصفوف 19px. الشيبس تنزل معاهم بنفس الفرق.
+   مفيش أي تغيير في الخط. زراير حفظ/إلغاء 44px زي ما هي. */
+html body #fieldsCard{gap:16px !important}
+html body #fieldsCard .field,
+html body #fieldsCard .field.srfield,
+html body #fieldsCard .field.srrow{
+  height:42px !important;min-height:42px !important;max-height:42px !important;margin-bottom:0 !important;padding-block:0 !important;
+}
+html body #fieldsCard .field input{height:42px !important;min-height:42px !important;max-height:42px !important;padding-block:0 !important}
+html body #fieldsCard #srField > label{height:42px !important;line-height:42px !important}
+html body #fieldsCard #storageChips .cbtn,
+html body #fieldsCard #ramChips .cbtn,
+html body #fieldsCard #colourChips .cbtn{
+  height:42px !important;min-height:42px !important;max-height:42px !important;
+}
+html body #fieldsCard #storageChips,
+html body #fieldsCard #ramChips,
+html body #fieldsCard #colourChips{margin:0 0 0 !important;padding-bottom:0 !important}
+/* شاشة القص/المعاينة: التاب بار ما يبانش خالص وهو مفتوح، ويرجع أول ما يخرج.
+   و#cropFields ما يتمدّدش (flex:0) — الفراغ اللي كان بين الشيبس ورسالة «مفيش قراية»
+   كان من تمدّد الصندوق؛ المساحة الزيادة بتروح للمسرح (الصورة) بدل الفراغ. */
+html body:has(#crop:not([hidden])) .tabbar{display:none !important}
+html body #crop{padding-bottom:env(safe-area-inset-bottom,0) !important}
+html body #crop #cropFields{flex:0 0 auto !important}
+/* v10.1129: صف أكشن القص — «حفظ» بعرض يقرأ (كان ٦٤px)، ومفيش خط تحت النص */
+html body #crop #cropActions{width:100% !important;box-sizing:border-box !important}
+html body #crop #cropSave{flex:0 0 auto !important;min-width:96px !important;padding-inline:12px !important}
+html body #crop #cropActions button{text-decoration:none !important}
+/* ===== v10.1131: البنود الأربعة على شاشة المسح ===== */
+/* (١) التحذير تحت آخر صف ما يتغطاش بصف الأكشن اللاصق */
+html body #scanForm{padding-bottom:8px !important}
+/* (٢) التاب بار شفاف زي ما هو — التابات مقروءة فوق أي محتوى بظل نص خفيف */
+html body .tabbar .tab{color:#A9BACA !important;text-shadow:0 1px 3px rgba(0,0,0,.9) !important}
+html body .tabbar .tab.on,html body .tabbar .tab.active{color:#3DDC84 !important;text-shadow:0 1px 3px rgba(0,0,0,.9) !important}
+/* (٤) الحقل «مش متأكد» عليه علامة واضحة على الشاشة نفسها */
+/* v10.1135 (قرار مجدي ١٠:١٨): العلامة تظهر بس على حقل **ليه قيمة** ومش واثق فيها.
+   الفورم الفاضي مفيهوش شك — فمفيش أي علامة عليه. */
+html body #fieldsCard .field.unsure:has(input:not(:placeholder-shown)){
+  border-inline-end:4px solid #F5C542 !important;border-radius:10px !important;
+  background:rgba(245,197,66,.09) !important;box-shadow:inset 0 0 0 1px rgba(245,197,66,.35) !important}
+html body #fieldsCard .field.unsure:has(input:not(:placeholder-shown)) > label{color:#F5C542 !important}
+html body #fieldsCard .field.unsure:has(input:not(:placeholder-shown)) > label::after{content:' ؟' !important;
+  color:#F5C542 !important;font-weight:800 !important;font-size:12px !important}
+/* ===== v10.1133 (بلاغ مجدي ١٠:١٢ — الشاشة بتتزحلق أفقيًا):
+   المصدر مش الحاوية: صف اللون فيه زرار «صحّح» عرضه ٢٢px ومحتواه ٤١px فبيفضل يدفع،
+   وكارت الحقول كان أوسع من نفسه ١٠px. الحل: الزرار ياخد عرضه الحقيقي، والـinput
+   يتقلّص (min-width:0)، والحاوية تقص الزيادة بدل ما تسكرول. */
+html body #scanForm{overflow-x:hidden !important}
+html body #fieldsCard{overflow-x:clip !important;max-width:100% !important}
+html body #fieldsCard .field{max-width:100% !important;box-sizing:border-box !important}
+html body #fieldsCard .field > input,
+html body #fieldsCard .field > .srwrap{min-width:0 !important;flex:1 1 0 !important}
+html body #fieldsCard #btnFixColour.fixcol{flex:0 0 48px !important;width:48px !important;min-width:48px !important;max-width:48px !important;
+  padding:0 4px !important;font-size:12px !important;overflow:hidden !important;white-space:nowrap !important;
+  display:inline-flex !important;align-items:center !important;justify-content:center !important}
+html body #fieldsCard .field > .ok{flex:0 0 auto !important}
+/* v10.1133b: زرار «صحّح» كان position:absolute بعرض ١٠px وبيفيض على خانة اللون.
+   بقى عمود ثالث حقيقي في صف اللون. */
+html body #fieldsCard .field:has(#fColour){grid-template-columns:110px minmax(0,1fr) 48px !important}
+html body #fieldsCard #btnFixColour.fixcol{position:static !important;grid-column:3 !important;grid-row:1 !important;
+  width:48px !important;min-width:48px !important;max-width:48px !important;height:42px !important;min-height:42px !important;
+  flex:none !important;align-self:center !important;order:0 !important}
+/* ===== v10.1134 (قاعدة مجدي الدائمة ١٠:١٥): مفيش أي حاجة تتعدى حدود شاشة الموبايل.
+   html/body ما بيتزحلقوش أفقيًا، وكل الشاشات الأساسية بتقص الزيادة بدل ما تسكرول. */
+html, body{overflow-x:clip !important;overscroll-behavior-x:none !important;max-width:100% !important}
+html body #main, html body .screen, html body #screen-scan, html body #screen-list,
+html body #screen-team, html body #screen-send, html body #camScreen, html body .crop-modal{
+  overflow-x:clip !important;max-width:100% !important;box-sizing:border-box !important}
+/* v10.1136 (بلاغ مجدي ١٠:٢١): «؟» جنب اللابل كانت جاية من قاعدتين قديمين على
+   .field.unsure (سطر 252 و1288) مش مربوطين بقيمة. القاعدة: مفيش «؟» على حقل فاضي
+   ولا على فورم فاضي — تظهر بس على حقل ليه قيمة ومش واثق فيها. */
+html body #fieldsCard .field.unsure > label::after{content:none !important}
+html body #fieldsCard .field.unsure:has(input:not(:placeholder-shown)) > label::after{
+  content:' ؟' !important;color:#F5C542 !important;font-weight:800 !important;font-size:12px !important}
+/* v10.1136b: لون اللابل الكهرماني كان كمان على الحقول الفاضية — يرجع طبيعي إلا لو
+   الحقل ليه قيمة ومش واثق فيها. */
+html body #fieldsCard .field.unsure > label{color:var(--text-2,#9fb0c0) !important}
+/* ===== v10.1130 (قرار مجدي ١٠:٠٤): شاشة المراجعة خطوة مستقلة كاملة الشاشة.
+   الفورم ملكه شاشة المسح؛ الشاشة دي DOM منفصل بيقرأ من نفس الحالة. */
+html body .rvsheet{position:fixed !important;inset:0 !important;z-index:130 !important;display:flex !important;
+  height:100dvh !important;max-height:100dvh !important;width:100% !important;background:#0b0f13 !important;padding:0 !important;margin:0 !important}
+html body .rvsheet[hidden]{display:none !important}
+html body .rvsheet .rvbd{display:none !important}
+html body .rvsheet .rvcard{position:relative !important;inset:auto !important;transform:none !important;
+  width:100% !important;max-width:none !important;height:100% !important;max-height:none !important;border-radius:0 !important;
+  display:flex !important;flex-direction:column !important;margin:0 !important;background:#0b0f13 !important;box-shadow:none !important}
+html body .rvsheet .rvgrip{display:none !important}
+html body .rvsheet .rvhead{flex:0 0 auto !important;height:56px !important;min-height:56px !important;display:flex !important;
+  align-items:center !important;gap:8px !important;padding:0 12px !important;border-bottom:1px solid var(--line,#22303d) !important}
+html body .rvsheet .rvhead b{flex:1 1 auto !important;font-size:16px !important}
+html body .rvsheet .rvbody{flex:1 1 auto !important;min-height:0 !important;overflow-y:auto !important;
+  overscroll-behavior:contain !important;padding:8px 12px 14px !important}
+html body .rvsheet .rvfoot{flex:0 0 auto !important;display:flex !important;gap:8px !important;align-items:center !important;
+  padding:8px 12px calc(8px + env(safe-area-inset-bottom,0)) !important;border-top:1px solid var(--line,#22303d) !important;background:#0b0f13 !important}
+html body .rvsheet .rvfoot button{height:46px !important;min-height:46px !important;border-radius:999px !important;font-weight:700 !important;font-size:15px !important}
+html body #rvBack{flex:0 0 auto !important;min-width:104px !important;background:var(--surface,#12181f) !important;
+  color:var(--text,#eaf1f7) !important;border:1px solid var(--line,#22303d) !important}
+html body #rvSave{flex:1 1 auto !important;background:linear-gradient(160deg,#3DDC84,#25b96b) !important;color:#06210f !important;border:0 !important}
+html body #rvSave[disabled]{opacity:.45 !important}
+html body.rv-open .tabbar{display:none !important}
+html body.rv-open #crop{display:none !important}
+/* صفوف المراجعة: قيمة كنص، والناقص الأول وعليه علامة */
+html body .rvrow2{display:flex !important;align-items:center !important;gap:8px !important;width:100% !important;box-sizing:border-box !important;
+  min-height:48px !important;padding:4px 10px !important;margin:0 0 6px !important;background:var(--surface,#12181f) !important;
+  border:1px solid var(--line,#22303d) !important;border-radius:12px !important;color:var(--text,#eaf1f7) !important;text-align:start !important}
+html body .rvrow2 .rvk{flex:0 0 auto !important;min-width:88px !important;font-size:13px !important;font-weight:700 !important;color:var(--text-2,#9fb0c0) !important}
+html body .rvrow2 .rvv{flex:1 1 auto !important;min-width:0 !important;font-size:14px !important;font-weight:600 !important;
+  word-break:break-all !important;direction:ltr !important;text-align:start !important}
+html body .rvrow2 .rvv.empty{color:var(--muted,#8b98a5) !important;direction:rtl !important;text-align:end !important}
+html body .rvrow2 .rvt{flex:0 0 auto !important;font-size:12px !important;font-weight:700 !important;padding:4px 8px !important;border-radius:999px !important;color:#F0C46A !important;border:1px solid rgba(240,196,106,.45) !important}
+html body .rvrow2.is-miss{border-color:rgba(240,196,106,.45) !important}
+html body .field.rvfocus{outline:2px solid #3DDC84 !important;outline-offset:2px !important;border-radius:10px !important}
+/* v10.1141: هيدر المراجعة سطر واحد — العنوان ما يلفّش، و«إعادة القراءة» أيقونة على الضيق */
+html body #reviewSheet .rvhead b{white-space:nowrap !important;font-size:15px !important;flex:0 0 auto !important}
+html body #reviewSheet #rvCount{white-space:nowrap !important;font-size:12px !important;flex:0 0 auto !important}
+html body #reviewSheet #btnReread{flex:0 0 auto !important}
+@media (max-width:430px){ html body #reviewSheet #btnReread span{display:none !important}
+  html body #reviewSheet .rvhead{gap:4px !important} }
+/* ===== v10.1142 (بلاغ مجدي ١٠:٤٦ — تلاتة على شاشة المسح) ===== */
+/* (١) أوتوفيل المتصفح على خانات الأرقام: نخفي زخرفة الأوتوفيل ونمنع القوائم */
+html body #fSerial, html body #fImei1, html body #fImei2, html body #fBarcode{
+  -webkit-text-security: none !important; background-image: none !important}
+html body input::-webkit-contacts-auto-fill-button,
+html body input::-webkit-credentials-auto-fill-button,
+html body input::-webkit-strong-password-auto-fill-button{display:none !important;visibility:hidden !important;
+  pointer-events:none !important;position:absolute !important;right:0 !important;width:0 !important;height:0 !important}
+/* (٢) مفيش فراغ ميت بين آخر صف وصف الأكشن: الصف بقى جوّه الفورم وملزوق بالمحتوى،
+   ويثبت تحت لما المحتوى يطول */
+html body #scanForm{position:relative !important;padding-bottom:12px !important}
+/* v10.1151 (قرار مجدي ١١:٤١ — حل ب): صف الزراير خرج من حاوية السكرول. مش sticky
+   جوّه الفورم، بقى مثبّت فوق التاب بار على طول، والفورم بياخد حشو سفلي بقده (JS
+   في actSyncPad) فمفيش محتوى بيتخبى وراه ومفيش تراكب. */
+html body #scanFormHolder > #reviewActions{
+  position:fixed !important;bottom:calc(var(--tabH,62px) + var(--safe-b,0px) + 8px) !important;
+  inset-inline:0 !important;margin:0 !important;
+  padding:8px 12px !important;z-index:20 !important;
+  background:#0b0f13 !important;border-top:1px solid rgba(34,48,61,.6) !important}
+/* (٣) نص زرار الحفظ يبان كامل — مفيش «محتاج IMEI 1…» */
+html body #btnSaveLbl{overflow:visible !important;text-overflow:clip !important;white-space:nowrap !important;font-size:12.5px !important}
+html body #btnSave{min-width:0 !important;flex:1 1 auto !important;padding-inline:8px !important}
+/* v10.1142b: الفراغ الميت كان padding سفلي ١٩٤px على #screen-scan — الفورم مكانش
+   بيوصل للتاب بار. بقى ١٠px، وصف الأكشن جوّه الفورم بيلزق في آخره. */
+html body #screen-scan{padding-bottom:calc(var(--tabH) + 10px) !important}
+html body #btnSaveLbl{flex:0 0 auto !important;font-size:12px !important}
+/* ===== v10.1143 (قواعد التصميم — النسخة ١، ٢ يناير) ===== */
+/* (١) توكن --r-lg معرّف مرة واحدة بس (كان ٢٢px في :root و١٨px في :root تاني) */
+/* (٢) زر الحفظ المعطّل: تباين ≥ ٣:١ — كان ٢.٦٥ (رمادي على رمادي) */
+html body #btnSave:disabled, html body #btnSave[aria-disabled="true"]{
+  background:#1E2833 !important;color:#AEBECD !important;border:1px solid #5A6E82 !important;
+  opacity:1 !important;box-shadow:none !important}
+html body #btnSave:disabled svg, html body #btnSave[aria-disabled="true"] svg{color:#AEBECD !important}
+html body #rvSave[disabled]{background:#1E2833 !important;color:#AEBECD !important;border:1px solid #5A6E82 !important;opacity:1 !important}
+/* ===== v10.1144 (الرقابة على v10.1120 — تلاتة) ===== */
+/* (١) مؤشر تركيز ظاهر على أي خانة (كان outline 3px none) */
+html body #fieldsCard input:focus, html body #fieldsCard input:focus-visible,
+html body #cropFields input:focus, html body .field input:focus{
+  outline:2px solid #3DDC84 !important;outline-offset:2px !important;
+  box-shadow:0 0 0 3px rgba(61,220,132,.22) !important}
+/* (٤) التاب بار: عزل حقيقي — خلفية شبه صلبة + blur، والمحتوى ما يعدّيش وراه بوضوح */
+html body .tabbar{
+  background:rgba(11,15,19,.82) !important;
+  -webkit-backdrop-filter:blur(14px) saturate(1.1) !important;
+  backdrop-filter:blur(14px) saturate(1.1) !important;
+  border-top:1px solid rgba(34,48,61,.65) !important}
+/* (٢) الفراغ الميت: الحشو ٨٤/١٤٢ كان جوه الكارت — بيتشال، والسكرول على main */
+html body #fieldsCard{padding-bottom:8px !important}
+html body #scanForm{padding-bottom:8px !important}
+/* ===== v10.1145 (قياس الرقابة ١٠:٥٨ على v10.1120): (١) صف الزراير على ٣٢٠×٦٤٠
+   كان بيتقسم سطرين لأن عدّاد الحقول flex:1 1 100% بيتزاحم مع الزرارين في نفس السطر.
+   (٢) على ١٥٨٦×١٠٨٠ شاشة السكان كانت ١٠٠٨px وبتنتهي عند ١٠٩٠ والفيوبورت ١٠٨٠ → ١٠px مقصوصة. */
+@media (max-width:360px){
+  html body #reviewActions{flex-wrap:wrap !important;row-gap:8px !important}
+  html body #reviewActions #hdrCount{flex:0 0 100% !important;width:100% !important;max-width:none !important;
+    text-align:center !important;margin:0 !important;justify-content:center !important}
+  html body #reviewActions .btn{flex:1 1 0 !important;min-width:0 !important}
+}
+@media (min-width:900px){
+  html body #screen-scan{max-height:calc(100dvh - 82px) !important;overflow-y:auto !important}
+}
+/* v10.1146 (الفراغ الميت): التلميحات الفاضية ما تاخدش مساحة، وحشو الكارت السفلي 0
+   والحشو الحقيقي 16px على #scanForm — المسافة الطبيعية بين آخر صف وصف الزراير. */
+html body #saveHint:empty, html body #unsureHint:empty{display:none !important;margin:0 !important;padding:0 !important}
+html body #fieldsCard{padding-bottom:0 !important}
+html body #scanForm{padding-bottom:16px !important}
+/* v10.1147 (لفة الامتثال على 1123، بند ١): `#cropWhole.crop-whole` كان نصه --accent
+   على background:none فوق الصورة → تباين ١.١٨ (زر مش مقروء). خلفية صريحة + نص غامق:
+   #06210F على #3DDC84 = 10.4:1. */
+html body #cropWhole, html body #cropWhole.crop-whole, html body .crop-whole{
+  background:linear-gradient(160deg,#3DDC84,#25b96B) !important;color:#06210F !important;
+  border:0 !important;text-decoration:none !important;padding:8px 12px !important;border-radius:999px !important}
+/* v10.1148 (شاشة المسح، صف الباركود): اللابل كان ٥٦px جوّه صف ٤٥، فمسار الجريد
+   بياخد ٥٦ والمحتوى يفيض ١١px لفوق والخانة تتوسّط في ٥٦ مش في الصف (٣px إزاحة).
+   اللابل يلتزم ٤٢، والصف يبقى ٤٢ زي باقي صفوف الإدخال. */
+html body #fieldsCard .field > label{height:42px !important;min-height:0 !important;max-height:42px !important;line-height:42px !important;padding-block:0 !important;display:flex !important;align-items:center !important}
+html body #fieldsCard .field:has(#fBarcode){height:42px !important;min-height:42px !important;max-height:42px !important;padding-block:0 !important}
+/* v10.1149 (لقطة مجدي ١١:٢٩ على جهازه): شرائح اللون كانت `max-height:48px` و`overflow:visible`،
+   فالسطر التاني من الشرائح (Orange/Purple/Gold/Red/Green وYellow/Pink) بيرسم بره الكارت
+   وفوق صف الزراير وعدّاد الحقول. الحل: الحاوية تاخد ارتفاع محتواها (max-height:none) —
+   كل الشرائح جوّه الكارت، والكارت نفسه بيكبر والسكرول على الفورم (مفيش حاوية سكرول تانية). */
+html body #colourChips{max-height:none !important;height:auto !important;overflow:visible !important;flex-wrap:wrap !important}
+/* v10.1150 (تصحيح مجدي ١١:٣٧): الخانة ٤٢px جوّه صف ٤٢px، بس صف الحقل كان ليه
+   padding-block ٣.٥px (مساحة المحتوى ٣٥) فالخانة بتفيض ٣.٥ من فوق وتحتها وحدودها
+   بتعدّي على الخطوط. الصف والخانه الاتنين ٤٢ = مفيش حشو رأسي على صف الإدخال. */
+html body #fieldsCard .field{padding-block:0 !important}
+html body #fieldsCard .field > input, html body #fieldsCard .field > select{height:42px !important;min-height:42px !important;max-height:42px !important;box-sizing:border-box !important}
+html body #fieldsCard .field{grid-template-rows:42px !important;align-content:stretch !important;row-gap:0 !important}
+html body #fieldsCard .field > input{align-self:stretch !important;margin-block:0 !important}
+/* v10.1152 — بنود شاشة المسح من لفة الامتثال (٢ يناير ١١:١٧):
+   (٥) `#fieldChips .fchip` كان ٩px وارتفاع ٢٠ → ١٢px و٤٤ (حد اللمس).
+   (٦) مسافات بره شبكة ٤/٨: topbar ١٠→١٢ · .brand ٦/٩→٨ · .iconbtn margin ١→٠
+       · .hero-scan gap ٩→٨ · #statsBar ٢/٤→٤/٨. */
+html body #fieldChips .fchip{font-size:12px !important;min-height:44px !important;height:44px !important;padding:0 12px !important;display:inline-flex !important;align-items:center !important}
+html body .topbar{padding-top:calc(env(safe-area-inset-top, 0px) + 12px) !important}
+html body .brand{gap:8px !important}
+html body .iconbtn{margin:0 !important}
+html body #scanHero .hero-scan{gap:8px !important}
+html body #statsBar{padding:4px 8px !important}
+/* v10.1153 (قرار مجدي ١١:٤٥ — «الفعل الواحد»): الشريط كان ١٢٧px على تلات سطور.
+   بقى سطر واحد ٦٤px: الفعل الأساسي في النص، العدّاد و«إلغاء» على الجنبين. */
+html body #scanFormHolder > #reviewActions{
+  height:64px !important;min-height:64px !important;max-height:64px !important;
+  display:flex !important;flex-wrap:nowrap !important;align-items:center !important;
+  gap:8px !important;padding:8px 12px !important}
+html body #reviewActions #hdrCount{flex:0 0 auto !important;order:0 !important;margin:0 !important;
+  font-size:12px !important;line-height:1 !important;white-space:nowrap !important;padding:8px 12px !important}
+html body #reviewActions #btnSave{flex:1 1 auto !important;order:1 !important;min-width:0 !important;height:48px !important;margin:0 !important}
+html body #reviewActions #btnClear{flex:0 0 auto !important;order:2 !important;height:48px !important;
+  margin:0 !important;padding-inline:12px !important;width:auto !important;max-width:none !important}
+/* v10.1153b: أسماء الألوان الطويلة كانت واخدة سطر كامل لكل شريحة — قصّ بـellipsis */
+html body #colourChips .cbtn{max-width:calc(50% - 4px) !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important;flex:0 1 auto !important}
+/* v10.1154 (قرار مجدي ١١:٤٥): خلفية الشريط معتمة — المحتوى اللي بيمر تحته يختفي
+   وراه مش يبان من خلاله. لون الخلفية نفسه، بلا شفافية وبلا blur. */
+html body #scanFormHolder > #reviewActions, html body #reviewActions.actrow{
+  background:#0B0F13 !important;background-image:none !important;
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  opacity:1 !important}
+/* v10.1156 (قرار مجدي ١١:٤٩): الشريط بره منطقة السكرول — الحاوية بتخلص فوقه بـ٦٤px
+   (ارتفاع الشريط)، فالمحتوى بيتقص عند حافة السكرول ومش بيعدّي تحت الشريط خالص. */
+html body #scanFormHolder{padding-bottom:64px !important;box-sizing:border-box !important}
+/* v10.1156b: القص الحقيقي — الفورم نفسه مايتعداش حافة الشريط (٦٤px). */
+html body #scanForm{max-height:calc(100% - 72px) !important}
+/* v10.1157 (انحدار ٣٢٠×٦٤٠ على ١١٣١): العدّاد كان واخد ٢٩٦px وبيزق «إلغاء» بره الشاشة.
+   على ≤٣٦٠ العدّاد مايشاركش سطر الزراير خالص — الأزرار أولوية. */
+@media (max-width:360px){
+  /* v10.1160 (بلاغ مجدي ١١:٥٣): على ٣٢٠ التلات كبسولات مش بيدخلوا (96+140+89+24+24 > 320)،
+     والكبسولة الوسطى بتعصر النص لبرّه. العدّاد بيتشال من السطر على ≤٣٦٠ — الأزرار أولوية. */
+  html body #reviewActions #hdrCount{display:none !important}
+  html body #reviewActions #btnSave{flex:1 1 auto !important;min-width:0 !important}
+  html body #reviewActions #btnSave{flex:1 1 auto !important;min-width:0 !important;order:1 !important}
+  html body #reviewActions #btnClear{flex:0 0 auto !important;min-width:96px !important;order:2 !important}
+}
+/* v10.1158 (قرار مجدي ١١:٥٠ — نهائي): مفيش أي حاجة ورا الزراير. لا خلفية ولا خط فاصل
+   ولا ظل ولا blur — الزراير على خلفية الصفحة، والمحتوى بيتقص فوقها بمسافة ٤px. */
+html body #scanFormHolder > #reviewActions, html body #reviewActions.actrow{
+  background:transparent !important;background-image:none !important;
+  border:0 !important;border-top:0 !important;box-shadow:none !important;
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+html body #scanFormHolder > #reviewActions::before, html body #scanFormHolder > #reviewActions::after{display:none !important;content:none !important}
+/* v10.1159 (مرجع مجدي — فودافون كاش ١١:٥٢): مفيش حاوية واحدة. كل عنصر كبسولة لوحده:
+   الفعل الأساسي كبسولة مليانة في النص · «إلغاء» كبسولة لوحدها · العدّاد كبسولة صغيرة.
+   مفيش خلفية ولا خط على الصف نفسه. */
+html body #scanFormHolder > #reviewActions{
+  background:transparent !important;border:0 !important;box-shadow:none !important;
+  display:flex !important;align-items:center !important;gap:12px !important;
+  padding:0 16px !important;height:64px !important;min-height:64px !important;max-height:64px !important}
+html body #reviewActions #btnSave{
+  flex:1 1 auto !important;min-width:0 !important;height:56px !important;min-height:56px !important;
+  border-radius:999px !important;box-shadow:0 14px 26px -16px rgba(61,220,132,.9),inset 0 1px 0 rgba(255,255,255,.25) !important}
+html body #reviewActions #btnClear{
+  flex:0 0 auto !important;height:56px !important;min-height:56px !important;width:auto !important;
+  border-radius:999px !important;background:#121820 !important;border:1px solid rgba(255,255,255,.10) !important;
+  box-shadow:0 12px 22px -16px #000 !important;padding-inline:16px !important;margin:0 !important}
+html body #reviewActions #hdrCount{
+  flex:0 0 auto !important;order:0 !important;margin:0 !important;border-radius:999px !important;
+  background:#121820 !important;border:1px solid rgba(255,255,255,.08) !important;
+  box-shadow:0 10px 20px -16px #000 !important;padding:8px 12px !important;font-size:12px !important}
+/* v10.1161 (بلاغ مجدي ١١:٥٤): القص كان بيحصل من أول الاسم («.eep Blue») لأن اتجاه
+   الشريحة RTL والنص إنجليزي. الشريحة LTR فالنص يبدأ من أوله والـellipsis في آخره. */
+html body #colourChips .cbtn{direction:ltr !important;unicode-bidi:isolate !important;text-align:left !important}
+html body #colourChips .cbtn{max-width:calc(50% - 6px) !important;flex:0 1 auto !important;min-width:0 !important;overflow:hidden !important;text-overflow:ellipsis !important;white-space:nowrap !important}
+/* v10.1163 (تقرير الانحدار ١١:٥٩): الحقل كان بيخسر ٤px لحظة ما علامة الصح تظهر.
+   السبب إن عمود الجريد الثالث كان بيتغيّر لما العلامة تدخل. العمود مثبّت على عمودين
+   والعلامة absolute فوق النص، فالحقل ميقاسش نفسه من جديد. */
+html body #fieldsCard .field{grid-template-columns:110px minmax(0,1fr) !important}
+html body #fieldsCard .field > input{padding-inline-end:26px !important}
+html body #fieldsCard .field > .ok{position:absolute !important;inset-inline-end:6px !important;top:50% !important;transform:translateY(-50%) !important;pointer-events:none !important}
+/* v10.1163b: المصدر الحقيقي للـ٤px: الصف بيكسب border-inline-end ٤px لما القيمة تيجي
+   (علامة الحالة)، فالمحتوى بيقصر ٤px والحقل بيتحرك. الحل: الحد محجوز دايمًا شفاف،
+   ولونه بيتغيّر بس — مفيش تغيّر في المقاس. */
+html body #fieldsCard .field{border-inline-end:4px solid transparent !important}
+/* v10.1164 (تقرير الرقابة ١٢:٠٧): زرار الصف كان ٤٨px على ٣٩٠ و٥٦ على ٣٢٠/٣٧٥.
+   قيمة واحدة ٥٦ على كل المقاسات — الفرق في العرض بس. */
+html body #reviewActions .btn, html body #reviewActions #btnSave, html body #reviewActions #btnClear{
+  height:56px !important;min-height:56px !important;max-height:56px !important}
+
+/* v10.1165b: prefers-reduced-motion — كل الحركة بتتلغي وتتحول لـfade ١٥٠ms. */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{
+    animation-duration:var(--m-1) !important;animation-iteration-count:1 !important;
+    transition-duration:var(--m-1) !important;transition-property:opacity !important;
+    scroll-behavior:auto !important;
+  }
+}
+/* ===== T1/T2 (خريطة الحركة ١٢:١٣): شيت المراجعة
+   دخول ٤٠٠ms --e-in (فوق) · خروج ٣٠٠ms --e-out (تحت) · الـscrim ٠→٥٥% مع الدخول.
+   حاجة واحدة بتتحرك: الشيت (+ الـscrim). المسح والتوب بار ساكنين. */
+html body .rvsheet .rvcard{transform:translateY(100%) !important;will-change:transform;
+  transition:transform var(--m-4) var(--e-in) !important}
+html body .rvsheet .rvbd{opacity:0;transition:opacity var(--m-4) var(--e-in) !important}
+html body .rvsheet.rv-in .rvcard{transform:translateY(0) !important}
+html body .rvsheet.rv-in .rvbd{opacity:1}
+/* T9 (قرار ١٢:٢٤): الباك يعكس الداخلة بالحرف — T1 دخل ٤٠٠، فالرجوع ٤٠٠ كمان
+   بمنحنى الخروج --e-out (نفس المدة، اتجاه معاكس). الحفظ مش باك — ليه تتابعه. */
+html body .rvsheet.rv-out .rvcard{transform:translateY(100%) !important;
+  transition:transform var(--m-4) var(--e-out) !important}
+html body .rvsheet.rv-out .rvbd{opacity:0;transition:opacity var(--m-4) var(--e-out) !important}
+@media (prefers-reduced-motion: reduce){
+  html body .rvsheet .rvcard{transform:none !important;transition:none !important}
+  html body .rvsheet .rvbd{transition:opacity var(--m-1) !important}
+}
+/* ===== T3/T4: بانر التعديل — دخول ٢٠٠ms --e-in · خروج ٢٠٠ms --e-std */
+html body .editbar{transform:translateY(-100%);opacity:0;
+  transition:transform var(--m-2) var(--e-in), opacity var(--m-2) var(--e-in) !important}
+html body .editbar.in{transform:translateY(0) !important;opacity:1 !important}
+html body .editbar.out{transform:translateY(-100%) !important;opacity:0 !important;
+  transition:transform var(--m-2) var(--e-std), opacity var(--m-2) var(--e-std) !important}
+@media (prefers-reduced-motion: reduce){
+  html body .editbar{transform:none !important;transition:opacity var(--m-1) !important}
+  html body .editbar.out{transform:none !important}
+}
+/* ===== T5 (خريطة الحركة): الكاميرا → القص — الصورة بتكبر من مركزها.
+   الخريطة قايلة ٣٥٠ms، وسلّم التوكنز فيه ٣٠٠ و٤٠٠ بس (قاعدة «٤ مدد») —
+   استخدمت --m-4 (٤٠٠، «انتقال كبير») والفرق اتسجل للمشرف. التوب بار والتاب ساكنين. */
+@keyframes cropZoomIn{ from{transform:scale(1.06);opacity:.6} to{transform:scale(1);opacity:1} }
+html body #crop:not([hidden]) #cropImg{animation:cropZoomIn var(--m-4) var(--e-in) both}
+html body #crop:not([hidden]) #cropStage{animation:none}
+@media (prefers-reduced-motion: reduce){
+  html body #crop:not([hidden]) #cropImg{animation:none !important}
+}
+/* ===== بند ٤ من الستة (توقيع التصميم): شريط صورة ٤٤px تحت رأس شيت المراجعة.
+   فيه صورة = مصغّرة 44×44 · مفيش = نص «إدخال يدوي — مفيش صورة». */
+html body #rvThumb{display:flex !important;align-items:center !important;gap:8px !important;
+  height:44px !important;min-height:44px !important;padding:0 16px !important;box-sizing:border-box !important}
+html body #rvThumb[hidden]{display:none !important}
+html body #rvThumb img{width:44px !important;height:44px !important;border-radius:8px !important;object-fit:cover !important;display:block !important}
+html body #rvThumb #rvThumbTxt{font-size:12px !important;color:var(--text-2,#9BAAB8) !important;line-height:1.2 !important}
+/* ===== T8 (خريطة الحركة): التوست بيطلع ٢٠٠ms --e-in بعد ما الشيت يقفل (٣٠٠ms).
+   التتابع في afterSaveFlow، والحركة هنا. */
+@keyframes toastIn{ from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+html body #toast:not([hidden]){animation:toastIn var(--m-2) var(--e-in) both}
+@media (prefers-reduced-motion: reduce){
+  html body #toast:not([hidden]){animation:none !important}
+}
+/* ===== T7: المعرض → اختيار صورة → القص. الصورة ٢٠٠ms، وإطار القص ١٥٠ms بعدها. */
+@keyframes pickImgIn{ from{opacity:0} to{opacity:1} }
+@keyframes pickFrameIn{ from{opacity:0;transform:scale(.98)} to{opacity:1;transform:none} }
+html body #crop.pick-in #cropImg{animation:pickImgIn var(--m-2) var(--e-std) both}
+html body #crop.pick-in:not(.pick-frame) #cropSel{opacity:0}
+html body #crop.pick-frame #cropSel{animation:pickFrameIn var(--m-1) var(--e-std) both}
+@media (prefers-reduced-motion: reduce){
+  html body #crop.pick-in #cropImg, html body #crop.pick-frame #cropBox{animation:none !important}
+}
+/* ===== حالة القراءة: إطار القص بينبض ٢٠٠ms loop، وباقي الشاشة ساكنة (مفيش حركة تانية). */
+@keyframes cropReadPulse{0%,100%{opacity:1}50%{opacity:.45}}
+html body #cropStage.reading #cropSel{animation:cropReadPulse var(--m-2) ease-in-out infinite}
+html body #cropStage.reading #cropImg{animation:none !important}
+@media (prefers-reduced-motion: reduce){
+  html body #cropStage.reading #cropSel{animation:none !important;outline:2px solid #3DDC84 !important}
+}
+/* ===== حالة التحميل: spinner على زرار الحفظ بدون أي تغيير في العرض (مفيش قفزة).
+   الـspinner طبقة absolute، فمش بياخد مساحة ولا بيزوّق النص. */
+@keyframes spinOnce{to{transform:rotate(360deg)}}
+html body #reviewActions #btnSave.busy{position:relative !important;opacity:1 !important;pointer-events:none !important}
+html body #reviewActions #btnSave.busy::after{
+  content:'' !important;position:absolute !important;inset-inline-end:12px !important;top:50% !important;
+  width:16px !important;height:16px !important;margin-top:-8px !important;border-radius:50% !important;
+  border:2px solid rgba(255,255,255,.35) !important;border-top-color:#fff !important;
+  animation:spinOnce var(--m-4) linear infinite !important}
+@media (prefers-reduced-motion: reduce){
+  html body #reviewActions #btnSave.busy::after{animation:none !important;border-top-color:#fff !important}
+}
+/* ===== T9 على القص: الرجوع من القص يعكس الدخول (T5 كان zoom-in ٤٠٠ms --e-in)،
+   فالباك zoom-out ٤٠٠ms --e-out. الحفظ مش باك. */
+@keyframes cropZoomOut{ from{transform:scale(1);opacity:1} to{transform:scale(1.06);opacity:.6} }
+html body #crop.leaving #cropImg{animation:cropZoomOut var(--m-4) var(--e-out) both}
+@media (prefers-reduced-motion: reduce){
+  html body #crop.leaving #cropImg{animation:none !important}
+}
+/* ===== لفة التصميم ١٢:٢٢ — اللمس والخطوط:
+   (٢) ٣ أهداف لمس لـ٤٤: .rvreread · .cbtn · #btnFixColour
+   (١) نص تحت ١٢ في ٦ أسطح → ١٢ (أرضية التصميم). */
+html body #reviewSheet #btnReread{width:44px !important;min-width:44px !important;height:44px !important;min-height:44px !important;padding:0 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important}
+html body #reviewSheet #btnReread span{display:none !important}
+html body #fieldsCard #colourChips .cbtn{height:44px !important;min-height:44px !important}
+html body #fieldsCard #btnFixColour.fixcol{height:44px !important;min-height:44px !important;width:44px !important;min-width:44px !important}
+html body #fieldChips .fchip{font-size:12px !important}
+html body #fieldsCard .cbtn, html body button.cbtn{font-size:12px !important}
+html body button.hlp{font-size:12px !important}
+html body .setdesc{font-size:12px !important}
+html body #screen-list{--x:0}
+html body #screen-list .dev{font-size:12px !important}
+html body #screen-list .dev .dev-pills .pill{font-size:12px !important}
+html body #screen-team .memrow, html body #screen-team .mname{font-size:12px !important}
+html body .qbtn, html body .periodbtn, html body #listPeriod button{font-size:12px !important}
+/* ===== مقابض القص الشمال (١٢:١٩): #cropWrap كان overflow:hidden وحدوده left:20
+   والمقبضين عند left:10 → ١٠px مقصوصة على ٣٢٠ و٨px على ٣٧٥/٣٩٠. الحاوية بقت
+   overflow:visible والقص على #cropStage (اللي بيقص على حدوده فعلاً). */
+html body #cropWrap{overflow:visible !important}
+html body #cropStage{overflow:hidden !important}
+/* v10.1185 (REG-10): أهداف اللمس ٤٤ على كل الشاشات — #qAll كان ٤٣ عرض،
+   وشرائح فلتر الماركات في شيت الاسم كانت ٣٣ ارتفاع. الاستثناء المسمّى ٤٢ للحقول
+   والشرائح في شاشة المسح بس، فمش بيغطي دول. */
+html body #quickChips button{min-width:44px !important;min-height:44px !important}
+html body #nsBrandField{min-height:44px !important}
+html body .namesheet #nsList button, html body .namesheet .nslist button{min-height:44px !important}
+/* v10.1186 (قرار مجدي ١:٤٩ — «شريط الأكشن مفروض ميتحركش»): الشريط كان `static` في
+   التدفق، فأي ارتفاع في شرائح فوقه (شرائح اللون ٥٦→١٤٢) بيزحزحه ٦px. بقى **مثبّت**
+   فوق التاب بار: موضعه مستقل عن ارتفاع المحتوى، والهولدر بياخد مساحة سفلية بقدره
+   عشان آخر صف يقدر يتقرأ. قاعدة عامة: أي بند بيزوّد ارتفاع حاجة فوق الشريط مايحرّكوش. */
+html body #reviewActions,
+html body #screen-scan #scanFormHolder > #reviewActions,
+html body #scanFormHolder > #reviewActions{
+  position:fixed !important;
+  left:0 !important; right:0 !important; top:auto !important;
+  bottom:calc(var(--tabH) + env(safe-area-inset-bottom, 0px) + 8px) !important;
+  margin:0 !important; z-index:30 !important;
+}
+html body #scanFormHolder{padding-bottom:64px !important}
+/* v10.1189 (بند ٢ من بلاغ الصبح): مؤشر تقدم على #cropWhole نفسه أثناء «قراءة الصورة كاملة». */
+.crop-spin{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid currentColor;
+  border-top-color:transparent;margin-inline-end:8px;vertical-align:-2px;animation:cropSpin var(--m-4) linear infinite}
+@keyframes cropSpin{to{transform:rotate(360deg)}}
+html body #cropWhole.busy{opacity:1 !important}
+@media (prefers-reduced-motion: reduce){ .crop-spin{animation-duration:calc(var(--m-4) * 2)} }

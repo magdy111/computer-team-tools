@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html data-build="36870b3cf1b6e0e11187b860779683eee9b5a5d59f660e0a68767c01c256edaf" lang="ar" dir="rtl">
+<html data-build="ff570ae674d723f5251486e979cb62eca37233a3abcf6ff52a0f5496333041c9" lang="ar" dir="rtl">
 <head>
+<meta name="robots" content="noindex">
 <script>/* v10.638 (أمر مجدي ١٢:٠٩): فلاش اللغة. القيمة المخزّنة بتتحط على <html> قبل أي CSS
    أو رسم، فأول paint بيطلع باللغة الصح — مفيش تحوّل بعد الرسم. */
 (function(){try{var l=localStorage.getItem("imeilog.lang");if(l!=="ar"&&l!=="en")l="ar";
@@ -13,7 +14,8 @@ try{new MutationObserver(function(){if(h.lang!==l){window.__langLog.changes++;}}
    بيوقف تنفيذه وبيوقف تحليل الصفحة معاه (ده اللي كان بيخلي readyState يفضل loading). */
 setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textContent==="—"||!e.textContent.trim()))e.textContent="بيحمّل…";}catch(x){}},10000);</script>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<!-- v10.1007: قفل الزووم اتشال — المستخدم له الحق يكبّر الصفحة -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>DeviceLog</title>
 <meta name="description" content="تطبيق لتجميع أرقام IMEI من علب الهواتف بالكاميرا وتصديرها شيت إكسل.">
 <meta name="theme-color" content="#0A0E12">
@@ -25,8 +27,8 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
-<link rel="stylesheet" href="css/fonts.css?v=36870b3c">
-<link rel="stylesheet" href="css/app.css?v=36870b3c">
+<link rel="stylesheet" href="css/fonts.css?v=ff570ae6">
+<link rel="stylesheet" href="css/app.css?v=ff570ae6">
 </head>
 <body>
 
@@ -60,8 +62,8 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
       <p id="appSub">—</p>
     </div>
     <!-- v10.638: #btnLang المخفي اتشال — زرار مش مستخدم بيثبّت لغة غلط -->
+    <!-- v10.1033 (REG-296): عدّاد الحقول في الهيدر نفسه، ظاهر قبل أي شيت -->
   </div>
-  <button class="learnpill" id="learnPill" type="button" hidden aria-pressed="false"><i class="lpdot"></i><span id="learnPillTxt">تعلّم شغال</span></button>
   <span class="chip ok syncchip" id="syncChip" title="حالة الرفع للسيرفر">● متصل</span>
   <div class="topactions">
     <button class="langbtn iconbtn" id="btnSearch" type="button" aria-label="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button>
@@ -109,11 +111,11 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
     <div class="card fields" id="fieldsCard" data-split="1">
       <div class="cardhead">
         <span class="cardhead-t" id="fieldsCardT">بيانات الجهاز</span>
-        <span class="cnt-badge" id="progBadge">‎0 من 8</span>
+        <!-- v10.947: عدّاد حقول الدرافت اتشال من الـDOM — مش بيتعرض على أي شاشة. القيمة نفسها لسه في #rvCount. -->
       </div>
       <div class="field pick" data-f="name">
         <label for="fName" id="lName">الاسم السوقي</label>
-        <input id="fName" autocomplete="off" placeholder="لم يتم التعرف" readonly>
+        <input id="fName" autocomplete="off" placeholder="مثال: REDMI 17" data-ph0="مثال: REDMI 17" readonly>
         <button type="button" class="pickbtn" id="namePick" aria-label="اختر من القائمة"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
         <div class="fhint" id="hName" hidden></div>
@@ -126,40 +128,46 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
       <div class="chipsnote" id="pickHint" hidden></div>
       <div class="field" data-f="imei1">
         <label for="fImei1" id="lImei1">IMEI 1</label>
-        <input id="fImei1" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف" readonly>
+        <input id="fImei1" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="one-time-code" spellcheck="false" placeholder="IMEI الأول" readonly data-ph0="" name="otp-imei1" autocorrect="off" autocapitalize="off">
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
         <div class="fhint" id="hImei1" hidden></div>
       </div>
       <div class="field" data-f="imei2">
         <label for="fImei2" id="lImei2">IMEI 2</label>
-        <input id="fImei2" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف" readonly>
+        <input id="fImei2" class="mono" dir="ltr" inputmode="numeric" maxlength="15" autocomplete="one-time-code" spellcheck="false" placeholder="IMEI التاني" readonly data-ph0="" name="otp-imei2" autocorrect="off" autocapitalize="off">
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
         <div class="fhint" id="hImei2" hidden></div>
       </div>
       <div class="field" data-f="serial">
         <label for="fSerial" id="lSerial">السيريال</label>
-        <input id="fSerial" class="mono" dir="ltr" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف" readonly>
+        <input id="fSerial" class="mono" dir="ltr" autocomplete="one-time-code" spellcheck="false" placeholder="السيريال (S/N)" readonly data-ph0="" name="otp-serial" autocorrect="off" autocapitalize="off">
+        <!-- v10.1032: بديل السيريال المقترح لما فيه توأم (2/Z · 0/O …) — يظهر جنب القيمة،
+             والقيمة تتغيّر بس لما هو يدوس عليه -->
+        <button type="button" class="altser" id="serialAltChip" hidden></button>
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
       </div>
+      <!-- v10.973: سبب الرفض بيتقال تحت الحقل اللي بيرفض — كان الرفض بيقول «محتاج IMEI 1»
+           والسيريال هو اللي واقف. -->
+      <div class="fhint" id="hSerial" hidden></div>
       <!-- v10.561 (أوردر مجدي ٧:٣٩): الباركود وكود الموديل بعد السيريال مباشرة،
            و«تفاصيل» اتشال خالص — مفيش حقل إلزامي مخفي جوه قسم مطوي. -->
       <div class="field" data-f="barcode">
         <label for="fBarcode" id="lBarcode">الباركود</label>
-        <input id="fBarcode" class="mono" dir="ltr" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف" readonly>
+        <input id="fBarcode" class="mono" dir="ltr" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" placeholder="الباركود EAN" readonly data-ph0="" name="otp-barcode" autocorrect="off" autocapitalize="off">
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
       </div>
       <div class="field" data-f="code">
         <label for="fCode" id="lCode">كود الموديل</label>
-        <input id="fCode" dir="ltr" inputmode="text" autocomplete="off" spellcheck="false" placeholder="لم يتم التعرف" readonly>
+        <input id="fCode" dir="ltr" inputmode="text" autocomplete="off" spellcheck="false" placeholder="مثال: 2606FRN72Y" data-ph0="مثال: 2606FRN72Y" readonly>
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
       </div>
       <div class="field srfield" data-f="storage" data-f2="ram" id="srField">
         <label for="fStorage" id="lSR">المساحة والرام</label>
         <div class="srwrap">
-          <input id="fSR" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="لم يتم التعرف" aria-label="المساحة والرام">
-          <input id="fStorage" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="لم يتم التعرف" aria-label="المساحة" hidden>
+          <input id="fSR" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="مساحة" aria-label="المساحة">
+          <input id="fStorage" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="مساحة" aria-label="المساحة" hidden>
           <span class="srslash" aria-hidden="true" hidden>/</span>
-          <input id="fRam" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="لم يتم التعرف" aria-label="الرام" hidden>
+          <input id="fRam" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="رام" aria-label="الرام">
         </div>
         <span class="ok" data-ok hidden><svg width="15" height="15"><use href="#i-check"/></svg></span>
         <div class="fhint" id="srHint" hidden></div>
@@ -191,6 +199,12 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
       </div>
     </div>
     </div><!-- /scanform -->
+    <div class="actrow" id="reviewActions">
+      <div class="misshint" id="missHint" hidden></div>
+      <span class="cnt-badge actcnt" id="hdrCount" title="الحقول المقروءة">الحقول ٠ / ٨</span>
+      <button class="btn primary" id="btnSave" type="button" disabled><svg width="20" height="20"><use href="#i-check"/></svg><span id="btnSaveLbl" data-i18n="actSave">حفظ</span></button>
+      <button class="btn ghost" id="btnClear" type="button"><svg width="17" height="17"><use href="#i-x"/></svg><span>إلغاء</span></button>
+    </div>
 
     <div class="photopend" id="photoPend" hidden>
       <svg width="16" height="16" aria-hidden="true"><use href="#i-image"/></svg>
@@ -198,10 +212,6 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
       <button type="button" id="photoRetry" data-i18n="photoRetry">جرّب الرفع تاني</button>
     </div>
     <div class="photospace" id="photoSpace"><span id="photoSpaceTxt"></span></div>
-    <div class="actrow" id="reviewActions">
-      <button class="btn primary" id="btnSave" type="button" disabled><svg width="20" height="20"><use href="#i-check"/></svg><span id="btnSaveLbl" data-i18n="actSave">حفظ</span></button>
-      <button class="btn ghost" id="btnClear" type="button"><svg width="17" height="17"><use href="#i-x"/></svg><span>إلغاء</span></button>
-    </div>
     </div><!-- /scanFormHolder -->
 
     <!-- v10.140: الملخص والسجل في نفس الصفحة (وضع التعلّم بس) -->
@@ -230,11 +240,18 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
   <!-- ===== LIST ===== -->
   <section class="screen" id="screen-list" hidden>
     <div class="rechead" id="recTitle"></div>
-    <div class="unsynced" id="unsyncedNote" hidden></div>
-    <div class="stats" id="statsBar">
-      <div class="stat"><b id="stToday">0</b><span id="stTodayL">اليوم</span></div>
-      <div class="stat"><b id="stYest">0</b><span id="stYestL">أمس</span></div>
-      <div class="stat"><b id="stMonth">0</b><span id="stMonthL">هذا الشهر</span></div>
+    <!-- v10.986 (قرار مجدي ٢:٥٢ — «الشكل العلوي حلو»): بلوك واحد. الرقم الكبير
+         والنهارده جانبه بالأخضر، أمس والشهر في سطر هادي تحته، والرفع جوه نفس البلوك
+         كزرار كهرماني شايل عدده. البلوك ده هو اللي بيرجّع مساحة كارت كامل للقايمة. -->
+    <div class="headblock" id="statsBar">
+      <div class="hb-main">
+        <b id="stToday">0</b>
+        <div class="hb-txt">
+          <span class="hb-today" id="stTodayL">اليوم</span>
+          <span class="hb-sub"><b id="stYest">0</b><span id="stYestL">أمس</span><i>·</i><b id="stMonth">0</b><span id="stMonthL">هذا الشهر</span><b id="stMissImei" class="hbmiss" hidden></b></span>
+        </div>
+      </div>
+      <button class="hb-up" id="unsyncedNote" type="button" hidden><i aria-hidden="true">↑</i><b id="hbUpN">0</b></button>
     </div>
     <div class="chips tight" id="sumBrands" hidden></div>
     <div class="searchrow">
@@ -259,8 +276,8 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
     <div class="card">
       <div class="card-title" id="lPeriod">الفترة</div>
       <div class="row2">
-        <label class="datef"><span id="lFrom">من تاريخ</span><input type="date" id="dFrom" lang="en-GB"></label>
-        <label class="datef"><span id="lTo">إلى تاريخ</span><input type="date" id="dTo" lang="en-GB"></label>
+        <label class="datef"><span id="lFrom">من تاريخ</span><input type="text" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" id="dFrom" lang="ar-EG"></label>
+        <label class="datef"><span id="lTo">إلى تاريخ</span><input type="text" inputmode="numeric" autocomplete="off" placeholder="dd/mm/yyyy" id="dTo" lang="ar-EG"></label>
       </div>
       <div class="rangecap" id="rangeCap"></div>
       <div class="chips" id="quickChips">
@@ -296,19 +313,6 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
     <div class="err" id="sendErr" hidden></div>
   </section>
   <!-- ===== LEARNING ===== -->
-  <section class="screen" id="screen-learn" hidden>
-    <div class="lhead">
-      <button class="lback" id="learnBack" type="button">رجوع</button>
-      <b id="learnTitle">وضع التعلّم</b>
-    </div>
-    <div class="lnote" id="learnNote">—</div>
-    <div class="lacts">
-      <button class="btn primary" id="learnCam" type="button"><svg width="18" height="18"><use href="#i-cam"/></svg><span id="learnCamLbl">صوّر تيكت للتدريب</span></button>
-      <label class="btn ghost lpick" id="learnPick"><svg width="17" height="17"><use href="#i-image"/></svg><span id="learnPickLbl">من الصور</span><input type="file" id="learnFile" accept="image/*" hidden></label>
-    </div>
-    <div class="lsec"><div class="lsech" id="learnSumT">الملخص لكل موديل</div><div class="lsum" id="learnSum"></div></div>
-    <div class="lsec"><div class="lsech" id="learnLogT">سجل العينات</div><div class="llog" id="learnLog"></div></div>
-  </section>
 
   <!-- شيت تأكيد العينة قبل الحفظ -->
   <div class="lmodal" id="learnConfirm" hidden>
@@ -384,6 +388,19 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
   <div class="detail-card" id="detailCard"></div>
 </div>
 
+      <!-- v10.99: شيت المراجعة بيطلع من تحت فوق الكاميرا -->
+      <div class="rvsheet" id="reviewSheet" hidden>
+        <div class="rvbd" id="rvBd"></div>
+        <div class="rvcard" id="rvCard">
+          <div class="rvgrip" id="rvGrip"></div>
+          <div class="rvthumb" id="rvThumb" hidden><img id="rvThumbImg" alt="صورة الجهاز" width="44" height="44"><span id="rvThumbTxt">إدخال يدوي — مفيش صورة</span></div>
+          <div class="rvhead"><b id="rvTitle">مراجعة البيانات</b><button class="hlp" type="button" data-help="reread" aria-label="شرح">؟</button><button class="rvreread" id="btnReread" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span id="rvRereadLbl">إعادة القراءة</span></button><span class="rvbatch" id="rvBatch" hidden></span><span class="cnt-badge" id="rvCount">‎0 من 8</span></div>
+          <div class="rvbody" id="sheetBody"></div>
+          <div class="rvfoot" id="rvFoot"><button type="button" id="rvBack">رجوع</button><button type="button" class="btn primary" id="rvSave" disabled>حفظ</button></div>
+        </div>
+      </div>
+
+
 <div class="crop-modal" id="crop" hidden>
   <!-- v10.810 · سبيكة ١:٥٢ — خمس شرائط. العناصر القديمة محفوظة ومخفية عشان الـJS القديم يفضل شغال،
        والأزرار الجديدة بتنده عليها. -->
@@ -445,8 +462,8 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
   </div>
 
   <div class="crop-fail" id="cropFail" hidden>
-      <b id="cropFailT">لا توجد قراءة في هذه المنطقة</b>
-      <span id="cropFailB">لا يوجد باركود أو نص واضح في المنطقة المحددة. اقرأ الصورة كاملة، أو أدخل البيانات يدويًا.</span>
+      <b id="cropFailT">القراية ما طلعتش ولا حقل</b>
+      <span id="cropFailB">قرّب الصورة على الملصق أو صوّر تاني، أو اقرأ الصورة كاملة، أو اكتب البيانات بإيدك.</span>
       <div class="crop-fail-b">
         <button type="button" id="cropFailWhole">اقرأ الصورة كاملة</button>
         <button type="button" id="cropFailManual">أدخل البيانات بإيدك</button>
@@ -509,10 +526,8 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
     <h3 id="notifTitle">التنبيهات</h3>
     <div class="notifacts">
       <button class="btn ghost" id="btnPushOn" type="button"><span id="btnPushOnLbl">شغّل الإشعارات</span></button>
-      <!-- v10.525a: «تحديد الكل كمقروء» اتشال — زرار معطّل دايمًا (مفيش حالة غير مقروء) = زرار بيكدب.
-           يرجع بس لو الحالة دي بقى لها معنى. -->
-      <button class="btn ghost" id="btnNotifAll" type="button" hidden><span id="btnNotifAllLbl">تحديد الكل كمقروء</span></button>
-      <button class="btn ghost danger" id="btnNotifClear" type="button"><span id="btnNotifClearLbl" data-i18n="clearAllLbl">مسح الكل</span></button>
+      <!-- v10.1002: الزرار المخفي المكرر اتشال. زرار واحد ظاهر، اسمه على اللي بيعمله، وبستايل عادي مش خطر. -->
+      <button class="btn ghost" id="btnNotifClear" type="button"><span id="btnNotifClearLbl">تحديد الكل كمقروء</span></button>
     </div>
     <div class="notifstate" id="notifState" hidden></div>
     <div class="notiflist" id="notifList"><div class="empty">—</div></div>
@@ -526,6 +541,9 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
     <h3 id="brEnterTitle">ادخل بكودك</h3>
     <div class="soon" id="brEnterNote">اكتب كود الموظف اللي ادّاهولك مسؤول الفرع</div>
     <div class="mfield"><label id="brEnterLbl">كود الموظف</label><input id="brEnterCode" type="text" autocomplete="off" dir="ltr" placeholder="EMP-0000"></div>
+    <!-- v10.993: العضو اللي عنده رقم سري بيدخله هنا — قبل كده التطبيق كان بيقفل الشيت
+         ويفتح «تغيير الرقم السري» في الإعدادات، يعني الطريق الوحيد المتاح له كان تغييره. -->
+    <div class="mfield" id="brEnterPinWrap" hidden><label id="brEnterPinLbl">الرقم السري</label><input id="brEnterPin" type="password" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="••••"></div>
     <div class="admstat" id="brEnterStat" hidden></div>
     <button class="btn primary" id="brEnterGo" type="button"><span id="brEnterGoLbl">دخول</span></button>
   </div>
@@ -648,16 +666,6 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
         <button class="btn ghost" id="btnStart" type="button" hidden><span>تشغيل الكاميرا</span></button>
       </div>
 
-      <!-- v10.99: شيت المراجعة بيطلع من تحت فوق الكاميرا -->
-      <div class="rvsheet" id="reviewSheet" hidden>
-        <div class="rvbd" id="rvBd"></div>
-        <div class="rvcard" id="rvCard">
-          <div class="rvgrip" id="rvGrip"></div>
-          <div class="rvhead"><b id="rvTitle">مراجعة البيانات</b><button class="hlp" type="button" data-help="reread" aria-label="شرح">؟</button><button class="rvreread" id="btnReread" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span id="rvRereadLbl">إعادة القراءة</span></button><span class="rvbatch" id="rvBatch" hidden></span><span class="cnt-badge" id="rvCount">‎0 من 8</span></div>
-          <div class="rvbody" id="sheetBody"></div>
-          <div class="rvfoot" id="rvFoot"></div>
-        </div>
-      </div>
 </div>
 
 <!-- v10.525b: شيت قراية الحقل من رسمة المستخدم (إطار ٢) -->
@@ -683,16 +691,16 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script defer src="js/i18n.js?v=36870b3c"></script>
-<script defer src="js/db.js?v=36870b3c"></script>
-<script defer src="js/label.js?v=36870b3c"></script>
-<script defer src="js/xlsx.js?v=36870b3c"></script>
-<script defer src="js/scan.js?v=36870b3c"></script>
-<script defer src="js/brands.js?v=36870b3c"></script>
-<script defer src="js/ocr.js?v=36870b3c"></script>
-<script defer src="js/logstore.js?v=36870b3c"></script>
-<script defer src="js/photos.js?v=36870b3c"></script>
-<script defer src="js/app.js?v=36870b3c"></script>
+<script defer src="js/i18n.js?v=ff570ae6"></script>
+<script defer src="js/db.js?v=ff570ae6"></script>
+<script defer src="js/label.js?v=ff570ae6"></script>
+<script defer src="js/xlsx.js?v=ff570ae6"></script>
+<script defer src="js/scan.js?v=ff570ae6"></script>
+<script defer src="js/brands.js?v=ff570ae6"></script>
+<script defer src="js/ocr.js?v=ff570ae6"></script>
+<script defer src="js/logstore.js?v=ff570ae6"></script>
+<script defer src="js/photos.js?v=ff570ae6"></script>
+<script defer src="js/app.js?v=ff570ae6"></script>
 <div class="photoview" id="photoView" hidden>
   <div class="pvhead"><span id="pvState"></span><button type="button" id="pvClose" aria-label="إغلاق">×</button></div>
   <img id="pvImg" alt="" hidden>
