@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1063';
+  const APP_VERSION = 'v10.1064';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9702,7 +9702,19 @@
       throw __quietErr('storage_add');
     }
     if (addOk) { try { const rb = $('#btnRetrySave'); if (rb) rb.hidden = true; } catch (e) {} }
-    try { actOp('btnSave', true, 'اتحفظ: ' + (rec.name || rec.code || '')); } catch (e) {}
+    /* v10.1081 (REG-412/214 — «تم الحفظ» على حفظ ماحصلش): الرسالة كانت بتطلع مهما كان
+       addOk. القاعدة: «اتحفظ» تطلع بس لما السجل يكون فعلًا في القايمة. */
+    try {
+      const __inList = (state.devices || []).some((x) => String(x && x.id) === String(rec && rec.id));
+      if (addOk && __inList) {
+        actOp('btnSave', true, 'اتحفظ: ' + (rec.name || rec.code || ''));
+      } else {
+        try { dlog('save_not_stored', { addOk: !!addOk, inList: !!__inList }); } catch (e) {}
+        try { actOp('btnSave', false, 'السجل ما اتحفظش'); } catch (e) {}
+        try { toast('السجل ما اتحفظش — حاول تاني', true); } catch (e) {}
+        try { const rb = $('#btnRetrySave'); if (rb) rb.hidden = false; } catch (e) {}
+      }
+    } catch (e) {}
     /* v10.478: تعلّم الباركود على السيرفر من سجل مؤكد بس (مفيش إرسال مكرر) */
     try { const conf = !(state.unsure || {}).colour && !(state.unsure || {}).barcode; bcServerLearn(rec, conf).catch(() => {}); } catch (e) {}
     learnSignals(rec);
