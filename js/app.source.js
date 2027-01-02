@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1073';
+  const APP_VERSION = 'v10.1074';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -6607,6 +6607,8 @@
     moveFormTo('#scanFormHolder');
   }
   function afterSaveFlow() {
+    /* v10.1091: «حفظ» ينهي الجلسة — الجلسة اللي بعدها تبدأ نضيفة ١٠٠٪. */
+    try { resetScanSession('save'); } catch (e) {}
     closeReviewSheet();
     setCamCollapsed(!repeatOn());
     if (!state.camCollapsed) retakePhoto();
@@ -7387,6 +7389,26 @@
      المسح كان بيكتب بس الحقول اللي اتقرت، والحقول اللي القراية ماملاتهاش كانت بتفضل
      قيم الجهاز اللي قبلها — فعلبة ريلمي RMX3938 طلعت بكود إنفينكس X6879 ورام ٨ ولون أحمر
      من علبة اتقرت قبلها في نفس الجلسة. ممنوع أي قيمة من جهاز تظهر على جهاز تاني. */
+  /* v10.1091 (قرار مجدي ٨:٥٨): جلسة المسح بتتصفّر كلها بعد «حفظ» أو «إلغاء» —
+     مفيش قيمة ولا علامة ولا لون نص من جلسة تدخل في اللي بعدها. دالة واحدة، مش تنضيف مبعتر. */
+  function resetScanSession(why) {
+    try {
+      try { beginNewRead(String(why || 'reset')); } catch (e) {}
+      try { state.unsure = {}; } catch (e) {}
+      try { state.labelDoubt = {}; } catch (e) {}
+      try { state.dupInfo = null; state.dupBlock = false; state.dupId = ''; state.forceDup = false; } catch (e) {}
+      try { state.pushError = ''; } catch (e) {}
+      try { state.imgRead = false; state.readOkWhy = ''; state.learnSrc = {}; state.suggestName = ''; } catch (e) {}
+      try { state.readPath = ''; state.scanClosed = true; } catch (e) {}
+      try { livePreview = null; livePasses = []; liveUnsafe = {}; } catch (e) {}
+      try { state.batch = null; try { batchPaint(); } catch (e) {} } catch (e) {}
+      try { hideDupWarn(); } catch (e) {}
+      try { if ((state.seenHashes || []).length) state.seenHashes = []; } catch (e) {}
+      try { paintEmptyStates('idle'); } catch (e) {}
+      try { refreshFields(); } catch (e) {}
+      try { dlog('session_reset', { why: String(why || '') }); } catch (e) {}
+    } catch (e) { try { dlog('session_reset_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
+  }
   function beginNewRead(why) {
     try {
       if (state.editId) return;   /* في وضع تعديل سجل محفوظ: ممنوع نمسح حاجة */
@@ -28691,7 +28713,9 @@
       try {
         const __kept = ['name', 'code', 'imei1', 'imei2', 'serial', 'storage', 'ram', 'colour', 'barcode']
           .filter((k) => String((state.draft || {})[k] || '').trim()).length;
-        try { dlog('cancel_click', { kept: __kept, cleared: false, edit: !!state.editId }); } catch (e) {}
+        try { dlog('cancel_click', { kept: __kept, cleared: true, edit: !!state.editId }); } catch (e) {}
+        /* v10.1091 (قرار مجدي ٨:٥٨): «إلغاء» ينهي الجلسة بالكامل — مفيش أثر من القراية اللي فاتت. */
+        try { resetScanSession('cancel'); } catch (e) {}
         /* v10.615: «إلغاء» يقفل رسالة التكرار ويفكّ حارس تكرار الصور */
         try { hideDupWarn(); } catch (e) {}
         try { state.dupBlock = false; state.dupId = ''; } catch (e) {}
