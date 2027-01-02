@@ -1,9 +1,9 @@
 {
- "version": "v10.1237",
- "sha256": "dc2a862c59988c5ed7d825d5ee70b4a69e303b472ec9a8211c5b1a1848ef37af",
- "size": 7088202,
- "builtAt": "2027-01-02T18:04:45Z",
- "build": "527ac2d98736149e09d6ea42e0b7bdec5a2e55791e7b3ed8b9fc4d76cbaabe41",
+ "version": "v10.1238",
+ "sha256": "3be5d1c693ea6de832ec24359a1b5c975de5bdbc34d65105bb23bc39a94b52f4",
+ "size": 7089500,
+ "builtAt": "2027-01-02T18:44:19Z",
+ "build": "ff75eb527f5ad2c41c0d08a487ded85390bbf18b5d17613636d1514c6f6e0cb4",
  "count": 91,
  "catalogVersion": 32,
  "files": [
@@ -133,7 +133,7 @@
   },
   {
    "path": "css/app.css",
-   "size": 298793
+   "size": 300231
   },
   {
    "path": "PERMANENT-ITEMS.md",
@@ -145,7 +145,7 @@
   },
   {
    "path": "js/i18n.js",
-   "size": 150748
+   "size": 150864
   },
   {
    "path": "js/brands.js",
@@ -169,7 +169,7 @@
   },
   {
    "path": "js/app.js",
-   "size": 976174
+   "size": 976480
   },
   {
    "path": "js/ocr.js",
@@ -177,7 +177,7 @@
   },
   {
    "path": "js/app.source.js",
-   "size": 2114127
+   "size": 2115161
   },
   {
    "path": "js/db.js",
@@ -257,11 +257,11 @@
   },
   {
    "path": "index.html",
-   "size": 51159
+   "size": 52084
   },
   {
    "path": ".github/workflows/pages.yml",
-   "size": 1578
+   "size": 1506
   },
   {
    "path": "brands/samsung.json",
@@ -365,11 +365,11 @@
   },
   {
    "path": "app.js",
-   "size": 976174
+   "size": 976480
   },
   {
    "path": "app.css",
-   "size": 298793
+   "size": 300231
   }
  ]
 }

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="527ac2d98736149e09d6ea42e0b7bdec5a2e55791e7b3ed8b9fc4d76cbaabe41" lang="ar" dir="rtl">
+<html data-build="ff75eb527f5ad2c41c0d08a487ded85390bbf18b5d17613636d1514c6f6e0cb4" lang="ar" dir="rtl">
 <head>
 <script>/* v10.638 (أمر مجدي ١٢:٠٩): فلاش اللغة. القيمة المخزّنة بتتحط على <html> قبل أي CSS
    أو رسم، فأول paint بيطلع باللغة الصح — مفيش تحوّل بعد الرسم. */
@@ -26,8 +26,8 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
-<link rel="stylesheet" href="css/fonts.css?v=527ac2d9">
-<link rel="stylesheet" href="css/app.css?v=527ac2d9">
+<link rel="stylesheet" href="css/fonts.css?v=ff75eb52">
+<link rel="stylesheet" href="css/app.css?v=ff75eb52">
 </head>
 <body>
 
@@ -501,11 +501,14 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 </div>
 
 <div class="detail-modal" id="inviteJoin" hidden>
+  <div class="sheet-backdrop" data-close></div>
   <div class="detail-card">
+    <div class="nsgrip" aria-hidden="true"></div>
+    <button type="button" class="xbtn" data-close aria-label="إغلاق"><svg width="18" height="18"><use href="#i-x"/></svg></button>
     <div class="sethead plain"><h2 id="invTitle">دعوة للانضمام</h2></div>
-    <div class="admlabel" id="invEmpLbl">كود الموظف</div>
-    <input id="invEmp" type="text" autocomplete="off" placeholder="كود الموظف">
-    <div class="admstat" id="invStat" hidden></div>
+    <div class="mfield"><label class="admlabel" id="invEmpLbl" for="invEmp">كود الموظف</label>
+      <input id="invEmp" type="text" autocomplete="off" dir="ltr" placeholder="EMP-0000"></div>
+    <div class="admstat" id="invStat" role="status" aria-live="polite"></div>
     <button class="btn primary" id="invGo" type="button"><span id="invGoLbl">انضم</span></button>
   </div>
 </div>
@@ -539,11 +542,11 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
     <div class="nsgrip" aria-hidden="true"></div>
     <h3 id="brEnterTitle">ادخل بكودك</h3>
     <div class="soon" id="brEnterNote">اكتب كود الموظف اللي ادّاهولك مسؤول الفرع</div>
-    <div class="mfield"><label id="brEnterLbl">كود الموظف</label><input id="brEnterCode" type="text" autocomplete="off" dir="ltr" placeholder="EMP-0000"></div>
+    <div class="mfield"><label id="brEnterLbl" for="brEnterCode">كود الموظف</label><input id="brEnterCode" type="text" autocomplete="off" dir="ltr" placeholder="EMP-0000"></div>
     <!-- v10.993: العضو اللي عنده رقم سري بيدخله هنا — قبل كده التطبيق كان بيقفل الشيت
          ويفتح «تغيير الرقم السري» في الإعدادات، يعني الطريق الوحيد المتاح له كان تغييره. -->
-    <div class="mfield" id="brEnterPinWrap" hidden><label id="brEnterPinLbl">الرقم السري</label><input id="brEnterPin" type="password" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="••••"></div>
-    <div class="admstat" id="brEnterStat" hidden></div>
+    <div class="mfield" id="brEnterPinWrap" hidden><label id="brEnterPinLbl" for="brEnterPin">الرقم السري</label><input id="brEnterPin" type="password" inputmode="numeric" autocomplete="off" dir="ltr" placeholder="••••"></div>
+    <div class="admstat" id="brEnterStat" role="status" aria-live="polite"></div>
     <button class="btn primary" id="brEnterGo" type="button"><span id="brEnterGoLbl">دخول</span></button>
   </div>
 </div>
@@ -554,9 +557,9 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
     <div class="nsgrip" aria-hidden="true"></div>
     <h3 id="brJoinTitle">دعوة لفرع</h3>
     <div class="soon" id="brJoinNote"></div>
-    <div class="mfield"><label id="brJoinNameLbl">الاسم</label><input id="brJoinName" type="text" autocomplete="off"></div>
-    <div class="mfield"><label id="brJoinCodeLbl">كود الموظف</label><input id="brJoinCode" type="text" autocomplete="off" dir="ltr"></div>
-    <div class="admstat" id="brJoinStat" hidden></div>
+    <div class="mfield"><label id="brJoinNameLbl" for="brJoinName">الاسم</label><input id="brJoinName" type="text" autocomplete="off" placeholder="اسمك زي ما هو في الفرع"></div>
+    <div class="mfield"><label id="brJoinCodeLbl" for="brJoinCode">كود الموظف</label><input id="brJoinCode" type="text" autocomplete="off" dir="ltr" placeholder="EMP-0000"></div>
+    <div class="admstat" id="brJoinStat" role="status" aria-live="polite"></div>
     <button class="btn primary" id="brJoinGo" type="button"><span id="brJoinGoLbl">ابعت الطلب لرئيس القسم</span></button>
   </div>
 </div>
@@ -566,8 +569,8 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
   <div class="detail-card brcard">
     <div class="nsgrip" aria-hidden="true"></div>
     <h3 id="brRenameTitle">إعادة تسمية الفرع</h3>
-    <div class="mfield"><label id="brRenameLbl">اسم الفرع</label><input id="brRenameIn" type="text" autocomplete="off"></div>
-    <div class="admstat" id="brRenameStat" hidden></div>
+    <div class="mfield"><label id="brRenameLbl" for="brRenameIn">اسم الفرع</label><input id="brRenameIn" type="text" autocomplete="off" placeholder="اسم الفرع"></div>
+    <div class="admstat" id="brRenameStat" role="status" aria-live="polite"></div>
     <button class="btn primary" id="brRenameOk" type="button"><span id="brRenameOkLbl" data-i18n="actSave">حفظ</span></button>
   </div>
 </div>
@@ -590,7 +593,9 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 <div class="detail-modal" id="memberMenu" hidden>
   <div class="sheet-backdrop" data-close id="mmCancel"></div>
   <div class="detail-card">
-    <h3 id="mmTitle">العضو</h3>
+    <div class="nsgrip" aria-hidden="true"></div>
+    <div class="mmhead"><h3 id="mmTitle">العضو</h3><span class="mmrole" id="mmRole" hidden></span></div>
+    <div class="mmsub" id="mmSub" hidden></div>
     <div id="mmActions"></div>
   </div>
 </div>
@@ -598,9 +603,11 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 <div class="detail-modal" id="admCodeSheet" hidden>
   <div class="sheet-backdrop" data-close id="admSheetCancel"></div>
   <div class="detail-card">
+    <div class="nsgrip" aria-hidden="true"></div>
     <h3 id="admSheetTitle">دخول بكود الإدارة</h3>
-    <input id="admSheetIn" type="password" autocomplete="off" spellcheck="false" dir="ltr" placeholder="ADMIN CODE">
-    <div class="admstat" id="admSheetStat" hidden></div>
+    <div class="mfield"><label id="admSheetLbl" for="admSheetIn">كود الإدارة</label>
+      <input id="admSheetIn" type="password" autocomplete="off" spellcheck="false" dir="ltr" placeholder="ADM-0000"></div>
+    <div class="admstat" id="admSheetStat" role="status" aria-live="polite"></div>
     <button class="btn primary" id="admSheetOk" type="button"><span id="admSheetOkLbl">اعتمد</span></button>
   </div>
 </div>
@@ -690,17 +697,17 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script defer src="js/i18n.js?v=527ac2d9"></script>
-<script defer src="js/db.js?v=527ac2d9"></script>
-<script defer src="js/label.js?v=527ac2d9"></script>
-<script defer src="js/xlsx.js?v=527ac2d9"></script>
-<script defer src="js/scan.js?v=527ac2d9"></script>
-<script defer src="js/brands.js?v=527ac2d9"></script>
-<script defer src="js/kie.js?v=527ac2d9"></script>
-<script defer src="js/ocr.js?v=527ac2d9"></script>
-<script defer src="js/logstore.js?v=527ac2d9"></script>
-<script defer src="js/photos.js?v=527ac2d9"></script>
-<script defer src="js/app.js?v=527ac2d9"></script>
+<script defer src="js/i18n.js?v=ff75eb52"></script>
+<script defer src="js/db.js?v=ff75eb52"></script>
+<script defer src="js/label.js?v=ff75eb52"></script>
+<script defer src="js/xlsx.js?v=ff75eb52"></script>
+<script defer src="js/scan.js?v=ff75eb52"></script>
+<script defer src="js/brands.js?v=ff75eb52"></script>
+<script defer src="js/kie.js?v=ff75eb52"></script>
+<script defer src="js/ocr.js?v=ff75eb52"></script>
+<script defer src="js/logstore.js?v=ff75eb52"></script>
+<script defer src="js/photos.js?v=ff75eb52"></script>
+<script defer src="js/app.js?v=ff75eb52"></script>
 <div class="photoview" id="photoView" hidden>
   <div class="pvhead"><span id="pvState"></span><button type="button" id="pvClose" aria-label="إغلاق">×</button></div>
   <img id="pvImg" alt="" hidden>
