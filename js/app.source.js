@@ -9833,8 +9833,11 @@
        (كاميرا شغالة = نرجع للكاميرا زي الأول، لأن ده مسار التصوير المتتابع.) */
     const camLive = (() => { try { return !!(Scanner.isActive && Scanner.isActive()); } catch (e) { return false; } })();
     if (!camLive) {
-      state.savedHold = { at: Date.now(), name: rec.name || '' };
-      try { const sb = $('#btnSave'); if (sb) { sb.disabled = true; const sp = sb.querySelector('span') || sb; sp.textContent = T('savedHoldBtn'); } } catch (e) {}
+      /* v10.1105 (بلاغ مجدي: «حفظ» بيفضل مكتوب عليه «اتحفظ ✓» بعد الحفظ): البلوك ده
+         كان بيحط savedHold **بعد** التنضيف، فالسطر بيرجع تاني. الجلسة بقت بتتصفّر بعد
+         الحفظ، فالاحتفاظ بقيم السجل ما بقاش مطلوب — بنرسم الحالة الفاضية بس. */
+      state.savedHold = null;
+      try { setSaveLabel(); } catch (e) {}
       try { paintEmptyStates('idle'); } catch (e) {}
     }
     setTimeout(() => {
@@ -21409,6 +21412,17 @@
             const __r = String(__reasons[d.id] || out.why || 'rejected');
             if (!__why) __why = __r;
             d.pushError = __r;
+            /* v10.1106 (حالة من الرقابة: «أوقف المسؤول هذا الجهاز» والحفظ اترفض بصمت):
+               الجهاز الموقوف/غير المعتمد لازم يقول للمستخدم إيه اللي حصل وإيه اللي يعمله،
+               مرة واحدة في الجلسة، والسجلات تفضل محفوظة على جهازه. */
+            try {
+              if (/device_blocked|blocked|suspended|not_approved/i.test(__r) && !state.__blockedSaid) {
+                state.__blockedSaid = true;
+                state.deviceBlocked = { code: __r, at: Date.now() };
+                try { toast(T('deviceBlockedMsg'), true); } catch (e) {}
+                try { dlog('device_blocked_upload', { code: __r.slice(0, 40) }); } catch (e) {}
+              }
+            } catch (e) {}
             /* v10.649 (بلاغ ٤:٢٦): رفض IMEI مكرر كان بيسيب السجل dirty للأبد — الطابور
                يفضل «مستني رفع» ومحدش يعرف ليه. دلوقتي: يتعلّم «مكرر»، يخرج من الطابور،
                ويبان في اللستة بعلامة. */
