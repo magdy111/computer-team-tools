@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1022';
+  const APP_VERSION = 'v10.1023';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -27988,7 +27988,18 @@
     /* v10.915 (بلاغ الرقابة: الحفظ بيقع بصمت — مفيش سجل ومفيش رسالة): الهاندلر كان
        بيبعت الدالة async مباشرة، فأي throw جواها كان بيبقى unhandled rejection
        ومفيش حاجة على الشاشة. بقى بيمسك الفشل، يسجّل الستاك، ويقول للمستخدم. */
+    /* v10.1023 (تشخيص الحفظ): تتبع كامل — الضغطة توصل ولا لأ، والهاندلر يشتغل ولا لأ */
+    try {
+      document.addEventListener('click', (ev) => {
+        try {
+          const t = ev.target;
+          const id = (t && (t.id || (t.closest && t.closest('#btnSave') && 'btnSave'))) || '';
+          if (String(id) === 'btnSave') dlog('save_press_capture', { phase: ev.eventPhase, disabled: !!(t && t.disabled) });
+        } catch (e) {}
+      }, true);
+    } catch (e) {}
     $('#btnSave').addEventListener('click', () => {
+      try { dlog('save_handler_enter', { t: Date.now() }); } catch (e) {}
       const __fail = (e, where) => {
         try { dlog('save_throw', { at: where, m: String((e && e.message) || e), s: String((e && e.stack) || '').slice(0, 400) }); } catch (x) {}
         try { toast(T('saveFailed'), true); } catch (x) {}
@@ -27996,6 +28007,7 @@
       try {
         const __p = saveDevice();
         if (__p && typeof __p.catch === 'function') __p.catch((e) => __fail(e, 'async'));
+        if (__p && typeof __p.then === 'function') __p.then(() => { try { dlog('save_handler_done', { rows: (state.devices || []).length }); } catch (e) {} });
       } catch (e) { __fail(e, 'sync'); }
     });
     try { wireCopyButtons(); } catch (e) {}
