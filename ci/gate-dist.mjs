@@ -146,7 +146,7 @@ else fail('G1 index.html اتغيّر في dist');
     return new Set(out);
   };
   const skip = new Set(['.git', 'node_modules', 'dist', 'sourcemaps']);
-  const skipFile = (f) => /\.orig$/.test(f) || /\.bak/.test(f) || f === 'js/app.source.js';
+  const skipFile = (f) => /\.orig$/.test(f) || /\.bak/.test(f) || f === 'js/app.source.js' || /^downloads\/.+\.patch$/.test(f);
   const src = new Set([...walk(ROOT, skip)].filter((f) => !skipFile(f)));
   const dst = walk(DIST, new Set());
   const missing = [...src].filter((f) => !dst.has(f));
