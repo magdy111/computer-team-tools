@@ -5040,3 +5040,8 @@ header.topbar .cnt-badge#hdrCount.full{background:rgba(61,220,132,.3)}
 .toast{z-index:400 !important;bottom:calc(var(--tabH) + var(--safe-b) + 10px) !important}
 .updatebar{z-index:400 !important}
 #saveHint.is-toast{z-index:401 !important}
+/* v10.1077: عدّاد الحقول — تثبيت الاتجاه عشان الأرقام ما تتقلبش بصريًا */
+#hdrCount,#progBadge,#rvCount{unicode-bidi:isolate}
+#hdrCount bdi,#progBadge bdi,#rvCount bdi{unicode-bidi:isolate}
+/* v10.1078 (مراجعة ٨:٤٦ — بار التصدير بيغطي آخر سطر): مسافة سفلية بقدر البار + الآمن */
+#screen-send{padding-bottom:calc(var(--tabH) + var(--safe-b) + 24px) !important}

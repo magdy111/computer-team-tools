@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1061';
+  const APP_VERSION = 'v10.1062';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -3592,7 +3592,9 @@
   function learnQueueStart() {
     try {
       setInterval(() => { learnFlush().catch(() => {}); }, 30000);
-      window.addEventListener('online', () => { learnFlush().catch(() => {}); });
+      window.addEventListener('online', () => { learnFlush().catch(() => {}); try { paintSyncChip(); } catch (e) {} });
+      /* v10.1075: الشريط يتحدث لحظة ما الشبكة تقع/ترجع، مش عند أول رندر */
+      window.addEventListener('offline', () => { try { paintSyncChip(); } catch (e) {} });
       setTimeout(() => { learnFlush().catch(() => {}); }, 8000);
     } catch (e) {}
   }
@@ -6396,7 +6398,14 @@
       __total = Math.max(1, 8 - __absent);
       if (done > __total) done = __total;
     } catch (e) {}
-    const txtHtml = '<bdi>' + String(done) + '</bdi> ' + esc(T('rvOf')) + ' <bdi>' + String(__total) + '</bdi>';
+    /* v10.1077 (مراجعة ٨:٤٦ — bidi): «0 من 8» كانت بتتعرض «8 من 0» لأن الأرقام الغربية
+       في سياق RTL بتتحرك لآخر الران. RLM بعد كل رقم بيثبّت مكانه المنطقي. */
+    const __RLM = '\u200F';
+    /* v10.1077b (مراجعة ٨:٤٦): الأرقام الغربية في سياق عربي بتتبدّل بصريًا. الحل اللي
+       مجدي اقترحه أولًا: أرقام عربية-هندية (٠١٢٣) — مفيش ران LTR يقلب الترتيب. */
+    let __dn = String(done), __tn = String(__total);
+    try { if (typeof toArabicDigits === 'function') { __dn = toArabicDigits(__dn); __tn = toArabicDigits(__tn); } } catch (e) {}
+    const txtHtml = '<bdi>' + __dn + __RLM + '</bdi> ' + esc(T('rvOf')) + ' <bdi>' + __tn + __RLM + '</bdi>';
     const txt = String(done) + ' ' + T('rvOf') + ' ' + String(__total);
     const b = $('#progBadge');
     if (b) { b.innerHTML = txtHtml; b.classList.toggle('full', done === __total); }
@@ -10037,6 +10046,12 @@
         const n2 = (state.devices || []).filter(d => d && d.dirty).length;
         if (state.syncing) { c.textContent = '● ' + T('syncing'); c.className = 'chip syncchip sync'; }
         else if (n2) { c.textContent = '● ' + num(n2) + ' ' + T('notUploaded'); c.className = 'chip syncchip warn'; }
+        else if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          /* v10.1075 (مراجعة المسارات ٨:٤٥): الشريط كان بيقول «● متصل» وإنت أوفلاين.
+             الحالة الحقيقية للشبكة أولى من «مفيش حاجة معلّقة». */
+          c.textContent = '● ' + T('offline');
+          c.className = 'chip syncchip warn';
+        }
         else { c.textContent = '● ' + T('online'); c.className = 'chip syncchip ok'; }
       }
     } catch (e) {}
@@ -21770,6 +21785,14 @@
     /* ممنوع أي /pull أو /push قبل ما الجهاز يبقى معتمد */
     if (joinState === 'pending') { if (!silent) toast(T('joinPendingMsg'), true); return; }
     if (joinState === 'rejected') { if (!silent) toast(T('joinRejectedMsg'), true); return; }
+    /* v10.1076 (مراجعة المسارات ٨:٤٥ — «فشل الرفع مفيش رسالة بسببه»): جهاز من غير كود
+       فريق كان بيرجع من المزامنة في صمت، والشارة تفضل «مش مرفوع» بلا سبب. */
+    if (!deviceLinked()) {
+      try { dlog('sync_blocked_unlinked'); } catch (e) {}
+      if (!silent) { try { toast('الجهاز مش مربوط بفريق — الرفع مش هيشتغل. اربط الجهاز من شاشة الفريق', true); } catch (e) {} }
+      try { actOp('btnSync', null, 'مش مربوط'); } catch (e) {}
+      return;
+    }
     /* v10.667: ٤٢٩ = مفيش مزامنة قبل ما المدة تخلص (كان بيضرب السيرفر ٢٠ مرة على نفس الرفض) */
     if (rateLimitedNow()) {
       const left = Math.max(1, Math.round((rateUntil - Date.now()) / 1000));
