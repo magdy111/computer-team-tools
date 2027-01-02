@@ -34,6 +34,13 @@ f.onload=async()=>{
       const a=inter(tr, el.getBoundingClientRect());
       if (a>worst) { worst=a; worstEl=(el.id||el.className||'').toString().slice(0,30); }
     });
+    /* REG-09 (ج): التوست من فوق — مين اللي بيتغطى فعلًا؟ */
+    let hit='', hitA=0;
+    d.querySelectorAll('button,[role="button"],a,.field,#reviewActions,#fieldsCard').forEach((el)=>{
+      const a=inter(tr, el.getBoundingClientRect());
+      if (a>hitA) { hitA=a; hit=(el.id||el.className||el.tagName||'').toString().slice(0,34); }
+    });
+    out.covered = hit; out.coveredArea = Math.round(hitA);
     out.worst = Math.round(worst); out.worstEl = worstEl;
   }catch(e){ out.err=String(e&&e.message||e); }
   document.getElementById('m').textContent=JSON.stringify(out);
@@ -47,7 +54,7 @@ for (const w of WIDTHS) {
   const m = out.match(/<pre id="m">([\s\S]*?)<\/pre>/);
   if (!m) { console.log(`✗ ${w}: no measurement`); bad++; continue; }
   const r = JSON.parse(m[1].replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
-  console.log(`${w}: hooks=${JSON.stringify(r.hooks)} toast=${JSON.stringify(r.toast)} sr=${JSON.stringify(r.srField)} overlapSr=${r.overlapSr} worst=${r.worst}@${r.worstEl}${r.err ? ' ERR ' + r.err : ''}`);
+  console.log(`${w}: hooks=${JSON.stringify(r.hooks)} toast=${JSON.stringify(r.toast)} sr=${JSON.stringify(r.srField)} overlapSr=${r.overlapSr} covered=${r.covered}:${r.coveredArea} worst=${r.worst}@${r.worstEl}${r.err ? ' ERR ' + r.err : ''}`);
   if (r.err || r.overlapSr > 0 || r.worst > 0) bad++;
 }
 console.log(bad ? `toast-sr: ${bad} width(s) with overlap` : 'toast-sr: no toast overlap with field rows at 320/375/441');

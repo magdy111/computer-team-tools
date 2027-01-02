@@ -654,6 +654,24 @@
         el.style.maxWidth = 'none';
         el.hidden = false;
         __dock.appendChild(el);
+        /* v10.1184 (REG-09 — قرار مجدي: (ج) من فوق): التوست يتوسّط على شريط زر
+           «امسح العلبة» (#btnOpenCam) — بيغطي زر مش حقل ولا صف زراير. القياس على
+           ٣٢٠/٣٧٥: الزر ٥٦→١٠٤ وأول حقل من ١٠٤، والتوست ٤٣px فبيدخل جوّه الشريط. */
+        try {
+          const __cam = document.getElementById('btnOpenCam');
+          const __th = el.offsetHeight || 43;
+          const __cr = __cam ? __cam.getBoundingClientRect() : null;
+          const __fallbackTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topH')) || 56;
+          const __y = (__cr && __cr.height > 0) ? Math.round(__cr.top + (__cr.height - __th) / 2) : Math.round(__fallbackTop + 3);
+          __dock.style.setProperty('top', Math.max(0, __y) + 'px', 'important');
+          /* تصحيح واحد بالقياس: هوامش الشريط بتزحزح التوست ٨px — بنقيس الفرق ونظبطه. */
+          try {
+            const __got = el.getBoundingClientRect().top;
+            const __delta = Math.round(__got - __y);
+            if (Math.abs(__delta) > 0) __dock.style.setProperty('top', Math.max(0, __y - __delta) + 'px', 'important');
+          } catch (e3) {}
+          try { dlog('toast_anchor', { y: __y, cam: __cr ? Math.round(__cr.top) : -1, h: __th, got: Math.round(el.getBoundingClientRect().top) }); } catch (e2) {}
+        } catch (e1) {}
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => { try { el.hidden = true; } catch (e) {} }, 6000);
         try { if (typeof window.__relayout === 'function') window.__relayout(); } catch (e) {}

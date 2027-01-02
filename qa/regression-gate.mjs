@@ -496,6 +496,18 @@ check('R46-PH-NOT-SAVED', () => {
   return { ok: /never saved/.test(out), why: out.trim().slice(0, 140) };
 });
 
+/* ٤٧) REG-09: التوست ممنوع يتراكب مع أي صف حقل أو صف الزراير (٣٢٠/٣٧٥/٤٤١). */
+check('R47-TOAST-NO-OVERLAP', () => {
+  let out = '';
+  try {
+    out = require('node:child_process').execFileSync('node', [path.join(root, 'qa', 'toast-sr.mjs'), root], { encoding: 'utf8', timeout: 120000 });
+  } catch (e) {
+    out = String((e.stdout || '') + (e.stderr || ''));
+    return { ok: false, why: out.split('\n').filter((l) => /overlap|✗/.test(l)).slice(0, 2).join(' | ') || out.slice(0, 120) };
+  }
+  return { ok: /no toast overlap/.test(out), why: out.trim().split('\n').slice(-1)[0].slice(0, 140) };
+});
+
 const failed = checks.filter((c) => !c.ok);
 checks.forEach((c) => console.log((c.ok ? '✓ ' : '✗ ') + c.name + (c.ok ? '' : ' — ' + c.why)));
 console.log('بوابة الانحدار: ' + (checks.length - failed.length) + ' ناجح · ' + failed.length + ' فاشل');
