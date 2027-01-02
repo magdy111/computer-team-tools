@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1043';
+  const APP_VERSION = 'v10.1044';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9349,11 +9349,23 @@
     /* v10.1035 (قياس ٥:١٢ — حلقة التأكيد): كان بيحط forceName=true وبعدها
        بيصفّرها في نفس الضغطة، فالرسالة تتكرر كل مرة ومفيش حفظ أبدًا.
        دلوقتي: أول ضغطة تقول «متأكد؟» وتقف، والتانية تكمّل. */
-    if (conf.level === 'conflict' && !state.forceName) {
-      state.forceName = true;
-      try { dlog('save_confirm_needed', { field: 'name' }); } catch (e) {}
-      toast(T('nameUnsureWarn'));
-      throw __defer('name_confirm');
+    /* v10.1044 (قياس ٦:٠٥ على 1043 — الضغطة التانية بتعيد نفس الرسالة): العلم
+       state.forceName كان بيتصفّر بين الضغطتين في دورة رسم، فالتأكيد بيضيع.
+       بقى ختم وقت + بصمة للقيم: نفس الاسم والكود والإيمي في خلال ٦٠ ثانية =
+       المستخدم أكّد. أي تغيير في القيم بيلغي التأكيد. */
+    {
+      let __sig = '', __ok = false;
+      try {
+        __sig = [d.name, d.code, d.imei1].join('|');
+        const __c = state.nameConfirm;
+        __ok = !!(__c && __c.sig === __sig && (Date.now() - Number(__c.at || 0)) < 60000);
+      } catch (e) {}
+      if (conf.level === 'conflict' && !__ok) {
+        try { state.nameConfirm = { sig: __sig, at: Date.now() }; } catch (e) {}
+        try { dlog('save_confirm_needed', { field: 'name' }); } catch (e) {}
+        toast(T('nameUnsureWarn'));
+        throw __defer('name_confirm');
+      }
     }
     state.forceName = false;
     const dup = findDuplicate();
