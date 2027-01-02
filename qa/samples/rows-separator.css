@@ -1,0 +1,5 @@
+/* سامبل معتمد (٢ يناير ١١:١٠) — فاصل الصفوف: ١٢px بين الصفوف + خط ١px #526880.
+   التباين: #526880 على #121820 = 3.10:1 (القاعدة ≥ 3:1). #22303D كان 1.32 واترفض. */
+html body #fieldsCard{gap:12px}
+html body #fieldsCard .field{height:42px;min-height:42px;max-height:42px;border-radius:0}
+html body #fieldsCard .field:not(:last-child){border-bottom:1px solid #526880}

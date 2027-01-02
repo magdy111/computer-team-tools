@@ -399,6 +399,43 @@ check('R41-DISABLED-CONTRAST', () => {
   return { ok: r >= 3, why: 'disabled save contrast ' + r.toFixed(2) + ':1 (< 3)' };
 });
 
+/* ٤٢) أي سامبل بيتعرض على مجدي لازم يعدّي القواعد الأول (أمره ١١:١٠):
+   شبكة ٤/٨ للمسافات · تباين ٣:١ للحدود والخطوط · ٤.٥:١ للنص · مفيش خط < ١٢px.
+   السامبلات في qa/samples/*.css — لو واحد منها بيخرق قاعدة، البوابة بتفشل. */
+check('R42-SAMPLE-RULES', () => {
+  const dir = path.join(root, 'qa', 'samples');
+  let files = [];
+  try { files = fs.readdirSync(dir).filter((f) => f.endsWith('.css')); } catch (e) { files = []; }
+  if (!files.length) return { ok: false, why: 'no sample files under qa/samples/' };
+  const hex = (h) => { let n = h.replace('#', ''); if (n.length === 3) n = n.split('').map((c) => c + c).join(''); const v = parseInt(n, 16); return [(v >> 16) & 255, (v >> 8) & 255, v & 255]; };
+  const lum = (c) => { const f = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+  const ratio = (a, b) => { const L1 = lum(hex(a)), L2 = lum(hex(b)); const hi = Math.max(L1, L2), lo = Math.min(L1, L2); return (hi + 0.05) / (lo + 0.05); };
+  const scale = new Set([0, 4, 8, 12, 16, 24, 32, 48]);
+  const bad = [];
+  for (const f of files) {
+    const src = fs.readFileSync(path.join(dir, f), 'utf8');
+    const rules = src.match(/[^{}]+\{[^}]*\}/g) || [];
+    for (const rule of rules) {
+      const body = rule.slice(rule.indexOf('{'));
+      const bgM = body.match(/background(?:-color)?\s*:\s*(#[0-9A-Fa-f]{3,6})/);
+      const bg = bgM ? bgM[1] : '#121820';
+      const borders = body.match(/border(?:-[a-z]+)?\s*:[^;]*#[0-9A-Fa-f]{3,6}/g) || [];
+      for (const b of borders) {
+        const c = b.match(/#[0-9A-Fa-f]{3,6}/)[0];
+        const r = ratio(c, bg);
+        if (r < 3) bad.push(f + ': border ' + c + ' on ' + bg + ' = ' + r.toFixed(2) + ':1 (<3)');
+      }
+      const txt = body.match(/(?:^|;)\s*color\s*:\s*(#[0-9A-Fa-f]{3,6})/);
+      if (txt) { const r = ratio(txt[1], bg); if (r < 4.5) bad.push(f + ': text ' + txt[1] + ' on ' + bg + ' = ' + r.toFixed(2) + ':1 (<4.5)'); }
+      const fsM = body.match(/font-size\s*:\s*(\d+(?:\.\d+)?)px/g) || [];
+      for (const x of fsM) { const v = Number(x.match(/(\d+(?:\.\d+)?)px/)[1]); if (v < 12) bad.push(f + ': font ' + v + 'px (<12)'); }
+      const sp = body.match(/\b(?:gap|row-gap|column-gap|padding|padding-[a-z]+|margin|margin-[a-z]+)\s*:\s*(-?\d+)px/g) || [];
+      for (const x of sp) { const v = Math.abs(Number(x.match(/(-?\d+)px/)[1])); if (!scale.has(v)) bad.push(f + ': off-scale ' + x); }
+    }
+  }
+  return { ok: bad.length === 0, why: bad.slice(0, 5).join(' | ') };
+});
+
 const failed = checks.filter((c) => !c.ok);
 checks.forEach((c) => console.log((c.ok ? '✓ ' : '✗ ') + c.name + (c.ok ? '' : ' — ' + c.why)));
 console.log('بوابة الانحدار: ' + (checks.length - failed.length) + ' ناجح · ' + failed.length + ' فاشل');
