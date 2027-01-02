@@ -183,6 +183,18 @@
         const apple = /iphone|ipad|apple/i.test(String((d || {}).name || '')) || /^A\d{4}$/.test(v('code'));
         if (!/^[A-Z0-9]{6,16}$/.test(sr)) put('serial', 'serial_pattern');
         else if (apple && sr.length !== 10) put('serial', 'serial_len');
+        /* v10.971 (dmy9dr66cr9vn6): قراءتين لنفس السيريال بيختلفوا في حرف خلط واحد
+           (I/L · I/1 · O/0 …) ⇒ علامة من القيمة، مش من لحظة التسجيل — عشان أي
+           deriveUnsure بعدها ما يمسحهاش. */
+        try { if (typeof state !== 'undefined' && state && state.serialHomoglyphAlt) put('serial', 'serial_homoglyph_two_reads'); } catch (e) {}
+      } else {
+        /* v10.976 (أمر المالك ٢:٠٤ — dmy9dr66cr9vn6): خانة سيريال فاضية **بعلامة** لما القراية
+           شافت سطر S/N. الفراغ من غير علامة بيقول «العلبة مفيهاش سيريال» — وده ادعاء مش من
+           حقنا. مفيش شرط على IMEI ولا على الموديل. */
+        try {
+          const raw = String((typeof state !== 'undefined' && state && state.lastRawText) || '');
+          if (/(^|[^A-Z0-9])(S\/N|SN|SERIAL)[^A-Z0-9]/i.test(raw)) { out.serial = true; try { UNSURE_WHY.serial = 'serial_absent'; } catch (e) {} }
+        } catch (e) {}
       }
     } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'serial' }); } catch (e2) {} }
     /* v10.895 (قرار ٦:٥٣): كود مقروء = بادئة كود في الكتالوج والزيادة نسخة معروفة (/DS …)
@@ -232,6 +244,10 @@
     } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'code' }); } catch (e2) {} }
     try { if (v('barcode') && !eanOk(v('barcode'))) put('barcode', 'barcode_bad'); } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'barcode' }); } catch (e2) {} }
     /* v10.878: الحقول المطلوبة الفاضية علامة كمان — القايمة تبقى كاملة ومشتقة من القيمة */
+    /* v10.979: الاسم المطبوع من غير كود معروف = «مش متأكد من الموديل» (4G/5G مش بيتفرقوا
+       من السطر القصير). العلامة من القيمة عشان أي derive بعدها ما يمسحهاش. */
+    try { if (v('name') && typeof state !== 'undefined' && state && state.nameUnconfirmed) put('name', 'name_unconfirmed'); } catch (e) {}
+    try { if (v('colour') && typeof state !== 'undefined' && state && state.colourUnconfirmed) put('colour', 'colour_unconfirmed'); } catch (e) {}
     ['imei1', 'imei2', 'serial', 'code', 'name'].forEach((k) => { if (!v(k)) out[k] = true; });
     try { if (v('storage')) { const c = srCheck(d); if (c && !c.ok) put('storage', 'storage_mismatch'); } } catch (e) { try { dlog('unsure_derive_err', { m: String((e && e.message) || e), f: 'storage' }); } catch (e2) {} }
     return out;
@@ -248,6 +264,191 @@
       finalizeRead('catalog_ready');
     } catch (e) {}
   }
+  /* v10.965 (أمر المالك): صفّين مش صف. الأول لقطة (`read_snapshot` · final:0) بتقول إمتى
+     ظهر أي حاجة على الشاشة، والتاني مرجعي (`read_done` · final:1) بعد شريط التسمية وحلّ
+     اللون، وده اللي بيحمل reason وstopped_after. ممنوع يتقروا كأنهم واحد. */
+  /* v10.971 (حالة dmy9dr66cr9vn6 — A07s): السيريال مالوش check digit، فحرف واحد غلط
+     بيعمل سجل مستحيل يتربط بعلبته ومفيش حاجة بتعلّمه. المسار عنده تسامح خلط كتير
+     (serialILReconcile · serialMergeCands · جدول EQ)، بس كلهم بيستخدموا التكافؤ عشان
+     **يتحاذوا** وبعد كده بيعتبروا I وL «متفقين» — فاختلاف حقيقي بين قراءتين بيمرّ ساكت.
+     الحارس ده بيفحص **النص الخام المتجمّع من كل التمريرات** بعد آخر حقل: لو فيه توكن
+     بنفس الطول بيختلف عن القيمة في **موضع واحد** والزوج من أزواج الخلط ⇒ القيمة تفضل
+     زي ما هي (مش بنقرر جوه القارئ)، الحقل يتعلّم «مش متأكد»، والقراءتين يتسجلوا.
+     ممنوع أي شيل عام لـI أو O من السيريال — سامسونج بتطبع I (العلبة دي دليل). */
+  /* v10.974 (أمر المالك ٢:٠٠ — dmy9dr66cr9vn6): سطر الـSKU هو **رؤية تانية للابل**.
+     لو الموديل اللي الـSKU بيقوله مختلف عن خانة الموديل، يبقى الابل اتقري غلط في مكان ما،
+     فالقراية كلها محتاجة شك — الشك يتسجل على القراية مش على السيريال بس.
+     الحدود: مفيش سيريال مشتق من الـSKU، ومفيش فشل لقراية بسبب غياب الـSKU (مش كل علبة بتطبعه). */
+  /* v10.978 (أمر المالك ٣:٥٣): الاسم يتبع الكتالوج لما الكود يتقري والكتالوج يعرفه —
+     لأن سطر العلبة القصير مابيفرّقش 4G من 5G: الاتنين مطبوعين «REDMI 17»، والكود هو
+     الحقل الوحيد اللي شايل الفرق (2606FRN72Y = 4G · 26062RN92G = 5G).
+     الكود غايب أو مش معروف ⇒ الاسم يفضل من المطبوع، والحقل يقول «مش متأكد من الموديل». */
+  /* v10.982 (قرار المالك النهائي ٣:٥٧): اللون من الكتالوج.
+     الكود معروف ⇒ اللون المخزّن لازم يكون **من قايمة ألوان الموديل ده بالذات**، ممنوع لون
+     من موديل تاني (Absolute Black بتاع Redmi 17 الـ5G على علبة 4G).
+     القايمة فيها لون واحد ⇒ هو. أكتر من واحد ⇒ لو اللي اتقرا من القايمة نسيبه، وإلا ندور
+     على عضو من القايمة مطبوع في النص الخام، وإلا الخانة فاضية + «مش متأكد» (مفيش تخمين).
+     الكود غايب/مجهول ⇒ المطبوع يفضل + «مش متأكد»، زي الاسم بالظبط. */
+  function colourFromCodeResolve() {
+    try {
+      const d = state.draft || {};
+      const code = String(d.code || '').toUpperCase().replace(/\s+/g, '');
+      let m = null;
+      try { m = (code && typeof codeInCatalog === 'function') ? codeInCatalog(code) : null; } catch (e) { m = null; }
+      const list = m ? (m.colors || []).map((x) => String(x || '').trim()).filter(Boolean) : [];
+      const cur = String(d.colour || '').trim();
+      const norm = (v) => (typeof normColour === 'function' ? normColour(v) : String(v || '').toLowerCase());
+      const inList = (v) => !!v && list.some((x) => norm(x) === norm(v));
+      /* اسم اللون المطبوع على العلبة لده الكود نفسه (خريطة المالك من مفتاح الإجابات) مقدم
+         على قايمة الكتالوج: n3 مطبوع «Awesome Navy» والكتالوج بيقول Navy — الاتنين عن نفس
+         الموديل، والمطبوع هو اللي على العلبة. ممنوع لون **موديل تاني**. */
+      try {
+        const __bk = (typeof boxColourKeyFor === 'function') ? boxColourKeyFor(code) : '';
+        const __bx = __bk && BOX_COLOURS_BY_CODE[__bk] ? String(BOX_COLOURS_BY_CODE[__bk].box || '') : '';
+        if (__bx && cur && norm(__bx) === norm(cur)) { state.colourUnconfirmed = false; return cur; }
+      } catch (e) {}
+
+      if (list.length) {
+        if (list.length === 1) {
+          state.colourUnconfirmed = false;
+          if (cur !== list[0]) {
+            try { setDraftField('colour', list[0]); } catch (e) { if (state.draft) state.draft.colour = list[0]; }
+            try { dlog('colour_from_code', { code: code.slice(0, 16), was: cur.slice(0, 22), to: list[0] }); } catch (e) {}
+          }
+          return list[0];
+        }
+        if (inList(cur)) { state.colourUnconfirmed = false; return cur; }
+        /* أكتر من لون: ندور على عضو من القايمة مطبوع في النص الخام */
+        let hit = '';
+        try {
+          const raw = String(state.lastRawText || '');
+          list.forEach((x) => {
+            const pat = x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+');
+            const re = new RegExp('(^|[^A-Za-z])(' + pat + ')([^A-Za-z]|$)', 'i');
+            const mm = re.exec(raw);
+            if (mm && mm[2] && mm[2].length > hit.length) hit = mm[2];
+          });
+        } catch (e) {}
+        if (hit && inList(hit)) {
+          state.colourUnconfirmed = false;
+          if (hit !== cur) {
+            try { setDraftField('colour', hit); } catch (e) { if (state.draft) state.draft.colour = hit; }
+            try { dlog('colour_from_model_list', { code: code.slice(0, 16), was: cur.slice(0, 22), to: hit, list: list.join('|').slice(0, 60) }); } catch (e) {}
+          }
+          return hit;
+        }
+        state.colourUnconfirmed = true;
+        try { markUnsure('colour', 'colour_not_in_model_list'); } catch (e) {}
+        try { dlog('colour_not_in_model_list', { code: code.slice(0, 16), was: cur.slice(0, 22), list: list.join('|').slice(0, 60) }); } catch (e) {}
+        if (cur) { try { setDraftField('colour', ''); } catch (e) { if (state.draft) state.draft.colour = ''; } }
+        return '';
+      }
+      if (cur) {
+        state.colourUnconfirmed = true;
+        try { markUnsure('colour', 'colour_unconfirmed'); } catch (e) {}
+        try { dlog('colour_unconfirmed', { code: code.slice(0, 16), val: cur.slice(0, 22), why: code ? 'code_unknown' : 'no_code' }); } catch (e) {}
+      }
+      return '';
+    } catch (e) { return ''; }
+  }
+  function nameFromCodeResolve() {
+    try {
+      const d = state.draft || {};
+      const code = String(d.code || '').toUpperCase().replace(/\s+/g, '');
+      let m = null;
+      try { m = (code && typeof codeInCatalog === 'function') ? codeInCatalog(code) : null; } catch (e) { m = null; }
+      const catName = m ? String(m.name || '').trim() : '';
+      if (catName) {
+        const cur = String(d.name || '').trim();
+        state.nameUnconfirmed = false; state.colourUnconfirmed = false;
+        if (cur !== catName) {
+          try { setDraftField('name', catName); } catch (e) { if (state.draft) state.draft.name = catName; }
+          try { dlog('name_from_code', { code: code.slice(0, 16), was: cur.slice(0, 22), to: catName.slice(0, 24) }); } catch (e) {}
+        }
+        return catName;
+      }
+      if (String(d.name || '').trim()) {
+        state.nameUnconfirmed = true;
+        try { markUnsure('name', 'name_unconfirmed'); } catch (e) {}
+        try { dlog('name_unconfirmed', { name: String(d.name).slice(0, 22), code: code.slice(0, 16), why: code ? 'code_unknown' : 'no_code' }); } catch (e) {}
+      }
+      return '';
+    } catch (e) { return ''; }
+  }
+  function skuModelCrossCheck() {
+    try {
+      const d = state.draft || {};
+      const code = String(d.code || '').toUpperCase().replace(/\s+/g, '');
+      if (!code) return null;
+      let sku = String(state.sku || '').toUpperCase().replace(/\s+/g, '');
+      if (!sku) {
+        const raw = String(state.lastRawText || '').toUpperCase();
+        const shaped = (raw.match(/SM-[A-Z][0-9OISB]{3}[A-Z0-9]{5,9}/g) || []).filter((t) => /^SM-[A-Z]\d{3}[A-Z]{4,7}$/.test(t));
+        const uniq = Array.from(new Set(shaped));
+        if (uniq.length === 1) sku = uniq[0];
+      }
+      if (!sku) return null;                       /* مش كل علبة بتطبع SKU — مش سبب فشل */
+      const fromSku = codeFromSku(sku);
+      if (!fromSku) return null;
+      /* المقارنة على الأساس بس: SM-A077F/DS وSM-A077F نفس الموديل — اللاحقة مش خلاف */
+      const base = (x) => String(x || '').toUpperCase().replace(/\s+/g, '').replace(/\/.*$/, '');
+      const a = base(fromSku);
+      const b = base(code);
+      if (a === b) { try { state.labelDoubt = null; } catch (e) {} return null; }
+      try { state.labelDoubt = { why: 'sku_model_mismatch', sku: sku, from_sku: a, code: b }; } catch (e) {}
+      try { dlog('sku_model_mismatch', { sku: sku.slice(0, 20), from_sku: a, code: b }); } catch (e) {}
+      return a;
+    } catch (e) { return null; }
+  }
+  function serialHomoglyphTwoReads() {
+    try {
+      const d = state.draft || {};
+      const s = normSerial(d.serial || '');
+      if (!s || s.length < 8) return null;
+      const raw = String(state.lastRawText || '').toUpperCase();
+      if (!raw) return null;
+      const HOMO = { IL: 1, LI: 1, I1: 1, '1I': 1, L1: 1, '1L': 1, O0: 1, '0O': 1, S5: 1, '5S': 1, B8: 1, '8B': 1, Z2: 1, '2Z': 1, Q0: 1, '0Q': 1, D0: 1, '0D': 1 };
+      const toks = (raw.match(/[A-Z0-9]{8,16}/g) || []).filter((t) => t.length === s.length && /[A-Z]/.test(t) && /\d/.test(t) && t !== s);
+      const alt = [];
+      toks.forEach((t) => {
+        const dif = [];
+        for (let i = 0; i < s.length; i++) if (t[i] !== s[i]) dif.push(i);
+        if (dif.length === 1 && HOMO[s[dif[0]] + t[dif[0]]]) alt.push({ t: t, pos: dif[0] });
+      });
+      try { state.serialHomoglyphAlt = alt.length ? alt[0].t : ''; } catch (e) {}
+      if (!alt.length) { try { state.unsure = deriveUnsure(state.draft || {}); } catch (e) {} return null; }
+      try { markUnsure('serial', 'serial_homoglyph_two_reads'); } catch (e) {}
+      try { state.unsure = deriveUnsure(state.draft || {}); } catch (e) {}
+      try { dlog('serial_homoglyph_two_reads', { kept: s, other: alt.slice(0, 3).map((x) => x.t).join(','), pos: alt.slice(0, 3).map((x) => x.pos).join(','), n: alt.length }); } catch (e) {}
+      return alt[0].t;
+    } catch (e) { return null; }
+  }
+  function readFinalReport(route) {
+    try {
+      const d = state.draft || {};
+      const __keys = ['imei1', 'imei2', 'serial', 'code', 'name', 'storage', 'ram', 'colour', 'barcode'];
+      const __order = ['imei1', 'imei2', 'serial', 'code', 'name', 'storage', 'ram', 'colour'];
+      const __filled = __keys.filter((k) => String(d[k] || '').trim()).length;
+      const __hasImei = !!String(d.imei1 || '').replace(/\D/g, '').trim();
+      /* v10.977 (أمر المالك): `stopped_after` كان آخر حقل مقروء — بيقول «colour» واللي
+         ناقص فعلًا الموديل. بقى **أول حقل ناقص** في ترتيب القراية. */
+      let __last = '';
+      for (const k of __order) { if (!String(d[k] || '').trim()) { __last = k; break; } }
+      const __core = ['imei1', 'imei2', 'serial', 'code', 'name', 'storage'];
+      const __complete = __core.every((k) => String(d[k] || '').trim());
+      const __reason = __filled === 0 ? 'no_fields' : (!__hasImei ? 'missing_imei1' : (__complete ? 'ok' : 'stopped_early'));
+      let __serAlt = null;
+      try { __serAlt = serialHomoglyphTwoReads(); } catch (e) {}
+      try { skuModelCrossCheck(); } catch (e) {}
+      try { nameFromCodeResolve(); } catch (e) {}
+      try { colourFromCodeResolve(); } catch (e) {}
+      dlog('read_done', { final: 1, route: String(route || ''), ms: state.__readT0 ? (Date.now() - state.__readT0) : null,
+        fields: __filled, filled: __filled, reason: __reason, stopped_after: (__reason === 'stopped_early' ? __last : ''),
+        err: String(state.__readError || ''), unsure: Object.keys(state.unsure || {}).join(','),
+        serial_alt: __serAlt ? String(__serAlt) : '',
+        sku_doubt: (state.labelDoubt && state.labelDoubt.why) ? String(state.labelDoubt.from_sku + '≠' + state.labelDoubt.code) : '' });
+    } catch (e) { try { dlog('read_final_report_err', { m: String((e && e.message) || e).slice(0, 60) }); } catch (e2) {} }
+  }
   function finalizeRead(path) {
     try {
       const d = state.draft || {};
@@ -258,7 +459,32 @@
       if (!miss.length && state.__readError === 'partial') state.__readError = '';
       state.unsure = deriveUnsure(d);
       try { colourResolveByCode(); } catch (e) {}
+      try { skuModelCrossCheck(); } catch (e) {}
+      try { nameFromCodeResolve(); } catch (e) {}
+      try { colourFromCodeResolve(); } catch (e) {}
       try { refreshFields(); } catch (e) { try { dlog('read_final_err', { m: String((e && e.message) || e), f: 'refresh' }); } catch (e2) {} }
+      /* v10.951 (أمر المالك — توحيد الإنهاء): كل قراية بتخلص من هنا، مهما كان طريقها،
+         وبتسجل المدة والطريق وعدد الحقول وسبب **قرره العميل** — مش سبب بيستنتجه السيرفر.
+         `whole_done` كان بيطلع من طريق واحد بس، فنجاحات كتير كانت بتوصل السيرفر بلا مدة. */
+      try {
+        const __keys = ['imei1', 'imei2', 'serial', 'code', 'name', 'storage', 'ram', 'colour', 'barcode'];
+        const __filled = __keys.filter((k) => String(d[k] || '').trim()).length;
+        const __hasImei = !!String(d.imei1 || '').replace(/\D/g, '').trim();
+        /* v10.952: مش كفاية نقول «وقفت بدري» — لازم نقول وقفت بعد أنهي حقل، عشان الصف نفسه
+           يقول الحكاية بدل ما اللي بيقرا يعيد بناءها من الحقول الفاضية. */
+        /* ترتيب القراية نفسه — الباركود مش منها (بيتقري في مسار تاني) فمش بيوصف وقفة القراية */
+        const __order = ['imei1', 'imei2', 'serial', 'code', 'name', 'storage', 'ram', 'colour'];
+        let __last = '';
+        for (const k of __order) { if (!String(d[k] || '').trim()) { __last = k; break; } }
+        const __core = ['imei1', 'imei2', 'serial', 'code', 'name', 'storage'];
+        const __complete = __core.every((k) => String(d[k] || '').trim());
+        const __reason = __filled === 0 ? 'no_fields' : (!__hasImei ? 'missing_imei1' : (__complete ? 'ok' : 'stopped_early'));
+        state.__readN = (Number(state.__readN) || 0) + 1;
+        dlog('read_snapshot', { final: 0, route: String(path || ''), ms: state.__readT0 ? (Date.now() - state.__readT0) : null,
+          fields: __filled, filled: __filled, n: state.__readN,
+          err: String(state.__readError || ''), unsure: Object.keys(state.unsure || {}).join(',') });
+        state.__readLast = { route: String(path || ''), fields: __filled, reason: __reason, stopped_after: (__reason === 'stopped_early' ? __last : '') };
+      } catch (e) {}
       try {
         dlog('read_final', { path: String(path || ''), error: String(state.__readError || ''), n_missing: miss.length, missing: miss.join(','),
           unsure: Object.keys(state.unsure).join(','), n_unsure: Object.keys(state.unsure).length,
@@ -4289,6 +4515,8 @@
       const nq = normColour(cur);
       if (!(e.from || []).some((x) => normColour(x) === nq)) return '';
       if (cur === e.box) return '';
+      /* v10.967: خريطة الكود مصدر موثوق بالفعل — لما تغلب الليكسيكون يتسجل disagreement */
+      try { if (normColour(cur) !== normColour(e.box)) dlog('colour_map_vs_lexicon', { map: e.box, lexicon: cur.slice(0, 24), model: key }); } catch (err) {}
       d.colour = e.box;
       try { const el = $('#fColour'); if (el) el.value = e.box; } catch (err) {}
       try { dlog('colour_model_resolved', { from: cur.slice(0, 24), to: e.box, model: key }); } catch (err) {}
@@ -4369,6 +4597,94 @@
     } catch (e) { try { dlog('colour_alias_build_err', { m: String((e && e.message) || e) }); } catch (e2) {} }
     colourAliasIdx = m;
     return m;
+  }
+  /* v10.966 (قرار المالك): مطابقة ألوان متسامحة مع الحروف المتشابهة — للألوان **بس**.
+     ممنوع تلمس IMEI أو السيريال: الأرقام بتتطابق بالحرف، والتسامح هناك بيحوّل رقم غلط
+     لرقم غلط واثق. القاعدة: كلمة ≥٤ حروف، والكتالوج هو المرجع، والتطابق لازم يكون **وحيد**
+     وإلا مفيش تخمين — الخانة تفضل فاضية واللوج يقول `colour_ambiguous`. */
+  /* v10.967 (قرار المالك): القيمة المخزّنة لازم تحسب **كل كلمة** في عبارة اللون المقروءة.
+     الكلمة اللي طابقت مدخل كتالوج تاخد تهجئة الكتالوج (BIUE → Blue)، والكلمة اللي الكتالوج
+     مايعرفهاش تفضل زي ما اتقرت (Awesome تفضل Awesome). ممنوع نقصّر اسم العلبة.
+     لو مش واضح إن الكلمة الزيادة جزء من اللون ⇒ الخانة تفضل فاضية + `colour_ambiguous`.
+     التسامح هنا للألوان **بس** — IMEI والسيريال ليهم مطابقة بالحرف. */
+  /* v10.967 (قرار المالك): القيمة المخزّنة لازم تحسب **كل كلمة** في عبارة اللون المقروءة.
+     الكلمة اللي طابقت كلمة في اسم كتالوج تاخد تهجئة الكتالوج (BIUE → Blue)، والكلمة اللي
+     الكتالوج مايعرفهاش تفضل زي ما اتقرت (Awesome تفضل Awesome). ممنوع نقصّر اسم العلبة.
+     العبارة = أطول رتل كلمات حروفية متلاصقة (مفيش أرقام بينهم) حوالين اللون المطابق.
+     لو مش واضح إن الكلمة الزيادة جزء من اللون ⇒ الخانة فاضية + colour_ambiguous.
+     التسامح للألوان بس — IMEI والسيريال مطابقة بالحرف. */
+  function colourMatchTolerant(raw) {
+    try {
+      const txt = String(raw || '');
+      if (!txt || txt.length < 8) return null;
+      const HOMO = { l: '[li1]', i: '[il1]', o: '[o0]', s: '[s5]', b: '[b8]', z: '[z2]', g: '[g6]', e: '[e3]' };
+      const esc = (ch) => ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const wordRe = (w) => w.split('').map((ch) => HOMO[ch] || esc(ch)).join('');
+      const isLetter = (ch) => /[A-Za-z\u0600-\u06FF]/.test(ch || '');
+      const STOP = { model: 1, colour: 1, color: 1, the: 1, and: 1, ram: 1, rom: 1, gb: 1, tb: 1, imei: 1, serial: 1, sn: 1, meid: 1, phone: 1 };
+      const vocab = (colourVocab() || []).map((c) => String((c && c.en) || '').trim()).filter((n) => n.length >= 4);
+      const lines = txt.split(/\n+/);
+      for (const line of lines) {
+        const hits = [];
+        vocab.forEach((name) => {
+          const parts = name.toLowerCase().split(/\s+/).filter(Boolean).map(wordRe);
+          if (!parts.length) return;
+          const re = new RegExp(parts.join('\\s+'), 'ig');
+          let m;
+          while ((m = re.exec(line)) !== null) {
+            const st = m.index, en = m.index + m[0].length;
+            if (isLetter(line[st - 1]) || isLetter(line[en])) continue;
+            hits.push({ name: name, start: st, end: en });
+            if (m[0].length === 0) re.lastIndex++;
+          }
+        });
+        if (!hits.length) continue;
+        let names = Array.from(new Set(hits.map((h) => h.name)));
+        if (names.length > 1) {
+          const mx = Math.max.apply(null, names.map((n) => n.length));
+          names = names.filter((n) => n.length === mx);
+        }
+        if (names.length > 1) return { ambiguous: names };
+        const anchorName = names[0];
+        const anchor = hits.filter((h) => h.name === anchorName).sort((a, b) => b.end - b.start - (a.end - a.start))[0];
+        /* رتل الكلمات الحروفية المتلاصقة اللي فيه اللون (الرقم/الكود بيقطع الرتل) */
+        const toks = [];
+        const tre = /[A-Za-z\u0600-\u06FF]+/g;
+        let t;
+        while ((t = tre.exec(line)) !== null) {
+          const st = t.index, en = st + t[0].length;
+          /* كلمة ملزوقة في رقم (75FLBOME · SM-A576B) = كود، مش كلمة لون — تقطع العبارة */
+          const code = /\d/.test(line[st - 1] || '') || /\d/.test(line[en] || '');
+          toks.push({ w: t[0], start: st, end: en, code: code });
+        }
+        if (!toks.length) return null;
+        let ai = toks.findIndex((x) => x.start <= anchor.start && x.end >= anchor.end);
+        if (ai < 0) ai = toks.findIndex((x) => x.start >= anchor.start);
+        if (ai < 0) return null;
+        let lo = ai, hi = ai;
+        const glued = (a, b) => !/\d/.test(line.slice(a.end, b.start));
+        while (lo > 0 && !toks[lo].code && !toks[lo - 1].code && glued(toks[lo - 1], toks[lo])) lo--;
+        while (hi < toks.length - 1 && !toks[hi].code && !toks[hi + 1].code && glued(toks[hi], toks[hi + 1])) hi++;
+        const run = toks.slice(lo, hi + 1).map((x) => x.w).filter((w) => w.length >= 3 && !STOP[w.toLowerCase()]);
+        if (!run.length) return null;
+        const anchorWords = anchorName.split(/\s+/).filter(Boolean);
+        let changed = false;
+        const out = run.map((w) => {
+          const wl = w.toLowerCase();
+          for (const aw of anchorWords) {
+            const al = aw.toLowerCase();
+            if (wl === al) return w;              /* الحروف مطابقة بالحرف ⇒ سيبها زي ما اتقرت (حالة العلبة) */
+            if (new RegExp('^' + wordRe(al) + '$', 'i').test(wl)) { changed = true; return aw; }  /* متشابهة ⇒ تهجئة الكتالوج */
+          }
+          return w;
+        });
+        const outLow = out.join(' ').toLowerCase();
+        if (!anchorWords.every((aw) => outLow.indexOf(aw.toLowerCase()) >= 0)) return { ambiguous: [anchorName] };
+        /* مفيش أي تصحيح حرفي ⇒ رجّع العبارة المطبوعة زي ما هي، مش تهجئة الكتالوج */
+        return out.join(' ');
+      }
+      return null;
+    } catch (e) { return null; }
   }
   function colourSuggest(text) {
     const q = normColour(text);
@@ -6943,12 +7259,12 @@
       if (state.editId) return;   /* في وضع تعديل سجل محفوظ: ممنوع نمسح حاجة */
       const d = state.draft || (state.draft = {});
       Object.keys(FIELD_IDS).forEach((k) => { d[k] = ''; const el = $(FIELD_IDS[k]); if (el) el.value = ''; });
-      state.unsure = {}; state.paths = {}; state.barcodeImei = {}; state.bcPayloads = []; state.prov = {}; state.readFields = {}; state.ocrRaw = {}; state.codeFromName = false; state.serialAgree = false; window.__autoWholeTried = false; state.readBudgetOut = false; if (state.draft) state.draft.codeFromCatalog = false;
+      state.unsure = {}; state.paths = {}; state.barcodeImei = {}; state.bcPayloads = []; state.prov = {}; state.readFields = {}; state.ocrRaw = {}; state.codeFromName = false; state.serialAgree = false; state.serialHomoglyphAlt = ''; state.nameUnconfirmed = false; window.__autoWholeTried = false; state.readBudgetOut = false; if (state.draft) state.draft.codeFromCatalog = false;
       state.src = {};
       state.imeiSeen = [];
       state.learnSrc = {}; state.typed = {}; state.suggestName = '';
       state.serialFromBarcode = false; state.imei2FromOcr = false; state.fromBarcode = false;
-      state.colourFromCode = false; state.colourFromCodeVal = ''; state.colourFixed = null;
+      state.colourFromCodeVal = ''; state.colourFixed = null;
       state.colourFromImage = false;
       state.codeFixedFrom = ''; state._codeSeen = []; state.serialVotesTop = 0;
       state.dupBlock = false; state.forceDup = false; state.rereadManual = null;
@@ -11761,6 +12077,10 @@
   function codeShapeOk(c) {
     const v = String(c || '').toUpperCase().replace(/\s+/g, '');
     if (!v) return false;
+    /* v10.977 (أمر المالك ٣:٥١ — Redmi 17): الكتالوج هو المرجع في الأكواد اللي بيعرفها.
+       `2606FRN72Y` بيبدأ بأرقام فماكانش بيعدي أي نمط، والخانة كانت بتفضل فاضية والكود
+       مطبوع مرتين على العلبة وموجود في الكتالوج بالحرف. القبول بالحرف قبل بوابة الشكل. */
+    try { if (typeof codeInCatalog === 'function' && codeInCatalog(v)) { try { dlog('code_catalog_accept', { code: v.slice(0, 20) }); } catch (e) {} return true; } } catch (e) {}
     if (!CODE_SHAPE.some((re) => re.test(v))) return false;
     /* حروف متشابهة في مواضع الأرقام = قراية غلط (S→5 · O→0 · I→1 · B→8) */
     if (/[SOIB]/.test(v.replace(/^SM-/, '').replace(/[A-Z]$/, '').replace(/\/DS$/, '').replace(/[A-Z]+/g, ''))) return false;
@@ -12244,7 +12564,8 @@
        غلط. لو الصورة اتقرا منها أي حاجة والخانة فاضية، الخانة تقول «مغطّى/مش مقروء». */
     try {
       const dd3 = state.draft || {};
-      if (!String(dd3.serial || '').trim() && (dd3.imei1 || dd3.code || dd3.name)) {
+      const __sawSn = /(^|[^A-Z0-9])(S\/N|SN|SERIAL)[^A-Z0-9]/i.test(String(state.lastRawText || ''));
+      if (!String(dd3.serial || '').trim() && (dd3.imei1 || dd3.code || dd3.name || __sawSn)) {
         markUnsure('serial', 'serial_absent');
         const elS = $('#fSerial');
         if (elS && !elS.value) elS.placeholder = T('serialNotRead');
@@ -12381,6 +12702,19 @@
             state.colourFromImage = true;
             dlog('colour_lexicon', { got: __one, fams: __fams.join(','), src: 'rawtext', rawLen: __rawC.length, lineOk: state.colourLineOk === true });
             if (state.colourLineOk !== true) markUnsure('colour', 'colour_lexicon');
+          } else if (colourMatchTolerant(__rawC)) {
+            /* v10.966: المطابقة المتسامحة لقيت **مدخل كتالوج واحد** ⇒ القيمة = تهجئة الكتالوج
+               (اللي هي المطبوع على العلبة)، والنص الخام يتسجل عشان نشوف قد إيه بيتكرر. */
+            const __tm = colourMatchTolerant(__rawC);
+            if (typeof __tm === 'string') {
+              setDraftField('colour', __tm);
+              filled.push(T('lColour'));
+              state.colourFromImage = true;
+              dlog('colour_ocr_homoglyph', { stored: __tm, raw: __rawC.replace(/\s+/g, ' ').slice(0, 60), rawLen: __rawC.length });
+              if (state.colourLineOk !== true) markUnsure('colour', 'colour_ocr_homoglyph');
+            } else {
+              dlog('colour_ambiguous', { hits: (__tm.ambiguous || []).join('|').slice(0, 80), rawLen: __rawC.length });
+            }
           } else {
             dlog('colour_lexicon', { got: '', fams: __fams.join(','), src: 'rawtext', rawLen: __rawC.length });
             if (__fams.length > 1) markUnsure('colour', 'colour_multi');
@@ -12745,9 +13079,29 @@
     ctx.fillRect(r.x, r.y, r.w, r.h);
   }
 
+  /* v10.976 (أمر المالك ٢:٠٤): اللي بيراجع سجل قديم محتاج يزوّم على سطر السيريال، وكان
+     بيشوف الصورة ومايقدرش يقراها. الوقوع على صورة السجل المحفوظ لما مفيش still في الذاكرة. */
+  async function fcStillFromRecord() {
+    try {
+      const id = String(state.editId || state.lastSavedId || '');
+      if (!id) return null;
+      const rec = (state.devices || []).find((x) => String(x.id) === id);
+      if (!rec || !rec.photoKey) return null;
+      const ps = photoStore();
+      const r = await ps.fetchImage(rec.photoKey);
+      if (!r || !r.blob) { try { dlog('fc_record_photo_fail', { why: String((r && r.err) || 'noblob').slice(0, 20) }); } catch (e) {} return null; }
+      const url = URL.createObjectURL(r.blob);
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+      try { dlog('fc_still_from_record', { id: id.slice(0, 10), w: img.naturalWidth, h: img.naturalHeight }); } catch (e) {}
+      return { src: img, w: img.naturalWidth, h: img.naturalHeight, kind: 'record', url: url };
+    } catch (e) { return null; }
+  }
   async function openFieldCrop(f) {
     try {
-      if (!lastStill) { toast(T('fcNoStill'), true); return; }
+      let __still = lastStill;
+      if (!__still) { __still = await fcStillFromRecord(); }
+      if (!__still) { toast(T('fcNoStill'), true); return; }
       fcState = { f: f, rect: null, box: null, img: null, k: 1 };
       const sheet = $('#fcSheet');
       if (!sheet) return;
@@ -12763,7 +13117,7 @@
       lockBody(true);
       /* قص الكتلة من الصورة الأصلية */
       const box = await fcTicketBox();
-      const st = lastStill;
+      const st = __still;
       const bx = box ? Math.max(0, Math.round(box.vx)) : 0, by = box ? Math.max(0, Math.round(box.vy)) : 0;
       const bw = box ? Math.min(st.w - bx, Math.round(box.vw)) : st.w, bh = box ? Math.min(st.h - by, Math.round(box.vh)) : st.h;
       const maxW = 1100;
@@ -12777,6 +13131,7 @@
       fcState.box = { x: bx, y: by, w: bw, h: bh };
       fcState.img = cv2;
       fcState.k = k;
+      try { fcState.url = __still.url || ''; } catch (e) {}
       const cv = $('#fcCanvas');
       if (cv) { cv.width = cv2.width; cv.height = cv2.height; }
       fcPaintRect();
@@ -12787,6 +13142,7 @@
     const sheet = $('#fcSheet');
     if (sheet) sheet.hidden = true;
     lockBody(false);
+    try { if (fcState && fcState.url) { URL.revokeObjectURL(fcState.url); fcState.url = ''; } } catch (e) {}
   }
 
   function fcWire() {
@@ -18981,6 +19337,7 @@
             await imeiBandFill({ src: im, w: nw, h: nh }, { limit: __labLeft });
           }
         } catch (e) {}
+        try { readFinalReport('whole'); } catch (e) {}
         /* v10.675e: لقطة للحقول اللي القراية وصلت لها — عشان نعرف نرجّعها لو أي مسار
            لاحق (fail / restore / إعادة قراية) مسحها. ٠٠٣ و٠٠٧ بيرجعوا فاضيين بعد قراية ناجحة. */
         try { state.__readSnap = Object.assign({}, state.draft || {}); dlog('read_snap', { keys: Object.keys(state.__readSnap).filter((k) => String(state.__readSnap[k] || '').trim()).join(',') }); } catch (e) {}
@@ -27944,8 +28301,16 @@
       try { if (Scanner.isActive && Scanner.isActive()) Scanner.stop(); } catch (er) {}
       haptic('tap');
       /* v10.262: منع تكرار الصور ببصمة المحتوى (مش بالاسم) — مع رسالة صغيرة مش اختفاء صامت */
+      /* v10.977 (أمر المالك ٣:٥١): حارس «صورة مكررة» كان بيمنع قراية نفس الصورة تاني
+         خالص — وده أول حاجة تتقري غلط كأن «نفس الصورة قرأت غير». القراية التانية حق
+         مشروع (خصوصًا بعد إصلاح)، والحارس اللي بيمنع تكرار **الحفظ** موجود لوحده
+         (`dupWarn`/`dupBlock`). الحارس هنا بقى للاختيار المتعدد بس. */
       let uniq = list;
-      try { uniq = await dedupeFiles(list); } catch (err) { uniq = list; }
+      if (list.length > 1) { try { uniq = await dedupeFiles(list); } catch (err) { uniq = list; } }
+      else {
+        try { const __h = await fileFingerprint(list[0]); if (__h) { try { Object.defineProperty(list[0], '__fp', { value: __h, configurable: true }); } catch (e) { list[0].__fp = __h; } } } catch (e) {}
+        try { dlog('dup_read_allowed', { n: list.length }); } catch (e) {}
+      }
       if (!uniq.length) { try { toast(T('dupImage'), true); } catch (err) {} return; }
       if (uniq.length < list.length) { try { toast(T('dupImage'), true); } catch (err) {} }
       /* v10.199: الاختيار المتعدد من الشاشة الرئيسية زي الكاميرا */
@@ -32198,7 +32563,7 @@
     })();
   } catch (e) { try { dlog('crop_wire_boot_err', { m: String((e && e.message) || e).slice(0, 60) }); } catch (x) {} }
 
-  window.__app = { colourResolveByCode, boxColourKeyFor, serialMergeCands, serialILReconcile, lateLabelResolve, lateSerialResolve, imeiByLabel, logFlushNow, logAge, relayout: () => { try { if (typeof window.__relayout === 'function') window.__relayout(); } catch (e) {} }, logFlushFailed: () => __logFlushFailed, capFlush, capQueueRead, capQueueWrite, capEnqueue, get build() { try { return String(window.__webBuild || (document.documentElement.getAttribute('data-build') || '')); } catch (e) { return ''; } }, ago, paintEmptyStates, applyLastChoices, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, serialFromLines, setDraftField, finalizeRead, codeVerdict, colourDbg: () => ({ colours: COLOURS.map((c) => ({ en: c.en, ar: c.ar })), pairs: COLOUR_AR.length, aliasKeys: Object.keys(colourAliasMap()).length, vocab: colourVocab().length, sample: colourVocab().slice(0, 5).map((c) => ({ en: c.en, ar: c.ar })) }), detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, openNotifSheet, notifLoad, prepareStill, prepLines, prepLineCanvases, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead, showAppliedChips, cropDbg: { fitCrop, renderSel, applyCropZoom, pointerToNatural, state: cropState, dispScale }, teamMembers, membersCache, setMembersCache, photoSpace: () => photoUsage(), photoPrune: () => photoSpaceRefresh().then((u)=>photoPrune(u)).then(()=>photoSpaceRefresh()), showPhoto };
+  window.__app = { colourMatchTolerant, readFinalReport, serialHomoglyphTwoReads, nameFromCodeResolve, colourFromCodeResolve, skuModelCrossCheck, colourResolveByCode, boxColourKeyFor, serialMergeCands, serialILReconcile, lateLabelResolve, lateSerialResolve, imeiByLabel, logFlushNow, logAge, relayout: () => { try { if (typeof window.__relayout === 'function') window.__relayout(); } catch (e) {} }, logFlushFailed: () => __logFlushFailed, capFlush, capQueueRead, capQueueWrite, capEnqueue, get build() { try { return String(window.__webBuild || (document.documentElement.getAttribute('data-build') || '')); } catch (e) { return ''; } }, ago, paintEmptyStates, applyLastChoices, fmtDatesInText, readFailLog, ocrReady, textBandBox, boostContrast, inkScore, devDetect, devApply, devLabel, liveReadPass, renderColourChips, colourSuggest, serialFromLines, setDraftField, finalizeRead, codeVerdict, colourDbg: () => ({ colours: COLOURS.map((c) => ({ en: c.en, ar: c.ar })), pairs: COLOUR_AR.length, aliasKeys: Object.keys(colourAliasMap()).length, vocab: colourVocab().length, sample: colourVocab().slice(0, 5).map((c) => ({ en: c.en, ar: c.ar })) }), detectSticker, getLive: () => ({ pv: livePreview, passes: livePasses, unsafe: liveUnsafe }), state, luhn, bcFill, bcMap, syncPickOnly, catalogFind, postReview, openReviewSheet, closeReviewSheet, updateCounts, openDetail, startEdit, fullResync, syncNow, analyzeStill, labelBoxStill, dataBlockStill, autoDetectCrop, openFieldCrop, detectLabelQuad, reReadStill, reReadReset, mergePasses, stillVariant, setLastStill: (x) => { lastStill = x; readPasses = []; }, getPasses: () => readPasses, toast, learnUploadBatch, learnFlush, learnQueueAdd, learnPull, batchStart, batchNext, refreshFields, toArabicDigits, toLatinDigits, readImei2Targeted, repairCode, modelFromCode, baseModelCode, samsungSplit, colourFromCode, normSerial, serialFromCodes, grayRows, labelGlare, grabGray, detectLabel, liveVisible, renderFieldChips, nameConfidence, nameSignals, renderNameSheet, openNameSheet, ALL_NAMES, brandOfName, specFor, fmtDMY, handleCode, handleCodes, classify, openNotifSheet, notifLoad, prepareStill, prepLines, prepLineCanvases, saveDevice, rangeRows, buildBlob, renderSend, applyOcrFields, cropCanvas, checkForUpdate, version: APP_VERSION, hasUnsaved, installGuide: openInstallGuide, localizeStatic, help: openHelp, inviteLink: inviteLinkFrom, pinForm: openPinForm, reqFormHtml, reqSend: sendReq, reqMine: loadMyReqs, reqAdminList: renderAdminReqs, actLoad: loadActivity, actHtml: activityHtml, actScope: () => actScope, adminView: (v) => { state.admin.view = v; renderAdmin(); }, mlFlush: () => mlFlush(), mlQueue: () => mlQueue(), fbReport: reportFallback, reqTypes: () => REQ_TYPES, paintBrInvite, beginNewRead, showAppliedChips, cropDbg: { fitCrop, renderSel, applyCropZoom, pointerToNatural, state: cropState, dispScale }, teamMembers, membersCache, setMembersCache, photoSpace: () => photoUsage(), photoPrune: () => photoSpaceRefresh().then((u)=>photoPrune(u)).then(()=>photoSpaceRefresh()), showPhoto };
 })();
 
 /* ===== v10.840: سبيكة التصميم v1 (قراءة DOM بس) — كل الأرقام CSS px من الجهاز ===== */

@@ -1,0 +1,287 @@
+/* qa/regression-gate.mjs — بوابة الانحدار (طلب مجدي ٢ يناير ٣:٠٧)
+   القاعدة: أي تغيير جديد ممنوع ينزل تحت الحالة الحالية، وممنوع يكسر حاجة اتصلحت.
+   البوابة بتشتغل قبل كل نشر. أي فحص فاشل = مفيش نشر.
+
+   الاستخدام: node qa/regression-gate.mjs .   (ترجع exit 1 لو فيه فشل)
+
+   كل بند في «المجموعة المصلوحة» بيتحوّل لفحص ثابت على الملفات اللي بتتنشر.
+   البنود بتتضاف هنا كل ما بند يتصلح — البوابة بتكبر مع التطبيق. */
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+
+const root = process.argv[2] || '.';
+const read = (p) => { try { return fs.readFileSync(path.join(root, p), 'utf8'); } catch (e) { return ''; } };
+const html = read('index.html');
+const css = read('css/app.css');
+const app = read('js/app.source.js');
+const sw = read('sw.js');
+const photos = read('js/photos.js');
+
+const checks = [];
+const check = (name, fn) => { try { const r = fn(); checks.push({ name, ok: !!r.ok, why: r.why || '' }); } catch (e) { checks.push({ name, ok: false, why: String(e.message || e).slice(0, 80) }); } };
+const has = (hay, needle, why) => ({ ok: hay.indexOf(needle) >= 0, why: why || ('missing: ' + needle.slice(0, 40)) });
+
+/* ١) شريط التنقل السفلي */
+check('R1-TABBAR', () => ({
+  ok: /\.tabbar\{/.test(css) && /--tabH:\s*62px/.test(css),
+  why: 'tabbar rule or --tabH:62px missing'
+}));
+
+/* ٢) القايمة بتنتهي عند الشريط — مفيش حزام فاضي تحت آخر صف */
+check('R2-LIST-ENDS-AT-BAR', () => ({
+  ok: /#screen-list\{padding-bottom:0 !important\}/.test(css) && /#listBody\{padding-bottom:10px !important\}/.test(css),
+  why: 'list bottom padding rule missing or changed'
+}));
+
+/* ٣) السجل المرفوض مش بيتعرض */
+check('R3-NO-PHANTOM-ROW', () => ({
+  ok: app.indexOf('list_hidden_rejected') >= 0 && /d\.notWritten/.test(app) && /pushError/.test(app),
+  why: 'refused-record filter missing from liveDevices'
+}));
+
+/* ٤) السيريال والـIMEI كاملين — الشرائح بتلف مش بتتقص */
+check('R4-NO-CLIP', () => ({
+  ok: /#listBody \.dev \.dev-pills\{overflow-x:visible !important/.test(css) &&
+      /\.dev-pills \.pill\{flex:0 0 auto\}/.test(css) &&
+      /#listBody \.dev \.dev-imeis\{display:flex !important\}/.test(css),
+  why: 'chip wrap / no-shrink / imei boxes rule missing'
+}));
+
+/* ٥) الكارت هو الأرضية: خانتا IMEI موجودين في الصف */
+check('R5-CARD-HAS-IMEI-BOXES', () => ({
+  ok: /class="dev-imeis"/.test(app) && /IMEI 1/.test(app) && /IMEI 2/.test(app),
+  why: 'IMEI boxes missing from the row renderer'
+}));
+
+/* ٦) بلوك الهيدر: بيتقاس على محتواه وسطر أمس/الشهر جواه */
+check('R6-HEADER-BLOCK', () => ({
+  ok: /id="statsBar"/.test(html) && /class="headblock"/.test(html) && /hb-sub/.test(html) &&
+      /#statsBar\.headblock\{height:auto !important/.test(css),
+  why: 'header block markup or auto-height rule missing'
+}));
+
+/* ٧) وضع التعلّم: الشرح ظاهر في شاشته، ومفيش أثر بره الإعدادات */
+check('R7-LEARN-ONLY-IN-SETTINGS', () => ({
+  ok: /#screen-learn #learnNote\{display:block !important\}/.test(css) &&
+      /#learnPill,#learnNoteTop,#learnInline\{display:none !important\}/.test(css),
+  why: 'learn note visibility or outside-settings hiding missing'
+}));
+
+/* ٨) الإشعارات: الضغط بيفتح السجل، الاشتراك بيتجدد، العداد واحد، الوسم فريد */
+check('R8-NOTIFICATIONS', () => ({
+  ok: sw.indexOf('pushsubscriptionchange') >= 0 && sw.indexOf('renotify') >= 0 &&
+      sw.indexOf('recordId') >= 0 && app.indexOf('openRecordFromNotification') >= 0 &&
+      app.indexOf('checkPushSubscription') >= 0 && /setAppBadge/.test(app),
+  why: 'a notification handler or the record-id path is missing'
+}));
+
+/* ٩) طلب إذن الإشعارات ممنوع من غير لمسة */
+check('R9-PERMISSION-NEEDS-TAP', () => ({
+  ok: !/loadRequests\(\); askNotifPerm\(\);/.test(app),
+  why: 'askNotifPerm still called on load'
+}));
+
+/* ١٠) شيب اللون بيلبس لونه — مش رمادي محايد، والنص بيتقلب حسب سطوع اللون */
+check('R10-CHIPS-COLOURED', () => ({
+  ok: /function colourPill\(name, label\) \{[\s\S]{0,600}?colourChipStyle\(hex\)/.test(app) &&
+      /function colourChipStyle\(hex\) \{[\s\S]{0,900}?L > 0\.5 \? '#0B1116' : '#FFFFFF'/.test(app),
+  why: 'colour chips are neutral again, or the text is not chosen by contrast'
+}));
+
+/* ١١) الدخول برقم سري: الشيت بيسأل عن الرقم، وممنوع يفتح «تغيير الرقم السري» */
+check('R11-PIN-SIGNIN-ASKS', () => ({
+  ok: /id="brEnterPin"/.test(html) && /enter_pin_asked/.test(app) &&
+      !/brClose\('#branchEnter'\);\s*\n\s*openSettings\(\);/.test(app),
+  why: 'the sign-in flow opens the change-PIN form instead of asking for the PIN'
+}));
+
+/* ١٢) طلب الانضمام بيقرا الرد: 409 already_claimed بيتقال صريح */
+check('R12-JOIN-READS-RESPONSE', () => ({
+  ok: (app.match(/join_already_claimed/g) || []).length >= 2 &&
+      /res\.status === 409 && d && d\.error === 'already_claimed'/.test(app),
+  why: 'a join form still treats a 409 as success or as a generic error'
+}));
+
+/* ١٣) «سجلاتي» بالهوية مش بالاسم */
+check('R13-MINE-BY-ID', () => ({
+  ok: /savedByMemberId/.test(app) && /mine_pred/.test(app) && /mine_scope/.test(app),
+  why: 'identity from savedByMemberId or the mine_pred diagnostic missing'
+}));
+
+/* ١٤) الإشعارات: عضو اختبار ممنوع يبان، والتكرار بنفس الجهاز والنوع بيتلم
+   الفحص بيشغّل الدالة نفسها اللي في الكود على صفوف تجريبية — مش بس وجود نص. */
+check('R14-NO-TEST-MEMBER-IN-NOTIFS', () => {
+  const a = app.indexOf('const NOTIF_TEST_MARKS');
+  const b = app.indexOf('function notifRowHtml(');
+  if (a < 0 || b < 0 || b < a) return { ok: false, why: 'notif filter block missing from app.source.js' };
+  const src = app.slice(a, b);
+  const dlog = () => {};
+  const fn = new Function('dlog', src + '\nreturn { notifClean: notifClean, notifIsTest: notifIsTest };')(dlog);
+  const rows = [
+    { id: 'a1', kind: 'device_entered', deviceId: 'dev-1', title: 'جهاز جديد دخل', memberName: 'QA Review' },
+    { id: 'a2', kind: 'device_entered', deviceId: 'dev-1', title: 'جهاز جديد دخل', memberName: 'QA Review' },
+    { id: 'a3', kind: 'device_entered', deviceId: 'dev-1', title: 'جهاز جديد دخل', memberName: 'QA Review' },
+    { id: 'a4', kind: 'device_entered', deviceId: 'dev-1', title: 'جهاز جديد دخل', memberName: 'QA Review' },
+    { id: 'b1', kind: 'device_entered', deviceId: 'dev-real-9', title: 'جهاز جديد دخل', memberName: 'Magdy' },
+    { id: 'b2', kind: 'device_entered', deviceId: 'dev-real-9', title: 'جهاز جديد دخل', memberName: 'Magdy' },
+    { id: 'c1', kind: 'device_entered', deviceId: 'dev-real-8', title: 'جهاز جديد دخل', memberName: 'Ahmed' }
+  ];
+  const out = fn.notifClean(rows);
+  const ids = out.map((x) => x.id).sort().join(',');
+  return {
+    ok: ids === 'b1,c1' && !out.some((x) => /qa review/i.test(String(x.memberName || ''))),
+    why: 'rendered notification list still shows a test member or repeats one device: got ' + ids
+  };
+});
+
+/* ١٥) شكل اشتراك البوش: المتداخل بالظبط زي ما السيرفر بيقبل، والرد بيتقرا */
+check('R15-PUSH-BODY-SHAPE', () => ({
+  ok: (app.match(/body: JSON.stringify\(\{ subscription: __sub \}\)/g) || []).length >= 1 &&
+      !/subscription: __sub, endpoint:/.test(app) &&
+      !/subscription: __sub, keys:/.test(app) &&
+      /expirationTime:/.test(app) &&
+      /push_subscribe_answer/.test(app) &&
+      /pushEnabled !== false/.test(app),
+  why: 'subscribe body is not the exact nested shape, or the server answer is not read'
+}));
+
+/* ١٦) مفيش زر تحت ٤٤px في سطر البحث، وشيت الإشعارات بيوصل آخر الشاشة */
+check('R16-CONTROLS-44', () => ({
+  ok: !/#screen-list \.searchopen[^}]*38px/.test(css) && /#screen-list \.searchopen,#screen-list \.groupbtn\{height:44px !important;min-height:44px !important\}/.test(css),
+  why: 'the search and group controls are still under 44px'
+}));
+check('R17-NOTIF-SHEET-BOTTOM', () => ({
+  ok: /#notifSheet \.detail-card\{max-height:100dvh !important/.test(css),
+  why: 'the notifications sheet still stops short of the bottom'
+}));
+
+/* ١٨) شيت الإشعارات: زرار واحد ظاهر اسمه على اللي بيعمله، مش خطر، ومفيش نسخة مخفية */
+check('R18-NOTIF-MARK-ALL', () => {
+  const hiddenDup = /id="btnNotifAll"[^>]*hidden/.test(html) || /id="btnNotifAll"/.test(html);
+  const btn = (html.match(/<button[^>]*id="btnNotifClear"[^>]*>[\s\S]{0,120}?<\/button>/) || [''])[0];
+  const label = (btn.match(/<span[^>]*>([^<]*)<\/span>/) || ['', ''])[1].trim();
+  const danger = /class="[^"]*danger/.test(btn);
+  const pressed = /\.notifrow:active\{/.test(css);
+  const motion = /@keyframes sheetout/.test(css) && /#notifSheet\.closing \.notifcard\{animation:sheetout/.test(css);
+  const scroll = /#notifSheet \.notifcard \{?\.notiflist\{[^}]*overflow-y:auto/.test(css) || /#notifSheet \.notifcard \.notiflist\{[^}]*overflow-y:auto/.test(css);
+  return {
+    ok: !hiddenDup && label === 'تحديد الكل كمقروء' && !danger && pressed && motion && scroll,
+    why: 'hidden duplicate: ' + hiddenDup + ' · label: ' + label + ' · danger: ' + danger + ' · pressed: ' + pressed + ' · closing motion: ' + motion + ' · list scrolls: ' + scroll
+  };
+});
+
+/* ١٩) سطر تشخيص العرض: بيتحسب عند كل فتح لشاشة المعلومات */
+check('R19-WIDE-LINE', () => ({
+  ok: /function wideLineText\(\)/.test(app) && /function paintWideLine\(\)/.test(app) &&
+      /function openSettings\(\) \{\s*try \{ setTimeout\(paintWideLine, 0\);/.test(app) &&
+      /مفيش عنصر بيعدّي الشاشة/.test(app),
+  why: 'the wide-viewport diagnostic line is missing or is not recomputed on every settings open'
+}));
+
+/* ٢٠) سجل بسيريال ومن غير IMEI بيتحفظ وعليه علامة؛ ومن غير الاتنين مبيتحفظش.
+   الفحص بيشغّل دوال الكود نفسها على سجلات، وبيقرا ترتيب الفروع في مسار الحفظ. */
+check('R20-IMEI-MISSING-SAVES', () => {
+  const pick = (name) => {
+    const i = app.indexOf('function ' + name + '(');
+    if (i < 0) return '';
+    const j = app.indexOf('\n  }', i);
+    return j < 0 ? '' : app.slice(i, j + 4);
+  };
+  const src = pick('luhn') + '\n' + pick('imeiOk') + '\n' + pick('imeiMissingRec');
+  if (!src.trim()) return { ok: false, why: 'luhn/imei helpers missing' };
+  const fn = new Function(src + '\nreturn { imeiMissingRec: imeiMissingRec, imeiOk: imeiOk };')();
+  const serialOnly = fn.imeiMissingRec({ serial: '87268/Z6VK00053', imei1: '' });
+  const both = fn.imeiMissingRec({ serial: '87268/Z6VK00053', imei1: '356938035643809' });
+  const neither = fn.imeiMissingRec({});
+  const save = app.slice(app.indexOf('async function saveDevice()'), app.indexOf('async function saveDeviceInner()'));
+  const allowsSerial = /if \(__sn\) \{[\s\S]{0,400}?save_imei_missing/.test(save);
+  const refusesNeither = /toast\(T\('needSerialOrImei'\)(?:, true)?\)/.test(save) && /return;/.test(save);
+  const marked = ['dev-acts', 'dgrid', 'sheetRows', 'renderStats'].every((k) => app.indexOf(k) >= 0) &&
+    (app.match(/imeiMissingRec\(/g) || []).length >= 4;
+  return {
+    ok: serialOnly === true && both === false && neither === false && allowsSerial && refusesNeither && marked,
+    why: 'serialOnly=' + serialOnly + ' both=' + both + ' neither=' + neither + ' allowsSerial=' + allowsSerial + ' refusesNeither=' + refusesNeither + ' marked=' + marked
+  };
+});
+
+/* ٢١) قراية الصورة بهوية: ممنوع fetch على /photo بلا هيدرز */
+check('R21-PHOTO-READ-HAS-IDENTITY', () => {
+  const i = photos.indexOf('async function fetchImage');
+  const blk = i < 0 ? '' : photos.slice(i, i + 900);
+  return {
+    ok: blk.indexOf("cfg.headers") >= 0 && /headers: hh/.test(blk),
+    why: 'the photo read still goes out with no identity headers (403 missing_device_id)'
+  };
+});
+
+/* ٢٢) التطبيق مبيحاربش زووم المستخدم */
+check('R22-NO-ZOOM-LOCK', () => ({
+  ok: !/maximum-scale/.test(html) && !/user-scalable\s*=\s*no/.test(html) &&
+      !/setAttribute\(['"]content['"],\s*['"]width=device-width/.test(app) &&
+      /width=device-width, initial-scale=1/.test(html),
+  why: 'the viewport meta still locks zoom or is rewritten by script'
+}));
+
+/* ٢٣) مفيش zoom على الصفحة، والتصغير في المكوّنات نفسها مع أرضية ٤٤ */
+check('R23-SMALL-COMPONENTS-NO-ZOOM', () => ({
+  ok: !/zoom:\s*0\.85/.test(css) &&
+      /@media \(max-width:440px\)\{[\s\S]{0,120}?body\{font-size:11px !important\}/.test(css) &&
+      /\.btn,\.tab,\.iconbtn,\.searchopen,\.groupbtn,\.chips button,\.scopechip,\.datef > span\{min-height:44px !important\}/.test(css),
+  why: 'the page zoom came back, or the component scale / the 44px floor is missing'
+}));
+
+/* ٢٤) الأربعة اللي ضيّعت شغل: حقول مقفولة، سيريال بلا علامة، سجل مخفي، زرار بلا سبب */
+check('R24-READ-FAILURES-HONEST', () => ({
+  ok: /const __type = !!\(state\.editId\) \|\| state\.imgRead !== true;/.test(app) &&
+      /serial_unconfirmed/.test(app) && /pill serialunc/.test(app) &&
+      /pill localonly/.test(app) && /if \(!myMember\(\)\) return true;/.test(app),
+  why: 'a failed read still locks the fields, or an unconfirmed serial / unsaved record is not marked'
+}));
+
+/* ٢٥) زرار الحفظ: ظاهر دايمًا بنفس الحالة، والسبب مكتوب جنبه */
+check('R25-SAVE-BUTTON-ONE-BEHAVIOUR', () => ({
+  ok: /body:not\(\.has-draft\) #reviewActions #btnSave\{display:inline-flex !important/.test(css) &&
+      !/body:not\(\.has-draft\) #reviewActions #btnSave\{display:none/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')),
+  why: 'the save button is still hidden on an empty form instead of visible and disabled with a reason'
+}));
+
+/* ٢٦) زرار الحفظ مش مخفي بـvisibility — الضغطة كانت بتتبلع */
+check('R26-SAVE-VISIBLE', () => ({
+  ok: /#reviewActions #btnSave\{visibility:visible !important/.test(css) &&
+      /#scanFormHolder > #reviewActions\{visibility:visible !important\}/.test(css),
+  why: 'the save button can still be visibility:hidden while it takes clicks'
+}));
+
+/* ٢٧) الـ28px: ممنوع أي كود يحط حد على شيت الإشعارات نفسه */
+check('R27-NOTIF-SHEET-NO-LIMIT', () => ({
+  ok: !/\['settingsCard','notifSheet'\]/.test(app) &&
+      /ns\.style\.removeProperty\('max-height'\)/.test(app) &&
+      /#notifSheet\{max-height:none !important/.test(css),
+  why: 'the inline max-height on the notifications sheet is back'
+}));
+
+/* ٢٨) شريط القراية: السيريال مش IMEI بحرف، والباركود مش IMEI، واللون مكتوب */
+check('R28-READ-BANDS', () => ({
+  ok: /\^\\d\{13,15\}\[A-Z\]\$/.test(app) &&
+      /imei_barcode_masked/.test(app) &&
+      /el\.readOnly = false;\s*\n\s*el\.classList\.remove\('pickslot'\);/.test(app),
+  why: 'a serial can still take the identity band, a barcode can still fill an IMEI, or the colour field is locked'
+}));
+
+/* ٢٩) بوابة اللون من فرع read-fixes: بتشتغل جوه البوابة، وأي فشل = مفيش نشر */
+check('R29-COLOUR-INVARIANT', () => {
+  try {
+    const { execFileSync } = require('node:child_process');
+    execFileSync(process.execPath, [path.join(root, 'qa/colour-invariant.mjs')], { encoding: 'utf8', stdio: 'pipe' });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, why: 'colour invariant failed: ' + String((e && (e.stdout || e.message)) || '').slice(0, 120) };
+  }
+});
+
+const failed = checks.filter((c) => !c.ok);
+checks.forEach((c) => console.log((c.ok ? '✓ ' : '✗ ') + c.name + (c.ok ? '' : ' — ' + c.why)));
+console.log('بوابة الانحدار: ' + (checks.length - failed.length) + ' ناجح · ' + failed.length + ' فاشل');
+process.exit(failed.length ? 1 : 0);
