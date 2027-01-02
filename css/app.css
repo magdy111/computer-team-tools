@@ -4736,3 +4736,13 @@ body.editing .camctl,body.editing #btnCam{display:none !important}
     border-top:1px solid var(--line) !important}
   #screen-send .card:last-of-type{padding-bottom:12px !important}
 }
+
+/* ---------- v10.1010 (اسكرين شوت مجدي ٣٧٥): شيبس الماركات بتتقص عند الحافة ---------- */
+/* 928 خلت الصف سطر واحد بيتسكرول أفقيًا عشان القايمة متنهرش، والنتيجة إن أول شيب
+   بيتقطع نص كلمة عند الحافة في RTL. الاختيار: يلف بدل ما يتقص، بس بحد سطرين
+   (٨٨px) عشان القايمة تفضل قادرة تتقلّص زي ما 928 عملت. */
+#brandChips{
+  flex-wrap:wrap !important;overflow-x:hidden !important;overflow-y:auto !important;
+  max-height:88px !important;min-height:44px !important;align-content:flex-start !important}
+#brandChips > button{flex:0 0 auto !important}
+#brandChips::-webkit-scrollbar{height:0;width:0;display:none}
