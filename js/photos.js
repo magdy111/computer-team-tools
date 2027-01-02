@@ -284,6 +284,8 @@
     }
   }
 
+  /* v10.1200: سقف محاولات لعنصر الصورة قبل ما يتعلّم 'failed' ويتخطّى. */
+  const MAX_TRIES = 5;
   async function flush(force) {
     if (flushing) return;
     if (typeof navigator !== 'undefined' && navigator.onLine === false) { schedule(retryDelay(1)); return; }
@@ -311,7 +313,9 @@
           await put(it);
           log('photo_not_stored', { id: String(it.id), rec: String(it.recId || '').slice(0, 10), kb: Math.round((it.bytes || 0) / 1024) });
           emit({ type: 'not_stored', recId: it.recId, kb: Math.round((it.bytes || 0) / 1024), kind: (it.meta && it.meta.kind) || '', why: 'not_needed' });
-          break;
+          /* v10.1200 (بند ٤١ — طابور الصور بيقف عند أول فشل): عنصر «مش محتاج» مش سبب
+             لوقف الطابور. بيتعلّم وبيتخطّى، والباقي بيكمّل. */
+          continue;
         } else {
           const tries = (Number(it.tries) || 0) + 1;
           it.tries = tries;
@@ -319,7 +323,11 @@
           it.lastTryAt = new Date().toISOString();
           await put(it);
           log('photo_upload_fail', { id: String(it.id), tries: tries, why: it.lastErr.slice(0, 40), status: Number(r.status) || 0 });
-          break;   /* مش بنلفّ على الطابور كله بنداءات فاشلة */
+          /* v10.1200 (بند ٤١): كان `break` — عنصر واحد مرفوض بيوقف كل اللي بعده للأبد.
+             بقى `continue` مع سقف محاولات: بعد MAX_TRIES العنصر يتعلّم 'failed' ويتخطّى
+             في الدورات الجاية، والباقي بيرتفع. */
+          if (tries >= MAX_TRIES) { it.hold = 'failed'; await put(it); log('photo_hold_failed', { id: String(it.id), tries: tries }); }
+          continue;
         }
       }
     } catch (e) {

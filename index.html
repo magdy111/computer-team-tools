@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html data-build="74f0f603df16678710bed96c1cba57beff631e6ad63cdce617d187f271ebd8b2" lang="ar" dir="rtl">
+<html data-build="be483db7b716a20b090b2bbb55be259d3b542f3c68497ea2b4396a7b2761ed2c" lang="ar" dir="rtl">
 <head>
 <script>/* v10.638 (أمر مجدي ١٢:٠٩): فلاش اللغة. القيمة المخزّنة بتتحط على <html> قبل أي CSS
    أو رسم، فأول paint بيطلع باللغة الصح — مفيش تحوّل بعد الرسم. */
@@ -26,8 +26,8 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
-<link rel="stylesheet" href="css/fonts.css?v=74f0f603">
-<link rel="stylesheet" href="css/app.css?v=74f0f603">
+<link rel="stylesheet" href="css/fonts.css?v=be483db7">
+<link rel="stylesheet" href="css/app.css?v=be483db7">
 </head>
 <body>
 
@@ -86,7 +86,7 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
       <button class="btn hero-scan" id="btnOpenCam" type="button"><svg width="20" height="20"><use href="#i-cam"/></svg><span>امسح العلبة</span></button>
       <label class="hero-pick" id="btnPickMain" aria-label="من الصور"><svg width="17" height="17"><use href="#i-image"/></svg><span>من الصور</span><input type="file" id="fileInMain" accept="image/*" multiple style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;clip-path:inset(50%);pointer-events:none"></label>
       <button class="btn camopen" id="btnCamFallback" type="button" hidden><svg width="18" height="18"><use href="#i-cam"/></svg><span>التقاط بكاميرا الجهاز</span></button>
-      <input type="file" id="fileCam" accept="image/*" capture="environment" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;clip-path:inset(50%);pointer-events:none">
+      <input type="file" id="fileCam" aria-label="التقاط صورة الجهاز" accept="image/*" capture="environment" style="position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;clip-path:inset(50%);pointer-events:none">
     </div>
     <div class="learnhint" id="learnHint" hidden>
       <span id="learnHintTxt">وضع التعلّم شغّال — أي حفظ بيتحفظ عينة مش سجل.</span>
@@ -392,6 +392,7 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
         <div class="rvbd" id="rvBd"></div>
         <div class="rvcard" id="rvCard">
           <div class="rvgrip" id="rvGrip"></div>
+          <div class="rvthumb" id="rvThumb" hidden><img id="rvThumbImg" alt="صورة الجهاز" width="44" height="44"><span id="rvThumbTxt">إدخال يدوي — مفيش صورة</span></div>
           <div class="rvhead"><b id="rvTitle">مراجعة البيانات</b><button class="hlp" type="button" data-help="reread" aria-label="شرح">؟</button><button class="rvreread" id="btnReread" type="button"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span id="rvRereadLbl">إعادة القراءة</span></button><span class="rvbatch" id="rvBatch" hidden></span><span class="cnt-badge" id="rvCount">‎0 من 8</span></div>
           <div class="rvbody" id="sheetBody"></div>
           <div class="rvfoot" id="rvFoot"><button type="button" id="rvBack">رجوع</button><button type="button" class="btn primary" id="rvSave" disabled>حفظ</button></div>
@@ -689,19 +690,29 @@ setTimeout(function(){try{var e=document.getElementById("appSub");if(e&&(e.textC
 </div>
 <div class="toast" id="toast" hidden></div>
 
-<script defer src="js/i18n.js?v=74f0f603"></script>
-<script defer src="js/db.js?v=74f0f603"></script>
-<script defer src="js/label.js?v=74f0f603"></script>
-<script defer src="js/xlsx.js?v=74f0f603"></script>
-<script defer src="js/scan.js?v=74f0f603"></script>
-<script defer src="js/brands.js?v=74f0f603"></script>
-<script defer src="js/ocr.js?v=74f0f603"></script>
-<script defer src="js/logstore.js?v=74f0f603"></script>
-<script defer src="js/photos.js?v=74f0f603"></script>
-<script defer src="js/app.js?v=74f0f603"></script>
+<script defer src="js/i18n.js?v=be483db7"></script>
+<script defer src="js/db.js?v=be483db7"></script>
+<script defer src="js/label.js?v=be483db7"></script>
+<script defer src="js/xlsx.js?v=be483db7"></script>
+<script defer src="js/scan.js?v=be483db7"></script>
+<script defer src="js/brands.js?v=be483db7"></script>
+<script defer src="js/ocr.js?v=be483db7"></script>
+<script defer src="js/logstore.js?v=be483db7"></script>
+<script defer src="js/photos.js?v=be483db7"></script>
+<script defer src="js/app.js?v=be483db7"></script>
 <div class="photoview" id="photoView" hidden>
   <div class="pvhead"><span id="pvState"></span><button type="button" id="pvClose" aria-label="إغلاق">×</button></div>
   <img id="pvImg" alt="" hidden>
+</div>
+<div id="draftBar" hidden role="status" aria-live="polite">
+  <span id="draftBarTxt"></span>
+  <button type="button" id="draftBarRestore">استرجاع</button>
+  <button type="button" id="draftBarDrop">تجاهل</button>
+</div>
+<div id="saveFailBar" hidden role="alert" aria-live="assertive">
+  <span id="saveFailTxt"></span>
+  <button type="button" id="saveFailRetry">حاول تاني</button>
+  <button type="button" id="saveFailClose" aria-label="إغلاق">×</button>
 </div>
 </body>
 </html>
