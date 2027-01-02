@@ -5644,7 +5644,10 @@ html body #scanForm{max-height:calc(100% - 72px) !important}
 /* v10.1157 (انحدار ٣٢٠×٦٤٠ على ١١٣١): العدّاد كان واخد ٢٩٦px وبيزق «إلغاء» بره الشاشة.
    على ≤٣٦٠ العدّاد مايشاركش سطر الزراير خالص — الأزرار أولوية. */
 @media (max-width:360px){
-  html body #reviewActions #hdrCount{display:block !important;flex:0 0 auto !important;width:auto !important;max-width:none !important;padding:8px !important;font-size:12px !important}
+  /* v10.1160 (بلاغ مجدي ١١:٥٣): على ٣٢٠ التلات كبسولات مش بيدخلوا (96+140+89+24+24 > 320)،
+     والكبسولة الوسطى بتعصر النص لبرّه. العدّاد بيتشال من السطر على ≤٣٦٠ — الأزرار أولوية. */
+  html body #reviewActions #hdrCount{display:none !important}
+  html body #reviewActions #btnSave{flex:1 1 auto !important;min-width:0 !important}
   html body #reviewActions #btnSave{flex:1 1 auto !important;min-width:0 !important;order:1 !important}
   html body #reviewActions #btnClear{flex:0 0 auto !important;min-width:96px !important;order:2 !important}
 }
