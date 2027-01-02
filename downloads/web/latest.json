@@ -1,9 +1,9 @@
 {
- "version": "v10.1116",
- "sha256": "1fb5d28be83ce713072952c98f087a035c1a4931cc2f5c08a8d6f5ffe2ac32c5",
- "size": 7665373,
- "builtAt": "2027-01-02T08:27:21Z",
- "build": "87243cddf603a4b5064c7f50e27d2b9d9a4b9c54e5287a6501b9059bfe9c5c68",
+ "version": "v10.1117",
+ "sha256": "7d59dc32a5da0962c7948722ecc4b9f56fb882b8449d679e28cc197b7d22b4bf",
+ "size": 7667985,
+ "builtAt": "2027-01-02T08:31:06Z",
+ "build": "6dcf898f9eb14376be3c966ff08fa8c2303190916606baeaea2b27577296b35d",
  "count": 92,
  "catalogVersion": 31,
  "files": [
@@ -133,7 +133,7 @@
   },
   {
    "path": "css/app.css",
-   "size": 416341
+   "size": 420298
   },
   {
    "path": "PERMANENT-ITEMS.md",
@@ -181,7 +181,7 @@
   },
   {
    "path": "js/app.js",
-   "size": 1145108
+   "size": 1147379
   },
   {
    "path": "js/ocr.js",
@@ -189,7 +189,7 @@
   },
   {
    "path": "js/app.source.js",
-   "size": 2059929
+   "size": 2063657
   },
   {
    "path": "js/db.js",
@@ -269,7 +269,7 @@
   },
   {
    "path": "index.html",
-   "size": 49680
+   "size": 49811
   },
   {
    "path": ".github/workflows/pages.yml",
