@@ -4596,5 +4596,3 @@ html body #scanFormHolder{padding-bottom:8px !important}
 /* v10.975: وضع التعديل مش شاشة مسح — أدوات التصوير والاختيار بتختفي. */
 body.editing #scanHero{display:none !important}
 body.editing .camctl,body.editing #btnCam{display:none !important}
-/* v10.975: آخر ٤ أرقام من الـIMEI في سطر العنوان — تفرّق الأجهزة المتشابهة من غير سطر زيادة */
-.dev-imei{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--muted);flex:none;letter-spacing:.4px}

@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.977';
+  const APP_VERSION = 'v10.978';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9473,16 +9473,7 @@
       '<div class="dev-top">' +
       (d.thumb ? '<img class="devthumb" src="' + d.thumb + '" alt="">' : '') +
       '<div class="dev-name">' + esc(d.name || d.code || '—') + '</div>' +
-      /* v10.975 (بلاغ «ستة Note 60 متطابقين»): الوحيدة اللي بتفرّق الأجهزة المتشابهة
-         هي الـIMEI، والقايمة مكانتش بتعرضه. آخر ٤ أرقام في سطر العنوان — بتفرّق
-         الصفوف من غير ما تزوّد سطر ولا ترفع الصف. */
-      (function () {
-        const __i1 = String(d.imei1 || '').replace(/\D/g, '');
-        const __i2 = String(d.imei2 || '').replace(/\D/g, '');
-        const __v = __i1 || __i2;
-        if (!__v) return '';
-        return '<span class="dev-imei" dir="ltr" title="' + esc(__v) + '">…' + esc(__v.slice(-4)) + '</span>';
-      })() +
+      /* v10.978: ذيل الـIMEI اتشال بقرار مجدي — الصف رجع لشكله القديم بالظبط. */
       '<div class="dev-time" dir="ltr">' + timeTxt + '</div>' +
       /* v10.898 (قرار ٧:٠٥): سهم صغير يقول إن الصف بيتضغط — في RTL بيقع على الشمال */
       '<svg class="dev-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
