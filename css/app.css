@@ -5681,3 +5681,10 @@ html body #crop.pick-frame #cropSel{animation:pickFrameIn var(--m-1) var(--e-std
 @media (prefers-reduced-motion: reduce){
   html body #crop.pick-in #cropImg, html body #crop.pick-frame #cropBox{animation:none !important}
 }
+/* ===== حالة القراءة: إطار القص بينبض ٢٠٠ms loop، وباقي الشاشة ساكنة (مفيش حركة تانية). */
+@keyframes cropReadPulse{0%,100%{opacity:1}50%{opacity:.45}}
+html body #cropStage.reading #cropSel{animation:cropReadPulse var(--m-2) ease-in-out infinite}
+html body #cropStage.reading #cropImg{animation:none !important}
+@media (prefers-reduced-motion: reduce){
+  html body #cropStage.reading #cropSel{animation:none !important;outline:2px solid #3DDC84 !important}
+}

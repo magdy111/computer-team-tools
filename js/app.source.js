@@ -11608,6 +11608,8 @@
     if (!btn) return;
     btn.disabled = !!on;
     btn.classList.toggle('busy', !!on);
+    /* حالة القراءة (خريطة الحركة): إطار القص بينبض، وباقي الشاشة ساكنة. */
+    try { const st = document.getElementById('cropStage'); if (st) st.classList.toggle('reading', !!on); } catch (e) {}
     $$('#cropZoom button').forEach(b => { b.disabled = !!on; });
     /* v10.530y: القراية خلصت (نجحت أو فشلت) — الخانات ممنوع تفضل معلّمة
        «بيقرا…» بخط سفلي للأبد. الحالة بترجع مبنية على اللي في الدرافت. */
