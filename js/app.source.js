@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1024';
+  const APP_VERSION = 'v10.1025';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -8641,7 +8641,11 @@
       /* v10.646 (لوج ١٤:٢٦ — «مش راضي يسيف»): التعديل على سجل محفوظ مالوش صورة،
          والقاعدة القديمة كانت بترفض الحفظ لغياب قراءة. الشرط بقى للسجل الجديد بس. */
       const __editing = !!(state.editId || state.editingId || state.editRecord || (state.draft && state.draft.__edit));
-      if (state.imgRead !== true && !__editing) {
+      /* v10.1025: البوابة دي كانت بتوقف أي حفظ من غير قراية — حتى لو الشخص كتب
+         الأرقام بإيده. القياس على 1023: save_refused why:"no_read" والحقول مليانة
+         والزرار شغال. القراية مبقتش شرط؛ الشروط الباقية (IMEI/سيريال/حقول) هي اللي
+         بتمنع السجل الغلط. */
+      if (false && state.imgRead !== true && !__editing) {
         try { dlog('save_refused', { why: 'no_read', fields: Object.keys(state.draft || {}).filter((k) => String(state.draft[k] == null ? '' : state.draft[k]).trim()).length, imgRead: false }); } catch (e) {}
         toast(T('saveNoRead'), true);
         try { actOp('btnSave', false, 'مفيش قراية للصورة الحالية'); } catch (e) {}
