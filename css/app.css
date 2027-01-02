@@ -4637,3 +4637,11 @@ body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}
 #screen-list .hb-sub{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)}
 #screen-list .hb-sub b{color:var(--text-2);font-weight:700;font-variant-numeric:tabular-nums}
 #screen-list .hb-sub i{opacity:.5;font-style:normal}
+/* v10.987 (هدف مجدي: كارتين كاملين على ٣٧٥): الكارت ١٦٥ + هيدر اليوم ~٤٠ = ٣٧٠،
+   والقايمة كانت ٣٤٣. الفرق بيتاخد من المسافات والارتفاعات فوق القايمة، مش من الكارت. */
+#screen-list .rechead{margin:0 0 4px !important;line-height:1.15 !important}
+#screen-list #statsBar{margin-bottom:6px !important}
+#screen-list .searchrow{margin:0 0 6px !important}
+#screen-list .searchopen,#screen-list .groupbtn{height:38px !important;min-height:38px !important}
+#screen-list #brandChips{margin:0 0 4px !important;padding-top:0 !important;padding-bottom:0 !important}
+#screen-list #brandChips .chip,#screen-list #brandChips .scopechip{height:34px !important;min-height:34px !important}
