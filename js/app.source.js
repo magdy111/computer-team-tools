@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1017';
+  const APP_VERSION = 'v10.1018';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -8607,14 +8607,25 @@
   }
 
   async function saveDevice() {
+    /* v10.1018 (بلاغ مجدي ٤:٢٦): الزرار كان بيتداس مرتين ومفيش أي أثر في اللوج.
+       أول سطر في الحفظ بيسجّل الضغطة نفسها، فأي خروج بعد كده بيبان مكانه. */
+    try {
+      const __d0 = state.draft || {};
+      dlog('save_click', { edit: !!state.editId, learn: state.learnMode === true, imgRead: state.imgRead === true,
+        fields: ['name', 'code', 'imei1', 'imei2', 'serial', 'storage', 'ram', 'colour', 'barcode'].filter((k) => String(__d0[k] == null ? '' : __d0[k]).trim()).length,
+        disabled: !!($('#btnSave') || {}).disabled });
+    } catch (e) {}
     /* v10.718: اللقطة اللي بتتحسب عليها القرارات — عند الحفظ، بالقيم المؤكدة. */
     try { capSnapshotAtSave('saveDevice'); } catch (e) {}
     /* v10.488: تحت الحد الأدنى = مفيش حفظ — رسالة عربية واضحة */
     try {
       const fu = $('#forceUpd');
-      if (fu && !fu.hidden) { toast(T('forceUpdTitle'), true); return; }
+      if (fu && !fu.hidden) { try { dlog('save_refused', { why: 'force_update' }); } catch (e) {} toast(T('forceUpdTitle'), true); return; }
     } catch (e) {}
     if (state.learnMode === true) {   /* وضع التعلّم: عينة بس */
+      /* v10.1018: الوضع ده كان بيرجع من غير أي لوج — الزرار يبان ميت */
+      try { dlog('save_learnmode', { note: 'sample only, no record' }); } catch (e) {}
+      try { toast(T('learnSave'), false); } catch (e) {}
       await learnCapture();
       /* v10.485: شيت تأكيد العيّنة ممكن يفتح بعد لحظة — بنستناه لحد ١.٥ ثانية قبل الحكم */
       try {
