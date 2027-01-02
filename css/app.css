@@ -4792,7 +4792,8 @@ body:not(.has-draft) #saveHint{display:block !important}
   .dfield b{font-size:11px !important}
   .field, .mfield{min-height:44px !important}
   .field > label, .field label{font-size:9.5px !important}
-  .topbar{min-height:48px !important;padding-block:2px !important}
+  /* v10.1033 (تقرير نسخ الويب ٥:٠٨): المانيفست بيقول ٥٦ — ٤٨ كانت غلطتي في 1017 */
+  .topbar{min-height:56px !important;padding-block:4px !important}
   .notifrow .ntext b{font-size:11px !important}
   .notifrow .nbody{font-size:10px !important}
   .notifrow .ntime{font-size:9.5px !important}
@@ -4825,3 +4826,9 @@ body:not(.has-draft) #saveHint{display:block !important}
 
 /* v10.1032 (تقرير الرقابة): شريحة النطاق كانت ٤٦×٣٤ — كل شرائح النطاق والماركات ٤٤ */
 #brandChips > button, #brandChips .scopechip, .scopechip{min-height:44px !important}
+
+/* v10.1033: عدّاد الحقول جوّه الهيدر (REG-296) — ظاهر قبل أي شيت، على ٣٧٥ و٤٤١ */
+header.topbar .cnt-badge#hdrCount{display:inline-flex;align-items:center;justify-content:center;
+  min-height:22px;padding:0 8px;border-radius:999px;background:rgba(61,220,132,.16);
+  border:1px solid rgba(61,220,132,.5);color:#BFF5D3;font-size:10.5px;font-weight:700;white-space:nowrap}
+header.topbar .cnt-badge#hdrCount.full{background:rgba(61,220,132,.3)}

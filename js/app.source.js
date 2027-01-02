@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1032';
+  const APP_VERSION = 'v10.1033';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -6309,6 +6309,11 @@
     const txt = String(done) + ' ' + T('rvOf') + ' 8';
     const b = $('#progBadge');
     if (b) { b.innerHTML = txtHtml; b.classList.toggle('full', done === 8); }
+    /* v10.1033: نفس الرقم في الهيدر — عدّاد واحد للحقول، ظاهر قبل فتح أي شيت */
+    try {
+      const hc = $('#hdrCount');
+      if (hc) { hc.innerHTML = txtHtml; hc.classList.toggle('full', done === 8); }
+    } catch (e) {}
     const rc = $('#rvCount');
     if (rc) {
       /* v10.349: البادج بقى مكتوب جنبه إنه عدّاد حقول — «٠ من ٥» لوحدها مبهمة */
