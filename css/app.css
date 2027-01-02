@@ -5563,3 +5563,20 @@ html body .tabbar{
 /* (٢) الفراغ الميت: الحشو ٨٤/١٤٢ كان جوه الكارت — بيتشال، والسكرول على main */
 html body #fieldsCard{padding-bottom:8px !important}
 html body #scanForm{padding-bottom:8px !important}
+/* ===== v10.1145 (قياس الرقابة ١٠:٥٨ على v10.1120): (١) صف الزراير على ٣٢٠×٦٤٠
+   كان بيتقسم سطرين لأن عدّاد الحقول flex:1 1 100% بيتزاحم مع الزرارين في نفس السطر.
+   (٢) على ١٥٨٦×١٠٨٠ شاشة السكان كانت ١٠٠٨px وبتنتهي عند ١٠٩٠ والفيوبورت ١٠٨٠ → ١٠px مقصوصة. */
+@media (max-width:360px){
+  html body #reviewActions{flex-wrap:wrap !important;row-gap:8px !important}
+  html body #reviewActions #hdrCount{flex:0 0 100% !important;width:100% !important;max-width:none !important;
+    text-align:center !important;margin:0 !important;justify-content:center !important}
+  html body #reviewActions .btn{flex:1 1 0 !important;min-width:0 !important}
+}
+@media (min-width:900px){
+  html body #screen-scan{max-height:calc(100dvh - 82px) !important;overflow-y:auto !important}
+}
+/* v10.1146 (الفراغ الميت): التلميحات الفاضية ما تاخدش مساحة، وحشو الكارت السفلي 0
+   والحشو الحقيقي 16px على #scanForm — المسافة الطبيعية بين آخر صف وصف الزراير. */
+html body #saveHint:empty, html body #unsureHint:empty{display:none !important;margin:0 !important;padding:0 !important}
+html body #fieldsCard{padding-bottom:0 !important}
+html body #scanForm{padding-bottom:16px !important}

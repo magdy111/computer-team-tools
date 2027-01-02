@@ -33289,6 +33289,18 @@
             scr.style.setProperty('flex', '0 0 auto', 'important');
             try { if (row) { row.style.setProperty('margin-top', 'auto', 'important'); row.style.setProperty('margin-bottom', '0', 'important'); } } catch (e) { dlog('bar_slide_err', { m: String(e && e.message || e) }); }
             scr.style.setProperty('padding', '0', 'important');
+            /* v10.1146 (قياس الرقابة ١٠:٥٨ على ١٥٨٦×١٠٨٠): الشاشة كانت بتنتهي عند ١٠٩٠
+               والفيوبورت ١٠٨٠ — الحساب بياخد top=72 والشاشة فعليًا بتبدأ ٨٢ بعد حشو main.
+               الحل: نقيس النزول الفعلي بعد الكتابة ونقصّه، بدل ما نفترض الـtop. */
+            try {
+              const __over = Math.round(scr.getBoundingClientRect().bottom) - Math.round(window.innerHeight);
+              if (__over > 0) {
+                const __h2 = Math.max(200, __scrH - __over);
+                scr.style.setProperty('height', __h2 + 'px', 'important');
+                scr.style.setProperty('max-height', __h2 + 'px', 'important');
+                dlog('scan_h_fix', { over: __over, h: __h2 });
+              }
+            } catch (e) {}
           }
           try { dlog('screen_height_calc', { vh: window.innerHeight, head: headH, tab: tabH2 }); } catch (e) {}
         } catch (e) {}
