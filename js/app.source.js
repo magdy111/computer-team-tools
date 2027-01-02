@@ -4526,6 +4526,47 @@
     if (stEl) { stEl.innerHTML = ''; stEl.hidden = true; try { stEl.style.setProperty('display', 'none', 'important'); } catch (e) {} }   /* v10.651: قيمة واحدة في #fSR */
     const noRam = isIphone();
     if (rmEl) { rmEl.innerHTML = ''; rmEl.hidden = true; try { rmEl.style.setProperty('display', 'none', 'important'); } catch (e) {} }
+    /* v10.1117 (قرار مجدي ٩:٤٢: «الرام والمساحة سوا، اختيار، من الكتالوج، زي شيبس الألوان»):
+       صف واحد شيبس بقيم مركبة (4/64 · 6/128 …) بنفس شكل شيبس اللون. القيم من الكتالوج
+       لو الموديل معروف، وإلا القايمة القياسية. الخانتين بيتخفوا والاختيار هو الواجهة. */
+    try {
+      const combo = $('#srComboChips');
+      if (combo) {
+        let pairs = [];
+        try {
+          if (o && o.known && Array.isArray(o.st) && Array.isArray(o.rm) && o.st.length && o.rm.length) {
+            const r0 = o.rm[0];
+            pairs = o.st.map((sv) => String(r0) + '/' + String(sv));
+            if (o.rm.length > 1) pairs = [];
+            if (!pairs.length) { o.rm.forEach((rv) => o.st.forEach((sv) => pairs.push(String(rv) + '/' + String(sv)))); }
+          }
+        } catch (e) { pairs = []; }
+        if (!pairs.length) pairs = ['4/64', '6/128', '8/256', '12/512'];
+        const curSt = String(d.storage || '').trim(), curRm = String(d.ram || '').trim();
+        const curPair = (curRm && curSt) ? (curRm + '/' + curSt) : '';
+        combo.innerHTML = pairs.map((pr) => '<button type="button" class="cbtn' + (pr === curPair ? ' on' : '') + '" data-sr="' + esc(pr) + '">' + esc(pr) + '</button>').join('');
+        combo.hidden = false;
+        try { combo.style.setProperty('display', 'flex', 'important'); } catch (e) {}
+        if (!combo.dataset.wired) {
+          combo.dataset.wired = '1';
+          combo.addEventListener('click', (e) => {
+            const b = e.target.closest('button[data-sr]');
+            if (!b) return;
+            try { haptic('snap'); } catch (er) {}
+            const pr = String(b.dataset.sr || '').split('/');
+            const rv = pr[0] || '', sv = pr[1] || '';
+            const same = String(state.draft.ram || '') === rv && String(state.draft.storage || '') === sv;
+            setDraftField('ram', same ? '' : rv);
+            setDraftField('storage', same ? '' : sv);
+            try { if (!same) { markSrc('storage', 'pick'); markSrc('ram', 'pick'); } } catch (er) {}
+            try { dlog('sr_pick', { pair: pr.join('/'), cleared: same }); } catch (er) {}
+            refreshFields();
+          });
+        }
+        const wrap = document.querySelector('#srField .srwrap');
+        if (wrap) { try { wrap.style.setProperty('display', 'none', 'important'); } catch (e) {} }
+      }
+    } catch (e) { try { dlog('sr_chips_err', { m: String((e && e.message) || e).slice(0, 40) }); } catch (e2) {} }
     const ramF = $('#ramField');
     if (ramF) ramF.hidden = noRam;
     if (noRam && d.ram) { d.ram = ''; const f = $('#fRam'); if (f) f.value = ''; }
