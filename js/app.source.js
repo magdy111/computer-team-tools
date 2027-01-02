@@ -3211,9 +3211,14 @@
     en: { name: 'Model', code: 'Model code', storage: 'Storage', ram: 'RAM', sr: 'Storage|RAM', colour: 'Colour', barcode: 'Barcode', serial: 'Serial', imei1: 'IMEI 1', imei2: 'IMEI 2' }
   };
   /* v10.525a: مفتاح داخلي ممنوع يوصل للشاشة — اللي مش في القايمة بيرجع فاضي والصف بيتشال */
-  /* v10.525a: «1 عينة» غلط — الصيغ الست بقت في i18n.js */
+  /* v10.525a: «1 عينة» غلط — العربي بيعدّ بثلاث صيغ */
   function learnCountText(n) {
-    return T('learnCount', { n: num(Number(n) || 0) });
+    const x = Number(n) || 0;
+    if (document.documentElement.lang === 'en') return x === 1 ? '1 sample' : num(x) + ' samples';
+    if (x === 1) return 'عينة واحدة';
+    if (x === 2) return 'عينتان';
+    if (x >= 3 && x <= 10) return num(x) + ' عينات';
+    return num(x) + ' عينة';
   }
   function lf(k) { const l = (document.documentElement.lang === 'en') ? 'en' : 'ar'; return (LEARN_LBL[l] || LEARN_LBL.ar)[k] || ''; }
 
@@ -9080,8 +9085,9 @@
       photoPendN = k;
       el.hidden = k <= 0;
       if (k > 0) {
-        /* صيغة العدد: ١ صورة · صورتين · ٣ صور — الصيغ الست في i18n.js */
-        tx.textContent = T('photoPending', { n: num(k) });
+        /* صيغة العدد: ١ صورة · صورتين · ٣ صور — النص بيتبني على الرقم */
+        const key = k === 1 ? 'photoPendingOne' : k === 2 ? 'photoPendingTwo' : 'photoPendingTxt';
+        tx.innerHTML = (k > 2 ? '<bdi>' + num(k) + '</bdi> ' : '') + esc(T(key));
       }
       try { dlog('photo_pending_shown', { n: k }); } catch (e) {}
     }).catch(() => {});
@@ -10738,13 +10744,14 @@
       }
     } catch (e) {}
     const n = state.devices.filter(d => !d.deleted).length;
+    const key = n === 0 ? 'appSubZero' : n === 1 ? 'appSubOne' : n === 2 ? 'appSubTwo' : (n <= 10 ? 'appSubFew' : 'appSubMany');
     /* v10.489 (تصميم-٤٠): رقم النسخة تحت اسم التطبيق، وعدد الأجهزة انتقل لسطر تحت في القايمة */
     const sub = $('#appSub');
     if (sub) sub.textContent = APP_VERSION;
     const vm = document.getElementById('verMini');
     if (vm) {
       /* v10.523o: «لا توجد أجهزة محفوظة» كانت بتتكرر تحت رسالة الحالة الفاضية */
-      vm.textContent = n === 0 ? '' : T('appSub', { n: num(n) });
+      vm.textContent = n === 0 ? '' : T(key, { n: num(n) });
       vm.hidden = n === 0;
     }
   }
@@ -10885,9 +10892,13 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  /* v10.523g: العدّاد بياخد صيغة المفرد/الجمع الصح — القاعدة بقت في i18n.js وحدة */
+  /* v10.523g: «1 devices» — العدّاد بياخد صيغة المفرد/الجمع الصح في اللغتين */
   function devCountText(n) {
-    return T('devCount', { n: num(Number(n) || 0) });
+    const k = Number(n) || 0;
+    if (k === 1) return T('devCountOne');
+    if (k === 2 && isArUI()) return T('devCountTwo');
+    if (isArUI() && k >= 3 && k <= 10) return T('devCountFew', { n: num(k) });
+    return T('devCount', { n: num(k) });
   }
 
   function groupHead(label, count) {
@@ -11686,8 +11697,9 @@
     $('#fileName').textContent = fileName();
     const size = rows.length ? buildBlob(rows).size : 0;
     const rn = rows.length;
+    const rkey = rn === 1 ? 'rowsMetaOne' : rn === 2 ? 'rowsMetaTwo' : (rn >= 3 && rn <= 10) ? 'rowsMetaFew' : 'rowsMeta';
     /* v10.900 (تصميم-٢٩): «0 أجهزة في الفترة» + «0 صفًا · 0 B» = صفر مكتوب مرتين */
-    $('#fileMeta').textContent = T('rowsMeta', { n: num(rn), size: fmtSize(size) });
+    $('#fileMeta').textContent = rn === 0 ? T('rowsMetaZero') : T(rkey, { n: num(rn), size: fmtSize(size) });
     const cap = $('#rangeCap');
     if (cap) cap.textContent = rangeCaption();
     /* v10.262: فترة مقلوبة = رسالة واضحة، مش صفر بصمت */
@@ -22924,17 +22936,24 @@
     try { myDevCache = { key: '', set: null }; } catch (e) {}
   }
 
-  /* v10.491 (تصميم-٣١): «قبل يوم» مش «قبل 1 يوم» — الصيغ الست في i18n.js */
+  /* v10.491 (تصميم-٣١): صياغة عربية سليمة — «قبل يوم» مش «قبل 1 يوم» */
+  function agoAr(n, one, two, few, many) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    if (n >= 3 && n <= 10) return few.replace('{n}', num(n));
+    return many.replace('{n}', num(n));
+  }
   function ago(ms) {
     const t = Number(ms) || 0;
     if (!t) return '—';
     const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+    const en = (I18N && I18N.lang === 'en');
     if (m < 1) return T('agoNow');
-    if (m < 60) return T('agoMin', { n: num(m) });
+    if (m < 60) return en ? T('agoMin', { n: num(m) }) : agoAr(m, 'قبل دقيقة', 'قبل دقيقتين', 'قبل {n} دقايق', 'قبل {n} دقيقة');
     const h = Math.round(m / 60);
-    if (h < 24) return T('agoHour', { n: num(h) });
+    if (h < 24) return en ? T('agoHour', { n: num(h) }) : agoAr(h, 'قبل ساعة', 'قبل ساعتين', 'قبل {n} ساعات', 'قبل {n} ساعة');
     const d = Math.round(h / 24);
-    return T('agoDay', { n: num(d) });
+    return en ? T('agoDay', { n: num(d) }) : agoAr(d, 'قبل يوم', 'قبل يومين', 'قبل {n} أيام', 'قبل {n} يوم');
   }
 
   /* v10.329: العقد v42 — الصلاحية التامنة «يشوف سجلات التيم» (افتراضيًا مقفولة) */
@@ -23708,12 +23727,26 @@
       '<button class="btn ghost" id="brHeadGo" type="button"><span>' + esc(T('brHeadAdd')) + '</span></button></div>';
   }
 
+  /* جمع عربي مبسّط للأعداد: 1 / 2 / 3-10 / 11+ */
+  function arCount(n, forms, enOne, enMany, zeroKey) {
+    const v = Number(n) || 0;
+    if (I18N.lang === 'en') {
+      if (v === 0 && zeroKey) return T(zeroKey);
+      return v === 1 ? ('1 ' + (enOne || '')) : (v + ' ' + (enMany || enOne || ''));
+    }
+    if (v === 0 && zeroKey) return T(zeroKey);
+    if (v === 1) return forms[0];
+    if (v === 2) return forms[1];
+    if (v >= 3 && v <= 10) return forms[2].replace('{n}', num(v));
+    return forms[3].replace('{n}', num(v));
+  }
   function brStatsText(b) {
     /* v10.84: العدد من نفس مصدر قايمة الأعضاء (والسيرفر احتياطي) */
     const mc = branchMembersCount(b.branchId);
-    return T('nMembers', { n: num(mc) }) + ' · ' +
-      T('devCount', { n: num(Number(b.devices) || 0) }) + ' · ' +
-      T('nRecords', { n: num(Number(b.records) || 0) });
+    const m = arCount(mc, ['عضو واحد', 'عضوان', '{n} أعضاء', '{n} عضوًا'], 'member', 'members', 'zeroMembers');
+    const d = arCount(b.devices, ['جهاز واحد', 'جهازان', '{n} أجهزة', '{n} جهازًا'], 'device', 'devices', 'zeroDevices');
+    const r = arCount(b.records, ['سجل واحد', 'سجلان', '{n} سجلات', '{n} سجلًا'], 'record', 'records', 'zeroRecords');
+    return m + ' · ' + d + ' · ' + r;
   }
 
   async function loadBranchesOnly() {
@@ -23844,7 +23877,7 @@
         if (code === 'branch_not_empty') {
           const d = (e && e.data) || {};
           const nm = Number(d.members || cnt) || 0, nd = Number(d.devices || 0) || 0;
-          try { toast(T('brDeleteNotEmpty', { m: T('nMembers', { n: num(nm) }), d: T('devCount', { n: num(nd) }) }), true); } catch (er) {}
+          try { toast(T('brDeleteNotEmpty', { m: num(nm), d: num(nd) }), true); } catch (er) {}
           brNotEmptyGo(id, nm);
           return;
         }
@@ -23921,7 +23954,7 @@
 
   /* v10.62: قايمة الأعضاء مقسّمة بالفروع */
   function memberGroupCount(n) {
-    return T('nMembers', { n: num(n) });
+    return arCount(n, ['عضو واحد', 'عضوان', '{n} أعضاء', '{n} عضوًا'], 'member', 'members');
   }
 
   function membersGroupedHtml(list) {
@@ -24140,7 +24173,7 @@
           '<span class="actevmeta">' + esc(ago(ev.ts)) +
           (teamView && (ev.actorCode || ev.actorRole) ? ' · ' + esc([ev.actorRole, ev.actorCode].filter(Boolean).join(' ')) : '') +
           (ev.changes ? ' — ' + esc(actChanges(ev.changes)) : '') + '</span></div></div>').join('')
-        + (activityTotal > activityCache.length ? '<div class="soon">' + esc(T('admActOld', { n: num(activityCache.length) })) + '</div>' : '')
+        + (activityTotal > activityCache.length ? '<div class="soon">' + esc(T('admActOld').replace('{n}', activityCache.length)) + '</div>' : '')
       : '<div class="soon">' + esc(activityCache.length ? T('admActEmptyType') : T('admActEmpty')) + '</div>';
   }
   function activityHtml() {
@@ -24402,11 +24435,11 @@
 
     if (newErrs.length) {
       const last = newErrs.reduce((a, b) => Math.max(a, Number(b.ts || b.at || 0) || 0), 0);
-      rows.push({ key: 'errors', title: T('needErrors'), detail: T('needErrorsCount', { n: num(newErrs.length) }) + (last ? ' · ' + ago(last) : '') });
+      rows.push({ key: 'errors', title: T('needErrors'), detail: arCount(newErrs.length, ['خطأ واحد جديد', 'خطأان جديدان', '{n} أخطاء جديدة', '{n} خطأ جديد'], 'new error', 'new errors') + (last ? ' · ' + ago(last) : '') });
     }
     if (reqs.length) {
       const oldest = reqs.reduce((a, b) => Math.min(a, Number(b.createdAt || 0) || Date.now()), Date.now());
-      rows.push({ key: 'requests', title: T('needRequests'), detail: T('needRequestsCount', { n: num(reqs.length) }) + ' · ' + ago(oldest) });
+      rows.push({ key: 'requests', title: T('needRequests'), detail: arCount(reqs.length, ['طلب واحد مستني', 'طلبان مستنيان', '{n} طلبات مستنية', '{n} طلبًا مستنيًا'], 'request', 'requests') + ' · ' + ago(oldest) });
     }
     if (rep && ((Number(rep.readFail) || 0) + (Number(rep.readPartial) || 0)) > 0) {
       rows.push({ key: 'reports', title: T('needReport'), detail: T('admRepLine', { s: num(rep.shots || 0), a: num(rep.readOk || 0), b: num(rep.readPartial || 0), c: num(rep.readFail || 0), d: num(rep.saves || 0), m: num(Math.round(Number(rep.avgMs) || 0)) }) });
@@ -24414,11 +24447,11 @@
     const heads = {};
     members.forEach(m => { if (!m.ownerMember && isHeadMember(m)) heads[m.branchId || ''] = 1; });
     const noHead = branches.filter(b => !heads[b.branchId || '']).length;
-    if (noHead) rows.push({ key: 'branches', title: T('needNoHead'), detail: T('needNoHeadCount', { n: num(noHead) }) });
+    if (noHead) rows.push({ key: 'branches', title: T('needNoHead'), detail: arCount(noHead, ['فرع واحد من غير رئيس قسم', 'فرعان من غير رئيس قسم', '{n} فروع من غير رئيس قسم', '{n} فرعًا من غير رئيس قسم'], 'branch without a head', 'branches without a head') });
     const susp = members.filter(m => m.suspended === true || String(m.status || '') === 'suspended').length;
-    if (susp) rows.push({ key: 'suspended', title: T('needSuspended'), detail: T('needSuspendedCount', { n: num(susp) }) });
+    if (susp) rows.push({ key: 'suspended', title: T('needSuspended'), detail: arCount(susp, ['عضو واحد موقوف', 'عضوان موقوفان', '{n} أعضاء موقوفين', '{n} عضوًا موقوفًا'], 'suspended member', 'suspended members') });
     const noPin = members.filter(m => m.pinSet === false && m.deviceId).length;
-    if (noPin) rows.push({ key: 'members', title: T('needNoPin'), detail: T('needNoPinCount', { n: num(noPin) }) });
+    if (noPin) rows.push({ key: 'members', title: T('needNoPin'), detail: arCount(noPin, ['عضو واحد لسه من غير رقم سري', 'عضوان من غير رقم سري', '{n} أعضاء من غير رقم سري', '{n} عضوًا من غير رقم سري'], 'member without a PIN', 'members without a PIN') });
     state.needsRows = rows;
     state.needsCount = rows.length;
     return rows;
@@ -24835,7 +24868,7 @@
     if (m.deviceId && m.deviceId === deviceId()) { adminStatus(T('admDeleteSelf'), true); return; }
     if (isLastManager(m)) { adminStatus(T('admLastAdmin'), true); return; }
     const recs = Number(m.records || 0);
-    const ask = recs ? T('admDeleteAskN', { n: name || T('memberNoName'), r: T('admHasRec', { n: num(recs) }) }) : T('admDeleteAsk', { n: name || T('memberNoName') });
+    const ask = recs ? T('admDeleteAskN', { n: name || T('memberNoName'), r: num(recs) }) : T('admDeleteAsk', { n: name || T('memberNoName') });
     if (!window.confirm(m.deviceId ? (ask + '\n' + T('admDeleteUnlinkFirst')) : ask)) return;
     adminStatus(T('admSaving'));
     try {
@@ -28051,7 +28084,7 @@
           if (!n) { toast(T('logFullEmpty'), true); }
           else {
             const ev = (r.list || []).reduce((a, x) => a + (Number(x.events) || 0), 0);
-            toast(T('logFullDone', { f: T('fileCount', { n: num(n) }), n: num(ev) }));
+            toast(T('logFullDone', { f: num(n), n: num(ev) }));
             try { dlog('log_full_export_done', { files: n, events: ev }); } catch (e) {}
           }
         } catch (e) { toast(T('logFullFail'), true); try { dlog('log_full_export_fail', { m: String((e && e.message) || e).slice(0, 50) }); } catch (er) {} }
@@ -31218,7 +31251,7 @@
       const f = a.filter((x) => x.verdict === 'fail');
       try { cover('problem_report', { n: a.length, fails: f.length }); } catch (e) {}
       const ok = await sendLogNow(pb);
-      try { toast(ok ? T('problemSent', { n: num(a.length), f: T('failCount', { n: num(f.length) }) }) : T('logNowFail'), !ok); } catch (e) {}
+      try { toast(ok ? T('problemSent', { n: num(a.length), f: num(f.length) }) : T('logNowFail'), !ok); } catch (e) {}
     });
   }
   /* v10.443: سجل أفعال بانتظار — كل عنصر بيعرّف النتيجة المتوقعة، وبعد كل دوسة
@@ -32831,8 +32864,8 @@
 
   function grpCountText(kind, n) {
     const k = Number(n) || 0;
-    if (kind === 'branches') return T('nBranches', { n: num(k) });
-    if (kind === 'members') return T('nMembers', { n: num(k) });
+    if (kind === 'branches') return k === 1 ? T('oneBranch') : T('nBranches', { n: num(k) });
+    if (kind === 'members') return k === 1 ? T('oneMember') : T('nMembers', { n: num(k) });
     return devCountText(k);
   }
 

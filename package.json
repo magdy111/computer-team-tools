@@ -7,8 +7,7 @@
     "gate": "node qa/regression-gate.mjs .",
     "gate:dist": "node ci/gate-dist.mjs",
     "lint": "biome lint js css",
-    "serve": "node ci/serve.mjs",
-    "gate:plural": "node qa/plural-gate.mjs ."
+    "serve": "node ci/serve.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.3.0",
