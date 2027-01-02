@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.994';
+  const APP_VERSION = 'v10.995';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9244,15 +9244,13 @@
      أو (ج) السجل مالوش معرّف خالص واسم اللي سجّله = اسمي.
      أي سجل مش كده يروح تاب التيم (النطاق all) — مايختفيش من الاتنين. */
   function isMyRecord(d) {
+    /* v10.995 (بلاغ مجدي — «سجلاتي» فيها سجلات غيره): القرار بالهوية بس.
+       الاسم (savedBy) بيتعرض في «حفظها:» وممنوع يقرر ملكية. */
     if (!d) return false;
     const m = myMember() || {};
     const mid = String(m.memberId || '');
-    const myIds = [mid, m.owner, m.nameEn, m.name].filter(Boolean).map(String);
-    const recIds = [d.memberId, d.savedById].filter(Boolean).map(String);
-    if (mid && recIds.indexOf(mid) >= 0) return true;
-    if (recIds.length) return false;
-    if (d.savedBy && myIds.indexOf(String(d.savedBy)) >= 0) return true;
-    return false;
+    if (!mid) return false;
+    return String(d.memberId || d.savedById || '') === mid;
   }
   function inScope(d) {
     if (recScopeNow() === 'all') return true;
@@ -9290,6 +9288,32 @@
   /* v10.979: السجل اللي السيرفر ماكتبهوش (اترفض كمكرر) مش سجل — ممنوع يتعرض في
      القايمة ولا يتعدّ في العدّادات. كان بيتعرض كأنه اتحفظ، وصاحبه يشوف صفين
      لنفس الجهاز. */
+  /* v10.995: صفوف محلية مش بتاعته (اتسجلت باسم عضو تاني) أو السيرفر رفضها —
+     تتشال من جهازه من غير ما يمسح أي حاجة بإيده. */
+  async function dropForeignLocalRows() {
+    try {
+      const mid = String((myMember() || {}).memberId || '');
+      if (!mid) return 0;
+      const drop = [];
+      (state.devices || []).forEach((d) => {
+        if (!d) return;
+        const why = String(d.pushError || '').toLowerCase();
+        const foreign = !!d.memberId && String(d.memberId) !== mid;
+        const refused = d.notWritten === true || why.indexOf('duplicate') >= 0;
+        if (foreign || refused) drop.push(d);
+      });
+      for (const d of drop) {
+        try { await DB.remove(d.id); } catch (e) {}
+      }
+      if (drop.length) {
+        state.devices = state.devices.filter((d) => drop.indexOf(d) < 0);
+        try { dlog('local_rows_dropped', { n: drop.length, ids: drop.slice(0, 5).map((x) => String(x.id).slice(0, 10)).join(',') }); } catch (e) {}
+        try { renderList(); } catch (e) {}
+      }
+      return drop.length;
+    } catch (e) { return 0; }
+  }
+
   function liveDevices() {
     /* v10.983: السجل اللي السيرفر رفضه (تكرار) بيتشال من القايمة والعدّادات وشيبس
        الماركات — من وقت التحميل، مش من وقت الرفع بس. صف محلي اتغيّر IMEI بتاعه
@@ -9633,6 +9657,8 @@
     const rows = filtered();
     /* v10.534 (علامات مجدي ٢٩/١٢): list.render — rows · counter · source */
     try { dlog('list.render', { rows: rows.length, counter: (state.devices || []).length, source: recScopeNow() }); } catch (e) {}
+    /* v10.995: سطر واحد يثبت فلتر «سجلاتي» — صفوف النطاق والعدّاد */
+    try { if (recScopeNow() === 'mine') dlog('mine_scope', { rows: rows.length, counter: scopedDevices().length }); } catch (e) {}
     /* v10.76: القايمة بتترسم على دفعات — ٤٠ صف وبعدها «شوف المزيد» */
     const limit = Number(state.listLimit) || 40;
     const shown = rows.slice(0, limit);
@@ -19871,7 +19897,11 @@
       })(),
       updatedAt: Number(r.updatedAt) || 0,
       savedBy: r.savedBy || '',
-      memberId: r.memberId || '',
+      /* v10.995 (بلاغ «سجلاتي»): الهوية بتيجي من السيرفر في savedByMemberId، والكود
+         كان بيقرا memberId — فالحقل يفضل فاضي دايمًا، وفلتر «سجلاتي» يسقط على
+         مقارنة الاسم. الاسم للعرض بس، مش للقرار. */
+      memberId: String(r.savedByMemberId || r.memberId || ''),
+      savedById: String(r.savedByMemberId || ''),
       deviceId: r.deviceId || '',
       /* v10.974: الصورة اللي على السيرفر لازم توصل للجهاز. قبل كده المفتاح كان
          بيتحط لحظة الرفع من نفس الجهاز بس — فجهاز جديد (أو صورة اترفعت من حد تاني)
@@ -27958,6 +27988,8 @@
       if (__rid) { setTimeout(() => { try { openRecordFromNotification(__rid); } catch (e) {} }, 1200); }
     } catch (e) {}
     try { setTimeout(() => { checkPushSubscription(); }, 4000); } catch (e) {}
+    /* v10.995: بعد أول سحب — الصفوف المحلية اللي مش بتاعته أو المرفوضة تتشال */
+    try { setTimeout(() => { dropForeignLocalRows().catch(() => {}); }, 6000); } catch (e) {}
     /* v10.667: اللوج الكامل — جلسة جديدة لكل تشغيل، ملف لكل جلسة */
     try { if (window.LogStore) LogStore.init({ log: dlog, version: APP_VERSION }); } catch (e) {}
     try { setTimeout(() => { photoSpaceRefresh().then((u) => photoPrune(u)).then(() => photoSpaceRefresh()); }, 3000); } catch (e) {}
