@@ -4596,3 +4596,6 @@ html body #scanFormHolder{padding-bottom:8px !important}
 /* v10.975: وضع التعديل مش شاشة مسح — أدوات التصوير والاختيار بتختفي. */
 body.editing #scanHero{display:none !important}
 body.editing .camctl,body.editing #btnCam{display:none !important}
+/* v10.979 (بلاغ مجدي — كود الموديل مقصوص): الشرائح كانت بتتضغط في السطر فتتقص من
+   الشمال (X6879 يبان 79). الشريحة بتاخد عرضها الكامل ومابتتضغطش. */
+.dev-pills .pill{flex:0 0 auto}

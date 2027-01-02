@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.978';
+  const APP_VERSION = 'v10.979';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9286,7 +9286,10 @@
   }
 
   /* v10.910: مصدر واحد لكل عدّاد — سجل محذوف أو تجربة (TEST) ميتعدّش من هنا. */
-  function liveDevices() { return (state.devices || []).filter(d => d && !d.deleted && !isTestRec(d)); }
+  /* v10.979: السجل اللي السيرفر ماكتبهوش (اترفض كمكرر) مش سجل — ممنوع يتعرض في
+     القايمة ولا يتعدّ في العدّادات. كان بيتعرض كأنه اتحفظ، وصاحبه يشوف صفين
+     لنفس الجهاز. */
+  function liveDevices() { return (state.devices || []).filter(d => d && !d.deleted && !isTestRec(d) && !d.notWritten); }
   /* v10.927 (بلاغ الرقابة): العدّادات وشيبس الماركات كانت بتعدّ liveDevices() اللي
      **مابتفلترش النطاق**، بينما صفوف القايمة بتيجي من filtered() اللي بتستدعي inScope.
      النتيجة: مستخدم مش داخل بحساب موظف يشوف «٣ النهاردة» وفوقهم صفر صفوف — رقم
@@ -20344,7 +20347,15 @@
       const badIds = out.badIds || new Set();
       const dups = out.dups || new Set();
       for (const d of state.devices) {
-        if (ids.has(d.id) && d.dirty) { d.dirty = false; if (d.pushError) d.pushError = ''; await DB.update(d); }
+        if (ids.has(d.id) && d.dirty) { d.dirty = false; if (d.pushError) d.pushError = ''; }
+        /* v10.979 (بلاغ مجدي): السيرفر بيقبل السجل وبيسمّي السجل الموجود في dupInfo —
+           الحكم كان بيتحفظ في حالة الرفض بس، فالسجل المقبول مكانش بياخد الشارة.
+           القاعدة: أي dupInfo راجع من السيرفر يتحفظ على السجل، مقبول أو مرفوض. */
+        try {
+          const __di = out.dupInfo && out.dupInfo[d.id];
+          if (__di && ids.has(d.id)) { d.dup = true; d.dupInfo = __di; d.notWritten = false; try { dlog('dup_info_on_accept', { id: String(d.id).slice(0, 10) }); } catch (e) {} }
+        } catch (e) {}
+        if (ids.has(d.id)) { try { await DB.update(d); } catch (e) {} }
       }
       /* v10.315: الـtombstone يتشال بس لما معرّفه يرجع accepted/duplicate */
       setTombs(tombs().filter(t => !ids.has(t.id)));
@@ -20372,12 +20383,15 @@
               const __real = !!__k && (state.devices || []).some(x => x && !x.deleted && String(x.id) !== String(d.id) && dupKeyOf(x) === __k);
               if (__real) {
                 d.dup = true; d.dirty = false;
+                d.notWritten = true;   /* v10.979: اترفض = مش موجود على السيرفر = مش في القايمة */
                 try { if (out.dupInfo && out.dupInfo[d.id]) d.dupInfo = out.dupInfo[d.id]; } catch (e) {}
                 try { dlog('dup_confirmed_local', { key: __k.slice(0, 6), why: __r.slice(0, 30) }); } catch (e) {}
               } else {
                 try { dlog('dup_rejected_not_local', { key: __k.slice(0, 6), why: __r.slice(0, 30), serial: String(d.serial || '').slice(0, 20) }); } catch (e) {}
                 d.dup = false;
                 d.pushError = __r;
+                d.notWritten = true;   /* v10.979: محاولة مرفوضة مش سجل */
+                try { dlog('attempt_hidden', { id: String(d.id).slice(0, 10), why: __r.slice(0, 30) }); } catch (e) {}
               }
             }
             /* v10.650 (بلاغ ٤:٤٤): رفض متكرر بصمت = المستخدم فاكر السجل محفوظ. بعد ٥ محاولات
