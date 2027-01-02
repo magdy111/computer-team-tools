@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.997';
+  const APP_VERSION = 'v10.998';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -832,11 +832,14 @@
     return 'background:' + fill + ';border:1px solid ' + edge + ';color:' + ink;
   }
   function colourPill(name, label) {
-    /* v10.993 (قرار مجدي — «لا كنسل فيه الوان بتروح فيها»): الشيبس سوليد. شيب اللون
-       بيعرض اسم اللون كنص على خلفية محايدة — مفيش تلوين للشيب نفسه. النسخة الملونة
-       ميتة ومش بترجع. */
+    /* v10.998 (تصحيح فهم: «فيه ألوان بتروح فيها» = النسخة اللي الألوان اختفت، مش
+       التلوين). كل شيب بياخد لونه هو: الخلفية لون الاسم، والشكل والحشو والخط زي
+       شيب «اروع» بالظبط، والنص فاتح أو غامق حسب سطوع اللون نفسه (colourChipStyle).
+       ممنوع شيب لون يطلع رمادي محايد. */
+    const hex = colourHex(name);
     const txt = label || colourLabel(name) || name;
-    return '<span class="pill cpill">' + esc(txt) + '</span>';
+    if (!hex) return '<span class="pill cpill">' + esc(txt) + '</span>';
+    return '<span class="pill cpill" style="' + colourChipStyle(hex) + '">' + esc(txt) + '</span>';
   }
   function colourDot(name) {
     if (!name) return '';
@@ -9244,13 +9247,18 @@
      أو (ج) السجل مالوش معرّف خالص واسم اللي سجّله = اسمي.
      أي سجل مش كده يروح تاب التيم (النطاق all) — مايختفيش من الاتنين. */
   function isMyRecord(d) {
-    /* v10.995 (بلاغ مجدي — «سجلاتي» فيها سجلات غيره): القرار بالهوية بس.
-       الاسم (savedBy) بيتعرض في «حفظها:» وممنوع يقرر ملكية. */
+    /* v10.998: رجعنا لفلتر ٩٩٤ بعد ما ٩٩٥ قلب النتيجة على تليفونه (شوف سجل
+       mine_pred). الهوية أولًا (memberId/savedById)، وبعدها الاسم كاحتياطي —
+       والقرار النهائي بعد ما نقيس القيم الحقيقية من جهازه. */
     if (!d) return false;
     const m = myMember() || {};
     const mid = String(m.memberId || '');
-    if (!mid) return false;
-    return String(d.memberId || d.savedById || '') === mid;
+    const myIds = [mid, m.owner, m.nameEn, m.name].filter(Boolean).map(String);
+    const recIds = [d.memberId, d.savedById].filter(Boolean).map(String);
+    if (mid && recIds.indexOf(mid) >= 0) return true;
+    if (recIds.length) return false;
+    if (d.savedBy && myIds.indexOf(String(d.savedBy)) >= 0) return true;
+    return false;
   }
   function inScope(d) {
     if (recScopeNow() === 'all') return true;
@@ -9659,6 +9667,12 @@
     try { dlog('list.render', { rows: rows.length, counter: (state.devices || []).length, source: recScopeNow() }); } catch (e) {}
     /* v10.995: سطر واحد يثبت فلتر «سجلاتي» — صفوف النطاق والعدّاد */
     try { if (recScopeNow() === 'mine') dlog('mine_scope', { rows: rows.length, counter: scopedDevices().length }); } catch (e) {}
+    /* v10.998: القيم الحقيقية اللي القرار بيتبني عليها — عشان التشخيص يبقى قياس مش تخمين */
+    try {
+      const __m = myMember() || {};
+      const __sample = (state.devices || []).slice(0, 3).map((d) => ({ id: String(d.id).slice(0, 10), mid: String(d.memberId || '').slice(0, 14), sid: String(d.savedById || '').slice(0, 14), by: String(d.savedBy || '').slice(0, 14), mine: isMyRecord(d) ? 1 : 0 }));
+      dlog('mine_pred', { me: String(__m.memberId || '').slice(0, 14), owner: String(__m.owner || '').slice(0, 14), scope: recScopeNow(), sample: __sample });
+    } catch (e) {}
     /* v10.76: القايمة بتترسم على دفعات — ٤٠ صف وبعدها «شوف المزيد» */
     const limit = Number(state.listLimit) || 40;
     const shown = rows.slice(0, limit);
@@ -19900,7 +19914,7 @@
       /* v10.995 (بلاغ «سجلاتي»): الهوية بتيجي من السيرفر في savedByMemberId، والكود
          كان بيقرا memberId — فالحقل يفضل فاضي دايمًا، وفلتر «سجلاتي» يسقط على
          مقارنة الاسم. الاسم للعرض بس، مش للقرار. */
-      memberId: String(r.savedByMemberId || r.memberId || ''),
+      memberId: String(r.memberId || ''),
       savedById: String(r.savedByMemberId || ''),
       deviceId: r.deviceId || '',
       /* v10.974: الصورة اللي على السيرفر لازم توصل للجهاز. قبل كده المفتاح كان
@@ -27989,7 +28003,9 @@
     } catch (e) {}
     try { setTimeout(() => { checkPushSubscription(); }, 4000); } catch (e) {}
     /* v10.995: بعد أول سحب — الصفوف المحلية اللي مش بتاعته أو المرفوضة تتشال */
-    try { setTimeout(() => { dropForeignLocalRows().catch(() => {}); }, 6000); } catch (e) {}
+    /* v10.998: المسح التلقائي اتحط على hold — هو اللي ممكن يكون شال سجلاته.
+       بيتسجل بس، ومش بيمسح، لحد ما القيم الحقيقية تتقاس من جهازه. */
+    try { setTimeout(() => { try { dlog('local_rows_drop_held', { n: (state.devices || []).filter((d) => d && d.memberId && String(d.memberId) !== String(((myMember() || {}).memberId) || '')).length }); } catch (e) {} }, 6000); } catch (e) {}
     /* v10.667: اللوج الكامل — جلسة جديدة لكل تشغيل، ملف لكل جلسة */
     try { if (window.LogStore) LogStore.init({ log: dlog, version: APP_VERSION }); } catch (e) {}
     try { setTimeout(() => { photoSpaceRefresh().then((u) => photoPrune(u)).then(() => photoSpaceRefresh()); }, 3000); } catch (e) {}
