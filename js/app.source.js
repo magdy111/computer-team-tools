@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1021';
+  const APP_VERSION = 'v10.1022';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -31817,10 +31817,17 @@
       /* v10.694: كل عناصر التحكم ≥٤٤px — على الموبايل والشاشة الواسعة (٧ علامات زووم + زر التعلّم) */
       /* v10.696: كارت الإعدادات/التنبيهات لازم يسكرول، وزر الإغلاق ٤٤px */
       try {
-        ['settingsCard','notifSheet'].forEach((id) => {
+        /* v10.1022: ده كان مصدر الـ28px اللي ظهر في ثلاث تقارير — جافاسكريبت بتحط
+           max-height: calc(100dvh - 28px) inline على شيت الإشعارات نفسه، وأولوية
+           inline !important بتغلب أي CSS. الشيت بقى بلا حد، والكارت هو اللي بيسكرول. */
+        ['settingsCard'].forEach((id) => {
           const el = document.getElementById(id);
           if (el) { el.style.setProperty('max-height', 'calc(100dvh - 28px)', 'important'); el.style.setProperty('overflow-y', 'auto', 'important'); }
         });
+        try {
+          const ns = document.getElementById('notifSheet');
+          if (ns) { ns.style.removeProperty('max-height'); ns.style.removeProperty('overflow-y'); }
+        } catch (e) {}
         const card = document.querySelector('#settings .detail-card');
         if (card) { card.style.setProperty('max-height', 'calc(100dvh - 28px)', 'important'); card.style.setProperty('overflow-y', 'auto', 'important'); }
         document.querySelectorAll('#btnCloseSettings, .setx').forEach((el) => {
