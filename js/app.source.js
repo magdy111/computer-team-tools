@@ -5937,7 +5937,48 @@
     } catch (e) { try { dlog('imei_commit_err', { m: String((e && e.message) || e) }); } catch (x) {} return false; }
   }
 
+    /* v10.1182 (باج مجدي ١٢:٠٧ و١٢:٢١ — «مش موجود» بتتحفظ في dl.draft):
+     الـplaceholder عرض مش بيانات. الدالة دي بتقول إذا كانت القيمة نص الحالة
+     الفاضية أو نص المثال — والكاتب الواحد بيرفضها قبل ما تلمس الدرافت. */
+  function isPhText(v) {
+    const s0 = String(v == null ? '' : v).trim();
+    if (!s0) return false;
+    const cands = ['مش موجود', 'لم يُقرأ بعد'];
+    try { const a = T('absentPh'); if (a && a !== 'absentPh') cands.push(String(a)); } catch (e) {}
+    try { const b = T('notReadYet'); if (b && b !== 'notReadYet') cands.push(String(b)); } catch (e) {}
+    for (let i0 = 0; i0 < cands.length; i0++) {
+      const c = String(cands[i0]).trim();
+      if (c && (s0 === c || s0 === c + ':')) return true;
+    }
+    if (/^(مثال|e\.g\.)\s*[:.]/i.test(s0)) return true;
+    return false;
+  }
+  /* v10.1182: تنظيف الحالة القديمة — درافت قديم فيه «مش موجود» بيتشال عند الفتح،
+     في الدرافت وفي الستوريج وفي الخانة نفسها. */
+  function phCleanLegacy() {
+    let n = 0;
+    try {
+      const d = state.draft || {};
+      Object.keys(FIELD_IDS).forEach((k) => { if (isPhText(d[k])) { d[k] = ''; n++; } });
+    } catch (e) {}
+    try {
+      const raw = localStorage.getItem(DRAFT_KEY);
+      if (raw) {
+        const o = JSON.parse(raw) || {};
+        let touched = false;
+        Object.keys(o).forEach((k) => { if (isPhText(o[k])) { o[k] = ''; touched = true; n++; } });
+        if (touched) localStorage.setItem(DRAFT_KEY, JSON.stringify(o));
+      }
+    } catch (e) {}
+    try {
+      Object.keys(FIELD_IDS).forEach((k) => { const el = $(FIELD_IDS[k]); if (el && isPhText(el.value)) { el.value = ''; n++; } });
+    } catch (e) {}
+    try { if (n) dlog('ph_legacy_cleared', { n: n }); } catch (e) {}
+    return n;
+  }
   function setDraftField(k, v, src) {
+    /* v10.1182: نص الحالة الفاضية مش بيانات — مايتكتبش في الدرافت ولا في القيمة. */
+    try { if (isPhText(v)) { try { dlog('ph_write_blocked', { k: String(k), v: String(v).slice(0, 16) }); } catch (e0) {} v = ''; } } catch (e) {}
     /* v10.761: imei1/imei2 بيمروا من الكاتب الواحد — مفيش كتابة مباشرة */
     try {
       if (k === 'imei1' || k === 'imei2') {
@@ -29409,6 +29450,8 @@
       } catch (e) {}
     });
     try { draftRestore(); } catch (e) {}
+    /* v10.1182: مسح أي «مش موجود» قديم محفوظ قبل بوابة الكاتب الواحد. */
+    try { phCleanLegacy(); } catch (e) {}
     /* v10.295: ابعت أي تقارير تصوير كانت في الطابور */
     try { setTimeout(() => { try { capFlush(); } catch (e) {} }, 2500); } catch (e) {}
     /* v10.295: التاب/الشاشة اختفت → الفلاش يطفي فورًا */
@@ -33116,6 +33159,20 @@
       };
       document.addEventListener('click', (ev) => arm(ev.target), true);
       document.addEventListener('focusin', (ev) => arm(ev.target), true);
+      /* v10.1182: «مش موجود» ممنوع تقف في الخانة نفسها كقيمة — أي إدخال بيساويها
+         بيترجع فاضي فورًا (الـplaceholder يفضل هو التلميح). */
+      document.addEventListener('input', (ev) => {
+        try {
+          const t = ev.target;
+          if (!t || !t.matches || !t.matches('input, textarea')) return;
+          if (!isPhText(t.value)) return;
+          t.value = '';
+          const kk = Object.keys(FIELD_IDS).filter((x) => FIELD_IDS[x] === '#' + t.id)[0];
+          if (kk) { try { setDraftField(kk, '', 'ph_blocked'); } catch (e1) {} }
+          try { dlog('ph_input_blocked', { id: String(t.id || '') }); } catch (e2) {}
+          try { paintSlotPh(); } catch (e3) {}
+        } catch (e) {}
+      }, true);
     } catch (e) {}
   }
 
@@ -33126,6 +33183,14 @@
         if (!el) return;
         const f = el.closest ? el.closest('.field') : null;
         if (!f) return;
+        /* v10.1182: أي قيمة بقت نص الحالة الفاضية بترجع فاضية قبل الرسم. */
+        try {
+          if (el.value && isPhText(el.value)) {
+            el.value = '';
+            try { Object.keys(FIELD_IDS).forEach((kk) => { if (FIELD_IDS[kk] === '#' + el.id && state.draft && isPhText(state.draft[kk])) state.draft[kk] = ''; }); } catch (e1) {}
+            try { dlog('ph_dom_cleared', { id: String(el.id) }); } catch (e2) {}
+          }
+        } catch (e0) {}
         const hasVal = !!String(el.value || '').trim();
         try {
           const __ph0 = (el.dataset && el.dataset.ph0 !== undefined) ? el.dataset.ph0 : (el.getAttribute('placeholder') || '');

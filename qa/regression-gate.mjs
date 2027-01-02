@@ -484,6 +484,18 @@ check('R45-NO-HSCROLL', () => {
   return { ok: /zero horizontal scroll/.test(out), why: out.trim().slice(0, 160) };
 });
 
+/* ٤٦) «مش موجود» ممنوع تتحفظ في الدرافت (باج مجدي ١٢:٠٧/١٢:٢١). */
+check('R46-PH-NOT-SAVED', () => {
+  let out = '';
+  try {
+    out = require('node:child_process').execFileSync('node', [path.join(root, 'qa', 'draft-ph.mjs'), root], { encoding: 'utf8', timeout: 120000 });
+  } catch (e) {
+    out = String((e.stdout || '') + (e.stderr || ''));
+    return { ok: false, why: out.split('\n').filter((l) => l.indexOf('✗') === 0).slice(0, 2).join(' | ') || out.slice(0, 120) };
+  }
+  return { ok: /never saved/.test(out), why: out.trim().slice(0, 140) };
+});
+
 const failed = checks.filter((c) => !c.ok);
 checks.forEach((c) => console.log((c.ok ? '✓ ' : '✗ ') + c.name + (c.ok ? '' : ' — ' + c.why)));
 console.log('بوابة الانحدار: ' + (checks.length - failed.length) + ' ناجح · ' + failed.length + ' فاشل');
