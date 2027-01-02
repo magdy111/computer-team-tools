@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1038';
+  const APP_VERSION = 'v10.1039';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -7142,27 +7142,21 @@
       note.hidden = !showNote;
       if (showNote) note.textContent = T('imei2Missing');
     }
-    /* v10.1036 (قياس مجدي ٥:١٨ — «زرار الحفظ disabled ومفيش أي سبب ظاهر على الشاشة»):
-       الزرار المقفول بقى يقول السبب على نفسه. ده آخر مكان بيكتب ليبل الزرار، فمحدش
-       بيرجّعه بعد كده. حالة «اتحفظ ✓» بعد الحفظ بتفضل زي ما هي لحد أي كتابة. */
+    /* v10.1039 (قياس ٥:٣٣ على 1038 — الليبل فضل «حفظ»): السبب بيتحسب هنا وبيتخزن،
+       وsetSaveLabel() — اللي بتتنادى بعد السطور دي — هي اللي بترسمه. قبل كده كنت
+       برسمه هنا وsetSaveLabel بتمسحه في نفس الدورة. */
     try {
-      const __sb2 = $('#btnSave');
-      const __sp2 = __sb2 && (__sb2.querySelector('span') || __sb2);
-      if (__sp2) {
-        let __lbl2 = (state.learnMode === true) ? T('learnSave') : (state.editId ? T('saveEdit') : T('actSave'));
-        if (state.savedHold) __lbl2 = T('savedHoldBtn');
-        else if (__sb2.disabled && anyInput) {
-          if (_imei1Missing) __lbl2 = T('needImei1Save');
-          else if (_imeiBad1 || _imeiBad2) {
-            const __len2 = _imeiBad1 ? _dl(d.imei1) : _dl(d.imei2);
-            __lbl2 = (__len2 !== 15) ? T('hintImeiLen', { n: num(__len2) }) : T('hintImeiBad');
-          } else if (_serialBad) __lbl2 = isArUI() ? 'السيريال مش صالح' : 'Serial not valid';
-          else if (state.dupBlock) __lbl2 = isArUI() ? 'الجهاز متسجل قبل كده' : 'Already recorded';
-          else if (state.imeiSlotUnconfirmed) __lbl2 = isArUI() ? 'أكّد ترتيب الإيمي' : 'Confirm IMEI order';
-        }
-        if (__sp2.textContent !== __lbl2) __sp2.textContent = __lbl2;
-        try { __sb2.setAttribute('aria-label', __lbl2); __sb2.title = __lbl2; } catch (e) {}
+      let __r = '';
+      if (anyInput) {
+        if (_imei1Missing) __r = T('needImei1Save');
+        else if (_imeiBad1 || _imeiBad2) {
+          const __len = _imeiBad1 ? _dl(d.imei1) : _dl(d.imei2);
+          __r = (__len !== 15) ? T('hintImeiLen', { n: num(__len) }) : T('hintImeiBad');
+        } else if (_serialBad) __r = isArUI() ? 'السيريال مش صالح' : 'Serial not valid';
+        else if (state.dupBlock) __r = isArUI() ? 'الجهاز متسجل قبل كده' : 'Already recorded';
+        else if (state.imeiSlotUnconfirmed) __r = isArUI() ? 'أكّد ترتيب الإيمي' : 'Confirm IMEI order';
       }
+      state.saveReason = __r;
     } catch (e) {}
     /* v10.669 (بلاغ مجدي ٣:٤٠ — الكارت ٤ صفوف على الآيفون): القياس من الجهاز نفسه.
        عدد الصفوف الظاهرة/الجوه/عرض الشاشة/المحرك — عشان السبب يبان بالأرقام مش بالتخمين. */
@@ -10272,7 +10266,14 @@
     const btn = $('#btnSave');
     if (!btn) return;
     const sp = btn.querySelector('span');
-    if (sp) sp.textContent = state.editId ? T('saveEdit') : T('actSave');
+    if (!sp) return;
+    /* v10.1039: مصدر واحد لليبل — «اتحفظ ✓» بعد الحفظ، وسبب القفل لو الزرار متعطّل
+       بسبب حقيقي، وإلا الاسم العادي. */
+    let lbl = state.learnMode === true ? T('learnSave') : (state.editId ? T('saveEdit') : T('actSave'));
+    if (state.savedHold) lbl = T('savedHoldBtn');
+    else if (btn.disabled && state.saveReason) lbl = state.saveReason;
+    if (sp.textContent !== lbl) sp.textContent = lbl;
+    try { btn.setAttribute('aria-label', lbl); btn.title = lbl; } catch (e) {}
   }
 
   function startEdit(rec) {
