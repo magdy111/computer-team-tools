@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.993';
+  const APP_VERSION = 'v10.994';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -20890,8 +20890,12 @@
       if (res.status === 409 && data && data.error === 'employee_code_taken') { joinStatus(T('joinEmpTaken'), true); return; }
       if (res.status === 400 && data && data.error === 'bad_employee_code') { joinStatus(T('joinEmpBad'), true); return; }
       if (res.status === 409 && data && data.error === 'already_claimed') {
+        /* v10.994 (بلاغ: طلب الانضمام بيقفل كأنه نجح والسيرفر رافضه 409):
+           الرفض بيتقال صريح. الجهاز عضو بالفعل — مش «الطلب اتبعت». */
+        try { dlog('join_already_claimed', { where: 'askToJoin' }); } catch (e2) {}
+        joinStatus('الجهاز ده مسجّل كعضو بالفعل — مش محتاج طلب انضمام', true);
         joinState = 'approved';
-        await refreshJoin();
+        try { await refreshJoin(); } catch (e2) {}
         return;
       }
       if (!res.ok) { try { dlog('join_fail', { status: res.status, code: String((data && data.error) || '').slice(0, 30) }); } catch (e2) {} joinStatus(T('syncFailFriendly'), true); return; }
@@ -30110,6 +30114,12 @@
       });
       let d = null;
       try { d = await res.json(); } catch (e) {}
+      /* v10.994: 409 already_claimed كان بيقع في رسالة عامة — بقى يقول الحقيقة */
+      if (res.status === 409 && d && d.error === 'already_claimed') {
+        try { dlog('join_already_claimed', { where: 'brJoinSend' }); } catch (e2) {}
+        brStat('#brJoinStat', 'الجهاز ده مسجّل كعضو بالفعل — مش محتاج طلب انضمام', true);
+        return;
+      }
       if (!res.ok) { brStat('#brJoinStat', brErrMsg(res.status, d), true); return; }
       /* v10.258: لو السيرفر رجّع pending:false يبقى اتقبل على طول — من غير شاشة انتظار */
       if (d && d.pending === false && (d.memberId || d.member)) {
