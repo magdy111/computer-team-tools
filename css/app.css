@@ -4622,3 +4622,18 @@ body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}
    والسكرولر هو #listBody. الحشو بيتشال من الشاشة ويتحط جوه السكرولر بس. */
 #screen-list{padding-bottom:0 !important}
 #listBody{padding-bottom:10px !important}
+/* v10.986 (قرار مجدي ٢:٥٢): بلوك الهيدر الجديد — رقم واحد كبير + اليوم بالأخضر،
+   أمس والشهر في سطر هادي، والرفع كزرار كهرماني جوه نفس البلوك. */
+#screen-list .headblock{display:flex;flex-direction:column;gap:5px;padding:9px 12px;
+  border:1px solid var(--line-2);border-radius:14px;background:rgba(255,255,255,.04);margin:0 0 8px}
+#screen-list .hb-row{display:flex;align-items:center;gap:10px}
+#screen-list .hb-big{display:flex;align-items:baseline;gap:6px}
+#screen-list .hb-big b{font-size:26px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+#screen-list .hb-today{color:var(--accent);font-size:13px;font-weight:700}
+#screen-list .hb-up{margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;
+  background:rgba(255,196,0,.14);border:1px solid rgba(255,196,0,.45);color:#FFC46B;
+  font:700 12px/1 inherit;padding:7px 10px;border-radius:10px;cursor:pointer}
+#screen-list .hb-up[hidden]{display:none}
+#screen-list .hb-sub{display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--muted)}
+#screen-list .hb-sub b{color:var(--text-2);font-weight:700;font-variant-numeric:tabular-nums}
+#screen-list .hb-sub i{opacity:.5;font-style:normal}

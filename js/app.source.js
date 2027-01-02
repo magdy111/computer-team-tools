@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.985';
+  const APP_VERSION = 'v10.986';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9419,8 +9419,9 @@
       const n = scopedDevices().filter(d => d && d.dirty).length;
       if (!n) { el.hidden = true; el.textContent = ''; return; }
       el.hidden = false;
-      el.textContent = T('unsyncedNote', { n: num(n) });
-      el.className = 'unsynced' + (n > 0 ? ' warn' : '');
+      /* v10.986: الزرار الكهرماني جوه بلوك الهيدر — بيعرض عدده بس */
+      el.textContent = 'رفع ' + num(n);
+      el.className = 'hb-up';
     } catch (e) {}
   }
 
@@ -27817,6 +27818,11 @@
     window.addEventListener('orientationchange', () => setTimeout(syncCamAspect, 400));
     window.addEventListener('resize', () => setTimeout(syncCamAspect, 300));
 
+    /* v10.986: الزرار الكهرماني في بلوك الهيدر بيرفع اللي مستحق — نفس مسار المزامنة */
+    try {
+      const __up = $('#unsyncedNote');
+      if (__up) __up.addEventListener('click', () => { try { dlog('header_upload_tap', { n: scopedDevices().filter((d) => d && d.dirty).length }); } catch (e) {} try { syncNow(null, null, false); } catch (e) {} });
+    } catch (e) {}
     $('#btnGroup').addEventListener('click', () => {
       state.groupBy = state.groupBy === 'day' ? 'brand' : 'day';
       renderList();
