@@ -295,6 +295,63 @@ check('R30-FIELD-COUNTER', () => ({
   why: 'the field counter is glued, hardcoded, or back in the header instead of next to save'
 }));
 
+/* ===== قواعد مجدي الدائمة (٢ يناير ١٠:١٥) — كل مشكلة اتكررت النهاردة قاعدة هنا ===== */
+
+/* ٣١) مفيش عنصر بيتعدى عرض الشاشة ومفيش سكرول أفقي.
+   الفحص الثابت ده + القياس الحقيقي على ٣٦٠/٣٧٥/٤١٢/٤٤١ في qa/nowrap.mjs */
+check('R31-NO-H-OVERFLOW', () => ({
+  ok: /html, body\{overflow-x:clip !important;overscroll-behavior-x:none !important/.test(css) &&
+      /#scanForm\{overflow-x:hidden !important\}/.test(css) &&
+      /#fieldsCard #btnFixColour\.fixcol\{position:static !important/.test(css) &&
+      fs.existsSync(path.join(root, 'qa/nowrap.mjs')),
+  why: 'global horizontal-overflow rule missing, or the colour fix button is absolute again, or qa/nowrap.mjs is gone'
+}));
+
+/* ٣٢) مفيش خلفية أو ظل أو بلور ورا الزراير العائمة أو التاب بار */
+check('R32-NO-GLOW-BEHIND-BARS', () => ({
+  ok: (function () {
+      const rule = (sel) => { const i = css.lastIndexOf(sel + '{'); if (i < 0) return ''; return css.slice(i, css.indexOf('}', i)); };
+      const tab = rule('.tabbar'), act = rule('.actrow');
+      const blur = (t) => /backdrop-filter:\s*(blur|saturate)/.test(t) || /radial-gradient/.test(t);
+      return !!tab && !blur(tab) && !blur(act) && !/body\.has-session[^{]*\{[^}]*radial-gradient/.test(css);
+    })(),
+  why: 'a blur/glow/backdrop is back behind the tab bar or floating buttons'
+}));
+
+/* ٣٣) [hidden] معناها display:none فعلاً */
+check('R33-HIDDEN-IS-NONE', () => ({
+  ok: /html body \[hidden\]\{display:none !important\}/.test(css),
+  why: 'the [hidden] override is missing — hidden elements can render'
+}));
+
+/* ٣٤) مفيش صندوق فاضي في صف حقول (صف المساحة/الرام تحديدًا) */
+check('R34-NO-EMPTY-FIELD-BOX', () => ({
+  ok: /#srField\{\s*\n?\s*grid-row:auto !important/.test(css) &&
+      /\.field\.srfield \.srwrap\{display:none !important\}/.test(css),
+  why: 'the storage/ram row is spanning extra grid rows or the hidden inputs are back'
+}));
+
+/* ٣٥) مفيش نص مقصوص في لابل أو تحذير: مساحة أسفل السكرول بتتقاس من صف الأكشن */
+check('R35-NO-CLIPPED-TEXT', () => ({
+  ok: /function actSyncPad\(\)/.test(app) && /#scanForm\{padding-bottom:calc\(var\(--actH,96px\) \+ 12px\) !important\}/.test(css) &&
+      /id="imei2Note"/.test(html),
+  why: 'the action row height no longer drives the scroll padding — notes/labels get clipped'
+}));
+
+/* ٣٦) مفيش زرار فعل أقل من ٤٤px (الشيبس ٤٢ بارتفاع الحقل — قرار مجدي ٩:٥٩) */
+check('R36-MIN-44-BUTTONS', () => ({
+  ok: /#cropWhole\{[^}]*height:48px/.test(css) &&
+      /\.tabbar .tab\{/.test(css) &&
+      /#storageChips \.cbtn/.test(css) && /height:42px !important/.test(css),
+  why: 'an action button dropped under 44px, or the chips no longer follow the 42px field height'
+}));
+
+/* ٣٧) التاب بار ما يبانش في شاشة القص */
+check('R37-TABBAR-HIDDEN-IN-CROP', () => ({
+  ok: /body:has\(#crop:not\(\[hidden\]\)\) \.tabbar\{display:none !important\}/.test(css),
+  why: 'the tab bar shows again on the crop screen'
+}));
+
 const failed = checks.filter((c) => !c.ok);
 checks.forEach((c) => console.log((c.ok ? '✓ ' : '✗ ') + c.name + (c.ok ? '' : ' — ' + c.why)));
 console.log('بوابة الانحدار: ' + (checks.length - failed.length) + ' ناجح · ' + failed.length + ' فاشل');

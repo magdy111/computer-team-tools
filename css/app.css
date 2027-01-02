@@ -5461,3 +5461,9 @@ html body #fieldsCard .field:has(#fColour){grid-template-columns:110px minmax(0,
 html body #fieldsCard #btnFixColour.fixcol{position:static !important;grid-column:3 !important;grid-row:1 !important;
   width:48px !important;min-width:48px !important;max-width:48px !important;height:42px !important;min-height:42px !important;
   flex:none !important;align-self:center !important;order:0 !important}
+/* ===== v10.1134 (قاعدة مجدي الدائمة ١٠:١٥): مفيش أي حاجة تتعدى حدود شاشة الموبايل.
+   html/body ما بيتزحلقوش أفقيًا، وكل الشاشات الأساسية بتقص الزيادة بدل ما تسكرول. */
+html, body{overflow-x:clip !important;overscroll-behavior-x:none !important;max-width:100% !important}
+html body #main, html body .screen, html body #screen-scan, html body #screen-list,
+html body #screen-team, html body #screen-send, html body #camScreen, html body .crop-modal{
+  overflow-x:clip !important;max-width:100% !important;box-sizing:border-box !important}
