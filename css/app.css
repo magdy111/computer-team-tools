@@ -4645,3 +4645,23 @@ body{max-width:100%;overflow-x:hidden;overscroll-behavior-x:none}
 #screen-list .searchopen,#screen-list .groupbtn{height:38px !important;min-height:38px !important}
 #screen-list #brandChips{margin:0 0 4px !important;padding-top:0 !important;padding-bottom:0 !important}
 #screen-list #brandChips .chip,#screen-list #brandChips .scopechip{height:34px !important;min-height:34px !important}
+/* v10.989 (بلاغ مجدي — البلوك طويل والسطر هرب): قاعدة قديمة كانت بتقفل #statsBar على
+   44px وبتدي كل ابن min-height:38 — فالسطر التاني كان بيطلع بره البلوك ويغطي البحث.
+   البلوك بقى بيتقاس على محتواه، وأولاده بحجمهم الطبيعي. الشكل زي العيّنة: الرقم
+   والنهارده وسطر أمس/الشهر على اليمين، والزرار الكهرماني بالسهم والعدد على الشمال. */
+#screen-list #statsBar.headblock{height:auto !important;min-height:0 !important;padding:6px 10px !important;
+  gap:0 !important;display:flex !important;flex-direction:row !important;align-items:center !important;
+  justify-content:space-between !important;overflow:visible !important}
+#screen-list #statsBar.headblock > *{min-height:0 !important;padding:0 !important;background:transparent !important;border:0 !important}
+#screen-list .hb-main{display:flex;align-items:center;gap:8px;min-width:0}
+#screen-list .hb-main > b{font-size:22px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--text)}
+#screen-list .hb-txt{display:flex;flex-direction:column;gap:1px;line-height:1.1;min-width:0}
+#screen-list .hb-today{color:var(--accent);font-size:12px;font-weight:700}
+#screen-list .hb-sub{display:flex;align-items:center;gap:4px;font-size:10px;color:var(--muted);white-space:nowrap}
+#screen-list .hb-sub b{color:var(--text-2);font-weight:700;font-variant-numeric:tabular-nums}
+#screen-list .hb-sub i{opacity:.5;font-style:normal}
+#screen-list .hb-up{display:inline-flex;align-items:center;gap:5px;flex:none;
+  background:rgba(255,196,0,.16);border:1px solid rgba(255,196,0,.5);color:#FFC46B;
+  font:700 12px/1 inherit;padding:6px 9px;border-radius:10px;cursor:pointer}
+#screen-list .hb-up i{font-style:normal;font-size:13px;line-height:1}
+#screen-list .hb-up[hidden]{display:none}

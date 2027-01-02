@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.988';
+  const APP_VERSION = 'v10.989';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9419,9 +9419,10 @@
       const n = scopedDevices().filter(d => d && d.dirty).length;
       if (!n) { el.hidden = true; el.textContent = ''; return; }
       el.hidden = false;
-      /* v10.986: الزرار الكهرماني جوه بلوك الهيدر — بيعرض عدده بس */
-      el.textContent = 'رفع ' + num(n);
+      /* v10.989: الزرار الكهرماني جوه البلوك — سهم + العدد (الشكل اللي في العيّنة) */
       el.className = 'hb-up';
+      const __n = document.getElementById('hbUpN');
+      if (__n) __n.textContent = num(n);
     } catch (e) {}
   }
 
