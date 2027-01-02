@@ -4121,7 +4121,7 @@ body.has-draft #scanFormHolder > #reviewActions{
 
 /* v10.861 (صورة ٤٤١×٧٨٥): زرار «حفظ» كان بيظهر معطّل بكبسولة غامقة عايمة فوق المحتوى
    ومفيش حاجة تتحفظ. القاعدة: مايظهرش قبل ما يبقى فيه حاجة تتحفظ. */
-body:not(.has-draft) #reviewActions #btnSave{display:none !important}
+/* v10.1016: اتشالت — كانت بتخفي الزرار على الفورم الفاضي (شوف آخر الملف) */
 body:not(.has-draft) #scanFormHolder > #reviewActions{display:none !important}
 
 /* v10.862 (صورة ٤:١٨): صف شرائح اللون كان بيتقطع عند حافة الشريط — تدرّج خفيف يقول «فيه تحت» */
@@ -4767,3 +4767,10 @@ body.editing .camctl,body.editing #btnCam{display:none !important}
 /* v10.1015: علامتين ظاهرتين — سيريال مش مؤكد، وسجل مش مرفوع */
 .pill.serialunc{background:rgba(120,170,255,.18);border:1px solid rgba(120,170,255,.55);color:#BFD8FF;font-weight:700}
 .pill.localonly{background:rgba(255,120,120,.16);border:1px solid rgba(255,120,120,.5);color:#FFC2C2;font-weight:700}
+
+/* ---------- v10.1016 (تقرير القراءة، البند ٤): زرار الحفظ حالتين في نفس الشاشة ---------- */
+/* السبب: 4124 بتخفي الزرار على الفورم الفاضي، وبعد قراية فاضية has-draft بيتحط
+   فالزرار يظهر معطّل. سلوكين لحالة واحدة. القاعدة الواحدة: ظاهر دايمًا، معطّل
+   لما مينفعش، والسبب مكتوب جنبه في #saveHint. */
+body:not(.has-draft) #reviewActions #btnSave{display:inline-flex !important;opacity:.5 !important;filter:grayscale(.3) !important;pointer-events:auto !important}
+body:not(.has-draft) #saveHint{display:block !important}
