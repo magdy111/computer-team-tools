@@ -604,6 +604,9 @@
   }
 
   let toastTimer = 0;
+  /* v10.1183 (بند REG-09): خطاف قياس للتوست — مش UI. getter عشان يتحل وقت النداء
+     (اسم `toast` بيتحجَب في بعض النطاقات بالعنصر اللي بنفس الـid). */
+  try { Object.defineProperty(window, '__showToast', { configurable: true, get: function () { return toast; } }); } catch (e) {}
   function toast(msg, bad, actionLabel, actionFn) {
     if (bad) haptic('error');
     const el = $('#toast');

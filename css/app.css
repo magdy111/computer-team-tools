@@ -5149,6 +5149,9 @@ html body #scanFormHolder > #reviewActions{
 }
 /* v10.1102 (مجدي: «الخلفية السودة ورا الزراير» = توست النسخة): طبقات منفصلة —
    التوست شريط لوحده فوق، والزراير العائمة تحته، ومفيش تداخل. */
+/* v10.1183 (REG-09): حاوية التوست في التخطيط اترجعت زي ١٠٧٢٥ (قياس ٣٢٠/٣٧٥ لسه
+   فيه تقاطع لأن كارت الحقول نفسه أطول من الحاوية وبيعدي تحت الصف اللاصق — البند
+   مفتوح بقرار، مش بإصلاح نص). */
 html body #toastDock{
   position:fixed !important;left:0 !important;right:0 !important;
   bottom:calc(var(--tabH) + env(safe-area-inset-bottom, 0px) + 76px) !important;
