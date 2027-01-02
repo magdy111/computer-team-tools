@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.975';
+  const APP_VERSION = 'v10.976';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -7422,10 +7422,26 @@
       .replace(/[\s\-]/g, '').toUpperCase();
   }
   function dupKeyOf(rec) {
+    /* v10.976 (بلاغ «ستة Note 60 مكررين»): الـIMEI هو الحكم. رقمين مختلفين = جهازين
+       مختلفين، خلاص — مفيش أي مقارنة تانية تتقدّم عليه. السيريال بديل لما مفيش IMEI.
+       الموديل/السعة/اللون/الباركود ممنوع يكونوا أساس تكرار لوحدهم (٨ من ٢٠ سجل
+       بيتشاركوا باركود الفاريانت). */
+    const im = String(normNum(rec && rec.imei1) || '');
+    if (im && im.length === 15) return 'im:' + im;
     const sn = normSerial(rec && rec.serial);
-    if (sn) return 'sn:' + sn;
-    const im = normNum(rec && rec.imei1);
-    return im ? 'im:' + im : '';
+    return sn ? 'sn:' + sn : '';
+  }
+  /* مقارنة وحدة-بوحدة بين سجلين: تكرار بس لو مستحيل يكونوا جهازين */
+  function sameUnit(a, b) {
+    try {
+      const ia = String((a && a.imei1) || '').replace(/\D/g, '');
+      const ib = String((b && b.imei1) || '').replace(/\D/g, '');
+      if (ia.length === 15 && ib.length === 15) return ia === ib;
+      const sa = String(normSerial(a && a.serial) || '');
+      const sb = String(normSerial(b && b.serial) || '');
+      if (sa && sb) return sa === sb;
+      return false;   /* مفيش دليل كافي ⇒ مش تكرار، ومفيش أكشن */
+    } catch (e) { return false; }
   }
   function findDuplicate() {
     const k = dupKeyOf(state.draft);
@@ -9466,7 +9482,12 @@
       (function () {
         /* صف الأفعال وحده: مكرر · اعتمده · ارفعه كمكرر · جديد/غير معتمد · مش مترفع · معلّق */
         let acts = '';
-        if (d.dup) {
+        /* v10.976: البادج مايظهرش غير على وحدة متأكد إنها نفس الوحدة — وممنوع
+           «ارفعه كمكرر» على زوج فيه IMEI مختلف (ده بيدمج جهاز حقيقي). */
+        const __dupOther = (d.dup && d.dupInfo && d.dupInfo.recordId) ? (state.devices || []).find((x) => String(x.id) === String(d.dupInfo.recordId)) : null;
+        const __dupSure = !!(d.dup && __dupOther && sameUnit(d, __dupOther));
+        if (d.dup && !__dupSure) { try { dlog('dup_badge_suppressed', { id: String(d.id).slice(0, 10), why: __dupOther ? 'different_unit' : 'no_counterpart' }); } catch (e) {} }
+        if (d.dup && __dupSure) {
           /* v10.651: الشارة تقول مين وعنده إيه، وتفتح السجل المتعارض لما تتضغط */
           const di = d.dupInfo || {};
           const who = di.savedBy ? esc(di.savedBy) : esc(T('otherRecord'));
@@ -9477,7 +9498,7 @@
             ? '<button type="button" class="pill dup" data-open-dup="' + esc(di.recordId) + '">' + lbl + '</button>'
             : '<span class="pill dup">' + lbl + '</span>';
           /* v10.667 (REG-412): «علّمه كمكرر وارفعه» — duplicate_ok في الرفع */
-          if (!d.dupAck) acts += '<button type="button" class="pill ackdup" data-dup-ack="' + esc(d.id) + '">' + esc(T('dupAckBtn')) + '</button>';
+          if (!d.dupAck && __dupSure) acts += '<button type="button" class="pill ackdup" data-dup-ack="' + esc(d.id) + '">' + esc(T('dupAckBtn')) + '</button>';
         }
         if (d.modelStatus === 'new') acts += '<span class="pill newm">' + esc(T('mdlNew')) + '</span>';
         if (d.modelStatus === 'unset') acts += '<span class="pill unsetm">' + esc(T('mdlUnset')) + '</span>';
