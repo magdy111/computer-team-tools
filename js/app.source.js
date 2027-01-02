@@ -6740,6 +6740,40 @@
     const bd = $('#rvBd');
     if (bd) bd.addEventListener('click', () => { try { closeReviewSheet(); } catch (e) {} });
   }
+  /* T6 — نقل الصورة من مسرح القص لمصغّرة ٤٤ في رأس الشيت (FLIP بحت) */
+  function flipPhotoToThumb() {
+    try {
+      const crop = $('#crop');
+      const wasCrop = crop && !crop.hidden;
+      const srcImg = $('#cropImg');
+      const strip = $('#rvThumb'), thumb = $('#rvThumbImg');
+      if (!wasCrop || !srcImg || !strip || !thumb || !srcImg.src) return;
+      const a = srcImg.getBoundingClientRect();
+      const b = thumb.getBoundingClientRect();
+      if (!a.width || !b.width) return;
+      const clone = document.createElement('img');
+      clone.src = srcImg.src;
+      clone.style.cssText = 'position:fixed;left:' + a.left + 'px;top:' + a.top + 'px;width:' + a.width + 'px;height:' + a.height + 'px;' +
+        'object-fit:cover;border-radius:8px;z-index:200;pointer-events:none;will-change:transform,width,height;';
+      document.body.appendChild(clone);
+      const dur = 'var(--m-4)', ease = 'var(--e-in)';
+      clone.style.transition = 'left ' + dur + ' ' + ease + ',top ' + dur + ' ' + ease + ',width ' + dur + ' ' + ease + ',height ' + dur + ' ' + ease;
+      requestAnimationFrame(() => {
+        try {
+          clone.style.left = b.left + 'px'; clone.style.top = b.top + 'px';
+          clone.style.width = b.width + 'px'; clone.style.height = b.height + 'px';
+        } catch (e) {}
+      });
+      const kill = () => { try { clone.remove(); } catch (e) {} };
+      clone.addEventListener('transitionend', kill, { once: true });
+      setTimeout(kill, 460);
+      /* الصفوف تظهر بعد ١٥٠ms من بداية الانتقالة */
+      try {
+        const body = $('#sheetBody');
+        if (body) { body.style.opacity = '0'; setTimeout(() => { try { body.style.transition = 'opacity var(--m-2) var(--e-std)'; body.style.opacity = '1'; } catch (e) {} }, 150); }
+      } catch (e) {}
+    } catch (e) {}
+  }
   function openReviewSheet() {
     const sheet = $('#reviewSheet');
     if (!sheet) return;
@@ -6754,8 +6788,23 @@
     document.body.classList.add('rv-open');
     try { updateCounts(); } catch (e) {}
     try { renderReviewRows(); } catch (e) {}
+    /* بند ٤: شريط الصورة ٤٤ — مصغّرة لو فيه صورة، ونص لو مفيش */
+    try {
+      const strip = $('#rvThumb'), img = $('#rvThumbImg'), txt = $('#rvThumbTxt');
+      if (strip) {
+        let src = '';
+        try { src = String(_cropSrc() || ''); } catch (e) { src = ''; }
+        if (!src) { try { src = String((state.lastPhoto || state.photoUrl || '') || ''); } catch (e) {} }
+        if (img) { if (src) { img.src = src; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; } }
+        if (txt) { txt.textContent = src ? '' : 'إدخال يدوي — مفيش صورة'; txt.hidden = !!src; }
+        strip.hidden = false;
+      }
+    } catch (e) {}
     try { rvSyncFootPad(); } catch (e) {}
     try { dlog('review_open', { src: String(state.rvSrc || '') }); } catch (e) {}
+    /* ===== T6: القص → المراجعة — الصورة بتصغر لمصغّرة ٤٤ (shared element)،
+       والصفوف بتظهر بعد ١٥٠ms. الشيت نفسه بيدخل ٤٠٠ms من T1. */
+    try { flipPhotoToThumb(); } catch (e) {}
     setTimeout(() => { try { const b = document.querySelector('#sheetBody [data-rv]'); if (b) b.scrollIntoView({ block: 'nearest' }); } catch (e) {} }, 120);
   }
   function closeReviewSheet() {
