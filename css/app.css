@@ -5470,3 +5470,13 @@ html, body{overflow-x:clip !important;overscroll-behavior-x:none !important;max-
 html body #main, html body .screen, html body #screen-scan, html body #screen-list,
 html body #screen-team, html body #screen-send, html body #camScreen, html body .crop-modal{
   overflow-x:clip !important;max-width:100% !important;box-sizing:border-box !important}
+/* v10.1136 (بلاغ مجدي ١٠:٢١): «؟» جنب اللابل كانت جاية من قاعدتين قديمين على
+   .field.unsure (سطر 252 و1288) مش مربوطين بقيمة. القاعدة: مفيش «؟» على حقل فاضي
+   ولا على فورم فاضي — تظهر بس على حقل ليه قيمة ومش واثق فيها. */
+html body #fieldsCard .field.unsure > label::after{content:none !important}
+html body #fieldsCard .field.unsure:has(input:not(:placeholder-shown)) > label::after{
+  content:' ؟' !important;color:#F5C542 !important;font-weight:800 !important;font-size:12px !important}
+/* v10.1136b: لون اللابل الكهرماني كان كمان على الحقول الفاضية — يرجع طبيعي إلا لو
+   الحقل ليه قيمة ومش واثق فيها. */
+html body #fieldsCard .field.unsure > label{color:var(--text-2,#9fb0c0) !important}
+html body #fieldsCard .field.unsure:has(input:not(:placeholder-shown)) > label{color:#F5C542 !important}
