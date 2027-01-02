@@ -4851,3 +4851,13 @@ header.topbar .cnt-badge#hdrCount.full{background:rgba(61,220,132,.3)}
   #listBody{overflow-y:auto !important;overflow-x:hidden !important;min-height:0 !important}
   #verBadge{display:none !important}
 }
+
+/* v10.1047 (مراجعة التصميم ٦:٢٢ على 1046 — شرائح اللون عند y=1028 والفيوبورت 900
+   وbody مش بيسكرول): على العرض الكبير شاشة المسح بقت حاوية تمرير، فأي حاجة تحت
+   الطية (شرائح اللون) بقت قابلة للوصول بالسكرول بدل ما تختفي. والعمود بياخد
+   أقصى عرض مقروء ويتوسّط بدل ما يلزق على اليمين في ٣٥٠px. */
+@media (min-width:700px){
+  #screen-scan{overflow-y:auto !important;overflow-x:hidden !important;min-height:0 !important}
+  #scanFormHolder,#fieldsCard{max-width:720px !important;margin-left:auto !important;margin-right:auto !important}
+  #screen-scan > *{max-width:760px !important;margin-left:auto !important;margin-right:auto !important}
+}
