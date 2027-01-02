@@ -5707,3 +5707,19 @@ html body #crop.leaving #cropImg{animation:cropZoomOut var(--m-4) var(--e-out) b
 @media (prefers-reduced-motion: reduce){
   html body #crop.leaving #cropImg{animation:none !important}
 }
+/* ===== لفة التصميم ١٢:٢٢ — اللمس والخطوط:
+   (٢) ٣ أهداف لمس لـ٤٤: .rvreread · .cbtn · #btnFixColour
+   (١) نص تحت ١٢ في ٦ أسطح → ١٢ (أرضية التصميم). */
+html body #reviewSheet #btnReread{width:44px !important;min-width:44px !important;height:44px !important;min-height:44px !important;padding:0 !important;display:inline-flex !important;align-items:center !important;justify-content:center !important}
+html body #reviewSheet #btnReread span{display:none !important}
+html body #fieldsCard #colourChips .cbtn{height:44px !important;min-height:44px !important}
+html body #fieldsCard #btnFixColour.fixcol{height:44px !important;min-height:44px !important;width:44px !important;min-width:44px !important}
+html body #fieldChips .fchip{font-size:12px !important}
+html body #fieldsCard .cbtn, html body button.cbtn{font-size:12px !important}
+html body button.hlp{font-size:12px !important}
+html body .setdesc{font-size:12px !important}
+html body #screen-list{--x:0}
+html body #screen-list .dev{font-size:12px !important}
+html body #screen-list .dev .dev-pills .pill{font-size:12px !important}
+html body #screen-team .memrow, html body #screen-team .mname{font-size:12px !important}
+html body .qbtn, html body .periodbtn, html body #listPeriod button{font-size:12px !important}
