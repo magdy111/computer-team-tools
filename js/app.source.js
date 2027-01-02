@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.976';
+  const APP_VERSION = 'v10.977';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -8857,6 +8857,24 @@
     /* v10.954 (قرار مجدي ١:١٠ص — «لا طبعا متحفظش»): سجل بسيريال ومن غير IMEI 1
        ممنوع يتحفظ. v10.922 كانت حوّلت الثابت ده لقيمة محسوبة، فالرفض اللي تحت اتخطى.
        رجع ثابت false: الحراس تحت بترجع تشتغل والبلوك بيرجع. */
+    /* v10.977 (بلاغ وكيل القراءة): الدرافت والخانة اختلفوا — الدرافت فيه سيريال غلط
+       بأربع حروف والخانة فاضية بعلامة «مش متأكد»، والحفظ بياخد الدرافت. القاعدة:
+       اللي بيتحفظ هو اللي على الشاشة. قبل أي تحقق بنطابق الاتنين: القيمة اللي في
+       الدرافت تتكتب في الخانة (فتتشاف)، والخانة الفاضية بتفضّي الدرافت. */
+    try {
+      const __fixed = [];
+      Object.keys(FIELD_IDS).forEach((k) => {
+        const el = $(FIELD_IDS[k]);
+        if (!el) return;
+        let dv = String((d || {})[k] || '');
+        let ev = String(el.value || '');
+        if (k === 'imei1' || k === 'imei2') { dv = dv.replace(/\D/g, ''); ev = ev.replace(/\D/g, ''); }
+        if (dv === ev) return;
+        if (dv) { el.value = dv; __fixed.push(k + ':draft'); }
+        else { d[k] = ev; __fixed.push(k + ':field'); }
+      });
+      if (__fixed.length) { try { dlog('field_dom_synced', { fields: __fixed.join(',') }); } catch (e) {} }
+    } catch (e) {}
     const serialOnly = false;
     if (!serialOnly && !String(d.code || '').trim()) throw __rej('no_code', 'الحفظ محتاج كود الموديل.', '#fCode');
     if (!serialOnly && !String(d.imei1 || '').replace(/\D/g, '').trim()) throw __rej('no_imei1', 'الحفظ محتاج IMEI 1 (١٥ رقم صحيحة).', '#fImei1');
@@ -11891,7 +11909,16 @@
         /* v10.629 (الريج ٧:١٦): f.model بيتكتب فيه اسم الموديل بعد الكود بـ1.4 ثانية،
            فخانة الكود كانت بتاخد «IPHONE17PROMAX» بدل «A3526». الكود بيتاخد من قيمة
            شكلها كود بس — الاسم مايدخلش خانة الكود أبدًا. */
-        if (f.model && (function () { try { return codeShapeOk(String(f.model).toUpperCase().replace(/\s+/g, '')); } catch (e) { return false; } })()) rf.code = f.model;
+        /* v10.977: الكود بييجي من المحلّل بـSM-A077F/DS — اللاحقة /DS شكلها مش شكل كود،
+           فكان بيتشال بالكامل والموديل يضيع بين التحليل والدرافت (ويفضل فاضي في الخانة
+           ويكسر مقارنة الـSKU). الكود الأساسي قبل الشرطة المائلة هو اللي بيتحاكم ويتكتب. */
+        if (f.model && (function () {
+          try {
+            const base = String(f.model).toUpperCase().replace(/\s+/g, '').replace(/\/.*$/, '');
+            if (base && base !== String(f.model).toUpperCase().replace(/\s+/g, '')) { try { dlog('code_suffix_stripped', { raw: String(f.model).slice(0, 20), base: base.slice(0, 20) }); } catch (e) {} }
+            return codeShapeOk(base);
+          } catch (e) { return false; }
+        })()) rf.code = String(f.model).replace(/\/.*$/, '');
         if (f.colour) rf.colour = f.colour;
         if (f.storage) rf.storage = String(f.storage);
         if (f.ram) rf.ram = String(f.ram);
