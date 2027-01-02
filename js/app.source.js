@@ -30,7 +30,7 @@
   const REDUCE_PREVIEW = (function () { try { return /[?&]reduce=1(&|$)/.test(String(location.search || '')); } catch (e) { return false; } })();
   try { if (REDUCE_PREVIEW) document.documentElement.classList.add('reduce-preview'); } catch (e) {}
 
-  const APP_VERSION = 'v10.1034';
+  const APP_VERSION = 'v10.1035';
   /* v10.673b (أمر مجدي ٤:٣٩): البناء الشغال الحقيقي — يتقري من الصفحة اللي اتحمّلت
      قبل أي fetch يكتب فوقه. النسخة الأولى من convergeBuild كانت بتقارن data-build
      بالسيرفر، وdata-build بيتكتب من السيرفر نفسه (سطر ١٤٧٧٣) → المقارنة كانت
@@ -9294,9 +9294,14 @@
     }
     const conf = nameConfidence();
     /* v10.271: تعارض الاسم ملاحظة جانبية — مش يمنع الحفظ */
+    /* v10.1035 (قياس ٥:١٢ — حلقة التأكيد): كان بيحط forceName=true وبعدها
+       بيصفّرها في نفس الضغطة، فالرسالة تتكرر كل مرة ومفيش حفظ أبدًا.
+       دلوقتي: أول ضغطة تقول «متأكد؟» وتقف، والتانية تكمّل. */
     if (conf.level === 'conflict' && !state.forceName) {
       state.forceName = true;
+      try { dlog('save_confirm_needed', { field: 'name' }); } catch (e) {}
       toast(T('nameUnsureWarn'));
+      throw __defer('name_confirm');
     }
     state.forceName = false;
     const dup = findDuplicate();
