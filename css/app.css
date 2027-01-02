@@ -5437,11 +5437,14 @@ html body #scanForm{padding-bottom:calc(var(--actH,96px) + 12px) !important}
 html body .tabbar .tab{color:#A9BACA !important;text-shadow:0 1px 3px rgba(0,0,0,.9) !important}
 html body .tabbar .tab.on,html body .tabbar .tab.active{color:#3DDC84 !important;text-shadow:0 1px 3px rgba(0,0,0,.9) !important}
 /* (٤) الحقل «مش متأكد» عليه علامة واضحة على الشاشة نفسها */
-html body #fieldsCard .field.unsure{border-inline-end:4px solid #F5C542 !important;border-radius:10px !important;
+/* v10.1135 (قرار مجدي ١٠:١٨): العلامة تظهر بس على حقل **ليه قيمة** ومش واثق فيها.
+   الفورم الفاضي مفيهوش شك — فمفيش أي علامة عليه. */
+html body #fieldsCard .field.unsure:has(input:not(:placeholder-shown)){
+  border-inline-end:4px solid #F5C542 !important;border-radius:10px !important;
   background:rgba(245,197,66,.09) !important;box-shadow:inset 0 0 0 1px rgba(245,197,66,.35) !important}
-html body #fieldsCard .field.unsure > label{color:#F5C542 !important}
-html body #fieldsCard .field.unsure > label::after{content:' ؟' !important;color:#F5C542 !important;
-  font-weight:800 !important;font-size:12px !important}
+html body #fieldsCard .field.unsure:has(input:not(:placeholder-shown)) > label{color:#F5C542 !important}
+html body #fieldsCard .field.unsure:has(input:not(:placeholder-shown)) > label::after{content:' ؟' !important;
+  color:#F5C542 !important;font-weight:800 !important;font-size:12px !important}
 /* ===== v10.1133 (بلاغ مجدي ١٠:١٢ — الشاشة بتتزحلق أفقيًا):
    المصدر مش الحاوية: صف اللون فيه زرار «صحّح» عرضه ٢٢px ومحتواه ٤١px فبيفضل يدفع،
    وكارت الحقول كان أوسع من نفسه ١٠px. الحل: الزرار ياخد عرضه الحقيقي، والـinput
