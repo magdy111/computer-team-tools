@@ -5644,7 +5644,7 @@ html body #scanForm{max-height:calc(100% - 72px) !important}
 /* v10.1157 (انحدار ٣٢٠×٦٤٠ على ١١٣١): العدّاد كان واخد ٢٩٦px وبيزق «إلغاء» بره الشاشة.
    على ≤٣٦٠ العدّاد مايشاركش سطر الزراير خالص — الأزرار أولوية. */
 @media (max-width:360px){
-  html body #reviewActions #hdrCount{display:none !important}
+  html body #reviewActions #hdrCount{display:block !important;flex:0 0 auto !important;width:auto !important;max-width:none !important;padding:8px !important;font-size:12px !important}
   html body #reviewActions #btnSave{flex:1 1 auto !important;min-width:0 !important;order:1 !important}
   html body #reviewActions #btnClear{flex:0 0 auto !important;min-width:96px !important;order:2 !important}
 }
@@ -5655,3 +5655,21 @@ html body #scanFormHolder > #reviewActions, html body #reviewActions.actrow{
   border:0 !important;border-top:0 !important;box-shadow:none !important;
   backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
 html body #scanFormHolder > #reviewActions::before, html body #scanFormHolder > #reviewActions::after{display:none !important;content:none !important}
+/* v10.1159 (مرجع مجدي — فودافون كاش ١١:٥٢): مفيش حاوية واحدة. كل عنصر كبسولة لوحده:
+   الفعل الأساسي كبسولة مليانة في النص · «إلغاء» كبسولة لوحدها · العدّاد كبسولة صغيرة.
+   مفيش خلفية ولا خط على الصف نفسه. */
+html body #scanFormHolder > #reviewActions{
+  background:transparent !important;border:0 !important;box-shadow:none !important;
+  display:flex !important;align-items:center !important;gap:12px !important;
+  padding:0 16px !important;height:64px !important;min-height:64px !important;max-height:64px !important}
+html body #reviewActions #btnSave{
+  flex:1 1 auto !important;min-width:0 !important;height:56px !important;min-height:56px !important;
+  border-radius:999px !important;box-shadow:0 14px 26px -16px rgba(61,220,132,.9),inset 0 1px 0 rgba(255,255,255,.25) !important}
+html body #reviewActions #btnClear{
+  flex:0 0 auto !important;height:56px !important;min-height:56px !important;width:auto !important;
+  border-radius:999px !important;background:#121820 !important;border:1px solid rgba(255,255,255,.10) !important;
+  box-shadow:0 12px 22px -16px #000 !important;padding-inline:16px !important;margin:0 !important}
+html body #reviewActions #hdrCount{
+  flex:0 0 auto !important;order:0 !important;margin:0 !important;border-radius:999px !important;
+  background:#121820 !important;border:1px solid rgba(255,255,255,.08) !important;
+  box-shadow:0 10px 20px -16px #000 !important;padding:8px 12px !important;font-size:12px !important}
