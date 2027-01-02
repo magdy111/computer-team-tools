@@ -20,9 +20,11 @@ const f=document.getElementById('f');
 f.onload=()=>setTimeout(()=>{
  const d=f.contentDocument,w2=f.contentWindow,A=w2.__app;
  ${state === 'filled' ? `try{Object.assign(A.state.draft,{name:'REDMI 17',code:'2606FRN72Y',imei1:'86911106680720',imei2:'86911106680738',serial:'82150/2EVE20341',storage:'256',ram:'6',colour:'Blue',barcode:'6939093019061'});A.refreshFields();}catch(e){}` : ''}
- setTimeout(()=>{
+ /* v10.1235: القياس بعد استقرار الرسم، مش بعد ٩٠٠ مللي ثابتة.
+    تحت حمل، الشاشة كانت لسه بترسم والقياس بياخد رقم نصّه (R43 فشل مرة بـ+٧٢px
+    على نفس الشجرة اللي عدّت بعدها). القاعدة: نتين نتايج متطابقة ورا بعض = استقر. */
+ const snap=()=>{
   const out=[];
-  document.querySelectorAll('x'); // noop
   d.querySelectorAll(${JSON.stringify(SEL)}).forEach((e)=>{
     const r=e.getBoundingClientRect(); const k=getComputedStyle(e);
     if (r.width<1||r.height<1||k.display==='none'||k.visibility==='hidden') return;
@@ -30,15 +32,31 @@ f.onload=()=>setTimeout(()=>{
       Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height),
       Math.round(parseFloat(k.fontSize)||0),k.borderRadius.split(' ')[0],k.position]);
   });
-  document.getElementById('m').textContent=JSON.stringify(out);
- },900);
-},2200);
+  return JSON.stringify(out);
+ };
+ let last=null, stable=0, tries=0, started=false;
+ const tick=()=>{
+  let cur; try{ cur=snap(); }catch(e){ cur='[]'; }
+  if (cur===last) stable++; else { stable=0; last=cur; }
+  tries++;
+  if (stable>=2 || tries>50){ document.getElementById('m').textContent=cur; return; }
+  setTimeout(tick,60);
+ };
+ /* الخط لازم يكون محمّل قبل القياس: من غير كده الشرائح بتتعرض أعرض من مقاسها،
+    فتلف لسطر زيادة، والقياس يطلع أكبر ٧٢px (ده اللي كان بيحصل). */
+ const start=()=>{ if(started) return; started=true; tick(); };
+ try{
+  const fp=(d.fonts && d.fonts.ready) ? d.fonts.ready : Promise.resolve();
+  fp.then(()=>setTimeout(start,120)).catch(()=>start());
+  setTimeout(start,1800);
+ }catch(e){ start(); }
+},3000);
 </script></body></html>`;
 
 function capture(w, state) {
   const tmp = `/tmp/vs-${w}-${state}.html`;
   fs.writeFileSync(tmp, harness(w, state));
-  const out = execFileSync('google-chrome', ['--headless=new','--disable-gpu','--no-sandbox','--allow-file-access-from-files','--virtual-time-budget=16000', '--user-data-dir=/tmp/vs-profile-' + Math.random().toString(36).slice(2),`--window-size=${w + 60},${900}`,'--dump-dom','file://' + tmp], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  const out = execFileSync('google-chrome', ['--headless=new','--disable-gpu','--no-sandbox','--allow-file-access-from-files','--virtual-time-budget=22000', '--user-data-dir=/tmp/vs-profile-' + Math.random().toString(36).slice(2),`--window-size=${w + 60},${900}`,'--dump-dom','file://' + tmp], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   const m = out.match(/<pre id="m">([\s\S]*?)<\/pre>/);
   if (!m) return null;
   const txt = m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');

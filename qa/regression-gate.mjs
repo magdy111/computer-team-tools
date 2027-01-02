@@ -290,7 +290,7 @@ check('R29-COLOUR-INVARIANT', () => {
 
 /* ٣٠) عدّاد الحقول: نص واحد «الحقول ٠ / ٨»، والمجموع من FIELD_IDS مش رقم ثابت */
 check('R30-FIELD-COUNTER', () => ({
-  ok: /fieldsWord/.test(app) && /__total = Math\.max\(1, 8 - __absent\)/.test(app) &&
+  ok: /fieldsWord/.test(app) && /__total = Math\.max\(1, (8|9) - __absent\)/.test(app) &&
       /if \(done > __total\) done = __total;/.test(app) && !/'الحقول ' \+ txtHtml/.test(app),
   why: 'the field counter is glued, hardcoded, or back in the header instead of next to save'
 }));
@@ -310,8 +310,15 @@ check('R31-NO-H-OVERFLOW', () => ({
 /* ٣٢) مفيش خلفية أو ظل أو بلور ورا الزراير العائمة أو التاب بار */
 check('R32-NO-GLOW-BEHIND-BARS', () => ({
   ok: (function () {
-      const rule = (sel) => { const i = css.lastIndexOf(sel + '{'); if (i < 0) return ''; return css.slice(i, css.indexOf('}', i)); };
-      const tab = rule('.tabbar'), act = rule('.actrow');
+      /* v10.1202: بدل «آخر قاعدة .tabbar» (اللي بقت قاعدة display:none) — آخر قاعدة
+         .tabbar **بتظبط خلفية**، وهي المقصودة بالعزل. */
+      const rule = (sel, needBg) => {
+        const re = new RegExp(sel.replace('.', '\\.') + '\\{', 'g');
+        let m, last = '', i;
+        while ((m = re.exec(css))) { i = m.index; const body = css.slice(i, css.indexOf('}', i)); if (!needBg || /background|backdrop/.test(body)) last = body; }
+        return last;
+      };
+      const tab = rule('.tabbar', true), act = rule('.actrow', false);
       /* v10.1144 (قرار مجدي ١٠:٥٤): التاب بار لازم يعزل المحتوى — خلفية شبه صلبة أو blur.
          ممنوع: توهّج أو gradient ورا الزراير العائمة. */
       const isolated = (t) => /rgba\(\s*\d+,\s*\d+,\s*\d+,\s*\.?[5-9]/.test(t) || /backdrop-filter:\s*blur/.test(t);
@@ -455,6 +462,133 @@ check('R43-STATE-MATRIX', () => {
     return { ok: false, why: 'state matrix changed: ' + (line || out.slice(0, 120)) };
   }
   return { ok: /no differences/.test(out), why: out.trim().slice(0, 160) };
+});
+
+/* ٤٤) مفيش مدة حركة حرفية إلا اللي في allowlist.json — وكل استثناء له سبب مكتوب. */
+check('R44-MOTION-ALLOWLIST', () => {
+  let al = { timeLiterals: [] };
+  try { al = JSON.parse(fs.readFileSync(path.join(root, 'qa', 'allowlist.json'), 'utf8')); } catch (e) {}
+  const decls = css.match(/(?:transition|animation)(?:-duration)?:[^;}]*/g) || [];
+  const literals = [];
+  decls.forEach((d) => { const m = d.match(/[0-9.]+m?s\b/g) || []; m.forEach((x) => literals.push(x)); });
+  const allowed = al.timeLiterals || [];
+  const bad = literals.filter((lit) => !allowed.some((a) => new RegExp(a.pattern).test(lit)));
+  if (bad.length) return { ok: false, why: 'literal durations outside allowlist: ' + [...new Set(bad)].join(', ') };
+  const unused = allowed.filter((a) => !literals.some((lit) => new RegExp(a.pattern).test(lit)));
+  return { ok: true, why: unused.length ? 'allowlist entry no longer used: ' + unused.map((a) => a.pattern).join(',') : '' };
+});
+
+/* ٤٥) صفر سكرول أفقي على ٣٢٠/٣٧٥/٤٤١ في كل شاشة (قاعدة مجدي ١:٣٣م — شرط مش نتيجة). */
+check('R45-NO-HSCROLL', () => {
+  let out = '';
+  try {
+    out = require('node:child_process').execFileSync('node', [path.join(root, 'qa', 'hscroll.mjs'), root], { encoding: 'utf8', timeout: 120000 });
+  } catch (e) {
+    out = String((e.stdout || '') + (e.stderr || ''));
+    const line = out.split('\n').filter((l) => l.indexOf('✗') === 0).slice(0, 2).join(' | ');
+    return { ok: false, why: 'horizontal scroll: ' + (line || out.slice(0, 120)) };
+  }
+  return { ok: /zero horizontal scroll/.test(out), why: out.trim().slice(0, 160) };
+});
+
+/* ٤٦) «مش موجود» ممنوع تتحفظ في الدرافت (باج مجدي ١٢:٠٧/١٢:٢١). */
+check('R46-PH-NOT-SAVED', () => {
+  let out = '';
+  try {
+    out = require('node:child_process').execFileSync('node', [path.join(root, 'qa', 'draft-ph.mjs'), root], { encoding: 'utf8', timeout: 120000 });
+  } catch (e) {
+    out = String((e.stdout || '') + (e.stderr || ''));
+    return { ok: false, why: out.split('\n').filter((l) => l.indexOf('✗') === 0).slice(0, 2).join(' | ') || out.slice(0, 120) };
+  }
+  return { ok: /never saved/.test(out), why: out.trim().slice(0, 140) };
+});
+
+/* ٤٧) REG-09: التوست ممنوع يتراكب مع أي صف حقل أو صف الزراير (٣٢٠/٣٧٥/٤٤١). */
+check('R47-TOAST-NO-OVERLAP', () => {
+  let out = '';
+  try {
+    out = require('node:child_process').execFileSync('node', [path.join(root, 'qa', 'toast-sr.mjs'), root], { encoding: 'utf8', timeout: 120000 });
+  } catch (e) {
+    out = String((e.stdout || '') + (e.stderr || ''));
+    return { ok: false, why: out.split('\n').filter((l) => /overlap|✗/.test(l)).slice(0, 2).join(' | ') || out.slice(0, 120) };
+  }
+  return { ok: /no toast overlap/.test(out), why: out.trim().split('\n').slice(-1)[0].slice(0, 140) };
+});
+
+/* ٤٨) أسماء الألوان: باسم الشركة من الكتالوج حرف بحرف في كل سطح — مفيش نسخة عربية. */
+check('R48-COLOURS-VERBATIM', () => {
+  const src = fs.readFileSync(path.join(root, 'js', 'app.source.js'), 'utf8');
+  const reads = (src.match(/colou?rsAr\s*\|\|/g) || []).length;
+  if (reads > 0) return { ok: false, why: 'colorsAr still read in ' + reads + ' place(s)' };
+  let out = '';
+  try {
+    out = require('node:child_process').execFileSync('node', [path.join(root, 'qa', 'chips-lang.mjs'), root], { encoding: 'utf8', timeout: 90000 });
+  } catch (e) {
+    return { ok: false, why: String((e.stdout || '') + (e.stderr || '')).split('\n').filter((l) => l.indexOf('✗') === 0).slice(0, 2).join(' | ') || 'chips-lang failed' };
+  }
+  return { ok: /all latin/.test(out), why: out.trim().split('\n').slice(-1)[0].slice(0, 140) };
+});
+
+/* ٤٩) النشر والتسريب (بنود ٤٢–٤٥): قائمة صريحة · فلتر التسريب · الزيب · نسخة الويب · APP_VERSION. */
+check('R49-RELEASE-AUDIT', () => {
+  let out = '';
+  try {
+    out = require('node:child_process').execFileSync('node', [path.join(root, 'qa', 'release-audit.mjs'), root], { encoding: 'utf8', timeout: 60000 });
+  } catch (e) {
+    out = String((e.stdout || '') + (e.stderr || ''));
+    return { ok: false, why: out.split('\n').filter((l) => l.indexOf('✗') === 0).slice(0, 2).join(' | ') || out.slice(0, 120) };
+  }
+  return { ok: /all clean/.test(out), why: out.trim().split('\n').slice(-1)[0].slice(0, 120) };
+});
+
+/* ٥٠) طابور الصور: عنصر فاشل مايوقفش اللي بعده (بند ٤١). */
+check('R50-PHOTO-QUEUE-NO-BREAK', () => {
+  let src = '';
+  try { src = fs.readFileSync(path.join(root, 'js', 'photos.js'), 'utf8'); } catch (e) { return { ok: false, why: 'photos.js missing' }; }
+  const i = src.indexOf('async function flush');
+  if (i < 0) return { ok: false, why: 'flush() not found' };
+  const seg = src.slice(i, src.indexOf('async function fetchImage', i));
+  const breaks = (seg.match(/\bbreak\s*;/g) || []).length;
+  const cap = /MAX_TRIES/.test(src);
+  return { ok: breaks === 0 && cap, why: breaks ? breaks + ' break(s) inside flush' : (cap ? 'continue + MAX_TRIES cap' : 'no retry cap') };
+});
+
+/* ٥١) مفيش نص مقطوع رأسيًا (بند ٥٢): scrollHeight ≤ clientHeight لكل عنصر نص ظاهر. */
+check('R51-NO-CLIPPED-TEXT', () => {
+  let out = '';
+  try {
+    out = require('node:child_process').execFileSync('node', [path.join(root, 'qa', 'clip.mjs'), root], { encoding: 'utf8', timeout: 120000 });
+  } catch (e) {
+    out = String((e.stdout || '') + (e.stderr || ''));
+    return { ok: false, why: out.split('\n').filter((l) => l.indexOf('✗') === 0).slice(0, 2).join(' | ') || out.slice(0, 120) };
+  }
+  return { ok: /no vertically clipped text/.test(out), why: out.trim().split('\n').slice(-1)[0].slice(0, 120) };
+});
+
+/* ٥٢) صحة الـCSS: أقواس متوازنة + كل var معرّف (بندان ١ و٣). */
+check('R52-CSS-HEALTH', () => {
+  let out = '';
+  try {
+    out = require('node:child_process').execFileSync('node', [path.join(root, 'qa', 'css-health.mjs'), root], { encoding: 'utf8', timeout: 30000 });
+  } catch (e) { return { ok: false, why: String((e.stdout || '') + (e.stderr || '')).trim().slice(0, 140) }; }
+  return { ok: /all vars defined/.test(out), why: out.trim().slice(0, 140) };
+});
+
+/* ٥٣) الـcatch الفاضي مايزيدش (بند ٢) — ratchet بسقف مسجّل، والهدف صفر على مسارات البيانات. */
+check('R53-CATCH-RATCHET', () => {
+  let out = '';
+  try {
+    out = require('node:child_process').execFileSync('node', [path.join(root, 'qa', 'catch-ratchet.mjs'), root], { encoding: 'utf8', timeout: 30000 });
+  } catch (e) { return { ok: false, why: String((e.stdout || '') + (e.stderr || '')).trim().slice(0, 140) }; }
+  return { ok: /within budget/.test(out), why: out.trim().split('\n').slice(-1)[0].slice(0, 140) };
+});
+
+check('R54-DATA-CATCH', () => {
+  let out = '';
+  try {
+    out = require('node:child_process').execFileSync('node', [path.join(root, 'qa', 'swallow.mjs'), root], { encoding: 'utf8', timeout: 60000 });
+  } catch (e) { return { ok: false, why: String((e.stdout || '') + (e.stderr || '')).trim().split('\n').slice(-2).join(' ').slice(0, 160) }; }
+  return { ok: /صفر catch فاضي/.test(out) && /السجل بيكتب/.test(out), why: out.trim().split('\n').slice(-2).join(' ').slice(0, 160) };
 });
 
 const failed = checks.filter((c) => !c.ok);

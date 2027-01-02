@@ -1,5 +1,5 @@
 /* أوفلاين: تخزين التطبيق كامل على الجهاز بعد أول فتح */
-const CACHE = 'imei-log-74f0f603';
+const CACHE = 'imei-log-3ebdb352';
 const VER = CACHE.replace(/^imei-log-/, '');
 /* v10.523r: كاش محرك الـOCR منفصل وغير مُصدَّر — كان بيتشال مع كل تحديث نسخة،
    فكل تحديث كان بيكلّف المستخدم ٨.٢ ميجا تانية على باقة محدودة. */
@@ -43,9 +43,10 @@ const ASSETS_RAW = [
   './js/xlsx.js',
   './js/scan.js',
   './js/label.js',
+  './js/kie.js',
   './js/app.js',
   './js/bcworker.js',
-  './vendor/bwip-qr.min.js',
+  './vendor/uqr.min.js',
   './vendor/qr.min.js',
   './vendor/zxing.min.js',
   './vendor/zxingwasm/reader.js',

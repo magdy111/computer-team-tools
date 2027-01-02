@@ -226,7 +226,10 @@ const CATCH_BASELINE = {
 (function () {
   const b = fnBody('learnUploadBatch');
   if (!b) return bad('CI-14', 'learnUploadBatch مش موجودة', '');
-  if (!has(b, /accepted\s*[<>]=?\s*(items\.length|d\.skipped|Number\(d\.skipped\))/)) bad('CI-14', 'learnUploadBatch بترجّع ok من غير ما تقارن accepted', 'دفعة مرفوضة بتتشال من الطابور');
+  /* القاعدة الموسّعة: السيرفر بيرجّع accepted + skipped للدفعة الواحدة، والاتنين معناهم
+     «العنصر وصل واتحسب» (skipped = مكرر معروف). الشرط الصحيح: accepted + skipped < اللي اتبعت
+     = ضياع. الشكل القديم كان بيدور على accepted لوحده ويرفض الشكل الأصح. */
+  if (!has(b, /accepted\s*[<>]=?\s*(items\.length|d\.skipped|Number\(d\.skipped\))/) && !has(b, /\(?__acc\s*\+\s*__skp\)?\s*<\s*items\.length/)) bad('CI-14', 'learnUploadBatch بترجّع ok من غير ما تقارن accepted', 'دفعة مرفوضة بتتشال من الطابور');
   else ok('CI-14', 'نتيجة التعلّم بتتحكم في accepted');
 })();
 
